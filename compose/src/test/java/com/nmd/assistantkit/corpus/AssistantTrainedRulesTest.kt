@@ -60,4 +60,9 @@ class AssistantTrainedRulesTest {
         assertNotEquals(CorpusCatalog.BIRTHDAYS, reached("Am Freitag an Geburtstag von Lisa erinnern", "de"))
         assertEquals(CorpusCatalog.BIRTHDAY_NEXT, reached("Wann hat Anna Geburtstag", "de"))
     }
+
+    @Test
+    fun `how many writes nothing`() {
+        assertEquals(CorpusCatalog.NOTE_COUNT, reached("Wie viele Einträge sind in meinen Notizen", "de"))
+    }
 }

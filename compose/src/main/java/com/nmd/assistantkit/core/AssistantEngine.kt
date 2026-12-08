@@ -1735,7 +1735,11 @@ object AssistantEngine {
                 best.first.skill.ability == AssistantAbility.OPEN &&
                 AssistantSemanticCategory.DATE in meaning
 
-        if (!answers || !(meaning.asksState || asksAboutDay)) return best
+        // **"How many" writes nothing.** "Wie viele Einträge sind in meinen Notizen" tied the count
+        // with creating a note on "Einträge" - a word of entering - and the tie went to the writer.
+        val counts = best.first.skill.writes && AssistantSemanticCategory.BALANCE in meaning
+
+        if (!answers || !(meaning.asksState || asksAboutDay || counts)) return best
 
         val module = best.first.skill.module ?: return best
         val named = AssistantSemanticCategory.NUMBER in meaning || asksAboutDay
