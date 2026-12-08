@@ -1294,3 +1294,97 @@ Wie viele Schritte {hab|habe} ich {heute|bisher|schon} {gemacht|geschafft}
 {Hab|Habe} ich {mein Schrittziel|die zehntausend Schritte} {geschafft|erreicht}
 Wie {viel|weit} fehlt {noch|mir} bis zum Schrittziel
 {Bin|War} ich {heute|gestern} genug {gelaufen|unterwegs}
+
+# ---------------------------------------------------------------- Neue Bereiche: Tagebuch, Karteikarten, Kundenkarten, Abos
+
+## journal
+{Öffne|Zeig mir|Geh zu} {mein|das} {Tagebuch|Journal}
+{Tagebuch|Journal|Tagebucheinträge} {anzeigen|öffnen|bitte}
+Ich {will|möchte} {in meinem Tagebuch lesen|mein Tagebuch sehen|alte Einträge durchblättern}
+Wo {finde|sehe} ich {mein Tagebuch|meine Einträge}
+Würden Sie mir mein Tagebuch zeigen
+
+## journal_write
+{Liebes Tagebuch|Tagebuch}{: | }{heute war ein guter Tag|ich bin müde|wir waren am See}
+{Schreib|Trag} ins Tagebuch{: |, dass }{der Ausflug schön war|ich mich über das Geschenk gefreut habe}
+Ich {will|möchte} {einen Tagebucheintrag schreiben|ins Tagebuch schreiben|über meinen Tag schreiben}
+Neuer Tagebucheintrag{ bitte|: Urlaubsbeginn|: erster Schnee|}
+{Halt|Halte} {im Tagebuch|für mein Journal} fest, {wie der Tag war|dass Lena laufen gelernt hat}
+Kannst du {einen Eintrag|meine Gedanken} {ins Tagebuch|ins Journal} {schreiben|aufnehmen}
+
+## journal_past
+Was {hab|habe} ich {vor einem Jahr|letztes Jahr|an diesem Tag} {geschrieben|ins Tagebuch geschrieben}
+{Was war|Was ist passiert} {heute vor einem Jahr|an diesem Tag früher}
+{Zeig|Lies} {mir |}{die Einträge|meinen Eintrag} {von heute vor einem Jahr|von früher an diesem Tag}
+An diesem Tag{ bitte| früher| vor zwei Jahren|}
+Wie ging es mir {vor einem Jahr|letztes Jahr um diese Zeit}
+{Erinnerungen|Rückblick} {an diesen Tag|aus dem Tagebuch}
+
+## flashcards
+{Öffne|Zeig mir|Geh zu} {meine|die} {Karteikarten|Lernkarten|Vokabeln}
+{Karteikarten|Lernkarten|Kartensätze} {anzeigen|öffnen|bitte}
+Ich {will|möchte} {meine Karteikarten|die Lernkarten} {sehen|durchgehen}
+Wo {finde|sehe} ich {meine Lernkarten|die Kartensätze}
+Würden Sie mir meine Karteikarten zeigen
+
+## study_start
+{Frag|Frage} {mich|mir} {die Vokabeln|die Karten|Spanisch|die Hauptstädte} ab
+Ich {will|möchte} {jetzt |}{lernen|Vokabeln üben|meine Karten wiederholen}
+{Starte|Start} {eine Lernrunde|das Lernen|eine Abfrage}{ bitte| auf Englisch|}
+{Lass|Lasst} uns {Vokabeln|Französisch|die Prüfungsfragen} {lernen|üben|wiederholen}
+{Lernen|Abfrage|Wiederholung} {starten|beginnen}{: | }{Englisch|Biologie|Führerschein}
+Kannst du mich {Italienisch|die Karten von gestern} abfragen
+
+## cards_due
+Wie viele {Karten|Vokabeln} {sind|muss ich} {heute|noch} {fällig|wiederholen}
+{Muss|Sollte} ich {heute|noch} {Karten|Vokabeln} wiederholen
+{Fällige|Offene} {Karten|Wiederholungen}{ bitte| anzeigen|}
+Was steht {heute|noch} {zum Wiederholen|zum Lernen} an
+{Hab|Habe} ich {alle Karten|meine Vokabeln} {schon wiederholt|für heute geschafft}
+Wie viel {muss ich noch lernen|ist noch offen} {heute|bei Spanisch}
+
+## loyalty
+{Öffne|Zeig mir|Geh zu} {meine|die} {Kundenkarten|Bonuskarten}
+{Kundenkarten|Bonuskarten|Karten} {anzeigen|öffnen|bitte}
+Ich {will|möchte} {meine Kundenkarten|die Bonuskarten} {sehen|durchgehen}
+Wo {finde|sehe} ich {meine Kundenkarten|die Bonuskarten}
+Würden Sie mir meine Kundenkarten zeigen
+
+## card_show
+{Zeig|Öffne} {mir |}{die Payback-Karte|meine DM-Karte|die Karte vom Baumarkt|die Bibliothekskarte}
+Ich {bin an der Kasse|steh an der Kasse}{, zeig meine Karte|, die Kundenkarte bitte|}
+{Barcode|Kundenkarte|Bonuskarte} {von Rewe|vom Drogeriemarkt|fürs Fitnessstudio}{ bitte| zeigen|}
+{Hol|Ruf} {die Karte|meinen Ausweis} {vom Kino|von der Tankstelle} auf
+Die Kassiererin will {meine Karte|den Barcode} sehen
+Kannst du {die Karte|den Barcode} {vom Baumarkt|von Ikea} anzeigen
+
+## card_add
+{Füg|Füge} {meine neue|die} {Kundenkarte|Bonuskarte} {von Edeka|vom Baumarkt|von der Bäckerei} hinzu
+Neue Kundenkarte{: | }{Drogerie|Buchhandlung|Schwimmbad}
+{Scann|Scanne} {diese Karte|den Barcode} {ein|und speicher sie}
+Ich hab {eine neue Karte|einen Mitgliedsausweis} {bekommen|vom Verein}{, speicher sie|, nimm sie auf|}
+{Nimm|Trag} {die Karte|die Bonuskarte} {vom Kino|vom Möbelhaus} {auf|ein}
+Kannst du {eine Kundenkarte|meine Bibliothekskarte} {anlegen|speichern}
+
+## subscriptions
+{Öffne|Zeig mir|Geh zu} {meine|die} {Abos|Abonnements|Verträge}
+{Abos|Abonnements|Mitgliedschaften} {anzeigen|öffnen|bitte}
+Ich {will|möchte} {meine Abos|die Abonnements} {sehen|durchgehen|prüfen}
+{Welche|Was für} Abos {habe ich|laufen gerade|zahle ich}
+Würden Sie mir meine Abos zeigen
+
+## subscription_cancel
+{Kündige|Kündig} {mein|das} {Zeitungsabo|Streaming-Abo|Fitnessstudio|Handyvertrag}
+Ich {will|möchte} {das Abo|meine Mitgliedschaft} {kündigen|beenden|loswerden}
+{Beende|Stopp} {das Abo|die Mitgliedschaft} {bei der Zeitung|vom Magazin|für die Cloud}
+{Abo|Abonnement|Mitgliedschaft} kündigen{: | }{Zeitschrift|Musikdienst|Kochbox}
+{Das|Mein} {Abo|Magazin} {brauche ich nicht mehr|soll weg|will ich nicht mehr}{, kündige es|}
+Kannst du {das Abo|den Vertrag} {beim Verlag|vom Speicherdienst} kündigen
+
+## subscription_next
+Wann wird {das nächste Abo|wieder etwas} abgebucht
+{Was|Welches Abo} {kostet|wird} {als nächstes|diesen Monat} {abgebucht|fällig}
+{Nächste|Kommende} {Abbuchung|Zahlung|Abrechnung}{ bitte| anzeigen|}
+Wie viel {zahle ich|kosten mich} {für Abos|meine Abos} {im Monat|insgesamt}
+Wann {verlängert sich|läuft} {mein Abo|das Zeitungsabo} {ab|automatisch}
+{Kommt|Steht} {bald|diese Woche} eine Abbuchung {an|für ein Abo}

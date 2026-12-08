@@ -110,6 +110,18 @@ internal object CorpusCatalog {
     const val FITNESS = "fitness"
     const val WORKOUT_START = "workout_start"
     const val STEPS_TODAY = "steps_today"
+    const val JOURNAL = "journal"
+    const val JOURNAL_WRITE = "journal_write"
+    const val JOURNAL_PAST = "journal_past"
+    const val FLASHCARDS = "flashcards"
+    const val STUDY_START = "study_start"
+    const val CARDS_DUE = "cards_due"
+    const val LOYALTY = "loyalty"
+    const val CARD_SHOW = "card_show"
+    const val CARD_ADD = "card_add"
+    const val SUBSCRIPTIONS = "subscriptions"
+    const val SUBSCRIPTION_CANCEL = "subscription_cancel"
+    const val SUBSCRIPTION_NEXT = "subscription_next"
 
     private val texts = mutableMapOf<Int, Map<String, String>>()
 
@@ -1135,6 +1147,182 @@ internal object CorpusCatalog {
                     "kroky,počet kroků"
                 ),
                 execution = Run(STEPS_TODAY)
+            )
+        }
+        feature(
+            id = JOURNAL,
+            trainingRes = training(JOURNAL),
+            titleRes = t("Tagebuch", "Journal", "Dziennik", "Deník"),
+            descriptionRes = t("Zeigt dein Tagebuch.", "Shows your journal.", "Pokazuje dziennik.", "Ukáže deník."),
+            keywordsRes = t(
+                "tagebuch,journal,mein tagebuch,tagebucheintraege",
+                "journal,diary,my journal,journal entries",
+                "dziennik,pamiętnik,mój dziennik",
+                "deník,můj deník,zápisky"
+            ),
+            icon = icon,
+            route = JOURNAL,
+            module = JOURNAL,
+            requiresBackend = false
+        ) {
+            action(
+                id = JOURNAL_WRITE,
+                trainingRes = training(JOURNAL_WRITE),
+                titleRes = t("Tagebucheintrag", "New journal entry", "Nowy wpis", "Nový zápis"),
+                descriptionRes = t("Schreibt einen Eintrag ins Tagebuch.", "Writes an entry in the journal.", "Dodaje wpis do dziennika.", "Přidá zápis do deníku."),
+                keywordsRes = t(
+                    "tagebucheintrag,ins tagebuch schreiben,neuer eintrag",
+                    "journal entry,write in my journal,dear diary",
+                    "wpis do dziennika,napisz w dzienniku",
+                    "zápis do deníku,napiš do deníku"
+                ),
+                execution = Flow(JOURNAL_WRITE, noFlow),
+                verbs = setOf(CREATE)
+            )
+            action(
+                id = JOURNAL_PAST,
+                trainingRes = training(JOURNAL_PAST),
+                titleRes = t("An diesem Tag", "On this day", "Tego dnia", "V tento den"),
+                descriptionRes = t("Zeigt, was an diesem Tag früher geschrieben wurde.", "Shows what was written on this day in earlier years.", "Pokazuje wpisy z tego dnia w poprzednich latach.", "Ukáže zápisy z tohoto dne v minulých letech."),
+                keywordsRes = t(
+                    "an diesem tag,vor einem jahr,frueher geschrieben",
+                    "on this day,a year ago,back then",
+                    "tego dnia,rok temu",
+                    "v tento den,před rokem"
+                ),
+                execution = Run(JOURNAL_PAST)
+            )
+        }
+        feature(
+            id = FLASHCARDS,
+            trainingRes = training(FLASHCARDS),
+            titleRes = t("Karteikarten", "Flashcards", "Fiszki", "Kartičky"),
+            descriptionRes = t("Zeigt deine Lernkarten.", "Shows your flashcards.", "Pokazuje fiszki.", "Ukáže kartičky."),
+            keywordsRes = t(
+                "karteikarten,lernkarten,vokabeln,kartensaetze",
+                "flashcards,cards,vocabulary,decks",
+                "fiszki,słówka,talie",
+                "kartičky,slovíčka,balíčky"
+            ),
+            icon = icon,
+            route = FLASHCARDS,
+            module = FLASHCARDS,
+            requiresBackend = false
+        ) {
+            action(
+                id = STUDY_START,
+                trainingRes = training(STUDY_START),
+                titleRes = t("Lernen starten", "Start studying", "Zacznij naukę", "Začít se učit"),
+                descriptionRes = t("Startet eine Lernrunde.", "Starts a study session.", "Rozpoczyna sesję nauki.", "Spustí lekci."),
+                keywordsRes = t(
+                    "lernen starten,abfragen,lernrunde,vokabeln lernen",
+                    "start studying,quiz me,study session,practise vocabulary",
+                    "zacznij naukę,przepytaj mnie,ucz słówek",
+                    "začni učení,vyzkoušej mě,uč slovíčka"
+                ),
+                execution = Run(STUDY_START),
+                verbs = setOf(START)
+            )
+            action(
+                id = CARDS_DUE,
+                trainingRes = training(CARDS_DUE),
+                titleRes = t("Fällige Karten", "Cards due", "Fiszki do powtórki", "Kartičky k opakování"),
+                descriptionRes = t("Zeigt, wie viele Karten zur Wiederholung fällig sind.", "Shows how many cards are due for review.", "Pokazuje fiszki do powtórki.", "Ukáže kartičky k opakování."),
+                keywordsRes = t(
+                    "faellige karten,wiederholen,wie viele karten",
+                    "cards due,due for review,how many cards",
+                    "fiszki do powtórki,ile fiszek",
+                    "kartičky k opakování,kolik kartiček"
+                ),
+                execution = Run(CARDS_DUE)
+            )
+        }
+        feature(
+            id = LOYALTY,
+            trainingRes = training(LOYALTY),
+            titleRes = t("Kundenkarten", "Loyalty cards", "Karty lojalnościowe", "Věrnostní karty"),
+            descriptionRes = t("Zeigt deine Kundenkarten.", "Shows your loyalty cards.", "Pokazuje karty lojalnościowe.", "Ukáže věrnostní karty."),
+            keywordsRes = t(
+                "kundenkarten,kundenkarte,bonuskarte,payback",
+                "loyalty cards,loyalty card,rewards card,member card",
+                "karty lojalnościowe,karta stałego klienta",
+                "věrnostní karty,zákaznická karta"
+            ),
+            icon = icon,
+            route = LOYALTY,
+            module = LOYALTY,
+            requiresBackend = false
+        ) {
+            action(
+                id = CARD_SHOW,
+                trainingRes = training(CARD_SHOW),
+                titleRes = t("Karte vorzeigen", "Show a card", "Pokaż kartę", "Ukázat kartu"),
+                descriptionRes = t("Zeigt eine Kundenkarte zum Scannen.", "Shows a loyalty card for scanning.", "Pokazuje kartę do zeskanowania.", "Ukáže kartu ke skenování."),
+                keywordsRes = t(
+                    "karte vorzeigen,karte zeigen,barcode zeigen",
+                    "show card,show my card,show barcode",
+                    "pokaż kartę,pokaż kod kreskowy",
+                    "ukaž kartu,ukaž čárový kód"
+                ),
+                execution = Run(CARD_SHOW)
+            )
+            action(
+                id = CARD_ADD,
+                trainingRes = training(CARD_ADD),
+                titleRes = t("Karte hinzufügen", "Add a card", "Dodaj kartę", "Přidat kartu"),
+                descriptionRes = t("Nimmt eine neue Kundenkarte auf.", "Adds a new loyalty card.", "Dodaje nową kartę.", "Přidá novou kartu."),
+                keywordsRes = t(
+                    "karte hinzufuegen,neue kundenkarte,karte scannen",
+                    "add card,new loyalty card,scan a card",
+                    "dodaj kartę,nowa karta",
+                    "přidej kartu,nová karta"
+                ),
+                execution = Flow(CARD_ADD, noFlow),
+                verbs = setOf(CREATE)
+            )
+        }
+        feature(
+            id = SUBSCRIPTIONS,
+            trainingRes = training(SUBSCRIPTIONS),
+            titleRes = t("Abos", "Subscriptions", "Subskrypcje", "Předplatné"),
+            descriptionRes = t("Zeigt deine Abonnements.", "Shows your subscriptions.", "Pokazuje subskrypcje.", "Ukáže předplatné."),
+            keywordsRes = t(
+                "abos,abo,abonnements,vertraege,meine abos",
+                "subscriptions,subscription,memberships,my subscriptions",
+                "subskrypcje,subskrypcja,abonamenty",
+                "předplatné,předplatná,členství"
+            ),
+            icon = icon,
+            route = SUBSCRIPTIONS,
+            module = SUBSCRIPTIONS,
+            requiresBackend = false
+        ) {
+            action(
+                id = SUBSCRIPTION_CANCEL,
+                trainingRes = training(SUBSCRIPTION_CANCEL),
+                titleRes = t("Abo kündigen", "Cancel a subscription", "Anuluj subskrypcję", "Zrušit předplatné"),
+                descriptionRes = t("Kündigt ein Abonnement.", "Cancels a subscription.", "Anuluje subskrypcję.", "Zruší předplatné."),
+                keywordsRes = t(
+                    "abo kuendigen,kuendigen,abo beenden",
+                    "cancel subscription,unsubscribe,end membership",
+                    "anuluj subskrypcję,wypowiedz abonament",
+                    "zruš předplatné,odhlásit předplatné"
+                ),
+                execution = Run(SUBSCRIPTION_CANCEL, confirms = true, destroys = true),
+                verbs = setOf(CANCEL)
+            )
+            action(
+                id = SUBSCRIPTION_NEXT,
+                trainingRes = training(SUBSCRIPTION_NEXT),
+                titleRes = t("Nächste Abbuchung", "Next payment", "Najbliższa płatność", "Příští platba"),
+                descriptionRes = t("Zeigt, welches Abo als Nächstes abgebucht wird.", "Shows which subscription is charged next.", "Pokazuje najbliższą płatność.", "Ukáže příští platbu."),
+                keywordsRes = t(
+                    "naechste abbuchung,was kostet mein abo,wann wird abgebucht",
+                    "next payment,next charge,when am I charged",
+                    "najbliższa płatność,kiedy opłata",
+                    "příští platba,kdy se platí"
+                ),
+                execution = Run(SUBSCRIPTION_NEXT)
             )
         }
         feature(

@@ -1226,3 +1226,97 @@ How far have I walked {today|this week}
 Did I {hit|reach} my {step goal|ten thousand steps}
 How many steps {are left|do I need} to reach my goal
 Did I walk enough {today|yesterday}
+
+# ---------------------------------------------------------------- New areas: journal, flashcards, loyalty cards, subscriptions
+
+## journal
+{Open|Show me|Go to} {my|the} {journal|diary}
+{Journal|Diary|Journal entries} {please|}
+I {want|would like} to {read my journal|see my diary|browse old entries}
+Where do I find my {journal|entries}
+Would you show me my journal
+
+## journal_write
+Dear diary{: |, }{today was a good day|I'm tired|we went to the lake}
+Write in my journal {that the trip was lovely|that I loved the present}
+I {want|would like} to {write a journal entry|write in my diary|write about my day}
+New journal entry{ please|: first day of holiday|: first snow|}
+{Put|Record} in my journal {how the day went|that Lena learned to walk}
+Can you {add an entry|put my thoughts} {to my journal|in my diary}
+
+## journal_past
+What did I write {a year ago|last year|on this day}
+{What happened|What was I doing} {a year ago today|on this day back then}
+Show me {the entries|my entry} from {a year ago today|this day in past years}
+On this day{ please| two years ago|}
+How was I feeling {a year ago|this time last year}
+{Memories|Look back} {from this day|from my journal}
+
+## flashcards
+{Open|Show me|Go to} {my|the} {flashcards|decks|vocabulary}
+{Flashcards|Decks|Card sets} {please|}
+I {want|would like} to {see|go through} my {flashcards|decks}
+Where do I find my {flashcards|decks}
+Would you show me my flashcards
+
+## study_start
+Quiz me on {the vocabulary|my cards|Spanish|capital cities}
+I {want|would like} to {study|practise vocabulary|review my cards} {now|}
+{Start|Begin} {a study session|studying|a quiz}{ please| in English|}
+Let's {study|practise|review} {vocabulary|French|the exam questions}
+Study {session|time}{: | }{English|biology|driving test}
+Can you test me on {Italian|yesterday's cards}
+
+## cards_due
+How many {cards|words} are due {today|for review}
+{Do I have|Should I} {to review|review} {cards|vocabulary} {today|still}
+{Due|Pending} {cards|reviews}{ please|}
+What's left to {review|study} {today|this evening}
+Have I {reviewed all my cards|finished my vocabulary} for today
+How much {is left to study|do I still have to learn} {today|in Spanish}
+
+## loyalty
+{Open|Show me|Go to} {my|the} {loyalty cards|rewards cards}
+{Loyalty cards|Rewards cards|Cards} {please|}
+I {want|would like} to {see|go through} my {loyalty cards|rewards cards}
+Where do I find my {loyalty cards|member cards}
+Would you show me my loyalty cards
+
+## card_show
+Show me {my Tesco card|the pharmacy card|the hardware store card|my library card}
+I'm at the {checkout|till}{, show my card|, loyalty card please|}
+{Barcode|Loyalty card|Rewards card} for {the supermarket|the drugstore|the gym}{ please|}
+Pull up {the card|my membership} for {the cinema|the petrol station}
+The cashier wants to see {my card|the barcode}
+Can you display {the card|the barcode} for {the DIY store|Ikea}
+
+## card_add
+Add {my new|the} {loyalty card|rewards card} {from the supermarket|from the bakery|from the DIY store}
+New loyalty card{: | }{drugstore|bookshop|swimming pool}
+Scan {this card|the barcode} {in|and save it}
+I got {a new card|a membership card} {from the club|today}{, save it|, add it|}
+Add {the card|the rewards card} for {the cinema|the furniture store}
+Can you {save|add} {a loyalty card|my library card}
+
+## subscriptions
+{Open|Show me|Go to} {my|the} {subscriptions|memberships}
+{Subscriptions|Memberships} {please|}
+I {want|would like} to {see|check|go through} my {subscriptions|memberships}
+Which subscriptions {do I have|am I paying for|are running}
+Would you show me my subscriptions
+
+## subscription_cancel
+Cancel my {newspaper subscription|streaming subscription|gym membership|phone contract}
+I {want|would like} to {cancel|end|get rid of} {the subscription|my membership}
+{End|Stop} {the subscription|the membership} {to the paper|for the magazine|for cloud storage}
+Unsubscribe{ me|} from {the magazine|the music service|the meal kit}
+I don't {need|want} {that subscription|the magazine} anymore{, cancel it|}
+Can you cancel {the subscription|the contract} {with the publisher|for storage}
+
+## subscription_next
+When is the next {subscription|payment} {charged|due}
+{Which subscription|What} is charged {next|this month}
+{Next|Upcoming} {payment|charge|billing}{ please|}
+How much do I pay for {subscriptions|my subscriptions} {per month|in total}
+When does {my subscription|the newspaper} {renew|run out}
+Is a {subscription|payment} {due soon|coming up this week}

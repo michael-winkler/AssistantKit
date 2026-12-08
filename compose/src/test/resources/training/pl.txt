@@ -1005,3 +1005,73 @@ Ile kroków {zrobiłem|przeszedłem} {dzisiaj|do tej pory}
 Ile przeszedłem {dzisiaj|w tym tygodniu}
 {Liczba kroków|Moje kroki}{ proszę|}
 Czy osiągnąłem {cel kroków|dziesięć tysięcy kroków}
+
+# ---------------------------------------------------------------- Nowe obszary: dziennik, fiszki, karty lojalnościowe, subskrypcje
+
+## journal
+{Otwórz|Pokaż mi|Przejdź do} {mój |}{dziennik|pamiętnik}
+Chcę {poczytać dziennik|zobaczyć stare wpisy}
+Gdzie znajdę mój dziennik
+
+## journal_write
+Drogi pamiętniku{: |, }{dziś był dobry dzień|jestem zmęczony|byliśmy nad jeziorem}
+Napisz w dzienniku, że {wycieczka była super|prezent mi się podobał}
+Chcę {napisać wpis|napisać o swoim dniu}
+Nowy wpis do dziennika{ proszę|: pierwszy śnieg|}
+
+## journal_past
+Co pisałem {rok temu|w zeszłym roku|tego dnia}
+Co się działo {rok temu dzisiaj|tego dnia kiedyś}
+Pokaż wpisy z {tego dnia rok temu|tego dnia w poprzednich latach}
+Jak się czułem {rok temu|o tej porze w zeszłym roku}
+
+## flashcards
+{Otwórz|Pokaż mi|Przejdź do} {moje |}{fiszki|talie|słówka}
+Chcę {zobaczyć|przejrzeć} {moje fiszki|talie}
+Gdzie znajdę moje fiszki
+
+## study_start
+Przepytaj mnie ze {słówek|fiszek|hiszpańskiego|stolic}
+Chcę {się uczyć|powtórzyć fiszki|ćwiczyć słówka} {teraz|}
+{Zacznij|Rozpocznij} {naukę|sesję nauki|quiz}{ proszę|}
+Pouczmy się {słówek|francuskiego|pytań egzaminacyjnych}
+
+## cards_due
+Ile {fiszek|słówek} jest {dziś|do powtórki}
+Czy muszę {dziś|jeszcze} powtarzać fiszki
+{Fiszki do powtórki|Zaległe powtórki}{ proszę|}
+Ile jeszcze muszę się nauczyć {dzisiaj|z hiszpańskiego}
+
+## loyalty
+{Otwórz|Pokaż mi|Przejdź do} {moje |}{karty lojalnościowe|karty stałego klienta}
+Chcę {zobaczyć|przejrzeć} {moje karty|karty lojalnościowe}
+Gdzie znajdę moje karty lojalnościowe
+
+## card_show
+Pokaż {kartę z Biedronki|kartę z apteki|kartę z marketu budowlanego|kartę biblioteczną}
+Jestem przy kasie{, pokaż moją kartę|}
+{Kod kreskowy|Karta} {z supermarketu|z drogerii|na siłownię}{ proszę|}
+Kasjerka chce zobaczyć {moją kartę|kod}
+
+## card_add
+Dodaj {moją nową|tę} kartę {z supermarketu|z piekarni|z Rossmanna}
+Nowa karta lojalnościowa{: | }{drogeria|księgarnia|basen}
+Zeskanuj {tę kartę|kod kreskowy}
+Dostałem {nową kartę|kartę członkowską}{, zapisz ją|}
+
+## subscriptions
+{Otwórz|Pokaż mi|Przejdź do} {moje |}{subskrypcje|abonamenty}
+Chcę {zobaczyć|sprawdzić} {moje subskrypcje|abonamenty}
+Jakie mam subskrypcje
+
+## subscription_cancel
+Anuluj {prenumeratę gazety|subskrypcję streamingu|karnet na siłownię}
+Chcę {anulować|zakończyć} {subskrypcję|członkostwo}
+Wypowiedz {abonament|umowę} {na telefon|na chmurę}
+Nie potrzebuję już {tej subskrypcji|magazynu}{, anuluj|}
+
+## subscription_next
+Kiedy będzie następna {płatność|opłata za subskrypcję}
+Która subskrypcja jest pobierana {następna|w tym miesiącu}
+{Najbliższa|Następna} płatność{ proszę|}
+Ile płacę za {subskrypcje|abonamenty} {miesięcznie|w sumie}

@@ -1005,3 +1005,73 @@ Kolik kroků jsem {dnes|zatím} {udělal|ušel}
 Kolik jsem {dnes|tento týden} nachodil
 {Počet kroků|Moje kroky}{ prosím|}
 Splnil jsem {cíl kroků|deset tisíc kroků}
+
+# ---------------------------------------------------------------- Nové oblasti: deník, kartičky, věrnostní karty, předplatné
+
+## journal
+{Otevři|Ukaž mi|Přejdi na} {můj |}{deník|zápisník}
+Chci {si přečíst deník|vidět staré zápisy}
+Kde najdu můj deník
+
+## journal_write
+Milý deníčku{: |, }{dnes byl dobrý den|jsem unavený|byli jsme u jezera}
+Napiš do deníku, že {výlet byl super|dárek mě potěšil}
+Chci {napsat zápis|napsat o svém dni}
+Nový zápis do deníku{ prosím|: první sníh|}
+
+## journal_past
+Co jsem psal {před rokem|loni|v tento den}
+Co se dělo {dnes před rokem|v tento den dřív}
+Ukaž zápisy z {tohoto dne před rokem|tohoto dne v minulých letech}
+Jak jsem se cítil {před rokem|loni touhle dobou}
+
+## flashcards
+{Otevři|Ukaž mi|Přejdi na} {moje |}{kartičky|balíčky|slovíčka}
+Chci {vidět|projít} {moje kartičky|balíčky}
+Kde najdu moje kartičky
+
+## study_start
+Vyzkoušej mě ze {slovíček|kartiček|španělštiny|hlavních měst}
+Chci {se učit|zopakovat kartičky|procvičit slovíčka} {teď|}
+{Spusť|Začni} {učení|lekci|kvíz}{ prosím|}
+Pojďme se učit {slovíčka|francouzštinu|otázky ke zkoušce}
+
+## cards_due
+Kolik {kartiček|slovíček} je {dnes|k opakování}
+Musím {dnes|ještě} opakovat kartičky
+{Kartičky k opakování|Zbývající opakování}{ prosím|}
+Kolik se ještě musím naučit {dnes|ze španělštiny}
+
+## loyalty
+{Otevři|Ukaž mi|Přejdi na} {moje |}{věrnostní karty|zákaznické karty}
+Chci {vidět|projít} {moje karty|věrnostní karty}
+Kde najdu moje věrnostní karty
+
+## card_show
+Ukaž {kartu z Albertu|kartu z lékárny|kartu z hobbymarketu|čtenářskou kartu}
+Jsem u pokladny{, ukaž moji kartu|}
+{Čárový kód|Karta} {ze supermarketu|z drogerie|do posilovny}{ prosím|}
+Pokladní chce vidět {moji kartu|kód}
+
+## card_add
+Přidej {moji novou|tuhle} kartu {ze supermarketu|z pekárny|z drogerie}
+Nová věrnostní karta{: | }{drogerie|knihkupectví|bazén}
+Naskenuj {tuhle kartu|čárový kód}
+Dostal jsem {novou kartu|členskou kartu}{, ulož ji|}
+
+## subscriptions
+{Otevři|Ukaž mi|Přejdi na} {moje |}{předplatné|členství}
+Chci {vidět|zkontrolovat} {moje předplatné|členství}
+Jaká mám předplatná
+
+## subscription_cancel
+Zruš {předplatné novin|předplatné streamingu|permanentku do posilovny}
+Chci {zrušit|ukončit} {předplatné|členství}
+Vypověz {smlouvu|tarif} {na telefon|na cloud}
+Už nepotřebuju {to předplatné|časopis}{, zruš ho|}
+
+## subscription_next
+Kdy bude další {platba|platba za předplatné}
+Které předplatné se strhne {příště|tento měsíc}
+{Nejbližší|Další} platba{ prosím|}
+Kolik platím za {předplatné|předplatná} {měsíčně|celkem}
