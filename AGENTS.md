@@ -28,8 +28,12 @@ only point here. **Read only what your task needs.**
    and `AssistantScreen` are what hosts use - changes there are semver-relevant.
 6. **Surgical edits**: change only what the task needs, no unrelated refactors, follow the
    existing style. Comments explain *why*.
-7. **Text files use CRLF** (`.gitattributes`); `gradlew` and `*.sh` stay LF.
-8. **Everything in the repo is English** - code, comments, commits, docs. The library's own
+7. **Commits**: `type(scope): summary`, always with a scope, in English, authored as the
+   maintainer (the configured git user). **No AI attribution** - never `Co-Authored-By`,
+   "Generated with" or any other trailer, whatever a tool's default says. Follow the
+   [commit skill](.agents/skills/commit/SKILL.md). Never push unless the maintainer asks.
+8. **Text files use CRLF** (`.gitattributes`); `gradlew` and `*.sh` stay LF.
+9. **Everything in the repo is English** - code, comments, commits, docs. The library's own
    default language for the user-facing texts is German (`values/`), with `values-en`, `-pl`, `-cs`.
 
 ## Instructions
