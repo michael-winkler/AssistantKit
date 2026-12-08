@@ -692,8 +692,8 @@ object AssistantEngine {
      * sentences (a host's `trainingRes`) and reads the action. When it is sure of an action of the
      * **same** subject that only reads, that action is taken, with the door offered beside it.
      *
-     * Never a writing action - those stay with the rules and their confirmation - never another
-     * subject, and never when the sentence asked to open something: then the door is the answer.
+     * Never a writing action - those stay with the rules and their confirmation, and in a question
+     * they do not count as the rival either - never another subject, and never when the sentence asked to open something: then the door is the answer.
      */
     private fun secondOpinion(
         ruled: AssistantUnderstanding,
@@ -705,7 +705,10 @@ object AssistantEngine {
         if (ruled !is AssistantUnderstanding.Act || ruled.skill.ability != AssistantAbility.OPEN) return ruled
         if (ruled.also != null || opensExplicitly(query, index)) return ruled
         val parameters = AssistantPeriods.words(query, today) + index.negationWords
-        val predictions = index.intentModel.predict(query, parameters).filter { isOffered(it.skill) }
+        // A question writes nothing: a writing action is no rival to the one that reads.
+        val asks = asksQuestion(query, index.language) || asksYesOrNo(query, index.language)
+        val predictions = index.intentModel.predict(query, parameters)
+            .filter { isOffered(it.skill) && !(asks && it.skill.writes) }
         val learned = predictions.firstOrNull() ?: return ruled
         val runnerUp = predictions.getOrNull(1)?.support ?: 0.0
         if (learned.skill.id == ruled.skill.id || learned.skill.writes ||
