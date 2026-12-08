@@ -131,6 +131,45 @@ class AssistantWordingTest {
         assertNotEquals("tasks", understood("show my tags", dark))
     }
 
+    private val tasks = AssistantIndex(
+        skills = listOf(
+            AssistantSkillEntry(skill = skill("notes", AssistantAbility.OPEN), title = "Notizen", description = "", keywords = listOf("notizen", "notiz", "notes")),
+            AssistantSkillEntry(skill = skill("tasks", AssistantAbility.OPEN), title = "Aufgaben", description = "", keywords = listOf("aufgaben", "aufgabe", "tasks")),
+            AssistantSkillEntry(
+                skill = AssistantSkill(
+                    id = "reminders_clear", titleRes = 0, descriptionRes = 0, keywordsRes = 0,
+                    ability = AssistantAbility.FLOW, icon = AssistantIcon("ITEM", Icons.Outlined.Star),
+                    module = "reminders", confirms = true, destroys = true
+                ),
+                title = "Clear reminders", description = "", keywords = listOf("delete reminders", "clear reminders", "smazat pripominky")
+            )
+        ),
+        stopWords = setOf("die", "der", "the", "my"),
+        negationWords = setOf("nicht", "kein", "keine", "not", "dont", "do not", "ne"),
+        language = "de"
+    )
+
+    @Test
+    fun `a correction asks for what follows it, not for what it refused`() {
+        assertEquals("tasks", understood("Nicht die Notizen, sondern die Aufgaben", tasks))
+        assertEquals("tasks", understood("Nicht die Notizen, die Aufgaben", tasks))
+        assertEquals("tasks", understood("Not the notes, the tasks", tasks.copy(language = "en")))
+    }
+
+    @Test
+    fun `don't is a negation once its apostrophe is gone`() {
+        assertEquals(listOf("dont", "delete", "my", "reminders"), AssistantEngine.tokenize("Don't delete my reminders"))
+        assertNotEquals("reminders_clear", understood("Don't delete my reminders", tasks.copy(language = "en")))
+    }
+
+    @Test
+    fun `a Czech verb with its not written on refuses`() {
+        val czech = tasks.copy(language = "cs")
+        assertTrue(AssistantSemantics.isNegation("nemaz", czech))
+        assertFalse(AssistantSemantics.isNegation("nemocnice", czech))
+        assertFalse(AssistantSemantics.isNegation("nemaz", tasks))
+    }
+
     @Test
     fun `words that stand in for each other widen a keyword`() {
         assertTrue("kommender termin" in AssistantVocabulary.keywords("naechster termin", "de"))

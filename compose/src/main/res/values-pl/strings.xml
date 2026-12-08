@@ -66,7 +66,7 @@
     <string name="assistant_date_before_yesterday">Przedwczoraj</string>
     <string name="assistant_date_tomorrow">Jutro</string>
     <!-- Woerter, die eine Anweisung zuruecknehmen: nichts Schreibendes laeuft dann ohne Rueckfrage. -->
-    <string name="assistant_negation_words">nie,zaden,żaden,zadna,żadna,nigdy</string>
+    <string name="assistant_negation_words">nie,zaden,żaden,zadna,żadna,nigdy,nikt,nikogo,nic</string>
     <string name="assistant_greeting_words">cześć,hej,witaj,witam,siema,dzień,dobry,wieczór,asystent,asystencie</string>
     <string name="assistant_farewell_words">do,widzenia,zobaczenia,pa,papa,dobranoc,miłego,milego,weekendu,narazie,razie,trzymaj,się</string>
     <string name="assistant_thanks_words">dzięki,dzieki,dziękuję,dziekuje,bardzo,super,świetnie,swietnie</string>

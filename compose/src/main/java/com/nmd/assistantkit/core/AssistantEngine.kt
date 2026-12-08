@@ -849,6 +849,15 @@ object AssistantEngine {
 
         val available = offered(index, isOffered)
 
+        // **"Nicht die Notizen, sondern die Aufgaben" asks for the tasks.** The refusal took the
+        // whole sentence with it and the notes were offered back - the one thing it said no to.
+        // What follows the correction is read on its own; when that says nothing, the sentence is
+        // read whole as before.
+        corrected(query, allTokens, index)
+            ?.let { read(it, index, today, isOffered, count) }
+            ?.takeIf { it !is AssistantUnderstanding.Unclear }
+            ?.let { return it }
+
         count(
             AssistantCount(
                 inputTokens = allTokens.size,
@@ -1691,7 +1700,7 @@ object AssistantEngine {
      */
     private fun refusesDoor(words: List<String>, entry: AssistantSkillEntry, index: AssistantIndex): Boolean =
         words.indices.any { at ->
-            words[at] in index.negationWords &&
+            AssistantSemantics.isNegation(words[at], index) &&
                     words.drop(at + 1).take(REFUSED_DOOR_REACH).any { word ->
                         hasStrongKeyword(entry, listOf(word), index.stopWords)
                     }
@@ -2433,6 +2442,34 @@ object AssistantEngine {
      * "Where" and the singular "is" in each language, and the [AssistantWordGroup.SEARCH] word
      * the pair stands for (see [words]).
      */
+    /**
+     * What a correction asks for instead - `null` when the sentence corrects nothing.
+     *
+     * A refusal followed by "sondern", "but", "ale", "nur" and their kind: the part after it. A
+     * sentence that **starts** with its refusal ("Nicht die Notizen, die Aufgaben", "Not the notes,
+     * the tasks") is corrected at its comma, too; in the middle of a sentence a comma is just a
+     * comma ("Ich kann nicht kommen, weil ich krank bin").
+     */
+    private fun corrected(query: String, words: List<String>, index: AssistantIndex): String? {
+        val refusal = words.indexOfFirst { AssistantSemantics.isNegation(it, index) }
+        if (refusal < 0 || AssistantSemantics.takesBack(words.getOrNull(refusal + 1))) return null
+
+        val turn = (refusal + 1 until words.size).firstOrNull { words[it] in CORRECTIONS }
+        if (turn != null) {
+            return words.drop(turn + 1).takeIf { it.isNotEmpty() }?.joinToString(SPACE)
+        }
+        if (refusal != 0 || COMMA !in query) return null
+        return tokenize(query.substringAfter(COMMA)).takeIf { it.isNotEmpty() }?.joinToString(SPACE)
+    }
+
+    /** The words that turn a refusal into what is wanted instead, normalised. */
+    private val CORRECTIONS = setOf(
+        "sondern", "aber", "nur", "lieber", "but", "rather", "instead", "only", "just",
+        "ale", "lecz", "tylko", "raczej", "jen", "pouze", "spis"
+    )
+
+    private const val COMMA = ","
+
     /** "Is there a ...": the question, the article of one thing, and the word of searching. */
     private val EXISTS = mapOf(
         "de" to Triple(listOf("gibt", "es"), setOf("ein", "eine", "einen"), "suchen"),
@@ -2607,6 +2644,21 @@ object AssistantEngine {
     fun tokenize(text: String): List<String> =
         normalize(text).split(SPACE).filter { it.isNotBlank() }
             .flatMap { CLOSED_UP[it] ?: listOf(it) }
+            .fold(mutableListOf<String>()) { words, word ->
+                // "don't" loses its apostrophe to the normaliser and comes apart into "don" and
+                // "t" - and with it the one word that says "not". Put back together, "dont" is
+                // the negation the language's list has always held.
+                val last = words.lastOrNull()
+                if (word == CONTRACTED_NOT && last != null && last.endsWith('n')) {
+                    words[words.lastIndex] = last + word
+                } else {
+                    words += word
+                }
+                words
+            }
+
+    /** What is left of an English "n't" behind its apostrophe. */
+    private const val CONTRACTED_NOT = "t"
 
     /** Two words written as one, and the two they are. */
     private val CLOSED_UP = mapOf(

@@ -55,6 +55,7 @@ internal object CorpusCases {
             Category("de_open", "de", "Nur öffnen", deOpen),
             Category("de_noise", "de", "Nichts tun: Rauschen und Fremdes", deNoise),
             Category("de_negated_other", "de", "Verneint, aber etwas anderes", deNegatedOther),
+            Category("de_corrected", "de", "Korrigiert, verneint, zwei Wünsche", deCorrected),
             Category("en_phrasing", "en", "English", enPhrasing),
             Category("en_noise", "en", "English: do nothing", enNoise),
             Category("pl_phrasing", "pl", "Polski", plPhrasing),
@@ -340,6 +341,28 @@ internal object CorpusCases {
     )
 
     // Found in a host: the "nicht" belonged to the coming, and the door was what was meant.
+    /** A refusal that says what is wanted instead, a refusal on its own, two requests, questions. */
+    private val deCorrected = listOf(
+        "Nicht die Notizen, sondern die Aufgaben" to TASKS,
+        "Nein, ich meine den Kalender" to CALENDAR,
+        "Keine Erinnerung, eine Notiz bitte" to NOTE_CREATE,
+        "Nicht anrufen, nur die Kontakte zeigen" to CONTACTS,
+        "Ich will keinen Termin, sondern eine Aufgabe anlegen" to TASK_CREATE,
+        "Lösch nicht die Erinnerungen" to NO_ACTION,
+        "Bitte keinen Dunkelmodus" to NO_ACTION,
+        "Ruf niemanden an" to NO_ACTION,
+        "Leg eine Notiz an und zeig mir dann die Aufgaben" to NOTE_CREATE,
+        "Öffne den Kalender und danach die Kontakte" to CALENDAR,
+        "Wie viele Notizen habe ich insgesamt" to NOTE_COUNT,
+        "Wann habe ich den nächsten Termin" to APPOINTMENT_NEXT,
+        "Habe ich noch was offen" to TASK_OPEN,
+        "Was muss ich alles noch erledigen" to TASK_OPEN,
+        "Wann steht der nächste Termin an" to APPOINTMENT_NEXT,
+        "Wie mache ich eine Notiz" to NOTE_CREATE,
+        "Wo finde ich die Einstellungen" to SETTINGS,
+        "Wie schalte ich den Dunkelmodus ein" to DARK_MODE
+    )
+
     private val deNegatedOther = listOf(
         "Ich kann heute nicht kommen, zeig mir den Kalender" to CALENDAR,
         "Ich komme heute nicht dazu, zeig mir meine Aufgaben" to TASKS,
@@ -466,7 +489,16 @@ internal object CorpusCases {
         "so what's my next appointment then" to APPOINTMENT_NEXT,
         "Notes" to NOTES,
         "Reminders" to REMINDERS,
-        "Tasks" to TASKS
+        "Tasks" to TASKS,
+        "Not the notes, the tasks" to TASKS,
+        "No, I mean the calendar" to CALENDAR,
+        "Don't delete my reminders" to NO_ACTION,
+        "Don't call anyone" to NO_ACTION,
+        "Make a note and then show my tasks" to NOTE_CREATE,
+        "When's the next meeting" to APPOINTMENT_NEXT,
+        "Is anything still open" to TASK_OPEN,
+        "How do I turn on dark mode" to DARK_MODE,
+        "Where are the settings" to SETTINGS
     )
 
     private val enNoise = listOf(
@@ -543,7 +575,11 @@ internal object CorpusCases {
         "Notatki" to NOTES,
         "Zadania" to TASKS,
         "zadzwon do mamy" to CONTACT_CALL,
-        "wlacz tryb ciemny" to DARK_MODE
+        "wlacz tryb ciemny" to DARK_MODE,
+        "Nie notatki, tylko zadania" to TASKS,
+        "Nie usuwaj przypomnień" to NO_ACTION,
+        "Ile notatek mam w sumie" to NOTE_COUNT,
+        "Gdzie są ustawienia" to SETTINGS
     )
 
     private val csPhrasing = listOf(
@@ -605,6 +641,10 @@ internal object CorpusCases {
         "Úkoly" to TASKS,
         "zavolej mame" to CONTACT_CALL,
         "zapni tmavy rezim" to DARK_MODE,
-        "Poznámka" to NOTES
+        "Poznámka" to NOTES,
+        "Ne poznámky, ale úkoly" to TASKS,
+        "Nemaž připomínky" to NO_ACTION,
+        "Kolik poznámek mám celkem" to NOTE_COUNT,
+        "Kde je nastavení" to SETTINGS
     )
 }

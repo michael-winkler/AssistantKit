@@ -66,7 +66,7 @@
     <string name="assistant_date_before_yesterday">Vorgestern</string>
     <string name="assistant_date_tomorrow">Morgen</string>
     <!-- Woerter, die eine Anweisung zuruecknehmen: nichts Schreibendes laeuft dann ohne Rueckfrage. -->
-    <string name="assistant_negation_words">kein,keine,keinen,keinem,keiner,keins,nicht,nichts,nie,niemals,weder</string>
+    <string name="assistant_negation_words">kein,keine,keinen,keinem,keiner,keins,nicht,nichts,nie,niemals,weder,niemand,niemanden,niemandem</string>
     <string name="assistant_greeting_words">hallo,hi,hey,servus,moin,na,tach,grüß,grüss,gruß,gott,grüezi,guten,morgen,tag,abend,mahlzeit,assistent</string>
     <string name="assistant_farewell_words">tschüss,tschüs,tschuess,tschues,tschau,ciao,bye,wiedersehen,auf,bis,später,spaeter,bald,dann,gute,nacht,schönes,schoenes,schönen,schoenen,wochenende,machs,gut</string>
     <string name="assistant_thanks_words">danke,dankeschön,dankeschoen,dank,vielen,besten,herzlichen,merci,super,prima,toll,klasse,perfekt</string>

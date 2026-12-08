@@ -261,7 +261,8 @@ object AssistantSemantics {
         // it is the one signal that must never be lost to a filter. A pseudo-negation is skipped:
         // "nicht nur" says the opposite of "nicht".
         words.forEachIndexed { at, word ->
-            if (word in index.negationWords && words.getOrNull(at + 1) !in PSEUDO &&
+            if (isNegation(word, index) &&
+                words.getOrNull(at + 1) !in PSEUDO &&
                 !remembers(words, at) && !stillNot(query, words, at, index.language)
             ) {
                 taken[at] = true
@@ -464,10 +465,8 @@ object AssistantSemantics {
      * Whether the sentence refuses to forget something - "Vergiss nicht ...", "Don't let me forget
      * ...", "Nie zapomnij ...", "Nezapomeň ...": a request to be reminded of it.
      */
-    internal fun refusesToForget(all: List<String>): Boolean {
-        // "don't" comes apart into "don" and "t"; the letter left over is no word of its own.
-        val words = all.filter { it.length > 1 }
-        return words.indices.any { at ->
+    internal fun refusesToForget(words: List<String>): Boolean =
+        words.indices.any { at ->
             val word = words[at]
             // Czech writes the "not" onto the verb: "nezapomeň".
             FORGET.any { word.startsWith("ne$it") } ||
@@ -475,10 +474,37 @@ object AssistantSemantics {
                 (maxOf(0, at - FORGET_REACH)..minOf(words.lastIndex, at + FORGET_REACH))
                     .any { it != at && words[it] in NOT_FORGETTING }
         }
+
+    /** Whether the word says "not" - a word of the language's list, or a Czech verb with "ne". */
+    internal fun isNegation(word: String, index: AssistantIndex): Boolean =
+        word in index.negationWords || negatedVerb(word, index.language)
+
+    /** "Nicht nur", "not only": the words after a negation that take it back - see [PSEUDO]. */
+    internal fun takesBack(word: String?): Boolean = word in PSEUDO
+
+    /**
+     * A Czech verb with its "not" written on: "nemaž", "neruš", "nespouštěj".
+     *
+     * Czech has no separate word for it, so "Nemaž připomínky" carried no negation at all and read
+     * as the reminders' door - one step from reading as their deletion. The rest of the word has
+     * to end one of the language's verbs ("smaž" ends in "maž"), so that "nemocnice" and
+     * "neděle" stay what they are.
+     */
+    private fun negatedVerb(word: String, language: String): Boolean {
+        if (language != CZECH || !word.startsWith(CZECH_NOT)) return false
+        val verb = word.removePrefix(CZECH_NOT)
+        return verb.length >= MIN_NEGATED_VERB && !FORGET.any { verb.startsWith(it) } &&
+            AssistantVocabulary.groups(language).values.flatten().any { ' ' !in it && it.endsWith(verb) }
     }
 
+    private const val CZECH = "cs"
+    private const val CZECH_NOT = "ne"
+
+    /** The shortest verb a Czech "ne" is read on. */
+    private const val MIN_NEGATED_VERB = 3
+
     /** The negations a word of forgetting is refused with, normalised. */
-    private val NOT_FORGETTING = setOf("nicht", "nie", "not", "dont", "don", "never", "ne")
+    private val NOT_FORGETTING = setOf("nicht", "nie", "not", "dont", "never", "ne")
 
     /** How far from the negation a word of forgetting still belongs to it. */
     private const val FORGET_REACH = 3
