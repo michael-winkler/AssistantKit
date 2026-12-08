@@ -2645,7 +2645,10 @@ object AssistantEngine {
         }
         val head = query.substringBefore(':', "").takeIf { query.contains(':') }
             ?.let(::tokenize)?.takeIf { it.size <= MAX_NAMING_HEAD }
-        val titled = head != null && head.any(::isSubject)
+        // A title may also be the thing an action makes - "Spotkanie: księgowa czwartego".
+        val titled = head != null && query.substringAfter(':').isNotBlank() && head.any { token ->
+            isSubject(token) || available.any { hasStrongKeyword(it, listOf(token), index.stopWords) }
+        }
         return if ((marked || titled) && create !in words) {
             AssistantWords(words + create, words.spoken, words.exact, words.dated)
         } else {
@@ -2668,11 +2671,15 @@ object AssistantEngine {
         search: String
     ): AssistantWords? {
         val topics = TOPIC_MARKERS[index.language] ?: return null
+        // One word may stand between: "Które notatki są o podróży", "v poznámkách něco o pračce".
+        fun subjectBefore(at: Int): String? = allTokens.getOrNull(at - 1)?.let { before ->
+            if (before in TOPIC_BRIDGES) allTokens.getOrNull(at - 2) else before
+        }?.takeIf { token -> doors.any { hasStrongKeyword(it, listOf(token), index.stopWords) } }
         val at = allTokens.indices.firstOrNull { at ->
-            allTokens[at] in topics && at > 0 && allTokens.getOrNull(at + 1) != null &&
-                    doors.any { hasStrongKeyword(it, listOf(allTokens[at - 1]), index.stopWords) }
+            allTokens[at] in topics && allTokens.getOrNull(at + 1) != null && subjectBefore(at) != null
         } ?: return null
-        val door = doors.first { hasStrongKeyword(it, listOf(allTokens[at - 1]), index.stopWords) }
+        val subject = subjectBefore(at) ?: return null
+        val door = doors.first { hasStrongKeyword(it, listOf(subject), index.stopWords) }
         val searches = available.any { entry ->
             entry.skill.ability != AssistantAbility.OPEN && entry.skill.module == door.skill.module &&
                     entry.keywords.any { search in tokenize(it) }
@@ -2684,8 +2691,14 @@ object AssistantEngine {
     private val TOPIC_MARKERS = mapOf(
         "de" to setOf("mit", "ueber", "zum", "zur", "zu", "von", "wegen"),
         "en" to setOf("about", "on", "mentioning", "with", "containing", "regarding"),
-        "pl" to setOf("o", "z", "na"),
-        "cs" to setOf("o", "s", "k")
+        "pl" to setOf("o", "z", "ze", "na"),
+        "cs" to setOf("o", "s", "se", "k")
+    )
+
+    /** The words that may stand between the subject and its topic. */
+    private val TOPIC_BRIDGES = setOf(
+        "sind", "ist", "was", "etwas", "are", "is", "anything", "something",
+        "sa", "jest", "cos", "jsou", "je", "neco"
     )
 
     /** The word of creating and the word of searching each language's rules above add. */
@@ -2707,7 +2720,7 @@ object AssistantEngine {
     private val NAMING_ARTICLES = setOf("a", "an", "the", "ein", "eine", "einen", "einer", "einem", "die", "der", "den", "das")
 
     /** The words in front of a colon that may still be a title - "Neues To-do: ...". */
-    private const val MAX_NAMING_HEAD = 3
+    private const val MAX_NAMING_HEAD = 6
 
     /** The words a question after a number is asked with. */
     private val HOW_MANY = setOf("viele", "wieviele", "wievielen", "many", "ile", "kolik")

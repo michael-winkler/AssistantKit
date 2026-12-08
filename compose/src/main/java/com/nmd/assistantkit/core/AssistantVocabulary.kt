@@ -272,7 +272,8 @@ object AssistantVocabulary {
             AssistantWordGroup.CREATE to family(
                 "wprowadz,wprowadź,dodaj,zarejestruj,utworz,utwórz,zapisz,zrob,zrób,napisz," +
                         "dodac,dodać,utworzyc,utworzyć,stworz,stwórz,stworzyc,stworzyć,wpisz,wpisac,wpisać," +
-                        "zapisac,zapisać,dopisz,ustaw,ustawic,ustawić"
+                        "zapisac,zapisać,dopisz,ustaw,ustawic,ustawić," +
+                        "zorganizuj,zorganizowac,zorganizować,zaplanuj,zaplanowac,zaplanować,umow,umów,umowic,umówić"
             ),
             AssistantWordGroup.COPY to family("skopiuj,kopiuj,duplikuj"),
             AssistantWordGroup.SHOW to family("pokaz,pokaż,wyswietl,wyświetl,pokazac,pokazać,wyswietlic,wyświetlić,zobacz"),
@@ -292,7 +293,8 @@ object AssistantVocabulary {
         "cs" to mapOf(
             AssistantWordGroup.CREATE to family(
                 "zadej,pridej,přidej,zaevidovat,vytvor,vytvoř,zapis,zapiš,udelej,udělej,napis,napiš," +
-                        "pridat,přidat,vytvorit,vytvořit,zapsat,udelat,udělat,zadat,napsat"
+                        "pridat,přidat,vytvorit,vytvořit,zapsat,udelat,udělat,zadat,napsat," +
+                        "zorganizuj,zorganizovat,naplanuj,naplánuj,naplanovat,naplánovat,domluv,domluvit,pripis,připiš"
             ),
             AssistantWordGroup.COPY to family("kopiruj,kopíruj,zkopiruj,zkopíruj,duplikuj"),
             AssistantWordGroup.SHOW to family("ukaz,ukaž,zobraz,ukazat,ukázat,zobrazit"),
