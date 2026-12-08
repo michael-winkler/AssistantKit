@@ -252,7 +252,7 @@ object AssistantVocabulary {
             AssistantWordGroup.REQUEST to family("request,apply for,submit,hand in,ask for,file"),
             AssistantWordGroup.REPORT to family("report,notify,tell,inform,let know,flag"),
             AssistantWordGroup.COPY to family("copy,duplicate,repeat"),
-            AssistantWordGroup.SHOW to family("show,display,view,bring up,pull up"),
+            AssistantWordGroup.SHOW to family("show,display,bring up,pull up"),
             AssistantWordGroup.OPEN to family("open,go to,launch,navigate to,switch to"),
             AssistantWordGroup.START to family("start,begin,turn on,switch on,enable,activate"),
             AssistantWordGroup.STOP to family("stop,end,finish,turn off,switch off,disable,deactivate,pause"),
