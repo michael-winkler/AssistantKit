@@ -954,6 +954,7 @@ object AssistantEngine {
         val bestSkill = skillScores.firstOrNull()
             ?.let { best -> preferAction(best, skillScores, tokens, index.stopWords) }
             ?.let { best -> preferReading(best, skillScores, meaning) }
+            ?.let { best -> preferItem(best, skillScores, meaning) }
             ?.let { best -> implied(best, available, meaning, hasAction, isQuestion) }
         val bestHelp = helpScores.firstOrNull()
 
@@ -1629,6 +1630,44 @@ object AssistantEngine {
                     (named || (points >= SKILL_THRESHOLD && points * 2 >= best.second))
         }?.let { (entry, _) -> entry to best.second } ?: best
     }
+
+    /**
+     * **A door's word with a long number names one item behind the door.** "<list> 2027003" said
+     * the word of a module's list and a number nobody counts with: a list cannot open one of its
+     * entries, so the door was a reading that ignored half the sentence. The item is what a reading
+     * capability of the same module fetches, so that one takes the door's place - on the terms of
+     * [preferReading], a capability that writes is never chosen this way.
+     *
+     * **Why only a long number.** "Zeig mir 3 Einträge" or "die letzten 10" count; an amount or a
+     * year is no name of an item. Five digits and more in one word is a reference - an order, a case,
+     * an article - and nothing anyone counts with in a sentence to a phone.
+     */
+    private fun preferItem(
+        best: Pair<AssistantSkillEntry, Int>,
+        scores: List<Pair<AssistantSkillEntry, Int>>,
+        meaning: AssistantMeaning
+    ): Pair<AssistantSkillEntry, Int> {
+        if (best.first.skill.ability != AssistantAbility.OPEN || best.first.skill.writes) return best
+        if (meaning.tokens.none(::namesItem)) return best
+        val module = best.first.skill.module ?: return best
+
+        return scores.firstOrNull { (entry, points) ->
+            entry.skill.module == module &&
+                    !entry.skill.writes &&
+                    entry.skill.ability != AssistantAbility.OPEN &&
+                    points >= SKILL_THRESHOLD &&
+                    points * 2 >= best.second
+        }?.let { (entry, _) -> entry to best.second } ?: best
+    }
+
+    /** A number of [ITEM_DIGITS] digits and more within one word - a reference, not an amount. */
+    private fun namesItem(token: AssistantSemanticToken): Boolean =
+        token.category == AssistantSemanticCategory.NUMBER &&
+                token.rawValue.none(Char::isWhitespace) &&
+                token.rawValue.count(Char::isDigit) >= ITEM_DIGITS
+
+    /** From how many digits a number names an item rather than counting something. */
+    private const val ITEM_DIGITS = 5
 
     /**
      * Whether a negation of the input stands right before one of the door's own words - "keine
