@@ -492,3 +492,114 @@ I'd like {the|a} dark {design|theme}
 It would be {great|nice} if {the app|everything} were {dark|darker}
 {Easy on the eyes|Eye friendly}{: | }{dark theme|night mode} {on|please}
 {Switch|Toggle} {dark mode|night mode} {over|around|}
+
+# ---------------------------------------------------------------- New areas: shopping list, alarms, timer, messages
+
+## shopping
+{Open|Show me|Go to} {my|the} shopping list
+What's on {my|the} shopping list
+{Shopping list|Grocery list} {please|}
+What {do I|do we} {need|have} to {buy|get|pick up}
+What do we {still |}need from the {supermarket|shop|store}
+I'm at the {supermarket|store}{, what do I need|, show me the list}
+Pull up the {shopping|grocery} list
+What's missing {in the fridge|at home}
+Let me see the shopping list
+Would you show me the shopping list
+
+## shopping_add
+{Put|Add|Write} {milk|eggs|bread|butter|coffee|pasta} on {my|the} shopping list
+{Milk|Bananas|Toilet paper|Washing-up liquid} on the {shopping|grocery} list{ please|}
+We're out of {eggs|milk|sugar|flour}{, add it to the shopping list|, put it on the list|}
+Add {tomatoes|cheese|yogurt|rice} to {my|the} {shopping|grocery} list
+Can you put {bread|potatoes|onions} on the shopping list
+Shopping list{: | }{two litres of milk|six eggs|cat food}
+{Add|Put} {salt|oil|pepper} to my grocery list
+We've run out of {coffee|eggs|bread}{, put it on the shopping list|}
+{Fruit|Vegetables|Drinks} on the shopping list please
+Note {flour|honey|tea} for the shopping
+
+## shopping_clear
+{Clear|Empty|Delete} {my|the} shopping list
+{Reset|Wipe} the {shopping|grocery} list
+I've bought everything{, clear the list|, empty the shopping list}
+{Remove|Delete} everything from the shopping list
+The shopping list can {go|be cleared}
+Start a fresh shopping list
+
+## alarms
+{Open|Show me|Go to} {my|the} alarms
+Which alarms {are set|do I have}
+{Alarms|Alarm clock} {please|}
+{When|What time} {does|will} my alarm {go off|ring}
+Is there an alarm {set for tomorrow|set}
+{List|Show} all {my |}alarms
+Would you show me my alarms
+
+## alarm_create
+Wake me {up |}{tomorrow|on Monday|the day after tomorrow} at {six|half past six|seven}
+Set {an|my} alarm {for|at} {six am|seven thirty|five thirty}
+{New|A new} alarm for {tomorrow morning|seven|six o'clock}
+I {have|need} to get up {early|at five} {tomorrow|on Friday}{, set an alarm|, wake me|}
+Can you wake me {tomorrow|at six|in an hour}
+Alarm {for|at} {six|seven|half six}{ please|}
+I need an alarm {for|at} {tomorrow|six am}
+Wake me in {twenty minutes|half an hour}
+Could you wake me at six tomorrow
+
+## alarm_off
+{Turn|Switch} off {all|my} alarms
+{Disable|Deactivate|Cancel} {my|all} alarms
+I don't need an alarm {tomorrow|this weekend}
+No alarm {tomorrow|on Saturday|please}
+{Sleeping in|Day off} tomorrow{, alarms off|, turn off the alarm}
+The alarms {can|should} stay off
+
+## timer
+{Open|Show me|Go to} the timer
+{Timer|Countdown|Stopwatch} {please|}
+How long is {left|remaining} on the timer
+How much time is left on the {timer|countdown}
+Is a timer running
+Pull up the timer
+
+## timer_start
+Set a timer for {ten minutes|a quarter of an hour|three minutes|an hour}
+{Timer|Countdown} for {five|twenty|eight} minutes
+{Start|Run} a {timer|countdown} {for|of} {ten minutes|half an hour}
+{Tell me|Let me know} in {ten|fifteen|forty} minutes{, the pasta is done|, when time is up|}
+I need a timer for {the cake|the pizza|the laundry}
+Count down {ten|five} minutes
+{Start the timer|Timer on|Timer go}
+{Pizza|Tea|Egg} timer{: | }{twelve|three|seven} minutes
+
+## messages
+{Open|Show me|Go to} {my|the} messages
+{Messages|Inbox} {please|}
+{List|Show} all {my |}messages
+I {want|would like} to {read|see|check} my messages
+Pull up my inbox
+What did {Anna|mum|Tom} write
+{Open|Show} {the|my} {chat|conversation} with {Lisa|dad|the group}
+Would you show me my messages
+
+## message_send
+{Text|Message|Write to} {Anna|Tom|mum|my brother}{ that I'll be late| that I'm on my way|}
+Send {a message|a text} to {dad|Lisa|the group|the landlord}
+{Tell|Let} {Tom|grandma|the neighbour} know {by text |}that {I'm almost there|it'll be late|all is fine}
+{New|A new} message {to|for} {Max|Julia|the family}{: | }{be there in ten|please bring bread|thanks}
+{Reply to|Answer} {Anna|Peter|my sister}{ that| }{I'm in|tomorrow works|I'll call}
+Can you text {Lena|my husband|the group} that {I'm running late|dinner is ready}
+I want to write {something|a message} to {Felix|my mother|the coach}
+{Write|Compose|Send} a {message|text} {to|for} {Ben|Sophie|grandpa}
+Could you send Mr Weber a message
+
+## message_unread
+Do I have {any |}{new|unread} messages
+Are there {any |}{new|unread} messages
+How many {new|unread} messages {do I have|are there}
+{Who|What} {wrote|messaged} me {lately|recently|}
+{Read|Show} {my|the} {unread|new} messages{ please|}
+Anything new in my inbox
+Any {new |}messages for me
+Read me my new messages

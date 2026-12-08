@@ -408,3 +408,88 @@ Chtěl bych tmavý vzhled
 {Tma|Tmavěji}{ prosím|}
 Bylo by {fajn|super}, kdyby aplikace byla tmavá
 Přepni režim {noční|tmavý}
+
+# ---------------------------------------------------------------- Nové oblasti: nákupní seznam, budíky, minutka, zprávy
+
+## shopping
+{Otevři|Ukaž mi|Přejdi na} {můj |}nákupní seznam
+Co je na nákupním seznamu
+{Nákupní seznam|Můj nákupní seznam} {prosím|}
+Co {musím|mám} koupit
+Co ještě potřebujeme z obchodu
+Jsem v obchodě{, co mám koupit|, ukaž seznam}
+Co chybí v lednici
+Chtěl bych vidět nákupní seznam
+
+## shopping_add
+{Přidej|Zapiš|Připiš} {mléko|vejce|chleba|máslo|kávu|těstoviny} na nákupní seznam
+{Mléko|Banány|Toaletní papír|Prostředek na nádobí} na nákupní seznam{ prosím|}
+Došla {vejce|mouka}{, přidej to na nákupní seznam|}
+Došlo {mléko|cukr}{, přidej to na nákupní seznam|}
+Můžeš připsat {chleba|brambory|cibuli} na nákup
+Nákupní seznam{: | }{dva litry mléka|šest vajec|krmení pro kočku}
+{Ovoce|Zelenina|Pití} na nákupní seznam
+
+## shopping_clear
+{Vymaž|Smaž|Vyprázdni} nákupní seznam
+Všechno koupeno{, vymaž seznam|}
+Smaž všechno z nákupního seznamu
+Začni nový nákupní seznam
+
+## alarms
+{Otevři|Ukaž mi|Přejdi na} {moje |}budíky
+Jaké budíky {jsou nastavené|mám}
+V kolik {zvoní|zazvoní} budík
+Je nastavený budík na zítra
+Ukaž všechny budíky
+
+## alarm_create
+Vzbuď mě {zítra|v pondělí|pozítří} v {šest|půl sedmé|sedm}
+{Nastav|Natoč} budík na {šestou|půl osmé|pět třicet}
+Nový budík na {zítra ráno|sedmou}
+Musím vstávat {brzy|v pět} {zítra|v pátek}{, nastav budík|, vzbuď mě|}
+Můžeš mě vzbudit {zítra|v šest|za hodinu}
+Vzbuď mě za {dvacet minut|půl hodiny}
+
+## alarm_off
+Vypni {všechny|moje} budíky
+{Deaktivuj|Zruš} budíky
+Nepotřebuju budík {zítra|o víkendu}
+Zítra bez budíku{ prosím|}
+Budíky mají být vypnuté
+
+## timer
+{Otevři|Ukaž mi|Přejdi na} minutku
+Kolik zbývá na minutce
+Běží ještě minutka
+{Minutka|Stopky|Odpočet} {prosím|}
+
+## timer_start
+Nastav minutku na {deset minut|čtvrt hodiny|tři minuty|hodinu}
+{Minutka|Odpočet} na {pět|dvacet|osm} minut
+{Spusť|Zapni} {minutku|odpočet} na {deset minut|půl hodiny}
+Dej mi vědět za {deset|patnáct} minut{, že jsou těstoviny hotové|}
+Potřebuju minutku na {koláč|pizzu|prádlo}
+Odpočítej {deset|pět} minut
+
+## messages
+{Otevři|Ukaž mi|Přejdi na} {moje |}zprávy
+{Schránka|Zprávy} {prosím|}
+Chci si přečíst {moje |}zprávy
+Co napsal{a|} {Anna|máma|Tonda}
+Ukaž chat s {Lucií|tátou|skupinou}
+
+## message_send
+Napiš {Anně|Tondovi|mámě|bratrovi}{, že přijdu později|, že jsem na cestě|}
+Pošli {zprávu|SMS} {tátovi|Lucii|skupině|pronajímateli}
+Dej vědět {Tondovi|babičce|sousedce}, že {hned jsem tam|bude to později|je všechno v pořádku}
+Nová zpráva pro {Maxe|Julii|rodinu}{: | }{budu tam za deset minut|kup chleba|díky}
+Odepiš {Anně|Petrovi|sestře}, že {přijdu|zítra to jde|zavolám}
+Chci něco napsat {Felixovi|mámě|trenérovi}
+
+## message_unread
+Mám {nové|nepřečtené} zprávy
+Kolik mám {nových|nepřečtených} zpráv
+Kdo mi {napsal|psal}
+{Přečti|Ukaž} {nové|nepřečtené} zprávy
+Něco nového ve schránce

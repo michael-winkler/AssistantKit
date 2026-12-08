@@ -13,6 +13,8 @@ import com.nmd.assistantkit.core.AssistantSemanticCategory
 import com.nmd.assistantkit.core.AssistantWordGroup.CANCEL
 import com.nmd.assistantkit.core.AssistantWordGroup.CREATE
 import com.nmd.assistantkit.core.AssistantWordGroup.SEARCH
+import com.nmd.assistantkit.core.AssistantWordGroup.START
+import com.nmd.assistantkit.core.AssistantWordGroup.STOP
 import com.nmd.assistantkit.core.assistantCatalog
 import java.io.File
 
@@ -53,6 +55,17 @@ internal object CorpusCatalog {
     const val CONTACT_CALL = "contact_call"
     const val SETTINGS = "settings"
     const val DARK_MODE = "dark_mode"
+    const val SHOPPING = "shopping"
+    const val SHOPPING_ADD = "shopping_add"
+    const val SHOPPING_CLEAR = "shopping_clear"
+    const val ALARMS = "alarms"
+    const val ALARM_CREATE = "alarm_create"
+    const val ALARM_OFF = "alarm_off"
+    const val TIMER = "timer"
+    const val TIMER_START = "timer_start"
+    const val MESSAGES = "messages"
+    const val MESSAGE_SEND = "message_send"
+    const val MESSAGE_UNREAD = "message_unread"
 
     private val texts = mutableMapOf<Int, Map<String, String>>()
 
@@ -312,6 +325,177 @@ internal object CorpusCatalog {
                 ),
                 exampleRes = t("Ruf Anna an", "Call Anna", "Zadzwoń do Anny", "Zavolej Anně"),
                 execution = Run(CONTACT_CALL, confirms = true)
+            )
+        }
+        feature(
+            id = SHOPPING,
+            trainingRes = training(SHOPPING),
+            titleRes = t("Einkaufsliste", "Shopping list", "Lista zakupów", "Nákupní seznam"),
+            descriptionRes = t("Zeigt deine Einkaufsliste.", "Shows your shopping list.", "Pokazuje listę zakupów.", "Ukáže nákupní seznam."),
+            keywordsRes = t(
+                "einkaufsliste,einkaufszettel,meine einkaufsliste",
+                "shopping list,grocery list,my shopping list",
+                "lista zakupów,zakupy,moja lista zakupów",
+                "nákupní seznam,nákup,můj nákupní seznam"
+            ),
+            icon = icon,
+            route = SHOPPING,
+            module = SHOPPING,
+            requiresBackend = false
+        ) {
+            action(
+                id = SHOPPING_ADD,
+                trainingRes = training(SHOPPING_ADD),
+                titleRes = t("Auf die Einkaufsliste", "Add to the shopping list", "Dodaj do listy zakupów", "Přidat na nákupní seznam"),
+                descriptionRes = t("Setzt etwas auf die Einkaufsliste.", "Puts something on the shopping list.", "Dodaje coś do listy zakupów.", "Přidá něco na nákupní seznam."),
+                keywordsRes = t(
+                    "auf die einkaufsliste,zur einkaufsliste,einkaufsliste ergaenzen,auf den einkaufszettel",
+                    "add to shopping list,put on the shopping list,put on my list of groceries",
+                    "dodaj do listy zakupów,dopisz do zakupów",
+                    "přidej na nákupní seznam,připiš na nákup"
+                ),
+                exampleRes = t("Milch auf die Einkaufsliste", "Put milk on the shopping list", "Dodaj mleko do listy zakupów", "Přidej mléko na nákupní seznam"),
+                execution = Flow(SHOPPING_ADD, noFlow),
+                verbs = setOf(CREATE)
+            )
+            action(
+                id = SHOPPING_CLEAR,
+                trainingRes = training(SHOPPING_CLEAR),
+                titleRes = t("Einkaufsliste leeren", "Clear the shopping list", "Wyczyść listę zakupów", "Vymazat nákupní seznam"),
+                descriptionRes = t("Leert die Einkaufsliste.", "Empties the shopping list.", "Czyści listę zakupów.", "Vyprázdní nákupní seznam."),
+                keywordsRes = t(
+                    "einkaufsliste leeren,einkaufsliste loeschen,alles gekauft",
+                    "clear shopping list,empty shopping list,delete shopping list",
+                    "wyczyść listę zakupów,usuń listę zakupów",
+                    "vymaž nákupní seznam,smaž nákupní seznam"
+                ),
+                execution = Run(SHOPPING_CLEAR, confirms = true, destroys = true),
+                verbs = setOf(CANCEL)
+            )
+        }
+        feature(
+            id = ALARMS,
+            trainingRes = training(ALARMS),
+            titleRes = t("Wecker", "Alarms", "Budziki", "Budíky"),
+            descriptionRes = t("Zeigt deine Wecker.", "Shows your alarms.", "Pokazuje budziki.", "Ukáže budíky."),
+            keywordsRes = t(
+                "wecker,weckzeiten,meine wecker,alarme",
+                "alarms,alarm clock,my alarms",
+                "budziki,budzik,alarmy,moje budziki",
+                "budíky,budík,alarmy,moje budíky"
+            ),
+            icon = icon,
+            route = ALARMS,
+            module = ALARMS,
+            requiresBackend = false
+        ) {
+            action(
+                id = ALARM_CREATE,
+                trainingRes = training(ALARM_CREATE),
+                titleRes = t("Wecker stellen", "Set an alarm", "Nastaw budzik", "Nastavit budík"),
+                descriptionRes = t("Stellt einen Wecker.", "Sets an alarm.", "Ustawia budzik.", "Nastaví budík."),
+                keywordsRes = t(
+                    "wecker stellen,weck mich,neuer wecker,wecke mich",
+                    "set an alarm,wake me,new alarm,wake me up",
+                    "nastaw budzik,obudź mnie,nowy budzik",
+                    "nastav budík,vzbuď mě,nový budík"
+                ),
+                exampleRes = t("Weck mich morgen um 6", "Wake me tomorrow at 6", "Obudź mnie jutro o 6", "Vzbuď mě zítra v 6"),
+                execution = Flow(ALARM_CREATE, noFlow),
+                verbs = setOf(CREATE),
+                impliedBy = setOf(AssistantSemanticCategory.DATE)
+            )
+            action(
+                id = ALARM_OFF,
+                trainingRes = training(ALARM_OFF),
+                titleRes = t("Wecker ausschalten", "Turn off alarms", "Wyłącz budziki", "Vypnout budíky"),
+                descriptionRes = t("Schaltet alle Wecker aus.", "Turns all alarms off.", "Wyłącza wszystkie budziki.", "Vypne všechny budíky."),
+                keywordsRes = t(
+                    "wecker ausschalten,alle wecker aus,wecker deaktivieren",
+                    "turn off alarms,disable alarms,alarms off",
+                    "wyłącz budziki,wyłącz budzik",
+                    "vypni budíky,vypni budík"
+                ),
+                execution = Run(ALARM_OFF, confirms = true),
+                verbs = setOf(STOP)
+            )
+        }
+        feature(
+            id = TIMER,
+            trainingRes = training(TIMER),
+            titleRes = t("Timer", "Timer", "Minutnik", "Minutka"),
+            descriptionRes = t("Zeigt den Timer.", "Shows the timer.", "Pokazuje minutnik.", "Ukáže minutku."),
+            keywordsRes = t(
+                "timer,countdown,kurzzeitwecker,stoppuhr",
+                "timer,countdown,stopwatch",
+                "minutnik,timer,odliczanie,stoper",
+                "minutka,časovač,odpočet,stopky"
+            ),
+            icon = icon,
+            route = TIMER,
+            module = TIMER,
+            requiresBackend = false
+        ) {
+            action(
+                id = TIMER_START,
+                trainingRes = training(TIMER_START),
+                titleRes = t("Timer starten", "Start a timer", "Włącz minutnik", "Spustit minutku"),
+                descriptionRes = t("Startet einen Timer.", "Starts a timer.", "Włącza minutnik.", "Spustí minutku."),
+                keywordsRes = t(
+                    "timer stellen,timer starten,countdown starten",
+                    "set a timer,start a timer,start countdown",
+                    "ustaw minutnik,włącz minutnik,włącz odliczanie",
+                    "nastav minutku,spusť časovač,spusť odpočet"
+                ),
+                exampleRes = t("Timer auf 10 Minuten", "Set a timer for 10 minutes", "Minutnik na 10 minut", "Minutka na 10 minut"),
+                execution = Run(TIMER_START),
+                verbs = setOf(START)
+            )
+        }
+        feature(
+            id = MESSAGES,
+            trainingRes = training(MESSAGES),
+            titleRes = t("Nachrichten", "Messages", "Wiadomości", "Zprávy"),
+            descriptionRes = t("Zeigt deine Nachrichten.", "Shows your messages.", "Pokazuje wiadomości.", "Ukáže zprávy."),
+            keywordsRes = t(
+                "nachrichten,postfach,meine nachrichten,posteingang",
+                "messages,inbox,my messages",
+                "wiadomości,skrzynka,moje wiadomości",
+                "zprávy,schránka,moje zprávy"
+            ),
+            icon = icon,
+            route = MESSAGES,
+            module = MESSAGES,
+            requiresBackend = false
+        ) {
+            action(
+                id = MESSAGE_SEND,
+                trainingRes = training(MESSAGE_SEND),
+                titleRes = t("Nachricht schreiben", "Send a message", "Wyślij wiadomość", "Poslat zprávu"),
+                descriptionRes = t("Schreibt jemandem eine Nachricht.", "Writes someone a message.", "Pisze do kogoś wiadomość.", "Napíše někomu zprávu."),
+                keywordsRes = t(
+                    "nachricht schreiben,nachricht senden,schick eine nachricht,nachricht an",
+                    "send a message,write a message,message to,text",
+                    "wyślij wiadomość,napisz wiadomość,wiadomość do",
+                    "pošli zprávu,napiš zprávu,zpráva pro"
+                ),
+                exampleRes = t("Schreib Anna, dass ich später komme", "Text Anna that I'll be late", "Napisz do Anny, że się spóźnię", "Napiš Anně, že přijdu později"),
+                execution = Flow(MESSAGE_SEND, noFlow),
+                verbs = setOf(CREATE)
+            )
+            action(
+                id = MESSAGE_UNREAD,
+                trainingRes = training(MESSAGE_UNREAD),
+                titleRes = t("Ungelesene Nachrichten", "Unread messages", "Nieprzeczytane wiadomości", "Nepřečtené zprávy"),
+                descriptionRes = t("Sagt dir, was ungelesen ist.", "Tells you what is unread.", "Mówi, co jest nieprzeczytane.", "Řekne, co je nepřečtené."),
+                keywordsRes = t(
+                    "ungelesene nachrichten,neue nachrichten,ungelesen",
+                    "unread messages,new messages,unread",
+                    "nieprzeczytane wiadomości,nowe wiadomości,nieprzeczytane",
+                    "nepřečtené zprávy,nové zprávy,nepřečtené"
+                ),
+                exampleRes = t("Habe ich neue Nachrichten?", "Do I have new messages?", "Czy mam nowe wiadomości?", "Mám nové zprávy?"),
+                execution = Run(MESSAGE_UNREAD)
             )
         }
         feature(

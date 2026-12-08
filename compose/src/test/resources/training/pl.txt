@@ -408,3 +408,88 @@ Chciałbym ciemny motyw
 {Ciemno|Ciemniej}{ proszę|}
 Byłoby {miło|super}, gdyby aplikacja była ciemna
 Przełącz tryb {nocny|ciemny}
+
+# ---------------------------------------------------------------- Nowe obszary: lista zakupów, budziki, minutnik, wiadomości
+
+## shopping
+{Otwórz|Pokaż mi|Przejdź do} {moją |}listę zakupów
+Co jest na liście zakupów
+{Lista zakupów|Moja lista zakupów} {proszę|}
+Co {muszę|mam} kupić
+Czego {jeszcze |}potrzebujemy ze sklepu
+Jestem w sklepie{, co mam kupić|, pokaż listę}
+Czego brakuje w lodówce
+Chciałbym zobaczyć listę zakupów
+
+## shopping_add
+{Dodaj|Wpisz|Dopisz} {mleko|jajka|chleb|masło|kawę|makaron} do listy zakupów
+{Mleko|Banany|Papier toaletowy|Płyn do naczyń} na listę zakupów{ proszę|}
+Skończyły się {jajka|mleko|cukier|mąka}{, dodaj do listy zakupów|}
+Możesz dopisać {chleb|ziemniaki|cebulę} do zakupów
+Lista zakupów{: | }{dwa litry mleka|sześć jajek|karma dla kota}
+{Owoce|Warzywa|Napoje} na listę zakupów
+Zabrakło {kawy|chleba}{, wpisz na listę zakupów|}
+
+## shopping_clear
+{Wyczyść|Usuń|Opróżnij} listę zakupów
+Wszystko kupione{, wyczyść listę|}
+Usuń wszystko z listy zakupów
+Zacznij nową listę zakupów
+
+## alarms
+{Otwórz|Pokaż mi|Przejdź do} {moje |}budziki
+Jakie budziki {są ustawione|mam}
+O której {dzwoni|zadzwoni} budzik
+Czy jest ustawiony budzik na jutro
+Pokaż wszystkie budziki
+
+## alarm_create
+Obudź mnie {jutro|w poniedziałek|pojutrze} o {szóstej|wpół do siódmej|siódmej}
+{Nastaw|Ustaw} budzik na {szóstą|wpół do ósmej|piątą trzydzieści}
+Nowy budzik na {jutro rano|siódmą}
+Muszę wstać {wcześnie|o piątej} {jutro|w piątek}{, nastaw budzik|, obudź mnie|}
+Możesz mnie obudzić {jutro|o szóstej|za godzinę}
+Obudź mnie za {dwadzieścia minut|pół godziny}
+
+## alarm_off
+Wyłącz {wszystkie|moje} budziki
+{Dezaktywuj|Anuluj} budziki
+Nie potrzebuję budzika {jutro|w weekend}
+Jutro bez budzika{ proszę|}
+Budziki mają być wyłączone
+
+## timer
+{Otwórz|Pokaż mi|Przejdź do} minutnik
+Ile zostało na minutniku
+Czy minutnik jeszcze działa
+{Minutnik|Stoper|Odliczanie} {proszę|}
+
+## timer_start
+Ustaw minutnik na {dziesięć minut|kwadrans|trzy minuty|godzinę}
+{Minutnik|Odliczanie} na {pięć|dwadzieścia|osiem} minut
+{Włącz|Uruchom} {minutnik|odliczanie} na {dziesięć minut|pół godziny}
+Daj znać za {dziesięć|piętnaście} minut{, że makaron gotowy|}
+Potrzebuję minutnika do {ciasta|pizzy|prania}
+Odliczaj {dziesięć|pięć} minut
+
+## messages
+{Otwórz|Pokaż mi|Przejdź do} {moje |}wiadomości
+{Skrzynka|Wiadomości} {proszę|}
+Chcę przeczytać {moje |}wiadomości
+Co napisał{a|} {Anna|mama|Tomek}
+Pokaż czat z {Lisą|tatą|grupą}
+
+## message_send
+Napisz do {Anny|Tomka|mamy|brata}{, że się spóźnię|, że jestem w drodze|}
+Wyślij {wiadomość|SMS} do {taty|Lisy|grupy|właściciela}
+Daj znać {Tomkowi|babci|sąsiadce}, że {zaraz będę|będzie później|wszystko gra}
+Nowa wiadomość do {Maksa|Julii|rodziny}{: | }{będę za dziesięć minut|kup chleb|dzięki}
+Odpisz {Annie|Piotrowi|siostrze}, że {przyjdę|jutro pasuje|zadzwonię}
+Chcę coś napisać do {Feliksa|mamy|trenera}
+
+## message_unread
+Czy mam {nowe|nieprzeczytane} wiadomości
+Ile mam {nowych|nieprzeczytanych} wiadomości
+Kto do mnie {napisał|pisał}
+{Przeczytaj|Pokaż} {nowe|nieprzeczytane} wiadomości
+Coś nowego w skrzynce

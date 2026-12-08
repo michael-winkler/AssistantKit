@@ -538,3 +538,124 @@ Ich hätte gern {das dunkle|ein dunkles} {Design|Thema}
 Wäre {nett|super}, wenn {die App|alles} {dunkel|dunkler} wäre
 {Augen|Augenschonend}{: | }{dunkles Design|Nachtmodus} {an|bitte}
 {Dunkelmodus|Nachtmodus} {umstellen|wechseln|toggeln}
+
+# ---------------------------------------------------------------- Neue Bereiche: Einkaufsliste, Wecker, Timer, Nachrichten
+
+## shopping
+{Öffne|Zeig mir|Geh zu} {meine|die} Einkaufsliste
+Was steht {alles |}auf {meiner|der} Einkaufsliste
+{Einkaufszettel|Einkaufsliste} {öffnen|anzeigen|bitte}
+Was {muss|soll} ich {alles |}{einkaufen|besorgen|mitbringen}
+Was brauchen wir {noch |}{vom Supermarkt|aus dem Laden|zum Einkaufen}
+Ich {bin|stehe} {gerade |}im {Supermarkt|Laden}{, was brauche ich|, zeig mir die Liste}
+Mach {mal |}den Einkaufszettel auf
+Was fehlt {noch |}im {Kühlschrank|Haushalt}
+Lass mich {die Einkaufsliste|den Einkaufszettel} sehen
+Würden Sie mir die Einkaufsliste zeigen
+
+## shopping_add
+{Setz|Schreib|Pack} {Milch|Eier|Brot|Butter|Kaffee|Nudeln} auf {die|meine} Einkaufsliste
+{Milch|Bananen|Klopapier|Spülmittel} {auf die Einkaufsliste|auf den Einkaufszettel}{ bitte|}
+Wir {brauchen|haben keine} {Eier|Milch|Zucker|Mehl} mehr{, schreib das auf die Einkaufsliste|, auf die Liste damit|}
+{Füg|Füge} {Tomaten|Käse|Joghurt|Reis} {zur|der} Einkaufsliste hinzu
+{Ergänze|Erweitere} {die|meine} Einkaufsliste um {Äpfel|Wasser|Waschmittel}
+Kannst du {Brot|Kartoffeln|Zwiebeln} auf {den Einkaufszettel|die Einkaufsliste} setzen
+{Nimm|Trag} {Salz|Öl|Pfeffer} in die Einkaufsliste {auf|ein}
+{Einkaufsliste|Einkaufszettel}{: | }{zwei Liter Milch|sechs Eier|Katzenfutter}
+{Notier|Schreib} {mir |}{für den Einkauf|zum Einkaufen} {Mehl|Honig|Tee}
+{Auf|Für} den Einkaufszettel{: | }{Batterien|Zahnbürste|Shampoo}
+Uns {ist|sind} {der Kaffee|die Eier|das Brot} ausgegangen{, auf die Einkaufsliste|}
+Bitte {Obst|Gemüse|Getränke} {zur|auf die} Einkaufsliste
+
+## shopping_clear
+{Lösch|Leere|Lösche} {die|meine} Einkaufsliste
+{Einkaufsliste|Einkaufszettel} {leeren|löschen|zurücksetzen|aufräumen}
+{Ich hab|Wir haben} {alles|schon alles} {gekauft|eingekauft}{, leer die Liste|}
+{Mach|Räum} {die|den} {Einkaufsliste|Einkaufszettel} leer
+{Alles|Alle Einträge} {von|auf} der Einkaufsliste {löschen|entfernen|streichen}
+Die Einkaufsliste {kann|soll} {weg|leer sein|gelöscht werden}
+{Streich|Entferne} {alles|die ganze Liste} {vom Einkaufszettel|von der Einkaufsliste}
+
+## alarms
+{Öffne|Zeig mir|Geh zu} {meine|die} Wecker
+{Welche|Was für} Wecker {sind gestellt|habe ich|laufen}
+{Wecker|Weckzeiten} {öffnen|anzeigen|bitte}
+{Wann|Um wie viel Uhr} {klingelt|geht} {mein|der} Wecker
+Ist {für morgen|ein} Wecker gestellt
+{Alle|Meine} {Wecker|Weckzeiten|Alarme} {anzeigen|zeigen|auflisten}
+Mach {mal |}die Wecker auf
+Würden Sie mir meine Wecker zeigen
+
+## alarm_create
+{Weck|Wecke} mich {morgen|übermorgen|am Montag} {um sechs|um halb sieben|um sieben Uhr|früh}
+{Stell|Stelle} {mir |}{einen|den} Wecker {auf|für|um} {sechs Uhr|halb acht|fünf Uhr dreißig}
+{Neuer|Einen neuen} Wecker {für|um} {morgen früh|sieben|sechs Uhr}
+Ich {muss|will} {morgen|am Freitag} {um fünf|früh|zeitig} {aufstehen|raus}{, stell einen Wecker|, weck mich|}
+Kannst du mich {morgen|um sechs|in einer Stunde} wecken
+Wecker {auf|für} {sechs|sieben Uhr|halb sieben} {stellen|bitte|}
+{Ich brauche|Mach mir} {einen|nen} Wecker {für|um} {morgen|sechs Uhr}
+{Weck|Wecke} mich {bitte |}{in zwanzig Minuten|nach einer halben Stunde} {auf|}
+{Setz|Stell} {einen|den} Alarm {auf|für} {sechs|halb acht}
+Könnten Sie mich morgen um sechs wecken
+
+## alarm_off
+{Schalt|Schalte|Mach} {alle|die} Wecker {aus|ab}
+{Wecker|Alle Wecker|Alarme} {ausschalten|deaktivieren|abstellen}
+Ich {will|brauche} {morgen|am Wochenende} keinen Wecker
+{Kein|Keinen} Wecker {morgen|am Samstag|mehr}{ bitte|}
+{Stell|Stelle} {die|alle} Wecker ab
+Die Wecker {sollen|können} {aus|aus bleiben}
+{Morgen|Am Wochenende} {ausschlafen|frei}{, Wecker aus|, alle Wecker aus}
+{Deaktiviere|Deaktivier} {meine|alle} {Wecker|Weckzeiten}
+
+## timer
+{Öffne|Zeig mir|Geh zu} {den|meinen} Timer
+{Timer|Countdown|Stoppuhr} {öffnen|anzeigen|bitte}
+Wie lange läuft {der|mein} Timer {noch|}
+{Wie viel|Wieviel} Zeit {ist|bleibt} {noch |}{auf dem Timer|beim Countdown}
+Läuft {noch |}ein Timer
+Mach {mal |}den Timer auf
+{Kurzzeitwecker|Eieruhr} {öffnen|zeigen}
+
+## timer_start
+{Stell|Stelle} {einen|den} Timer {auf|für} {zehn Minuten|eine Viertelstunde|drei Minuten|eine Stunde}
+{Timer|Countdown} {auf|für|über} {fünf|zwanzig|acht} Minuten
+{Starte|Start} {einen|den} {Timer|Countdown} {mit|für|über} {zehn Minuten|einer halben Stunde}
+{Sag mir|Gib Bescheid} in {zehn|fünfzehn|vierzig} Minuten{, die Nudeln sind fertig|, wenn die Zeit um ist|}
+{Eieruhr|Kurzzeitwecker} {auf|für} {vier|sieben|zwölf} Minuten
+Ich {brauche|will} einen Timer {für|über} {den Kuchen|die Pizza|die Wäsche}
+{Zähl|Zähle} {zehn Minuten|fünf Minuten} {runter|herunter|rückwärts}
+{Timer|Stoppuhr} {starten|an|los}
+{Pizza|Tee|Eier} {Timer|Countdown}{: | }{zwölf|drei|sieben} Minuten
+
+## messages
+{Öffne|Zeig mir|Geh zu} {meine|die} Nachrichten
+{Nachrichten|Posteingang|Postfach} {öffnen|anzeigen|bitte}
+{Alle|Meine} Nachrichten {anzeigen|zeigen|auflisten}
+Ich {will|möchte} {meine|die} Nachrichten {lesen|sehen|durchgehen}
+Mach {mal |}{den Posteingang|die Nachrichten} auf
+Was hat {mir |}{Anna|Mama|Tom} geschrieben
+{Zeig|Öffne} {mir |}{den Chat|das Gespräch|den Verlauf} mit {Lisa|Papa|der Gruppe}
+Würden Sie mir meine Nachrichten zeigen
+
+## message_send
+{Schreib|Schreibe} {Anna|Tom|Mama|meinem Bruder} {eine Nachricht|kurz}{, dass ich später komme|, dass ich unterwegs bin|}
+{Schick|Sende} {eine Nachricht|eine SMS} an {Papa|Lisa|die Gruppe|den Vermieter}
+{Sag|Teil} {Tom|Oma|der Nachbarin} {per Nachricht |}{Bescheid|mit}, dass {ich gleich da bin|es später wird|alles gut ist}
+{Neue|Eine} Nachricht {an|für} {Max|Julia|die Familie}{: | }{Bin in zehn Minuten da|Bitte Brot mitbringen|Danke}
+{Antworte|Antwort} {Anna|Peter|meiner Schwester}{, dass| }{ich zusage|morgen passt|ich anrufe}
+Kannst du {Lena|meinem Mann|der Gruppe} schreiben, dass {ich mich verspäte|das Essen fertig ist}
+Ich {will|möchte} {Felix|meiner Mutter|dem Trainer} {etwas|was} schreiben
+{Nachricht|SMS|Text} {an|für} {Ben|Sophie|Opa} {verfassen|schreiben|schicken}
+{Benachrichtige|Informiere} {Tom|die Gruppe}, dass {ich später komme|das Treffen ausfällt}
+Könnten Sie Herrn Weber eine Nachricht schicken
+
+## message_unread
+{Hab|Habe} ich {neue|ungelesene} Nachrichten
+{Gibt es|Sind da} {neue|ungelesene} Nachrichten
+{Wie viele|Welche} {neue|ungelesene} Nachrichten {habe ich|sind da}
+{Was|Wer} hat {mir |}{neu |}geschrieben
+{Ungelesene|Neue} Nachrichten {anzeigen|vorlesen|bitte}
+{Ist|Kam} {was|etwas} {Neues|Neues rein} {im Postfach|bei den Nachrichten}
+{Irgendwelche|Neue} {Nachrichten|Mitteilungen} {für mich|da}
+{Lies|Lies mir} {die neuen|meine ungelesenen} Nachrichten vor
