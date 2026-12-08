@@ -17,20 +17,37 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
 
 ## 📸 Screenshots
 
+### English
+
+<p align="center">
+  <img src="images/screenshot_welcome_en.png" height="500px"> &nbsp;&nbsp;
+  <img src="images/screenshot_flow_en.png" height="500px"> &nbsp;&nbsp;
+  <img src="images/screenshot_summary_en.png" height="500px">
+</p>
+<p align="center">
+  <i>Welcome with suggestions and all functions · a multi-step flow that reuses what was already said · the summary before anything is saved</i>
+</p>
+<p align="center">
+  <img src="images/screenshot_result_en.png" height="500px"> &nbsp;&nbsp;
+  <img src="images/screenshot_dark_en.png" height="500px">
+</p>
+<p align="center">
+  <i>The result with a way into the app · dark theme</i>
+</p>
+
+### Deutsch
+
 <p align="center">
   <img src="images/screenshot_welcome.png" height="500px"> &nbsp;&nbsp;
   <img src="images/screenshot_flow.png" height="500px"> &nbsp;&nbsp;
   <img src="images/screenshot_summary.png" height="500px">
 </p>
 <p align="center">
-  <i>Welcome with suggestions and all functions · a multi-step flow that reuses what was already said · the summary before anything is saved</i>
+  <i>The same scenes with the app in German - the assistant follows the app's language (German, English, Polish, Czech)</i>
 </p>
 <p align="center">
   <img src="images/screenshot_result.png" height="500px"> &nbsp;&nbsp;
   <img src="images/screenshot_dark.png" height="500px">
-</p>
-<p align="center">
-  <i>The result with a way into the app · dark theme</i>
 </p>
 
 ---

@@ -86,7 +86,13 @@ import java.time.Duration
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "de-w411dp-h923dp-420dpi")
-class ReadmeScreenshotTest(private val scene: Scene) {
+open class ReadmeScreenshotTest(private val scene: Scene) {
+
+    /** What the file names end in: nothing for German, the original pictures; "_en" for English. */
+    protected open val suffix: String = ""
+
+    /** What the dentist is called in the language of the pictures. */
+    protected open val subject: String = "Zahnarzt"
 
     /** One picture of the README, and how the conversation gets there. */
     enum class Scene(val file: String, val dark: Boolean = false) {
@@ -141,12 +147,12 @@ class ReadmeScreenshotTest(private val scene: Scene) {
 
         if (scene >= Scene.FLOW && scene != Scene.DARK) {
             // The example sentence of the welcome pane, tapped as a person would.
-            compose.onNodeWithText("Erinnere mich morgen um 9").performClick()
+            compose.onNodeWithText(compose.activity.getString(R.string.reminder_create_example)).performClick()
             settle()
         }
-        if (scene >= Scene.SUMMARY && scene != Scene.DARK) send("Zahnarzt")
+        if (scene >= Scene.SUMMARY && scene != Scene.DARK) send(subject)
         if (scene == Scene.RESULT) {
-            compose.onNodeWithText("Erstellen").performClick()
+            compose.onNodeWithText(compose.activity.getString(com.nmd.assistantkit.R.string.assistant_action_create)).performClick()
             settle()
         }
 
@@ -155,7 +161,7 @@ class ReadmeScreenshotTest(private val scene: Scene) {
         settle()
 
         captureScreenRoboImage(
-            File(dir, "${scene.file}.png").path,
+            File(dir, "${scene.file}$suffix.png").path,
             RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.002f))
         )
     }

@@ -19,7 +19,7 @@ notifications) and the gesture handle on top.
 1. Make sure no other Gradle job runs on this repository.
 2. Render (Git Bash):
    ```bash
-   ./gradlew :app:testDebugUnitTest --tests "*ReadmeScreenshotTest" -Pscreenshots
+   ./gradlew :app:testDebugUnitTest --tests "*ReadmeScreenshot*" -Pscreenshots
    ```
    `-Pscreenshots=verify` compares against the committed pictures instead.
 3. Look at every picture before reporting (a contact sheet with Pillow is quickest): each scene
@@ -33,8 +33,9 @@ Without `-Pscreenshots` the test skips itself, so ordinary test runs are not aff
 | What | File |
 |---|---|
 | Scenes, demo bar, device insets | `app/src/test/java/com/nmd/assistantKitSample/ReadmeScreenshotTest.kt` |
+| The same scenes in English | `app/src/test/java/com/nmd/assistantKitSample/ReadmeScreenshotEnglishTest.kt` |
 | Demo data (notes, reminders, user "Alex") | `SampleStore.kt`, `SampleAssistantHost.kt` |
-| Output | `images/screenshot_{welcome,flow,summary,result,dark}.png` |
+| Output | `images/screenshot_{welcome,flow,summary,result,dark}.png` (German), `..._en.png` (English) |
 
 ## Rules
 
