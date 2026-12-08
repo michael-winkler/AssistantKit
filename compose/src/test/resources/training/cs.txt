@@ -285,3 +285,126 @@ Přepni {na|do} {tmavého režimu|nočního režimu|tmavého vzhledu}
 Obrazovka je {moc světlá|příliš světlá|oslňující}
 Vrať se ke {světlému vzhledu|světlému režimu}
 Ztmav {obrazovku|aplikaci}
+
+# ---------------------------------------------------------------- Kolo 3: zdvořilé formy, přání, krátké formy, synonyma
+
+## notes
+{Mohl|Mohla} bys {prosím |}otevřít moje poznámky
+Chtěl bych vidět {moje |}poznámky
+{K poznámkám|Poznámky prosím}
+{Moje nápady|Moje myšlenky|Moje zápisky} {prosím|}
+Sbírka {mých |}poznámek
+{Memo|Zápisník} {otevři|ukaž}
+
+## note_create
+{Mohl|Mohla} bys {vytvořit|přidat} poznámku
+Chtěl bych novou poznámku
+Memo{: | }{odečíst měřák|vyměnit filtr na vodu|zavolat zpět na úřad}
+{Poznamenej|Zapiš}, že {dodávka přijde později|schůzka se přesunula}
+Bylo by {fajn|super}, kdybys to zapsal
+Nový záznam v poznámkách{: |, }{přístupový kód|sériové číslo|poznávací značka}
+Připiš {řádek|bod|myšlenku} do poznámek
+Rychle něco {zapiš|poznamenej}
+Ulož jako poznámku{: | }{přesadit květiny|zastřihnout živý plot}
+
+## note_count
+Kolik poznámek {máš|ukládáš} pro mě
+Kolik {je teď|mám momentálně} záznamů v poznámkách
+Chtěl bych vědět, kolik mám poznámek
+Poznámky {celkem|dohromady}
+
+## note_search
+Můžeš v poznámkách vyhledat {pojištění|nájemní smlouvu|děti}
+Prohledej {moje |}poznámky a najdi {nápady|adresy|kódy}
+Chtěl bych poznámky o {zdraví|financích|cestování}
+Poznámky se slovem {zahrada|děti|auto}
+Mám {nějakou|některou} poznámku s {recepty|hesly|rozměry}
+Zjisti, v které poznámce jsem zapsal {kód|velikost}
+
+## reminders
+{Mohl|Mohla} bys ukázat moje připomínky
+Chtěl bych vidět připomínky
+Jaká {upozornění|připomenutí} {mám brzy|jsou nejbližší}
+{Naplánované|Nadcházející} připomínky{ prosím|}
+
+## reminder_create
+Můžeš mi připomenout {zítra|ve tři|v pátek} {schůzku|objednávku|telefonát}
+Chtěl bych připomínku na {zítra ráno|půl sedmé|neděli}
+Bylo by {fajn|super}, kdybys mi {později|zítra|večer} připomněl
+Připomínka na {zítra|devět|poledne}{: | }{zalít květiny|změřit tlak|poslat dopis}
+Připomínej mi {každé ráno|každý večer} {léky|pití vody|větrání}
+Za {hodinu|dvacet minut|tři dny} mi připomeň, abych {vypnul troubu|vyndal pizzu|zavolal zpět}
+
+## reminder_clear
+Můžeš smazat všechny připomínky
+Chtěl bych smazat všechny připomínky
+Zahoď všechny připomínky
+Připomínky můžou {všechny |}zmizet
+
+## calendar
+{Mohl|Mohla} bys ukázat můj kalendář
+Chtěl bych vidět kalendář
+{Do kalendáře|Kalendář prosím}
+Můj {diář|plánovač|týdenní plán} {prosím|}
+
+## appointment_create
+Můžeš {zapsat|přidat} schůzku {na pondělí|na desátou|příští týden}
+Chtěl bych schůzku {v pátek|ve tři} v kalendáři
+Zarezervuj {úterý|dopoledne|dvě hodiny} na {schůzku|rozhovor}
+Bylo by {fajn|super}, kdybys přidal {tu schůzku|tu návštěvu} do kalendáře
+Schůzka{: | }{účetní|třídní schůzky|prohlídka} {čtvrtého|příští středu|v půl desáté}
+Naplánuj {rozhovor|schůzku} na {pondělí|příští týden|patnáctého}
+
+## appointment_next
+Můžeš mi říct, jakou mám další schůzku
+Chtěl bych vědět, kdy je moje další schůzka
+{Další|Nejbližší} {schůzka|událost} {prosím|}
+Co je naplánováno na {dnešek|zítřek|tento týden}
+Jaký mám program {na dnes|na zítra}
+
+## tasks
+{Mohl|Mohla} bys ukázat moje úkoly
+Chtěl bych vidět seznam úkolů
+{K úkolům|Úkoly prosím}
+{Kontrolní seznam|Seznam pochůzek} {prosím|}
+
+## task_create
+Můžeš {přidat|vytvořit} úkol
+Chtěl bych nový úkol
+Úkol{: | }{opravit tiskárnu|zrušit předplatné|výměna oleje}
+Bylo by {fajn|super}, kdybys přidal {to|mytí oken} na seznam
+Připiš na seznam úkolů {posekat trávník|zastřihnout plot|starý papír}
+Na seznam{: | }{upéct chleba|koupit známky}
+
+## task_open
+Můžeš ukázat moje otevřené úkoly
+Chtěl bych vědět, co je ještě potřeba udělat
+Co {zůstává|zbylo} udělat
+{Nedokončené|Nevyřízené} věci{ prosím|}
+Co je potřeba udělat {dnes|tento týden}
+
+## contacts
+{Mohl|Mohla} bys ukázat moje kontakty
+Chtěl bych vidět adresář
+{Ke kontaktům|Kontakty prosím}
+Seznam {lidí|čísel} {prosím|}
+
+## contact_call
+Můžeš zavolat {panu Weberovi|paní Kleinové|na recepci}
+Chtěl bych mluvit {se sestrou|se zákaznickou podporou|s Martinem} po telefonu
+Hovor s {Lukášem|Miou|ordinací}{, prosím|}
+Bylo by {fajn|super}, kdybys zavolal {babičce|Pavle|doktorovi}
+Zavolej zpátky {Haně|Leonovi|firmě}
+
+## settings
+{Mohl|Mohla} bys ukázat nastavení
+Chtěl bych vidět nastavení
+{Do nastavení|Nastavení prosím}
+{Předvolby|Systémové nastavení} {prosím|}
+
+## dark_mode
+Můžeš {zapnout|vypnout} tmavý režim
+Chtěl bych tmavý vzhled
+{Tma|Tmavěji}{ prosím|}
+Bylo by {fajn|super}, kdyby aplikace byla tmavá
+Přepni režim {noční|tmavý}

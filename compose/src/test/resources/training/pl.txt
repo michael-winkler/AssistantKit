@@ -285,3 +285,126 @@ Przełącz {na|w} {tryb ciemny|tryb nocny|ciemny motyw}
 Ekran jest {za jasny|zbyt jasny|oślepiający}
 Wróć do {jasnego motywu|trybu jasnego}
 Przyciemnij {ekran|aplikację}
+
+# ---------------------------------------------------------------- Runda 3: forma grzecznościowa, życzenia, krótkie formy, synonimy
+
+## notes
+Czy {mógłbyś|mogłabyś|mógłby pan|mogłaby pani} otworzyć moje notatki
+Chciałbym zobaczyć {moje |}notatki
+{Do notatek|Notatki proszę}
+{Moje pomysły|Moje myśli|Moje zapiski} {proszę|}
+Zbiór {moich |}notatek
+{Memo|Notes} {otwórz|pokaż}
+
+## note_create
+Czy {mógłbyś|mogłabyś} {utworzyć|dodać} notatkę
+Chciałbym nową notatkę
+Memo{: | }{odczytać licznik|wymienić filtr wody|oddzwonić do urzędu}
+{Zanotuj|Zapisz}, że {dostawa się spóźni|spotkanie przełożono}
+Byłoby {miło|super}, gdybyś to zapisał
+Nowy wpis w notatkach{: |, }{kod dostępu|numer seryjny|tablica rejestracyjna}
+Dopisz {linijkę|punkt|myśl} do notatek
+Szybko coś {zapisz|zanotuj}
+Zapamiętaj jako notatkę{: | }{przesadzić rośliny|przyciąć żywopłot}
+
+## note_count
+Ile notatek {masz|przechowujesz} dla mnie
+Ile {jest teraz|mam obecnie} wpisów w notatkach
+Chciałbym wiedzieć, ile mam notatek
+Notatki {łącznie|razem|w sumie}
+
+## note_search
+Czy możesz poszukać w notatkach {ubezpieczenia|umowy najmu|dzieci}
+Przeszukaj {moje |}notatki w poszukiwaniu {pomysłów|adresów|kodów}
+Chciałbym notatki o {zdrowiu|finansach|podróżach}
+Notatki ze słowem {ogród|dzieci|auto}
+Czy mam {jakąś|którąś} notatkę z {przepisami|hasłami|wymiarami}
+Sprawdź, w której notatce zapisałem {kod|rozmiar}
+
+## reminders
+Czy {mógłbyś|mogłabyś} pokazać moje przypomnienia
+Chciałbym zobaczyć przypomnienia
+Jakie {powiadomienia|przypomnienia} {mam wkrótce|są najbliższe}
+{Zaplanowane|Nadchodzące} przypomnienia{ proszę|}
+
+## reminder_create
+Czy możesz mi przypomnieć {jutro|o trzeciej|w piątek} o {wizycie|zamówieniu|telefonie}
+Chciałbym przypomnienie na {jutro rano|wpół do siódmej|niedzielę}
+Byłoby {miło|super}, gdybyś mi {później|jutro|wieczorem} przypomniał
+Przypomnienie na {jutro|dziewiątą|południe}{: | }{podlać kwiaty|zmierzyć ciśnienie|wysłać list}
+Przypominaj mi {codziennie rano|każdego wieczoru} o {lekach|piciu wody|wietrzeniu}
+Za {godzinę|dwadzieścia minut|trzy dni} przypomnij mi, żeby {wyłączyć piekarnik|wyjąć pizzę|oddzwonić}
+
+## reminder_clear
+Czy możesz usunąć wszystkie przypomnienia
+Chciałbym usunąć wszystkie przypomnienia
+Odrzuć wszystkie przypomnienia
+Przypomnienia mogą {wszystkie |}zniknąć
+
+## calendar
+Czy {mógłbyś|mogłabyś} pokazać mój kalendarz
+Chciałbym zobaczyć kalendarz
+{Do kalendarza|Kalendarz proszę}
+Mój {terminarz|planer|plan tygodnia} {proszę|}
+
+## appointment_create
+Czy możesz {wpisać|dodać} spotkanie {na poniedziałek|na dziesiątą|w przyszłym tygodniu}
+Chciałbym spotkanie {w piątek|o trzeciej} w kalendarzu
+Zarezerwuj {wtorek|przedpołudnie|dwie godziny} na {spotkanie|rozmowę}
+Byłoby {miło|super}, gdybyś dodał {to spotkanie|tę wizytę} do kalendarza
+Spotkanie{: | }{księgowa|wywiadówka|przegląd} {czwartego|w przyszłą środę|o wpół do dziesiątej}
+Zaplanuj {rozmowę|spotkanie} na {poniedziałek|przyszły tydzień|piętnastego}
+
+## appointment_next
+Czy możesz mi powiedzieć, jakie mam następne spotkanie
+Chciałbym wiedzieć, kiedy jest moje następne spotkanie
+{Następne|Najbliższe} {spotkanie|wydarzenie} {proszę|}
+Co jest zaplanowane na {dziś|jutro|ten tydzień}
+Jaki mam plan {na dziś|na jutro}
+
+## tasks
+Czy {mógłbyś|mogłabyś} pokazać moje zadania
+Chciałbym zobaczyć listę zadań
+{Do zadań|Zadania proszę}
+{Lista kontrolna|Lista spraw} {proszę|}
+
+## task_create
+Czy możesz {dodać|utworzyć} zadanie
+Chciałbym nowe zadanie
+Zadanie{: | }{naprawić drukarkę|anulować subskrypcję|wymiana oleju}
+Byłoby {miło|super}, gdybyś dodał {to|mycie okien} do listy
+Dopisz do listy zadań {skosić trawnik|przyciąć żywopłot|makulaturę}
+Na listę{: | }{upiec chleb|kupić znaczki}
+
+## task_open
+Czy możesz pokazać moje otwarte zadania
+Chciałbym wiedzieć, co jest jeszcze do zrobienia
+Co {pozostaje|zostało} do zrobienia
+{Niedokończone|Zaległe} sprawy{ proszę|}
+Co trzeba zrobić {dzisiaj|w tym tygodniu}
+
+## contacts
+Czy {mógłbyś|mogłabyś} pokazać moje kontakty
+Chciałbym zobaczyć książkę adresową
+{Do kontaktów|Kontakty proszę}
+Lista {osób|numerów} {proszę|}
+
+## contact_call
+Czy możesz zadzwonić do {pana Webera|pani Klein|recepcji}
+Chciałbym porozmawiać {z siostrą|z obsługą klienta|z Marcinem} przez telefon
+Połączenie z {Łukaszem|Mią|przychodnią}{, proszę|}
+Byłoby {miło|super}, gdybyś zadzwonił do {babci|Pauliny|lekarza}
+Oddzwoń do {Hani|Leona|firmy}
+
+## settings
+Czy {mógłbyś|mogłabyś} pokazać ustawienia
+Chciałbym zobaczyć ustawienia
+{Do ustawień|Ustawienia proszę}
+{Preferencje|Ustawienia systemu} {proszę|}
+
+## dark_mode
+Czy możesz {włączyć|wyłączyć} tryb ciemny
+Chciałbym ciemny motyw
+{Ciemno|Ciemniej}{ proszę|}
+Byłoby {miło|super}, gdyby aplikacja była ciemna
+Przełącz tryb {nocny|ciemny}
