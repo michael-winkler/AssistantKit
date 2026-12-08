@@ -177,6 +177,7 @@ Optional hooks with sensible defaults:
 | `isRestricted()` | A demo state: skills with `requiresBackend` are hidden. |
 | `isModuleReleased(module)` / `isSkillAvailable(skill)` | Hide skills the signed-in person may not use. |
 | `locationOf(skill)` | "Where do I find this?" — the path in your own menus. |
+| `answerUnmatched(query)` | Your own answer to a sentence no skill was reached with — a bare article name in a warehouse, say. Return `null` when the lookup found nothing, so a foreign question is still declined. |
 
 ### 3) Register it and show the screen
 

@@ -1089,10 +1089,32 @@ class AssistantViewModel : ViewModel() {
             }
 
             is AssistantUnderstanding.Unclear -> {
-                // A near miss was understood in part; it is a question, not a failure.
-                if (result.nearMiss) misses = 0 else misses++
                 val needsTopic = AssistantContextResolver.needsTopic(text, index)
                 val repairing = needsTopic || said.isRepairing
+
+                // **The host may know what the catalogue does not.** In a warehouse a bare name is
+                // a question; the host looks it up and answers where it found something (see
+                // AssistantHost.answerUnmatched). Nothing found, the sentence goes on below as
+                // before - so a foreign question is still declined.
+                if (!result.nearMiss && !repairing) {
+                    think(UiText.StringResource(R.string.assistant_thinking))
+                    val fallback = Assistant.host().answerUnmatched(text)
+                        ?.takeIf { it.skill.isOffered(isDemo) }
+                    stopThinking()
+                    if (fallback != null) {
+                        misses = 0
+                        context = said.about(fallback.skill, text)
+                        if (fallback.result.asks) context = context.asked()
+                        _state.update {
+                            it.copy(topic = UiText.StringResource(fallback.skill.titleRes))
+                        }
+                        postResult(fallback.skill, fallback.result)
+                        return
+                    }
+                }
+
+                // A near miss was understood in part; it is a question, not a failure.
+                if (result.nearMiss) misses = 0 else misses++
                 val giveUp = misses >= MISSES_BEFORE_FALLBACK
                 context = when {
                     giveUp -> said.forgotten()
@@ -1265,44 +1287,57 @@ class AssistantViewModel : ViewModel() {
                 // (see AssistantContextResolver.supplied).
                 if (result.asks) context = context.asked()
 
-                // **The answer stays in the conversation; the rows wait behind a chip.** The sheet
-                // used to open by itself, and on the phone it covered the sentence that answered
-                // the question and the input line under it - "Und die Unterweisungen?" could not
-                // be asked without swiping it away first. The sentence and the highlight carry
-                // the answer; "Anzeigen" opens the arithmetic behind it.
-                post(
-                    AssistantMessage(
-                        id = nextId++,
-                        role = AssistantRole.BOT,
-                        text = result.text,
-                        highlight = result.detail?.highlight,
-                        tone = result.tone(writes = skill.writes),
-                        icon = skill.icon,
-                        chips = buildList {
-                            if (result.success) {
-                                // Only where the sheet has something in it. An answer that is
-                                // one value stands in the conversation already, and a chip that
-                                // opens an empty sheet is a promise the sheet cannot keep.
-                                result.detail
-                                    ?.takeIf { !it.isEmpty }
-                                    ?.let { add(showDetailChip(it)) }
-                                result.route?.let { add(openTargetChip(it)) }
-                                    ?: add(openChip(skill))
-                                also?.let { add(skillChip(it)) }
-                                addAll(further.map { skillChip(it) })
-                            } else {
-                                // A failed call is the most common case without reception - the
-                                // catalogue helps on from there, and it needs no network.
-                                add(retryChip(skill))
-                                helpCatalogChip()?.let(::add)
-                            }
-                        }
-                    )
-                )
+                postResult(skill, result, also, further)
             }
 
             AssistantAbility.FLOW -> startFlow(skill, spokenText)
         }
+    }
+
+    /**
+     * The answer of [skill]'s job in the conversation - from [act], and from the host's own answer
+     * to a sentence nothing was reached with (see [AssistantHost.answerUnmatched]).
+     */
+    private fun postResult(
+        skill: AssistantSkill,
+        result: AssistantJobResult,
+        also: AssistantSkill? = null,
+        further: List<AssistantSkill> = emptyList()
+    ) {
+        // **The answer stays in the conversation; the rows wait behind a chip.** The sheet
+        // used to open by itself, and on the phone it covered the sentence that answered
+        // the question and the input line under it - "Und die Unterweisungen?" could not
+        // be asked without swiping it away first. The sentence and the highlight carry
+        // the answer; "Anzeigen" opens the arithmetic behind it.
+        post(
+            AssistantMessage(
+                id = nextId++,
+                role = AssistantRole.BOT,
+                text = result.text,
+                highlight = result.detail?.highlight,
+                tone = result.tone(writes = skill.writes),
+                icon = skill.icon,
+                chips = buildList {
+                    if (result.success) {
+                        // Only where the sheet has something in it. An answer that is
+                        // one value stands in the conversation already, and a chip that
+                        // opens an empty sheet is a promise the sheet cannot keep.
+                        result.detail
+                            ?.takeIf { !it.isEmpty }
+                            ?.let { add(showDetailChip(it)) }
+                        result.route?.let { add(openTargetChip(it)) }
+                            ?: add(openChip(skill))
+                        also?.let { add(skillChip(it)) }
+                        addAll(further.map { skillChip(it) })
+                    } else {
+                        // A failed call is the most common case without reception - the
+                        // catalogue helps on from there, and it needs no network.
+                        add(retryChip(skill))
+                        helpCatalogChip()?.let(::add)
+                    }
+                }
+            )
+        )
     }
 
     /** Begins a multi-step operation. */

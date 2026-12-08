@@ -3,6 +3,20 @@ package com.nmd.assistantkit.core
 import com.nmd.assistantkit.flow.AssistantFlow
 
 /**
+ * What the host answered to a sentence the catalogue reached nothing with (see
+ * [AssistantHost.answerUnmatched]).
+ *
+ * @property skill The skill the answer belongs to - it lends the answer its symbol, its "Öffnen"
+ * where [AssistantJobResult.route] is `null`, and the topic of the conversation, so "und der
+ * zweite?" afterwards refers to it.
+ * @property result The answer itself, shown as the answer of [skill]'s own job would be.
+ */
+data class AssistantFallback(
+    val skill: AssistantSkill,
+    val result: AssistantJobResult
+)
+
+/**
  * The result of an action the assistant carried out.
  *
  * @property success Did it work? Decides the tone of the answer, not its text.
@@ -137,6 +151,24 @@ interface AssistantHost {
      * refused.
      */
     fun isRestricted(): Boolean = false
+
+    /**
+     * The host's own answer to a sentence the catalogue reached nothing with, or `null` to leave it
+     * at "nicht verstanden".
+     *
+     * For an app whose data is named rather than asked for: in a warehouse "Bohrhammer" alone is a
+     * question, and the answer is where it lies. The host looks the sentence up and answers only
+     * when it found something - a lookup that comes back empty returns `null`, so a question that
+     * has nothing to do with the app is still declined as before rather than answered with
+     * "nichts gefunden".
+     *
+     * Called only where nothing else applies: not for a sentence that came near a skill, not while
+     * the conversation repairs an earlier one. It may call the backend; the assistant shows that it
+     * is thinking meanwhile.
+     *
+     * @param query What the user said, unchanged.
+     */
+    suspend fun answerUnmatched(query: String): AssistantFallback? = null
 
     /**
      * Every icon of the app - the symbols of its skills and of the details of its answers.
