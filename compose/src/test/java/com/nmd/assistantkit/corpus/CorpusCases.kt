@@ -248,7 +248,15 @@ internal object CorpusCases {
         "jo neue aufgabe einkaufen gehen" to TASK_CREATE,
         "sag mal wie viele notizen hab ich denn" to NOTE_COUNT,
         "ja bitte einmal den dunkelmodus" to DARK_MODE,
-        "mach mal die einstellungen auf" to SETTINGS
+        "mach mal die einstellungen auf" to SETTINGS,
+        "Ähm ja also ich wollte mal fragen ob du mir eine Notiz anlegen kannst" to NOTE_CREATE,
+        "Hey kannst du mal eben schnell den Kalender aufmachen" to CALENDAR,
+        "Ja genau also erinner mich halt morgen an den Arzt okay" to REMINDER_CREATE,
+        "Also ich weiß nicht so genau aber zeig mir mal meine Aufgaben" to TASKS,
+        "Ok Google äh nein ich meine öffne die Einstellungen" to SETTINGS,
+        "Du sag mal was hab ich denn heute so für Termine" to APPOINTMENT_NEXT,
+        "Ich bräuchte da mal eine Erinnerung für übermorgen" to REMINDER_CREATE,
+        "Könnte man vielleicht die Kontakte aufrufen" to CONTACTS
     )
 
     private val deTypo = listOf(
@@ -263,7 +271,18 @@ internal object CorpusCases {
         "Einstelungen" to SETTINGS,
         "Kontackte" to CONTACTS,
         "loesch alle erinnerungen" to REMINDER_CLEAR,
-        "nachtmodus einschalten" to DARK_MODE
+        "nachtmodus einschalten" to DARK_MODE,
+        "Notzi anlegen" to NOTE_CREATE,
+        "neue notitz" to NOTE_CREATE,
+        "erinere mich morgen" to REMINDER_CREATE,
+        "Erinnrung erstellen" to REMINDER_CREATE,
+        "Kalnder öffnen" to CALENDAR,
+        "Kallender" to CALENDAR,
+        "Aufgabn anzeigen" to TASKS,
+        "neue aufgbe" to TASK_CREATE,
+        "Dunkelmodsu" to DARK_MODE,
+        "ruf peter ann" to CONTACT_CALL,
+        "wieviel notizen hab ich" to NOTE_COUNT
     )
 
     private val deOpen = listOf(
@@ -278,7 +297,11 @@ internal object CorpusCases {
         "Adressbuch öffnen" to CONTACTS,
         "Zeig meine Kontakte" to CONTACTS,
         "Einstellungen" to SETTINGS,
-        "Öffne die Optionen" to SETTINGS
+        "Öffne die Optionen" to SETTINGS,
+        "Notiz" to NOTES,
+        "Erinnerungen" to REMINDERS,
+        "Termine" to CALENDAR,
+        "Aufgaben" to TASKS
     )
 
     private val deNoise = listOf(
@@ -425,7 +448,25 @@ internal object CorpusCases {
         "Turn the night mode on" to DARK_MODE,
         "Make the screen dark" to DARK_MODE,
         "Show settings" to SETTINGS,
-        "Open preferences" to SETTINGS
+        "Open preferences" to SETTINGS,
+        "crate a note" to NOTE_CREATE,
+        "new reminer" to REMINDER_CREATE,
+        "remnd me tomorrow" to REMINDER_CREATE,
+        "opne calendar" to CALENDAR,
+        "calender" to CALENDAR,
+        "show my taks" to TASKS,
+        "contcts" to CONTACTS,
+        "setings" to SETTINGS,
+        "drak mode" to DARK_MODE,
+        "cal john" to CONTACT_CALL,
+        "um so like could you maybe make a note for me" to NOTE_CREATE,
+        "hey uh open the calendar real quick" to CALENDAR,
+        "ok so basically remind me tomorrow about the dentist yeah" to REMINDER_CREATE,
+        "I was wondering if you could show me my tasks" to TASKS,
+        "so what's my next appointment then" to APPOINTMENT_NEXT,
+        "Notes" to NOTES,
+        "Reminders" to REMINDERS,
+        "Tasks" to TASKS
     )
 
     private val enNoise = listOf(
@@ -491,7 +532,18 @@ internal object CorpusCases {
         "Tryb ciemny proszę" to DARK_MODE,
         "Pokaż ustawienia" to SETTINGS,
         "Idę do sklepu" to NO_ACTION,
-        "Dziękuję" to NO_ACTION
+        "Dziękuję" to NO_ACTION,
+        "nowa notatak" to NOTE_CREATE,
+        "przypomnij mi jutor" to REMINDER_CREATE,
+        "kalendaz" to CALENDAR,
+        "pokaz zadania" to TASKS,
+        "ustawiena" to SETTINGS,
+        "no to wiesz co pokaż mi kalendarz" to CALENDAR,
+        "eee przypomnij mi jutro o lekarzu dobra" to REMINDER_CREATE,
+        "Notatki" to NOTES,
+        "Zadania" to TASKS,
+        "zadzwon do mamy" to CONTACT_CALL,
+        "wlacz tryb ciemny" to DARK_MODE
     )
 
     private val csPhrasing = listOf(
@@ -541,6 +593,18 @@ internal object CorpusCases {
         "Tmavý režim prosím" to DARK_MODE,
         "Ukaž nastavení" to SETTINGS,
         "Jdu do obchodu" to NO_ACTION,
-        "Děkuji" to NO_ACTION
+        "Děkuji" to NO_ACTION,
+        "nova poznamka" to NOTE_CREATE,
+        "pripomen mi zitra" to REMINDER_CREATE,
+        "kalendar" to CALENDAR,
+        "ukaz ukoly" to TASKS,
+        "nastaveni" to SETTINGS,
+        "no tak hele ukaž mi kalendář" to CALENDAR,
+        "ehm připomeň mi zítra doktora jo" to REMINDER_CREATE,
+        "Poznámky" to NOTES,
+        "Úkoly" to TASKS,
+        "zavolej mame" to CONTACT_CALL,
+        "zapni tmavy rezim" to DARK_MODE,
+        "Poznámka" to NOTES
     )
 }

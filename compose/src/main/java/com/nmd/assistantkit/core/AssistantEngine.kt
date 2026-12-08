@@ -491,6 +491,9 @@ object AssistantEngine {
     /** How long a word has to be before one wrong letter still leaves it recognisable. */
     private const val MIN_TYPO_LENGTH = 5
 
+    /** The shortest word whose swapped neighbours are still read as a slip. */
+    private const val MIN_SHORT_TYPO_LENGTH = 4
+
     /** How long a keyword has to be before a word ending in it counts as that thing. */
     private const val MIN_HEAD_LENGTH = 10
 
@@ -1887,15 +1890,33 @@ object AssistantEngine {
      * must not outrank something that was actually said.
      */
     private fun isTypo(word: String, token: String): Boolean = when {
-        word.length < MIN_TYPO_LENGTH || token.length < MIN_TYPO_LENGTH -> false
+        word.isEmpty() || token.isEmpty() || word.first() != token.first() -> false
 
-        word.first() != token.first() -> false
+        // **A short word keeps only the slips that cannot be another word.** Two neighbours
+        // swapped ("drak", "taks" for "dark", "task") or one letter dropped from the middle of a
+        // five-letter word ("taks" for "tasks") leave every letter of it in place; a changed
+        // letter in four makes a new word as often as a slip ("Haus", "Hals").
+        word.length < MIN_TYPO_LENGTH || token.length < MIN_TYPO_LENGTH -> shortSlip(word, token)
 
         word.length == token.length -> oneSubstitution(word, token)
 
         word.length == token.length + 1 -> oneDeletion(word, token)
 
         token.length == word.length + 1 -> oneDeletion(token, word)
+
+        else -> false
+    }
+
+    /** A slip in a word of four letters - see [isTypo]. */
+    private fun shortSlip(word: String, token: String): Boolean = when {
+        minOf(word.length, token.length) < MIN_SHORT_TYPO_LENGTH -> false
+
+        word.length == token.length -> word.indices.filter { word[it] != token[it] }.let { at ->
+            at.size == 2 && at[1] == at[0] + 1 &&
+                    word[at[0]] == token[at[1]] && word[at[1]] == token[at[0]]
+        }
+
+        word.length == token.length + 1 -> word.last() == token.last() && oneDeletion(word, token)
 
         else -> false
     }

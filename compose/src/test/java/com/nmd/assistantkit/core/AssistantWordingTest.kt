@@ -119,6 +119,19 @@ class AssistantWordingTest {
     }
 
     @Test
+    fun `swapped neighbours in a short word are a slip, a changed letter is another word`() {
+        val dark = AssistantIndex(
+            skills = listOf(entry("dark_mode", "Dark mode", "dark mode", "dark theme"), entry("tasks", "Tasks", "tasks", "task")),
+            stopWords = setOf("my", "show"),
+            language = "en"
+        )
+        assertEquals("dark_mode", understood("drak mode", dark))
+        assertEquals("tasks", understood("show my taks", dark))
+        assertNotEquals("dark_mode", understood("bark mode", dark))
+        assertNotEquals("tasks", understood("show my tags", dark))
+    }
+
+    @Test
     fun `words that stand in for each other widen a keyword`() {
         assertTrue("kommender termin" in AssistantVocabulary.keywords("naechster termin", "de"))
         assertTrue("upcoming meeting" in AssistantVocabulary.keywords("next meeting", "en"))
