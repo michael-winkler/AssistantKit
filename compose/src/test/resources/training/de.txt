@@ -391,3 +391,150 @@ Wo {stelle|stell} ich {das|die App|etwas} {ein|um}
 {Nachtmodus|Dunkelmodus|Dark Mode} {umschalten|wechseln|an oder aus}
 {Kannst du|Könntest du} {das Display|die App} {abdunkeln|dunkler machen}
 {Wieder|Zurück} {hell|zum hellen Design|in den hellen Modus}
+
+# ---------------------------------------------------------------- Runde 3: Höflichkeitsform, indirekte Wünsche, Kurzformen, Synonyme
+
+## notes
+Würden Sie {bitte |}meine Notizen {öffnen|anzeigen}
+Ich hätte gern {meine|die} Notizen {gesehen|angezeigt}
+{Zu den|Ab zu den|Rein in die} Notizen
+{Meine Gedanken|Meine Ideen|Mein Ideenbuch} {anzeigen|öffnen|bitte}
+{Sammlung|Ablage} {meiner|der} Notizen
+{Wäre es möglich|Geht es}, die Notizen zu {öffnen|zeigen}
+Gedächtnisstütze {öffnen|anzeigen}
+{Memo|Memos}{ öffnen| anzeigen| bitte|}
+
+## note_create
+Könnten Sie {bitte |}{eine Notiz|einen Vermerk} {anlegen|erstellen|aufnehmen}
+Ich hätte gern {eine neue Notiz|einen Merkzettel} {angelegt|erstellt}
+{Vermerk|Memo|Gedächtnisstütze}{: | }{Zählerstand ablesen|Wasserfilter tauschen|Rückruf beim Amt}
+{Bitte |}{vermerken|festhalten|protokollieren}, dass {die Lieferung später kommt|das Treffen verschoben ist}
+Wäre {nett|toll|super}, wenn du {das|folgendes} {aufschreibst|notierst}
+{Neuer|Ein neuer} {Eintrag|Vermerk} {im Notizbuch|in den Notizen}{: |, }{Zugangscode|Seriennummer|Kennzeichen}
+{Ein|Neues} Memo{: | }{Weinempfehlung|Filmtipp|Lieblingsrestaurant}
+{Notizen|Notiz} {ergänzen|erweitern} um {einen Punkt|eine Zeile|einen Gedanken}
+Schreib {kurz|rasch|fix} {was|etwas} {auf|in die Notizen}
+{Nimm|Mach} {ein|eine} {Memo|Notiz} {auf|}{: | }{Pflanzen umtopfen|Hecke schneiden}
+
+## note_count
+Wie viele Notizen {haben Sie|hast du} {für mich |}gespeichert
+{Wie viel|Wieviel} {Notizen|Memos|Vermerke} {sind es|gibt es} {inzwischen|mittlerweile|aktuell}
+{Anzahl|Menge} {der|aller} {Memos|Einträge im Notizbuch}
+Mich {würde|tät} interessieren, wie viele Notizen ich habe
+Notizen {insgesamt|gesamt|in Summe}
+
+## note_search
+Könnten Sie {in meinen|in den} Notizen {nach|etwas über} {der Versicherung|dem Mietvertrag|den Kindern} suchen
+{Durchforste|Durchstöbere|Durchsuche} {meine|die} Notizen {nach|auf} {Ideen|Adressen|Codes}
+Ich hätte gern {die|alle} Notizen {über|zu|mit} {Gesundheit|Finanzen|Reisen}
+Steht {in den Notizen|irgendwo} {der Name|die Nummer} {vom Elektriker|von der Nachbarin}
+{Notizen|Memos} {mit dem Stichwort|zum Stichwort|mit dem Begriff} {Garten|Kinder|Auto}
+{Gibt es|Existiert} {eine|irgendeine} Notiz {mit|über} {Rezepten|Passwörtern|Maßen}
+{Such|Finde} {raus|heraus}, {wo|in welcher Notiz} {ich|das} {den Code|die Größe} {notiert|aufgeschrieben} habe
+
+## reminders
+Würden Sie {mir |}{meine|die} Erinnerungen {zeigen|öffnen}
+Ich hätte gern {meine|die} Erinnerungen {gesehen|angezeigt}
+{Zu den|Rein in die} Erinnerungen
+{Welche|Was für} {Hinweise|Benachrichtigungen|Erinnerungen} {kommen|stehen} {noch|demnächst}
+{Geplante|Eingestellte|Kommende} Erinnerungen {bitte|anzeigen|zeigen}
+{Erinnerungen|Reminder}{ öffnen| anzeigen| bitte|}
+
+## reminder_create
+Könnten Sie mich {morgen|um drei|am Freitag} {an|wegen} {den Termin|die Bestellung|das Telefonat} erinnern
+Ich hätte gern eine Erinnerung {für|um} {morgen früh|halb sieben|Sonntag}
+{Bitte |}{erinnern|Erinnerung} {Sie mich |}{nächste Woche|heute Nachmittag} {an die Rechnung|an den Rückruf}
+Wäre {nett|super}, wenn du mich {später|nachher|morgen} {daran |}erinnerst
+{Reminder|Erinnerung} {für|um} {morgen|neun|Mittag}{: | }{Pflanzen gießen|Blutdruck messen|Brief abschicken}
+{Melde|Meld} dich {morgen|nachher|um fünf} {bei mir |}{wegen|zum} {Arzt|Einkauf|Training}
+{Erinner|Erinnere} mich {jeden Morgen|täglich|jeden Abend} {an|ans} {Tabletten|Wasser trinken|Lüften}
+In {einer Stunde|zwanzig Minuten|drei Tagen} {erinnern|bitte erinnern}{: | an }{Herd ausschalten|Pizza aus dem Ofen|Rückruf}
+{Weck|Klingel} mich {gedanklich |}{morgen|um sieben} {für|wegen} {den Flug|das Meeting}
+
+## reminder_clear
+Könnten Sie {bitte |}alle Erinnerungen löschen
+Ich hätte gern {alle|meine} Erinnerungen {gelöscht|entfernt}
+{Sämtliche|Alle} {Reminder|Hinweise|Erinnerungen} {verwerfen|löschen|tilgen}
+Die Erinnerungen {können|sollen} {alle |}weg
+{Lösch|Entferne} {mir |}{die ganzen|all die} Erinnerungen
+
+## calendar
+Würden Sie {mir |}{den|meinen} Kalender {zeigen|öffnen}
+Ich hätte gern {den|meinen} Kalender {gesehen|angezeigt}
+{Zum|Ab zum|Rein in den} Kalender
+{Mein|Den} {Planer|Terminplaner|Wochenplan} {öffnen|zeigen|bitte}
+{Kalender|Terminkalender}{ öffnen| anzeigen|}
+{Agenda|Terminübersicht} {öffnen|zeigen}
+
+## appointment_create
+Könnten Sie {für mich |}einen Termin {am Montag|um zehn|nächste Woche} {eintragen|anlegen|vereinbaren}
+Ich hätte gern {einen|den} Termin {am Freitag|um drei} {eingetragen|im Kalender}
+{Bitte |}{reservieren|blocken|vormerken} Sie {den Dienstag|den Vormittag|zwei Stunden} {für ein Treffen|für die Besprechung}
+Wäre {nett|super}, wenn du {den Termin|das Treffen} {einträgst|in den Kalender schreibst}
+{Verabredung|Treffen|Besprechung} {am Samstag|um sieben|morgen Abend}{ eintragen| anlegen| festhalten}
+{Termin|Eintrag}{: | }{Steuerberater|Elternsprechtag|Inspektion} {am 4.|nächsten Mittwoch|um halb zehn}
+{Meeting|Besprechung} {mit|bei} {dem Chef|dem Kunden|der Hausverwaltung} {für|am} {Donnerstag|morgen} {anlegen|einplanen}
+{Terminiere|Plane} {ein|das} {Gespräch|Treffen} {für|auf} {Montag|nächste Woche|den 15.}
+
+## appointment_next
+Könnten Sie mir {meinen|den} nächsten Termin {sagen|nennen}
+Ich hätte gern {gewusst|erfahren}, wann {mein|der} nächste Termin ist
+{Nächster|Kommender} {Termin|Eintrag}{?|, bitte|}
+{Was|Welche Termine} {liegt|liegen} {heute|morgen|diese Woche} {an|vor}
+{Wie|Was} {ist|wäre} {mein|der} {Tagesablauf|Programm} {heute|morgen}
+{Steht|Ist} {noch |}{was|ein Treffen|eine Besprechung} {an|geplant} {heute|morgen}
+{Agenda|Programm} {für heute|für morgen|der Woche}
+
+## tasks
+Würden Sie {mir |}{meine|die} Aufgaben {zeigen|öffnen}
+Ich hätte gern {meine|die} {Aufgaben|To-do-Liste} {gesehen|angezeigt}
+{Zu den|Rein in die} Aufgaben
+{Erledigungsliste|Checkliste|Merkliste} {öffnen|zeigen|bitte}
+{Aufgaben|To-dos}{ öffnen| anzeigen|}
+
+## task_create
+Könnten Sie {bitte |}{eine Aufgabe|ein To-do} {anlegen|eintragen|hinzufügen}
+Ich hätte gern {eine neue Aufgabe|einen Punkt auf der Liste} {angelegt|eingetragen}
+{To-do|Aufgabe|Erledigung}{: | }{Drucker reparieren lassen|Abo kündigen|Ölwechsel}
+Wäre {nett|super}, wenn du {das|Fenster putzen} {auf die Liste|in die Aufgaben} {setzt|schreibst}
+{Ergänze|Erweitere} {die|meine} {Aufgaben|To-do-Liste} um {Rasen mähen|Hecke schneiden|Altpapier}
+{Auf|Für} die {Liste|To-do-Liste}{: | }{Brot backen|Briefmarken kaufen}
+{Notier|Schreib} {mir |}als {To-do|Aufgabe}{, dass| }{ich die Garage aufräume|das Abo kündigen}
+
+## task_open
+Könnten Sie mir {die|meine} offenen Aufgaben {zeigen|nennen}
+Ich hätte gern {gewusst|erfahren}, was {noch |}{offen|zu tun} ist
+{Was|Wie viel} {liegt|bleibt} {noch |}an
+{Unerledigtes|Offenes|Ausstehendes}{ bitte| zeigen|}
+Was {muss|sollte} {heute|diese Woche} {noch |}{erledigt|gemacht} werden
+{Was|Welche Punkte} {sind|ist} noch {nicht abgehakt|offen|übrig}
+
+## contacts
+Würden Sie {mir |}{meine|die} Kontakte {zeigen|öffnen}
+Ich hätte gern {mein|das} Adressbuch {gesehen|angezeigt}
+{Zu den|Rein in die} Kontakte{n|}
+{Kontaktübersicht|Personenliste|Nummernliste} {öffnen|zeigen|bitte}
+{Kontakte|Adressbuch}{ öffnen| anzeigen|}
+
+## contact_call
+Könnten Sie {bitte |}{Herrn Weber|Frau Klein|die Zentrale} anrufen
+Ich hätte gern {mit|} {meiner Schwester|dem Kundenservice|Martin} {telefoniert|gesprochen}
+{Anruf|Telefonat} {an|zu|mit} {Lukas|Mia|der Arztpraxis}{, bitte|}
+Wäre {nett|super}, wenn du {Oma|Paula|den Hausarzt} anrufst
+{Verbinde|Verbind} {mich |}{bitte |}{telefonisch |}mit {Emil|der Bank|dem Kindergarten}
+{Ruf|Rufe} {doch |}{mal |}{zurück bei|} {Hannah|Leon|der Firma} {an|}
+
+## settings
+Würden Sie {mir |}die Einstellungen {zeigen|öffnen}
+Ich hätte gern {die|meine} Einstellungen {gesehen|geöffnet}
+{Zu den|Rein in die} Einstellungen
+{Präferenzen|Voreinstellungen|Systemeinstellungen} {öffnen|zeigen|bitte}
+{Einstellungen|Optionen}{ öffnen| anzeigen|}
+
+## dark_mode
+Könnten Sie {bitte |}den {Dunkelmodus|Nachtmodus} {aktivieren|einschalten|ausschalten}
+Ich hätte gern {das dunkle|ein dunkles} {Design|Thema}
+{Dunkel|Dunkler|Nachts}{ bitte| machen|}
+Wäre {nett|super}, wenn {die App|alles} {dunkel|dunkler} wäre
+{Augen|Augenschonend}{: | }{dunkles Design|Nachtmodus} {an|bitte}
+{Dunkelmodus|Nachtmodus} {umstellen|wechseln|toggeln}

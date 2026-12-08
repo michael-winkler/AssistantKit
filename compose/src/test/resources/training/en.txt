@@ -346,3 +346,149 @@ Where do I {change|adjust|set} {that|the app|things}
 {Toggle|Flip} {dark mode|night mode|the dark theme}
 {Can|Could} you {dim|darken} {the display|the app}
 {Back|Go back} to {light|the light theme|the bright mode}
+
+# ---------------------------------------------------------------- Round 3: polite forms, indirect wishes, short forms, synonyms
+
+## notes
+Would you {please |}open my notes
+I'd like to see my notes{, please|}
+{Over to|On to} my notes
+{My ideas|My thoughts|My jottings} {please|}
+{Collection|Archive} of my notes
+Is it possible to {open|show} my notes
+{Memos|My memos}{ please|}
+Notes app
+
+## note_create
+Could you {please |}{create|add|take} a {note|memo}
+I'd like a new {note|memo} {please|}
+Memo{: | }{read the meter|replace the water filter|call the council back}
+{Please |}{record|log} that {the delivery is late|the meeting moved}
+It would be {great|nice} if you could {write|jot} {this|that} down
+{New|A new} {entry|memo} in my notes{: |, }{access code|serial number|number plate}
+{Add|Append} {a line|a point|a thought} to my notes
+{Scribble|Jot} {something|this} down {quickly|real quick}
+Take {down|a memo}{: | }{repot the plants|trim the hedge}
+I'd like to {save|keep} {a thought|an idea} {in my notes|as a note}
+
+## note_count
+How many notes {have you|do you have} {saved|stored} for me
+How many {memos|entries} are there {by now|at the moment|currently}
+{Number|Amount} of {memos|entries in my notebook}
+I'd like to know how many notes I have
+Notes {in total|altogether|all together}
+
+## note_search
+Could you search my notes for {the insurance|the lease|the kids}
+{Comb|Dig|Search} through my notes for {ideas|addresses|codes}
+I'd like {the|all} notes {about|on} {health|money|travel}
+Is {the name|the number} of {the electrician|my neighbour} {in my notes|somewhere}
+Notes {tagged|with the keyword|containing the word} {garden|kids|car}
+{Is there|Do I have} {a|any} note {with|about} {recipes|passwords|measurements}
+Find out {where|which note} I {wrote|put} {the code|the size} {down|in}
+
+## reminders
+Would you show me my reminders{ please|}
+I'd like to see my reminders
+{Over to|On to} my reminders
+{Which|What} {alerts|notifications|reminders} are {coming up|due} {soon|next}
+{Scheduled|Upcoming|Pending} reminders{ please|}
+{Reminders|My reminders} app
+
+## reminder_create
+Could you remind me {tomorrow|at three|on Friday} {about|of} {the appointment|the order|the call}
+I'd like a reminder {for|at} {tomorrow morning|six thirty|Sunday}
+It would be {great|nice} if you reminded me {later|tomorrow|tonight}
+Reminder {for|at} {tomorrow|nine|noon}{: | }{water the plants|check my blood pressure|post the letter}
+{Remind|Prompt} me {every morning|daily|every evening} {to take my pills|to drink water|to air the room}
+In {an hour|twenty minutes|three days}{, remind me|: remind me} {to turn off the oven|to take the pizza out|to call back}
+{Wake|Alert} me {tomorrow|at seven} {for|about} {the flight|the meeting}
+{Set|Schedule} a {nudge|prompt|reminder} {for|at} {tonight|five pm}
+
+## reminder_clear
+Could you {please |}delete all reminders
+I'd like {all|every one of} my reminders {deleted|removed|gone}
+{Discard|Drop|Dismiss} all {my |}reminders
+The reminders can {all |}go
+{Delete|Remove} all those reminders for me
+
+## calendar
+Would you show me my calendar{ please|}
+I'd like to see my calendar
+{Over to|On to} my calendar
+{My|The} {planner|diary|weekly planner} {please|}
+{Agenda|Schedule overview} {please|}
+Calendar app
+
+## appointment_create
+Could you {put|add|book} an appointment {on Monday|at ten|next week} for me
+I'd like an appointment {on Friday|at three} {in my calendar|please}
+{Please |}{reserve|block|hold} {Tuesday|the morning|two hours} for {a meeting|the discussion}
+It would be {great|nice} if you {added|put} {the appointment|the meeting} {in|into} my calendar
+{Date|Meeting|Get-together} {on Saturday|at seven|tomorrow evening}{, add it|, put it in|}
+Appointment{: | }{accountant|parents' day|inspection} {on the 4th|next Wednesday|at nine thirty}
+{Meeting|Discussion} with {the boss|the client|the property manager} {for|on} {Thursday|tomorrow}{, set it up|, please|}
+{Schedule|Plan} {a|the} {talk|chat|meeting} {for|on} {Monday|next week|the 15th}
+
+## appointment_next
+Could you tell me my next appointment
+I'd like to know when my next appointment is
+{Next|Upcoming} {appointment|entry}{?|, please|}
+What {is|are} {on|planned} {today|tomorrow|this week}
+What {does|is} my {schedule|programme} {look like|for} {today|tomorrow}
+Is there {a meeting|an event|anything} {planned|scheduled} {today|tomorrow}
+{Agenda|Programme} for {today|tomorrow|the week}
+
+## tasks
+Would you show me my tasks{ please|}
+I'd like to see my {tasks|to-do list}
+{Over to|On to} my tasks
+{Checklist|Errands list|Jobs list} {please|}
+{Tasks|To-dos} app
+
+## task_create
+Could you {please |}{add|create|enter} a {task|to-do}
+I'd like a new {task|item on my list}
+{To-do|Task|Errand}{: | }{get the printer fixed|cancel the subscription|oil change}
+It would be {great|nice} if you put {that|clean the windows} on my list
+{Extend|Add to} my {tasks|to-do list} with {mow the lawn|trim the hedge|recycling}
+{On|For} the {list|to-do list}{: | }{bake bread|buy stamps}
+{Note|Write} {it|that} down as a {to-do|task}{: |, }{tidy the garage|cancel the subscription}
+
+## task_open
+Could you {show|tell} me my open tasks
+I'd like to know what's {still open|left to do}
+What {is|remains} {still |}{pending|to be done}
+{Unfinished|Open|Outstanding} {business|items}{ please|}
+What {needs|has} to {be done|get done} {today|this week}
+{Which|What} items are {still |}{not ticked off|open|left}
+
+## contacts
+Would you show me my contacts{ please|}
+I'd like to see my address book
+{Over to|On to} my contacts
+{Contact overview|People list|Numbers list} {please|}
+{Contacts|Address book} app
+
+## contact_call
+Could you {please |}call {Mr Weber|Mrs Klein|reception}
+I'd like to {talk to|speak with} {my sister|customer service|Martin} {on the phone|}
+{Call|Phone call} {to|with} {Lukas|Mia|the doctor's office}{, please|}
+It would be {great|nice} if you called {grandma|Paula|the GP}
+{Connect|Put} me {through |}to {Emil|the bank|the nursery} {by phone|please|}
+{Call|Ring} {Hannah|Leon|the company} back
+
+## settings
+Would you show me the settings{ please|}
+I'd like to see my settings
+{Over to|On to} the settings
+{Preferences|Defaults|System settings} {please|}
+Settings app
+
+## dark_mode
+Could you {please |}{turn on|enable|turn off} {dark mode|night mode}
+I'd like {the|a} dark {design|theme}
+{Dark|Darker|Night}{ please| mode please|}
+It would be {great|nice} if {the app|everything} were {dark|darker}
+{Easy on the eyes|Eye friendly}{: | }{dark theme|night mode} {on|please}
+{Switch|Toggle} {dark mode|night mode} {over|around|}
