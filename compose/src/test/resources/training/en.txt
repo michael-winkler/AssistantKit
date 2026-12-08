@@ -603,3 +603,90 @@ How many {new|unread} messages {do I have|are there}
 Anything new in my inbox
 Any {new |}messages for me
 Read me my new messages
+
+# ---------------------------------------------------------------- New areas: photos, documents, profile, silent mode, language
+
+## photos
+{Open|Show me|Go to} {my|the} {photos|pictures|gallery}
+{Gallery|Photo album|Pictures} {please|}
+I {want|would like} to {see|look at|browse} my {photos|holiday pictures|pictures}
+Show me the {photos|pictures} {from the weekend|from the holiday|from yesterday}
+Pull up the gallery
+Where do I find my {photos|pictures}
+Would you show me my photos
+
+## photo_last
+Show me {the last|the latest|my most recent} {photo|picture}
+What {photo|picture} did I take {last|most recently}
+{Latest|Newest|Last} {photo|picture}{ please|}
+The {photo|picture} {I just took|from a moment ago}
+Show me the photo I took {just now|a minute ago}
+How did the {photo|picture} from just now turn out
+
+## photo_share
+Share {this|that|my last} {photo|picture} with {Anna|mum|the family|Tom}
+{Send|Share} {the|a} {photo|picture} {to|with} {Lisa|dad|the group}
+I {want|would like} to {share|send|forward} a {photo|picture}
+Send {grandma|my brother} the {photos|pictures} from the {birthday|trip}
+Can you {share|send} the {photo|picture} {with|to} {Felix|my sister}
+{Share|Send} {the holiday|today's} {photos|pictures}
+
+## documents
+{Open|Show me|Go to} {my|the} {documents|files}
+{Documents|Files} {please|}
+I {want|would like} to {see|browse|look at} my {documents|files}
+Where do I find my {documents|files}
+Pull up my {documents|files}
+{Folder|File storage|My folders} {please|}
+Would you show me my documents
+
+## document_search
+{Search|Look|Find} {for |}{the|a|my} {document|file|PDF} {about|with|on} {the lease|the insurance|the invoice}
+Where is my {lease|tax assessment|warranty} {document|file|}
+Search {my|the} {documents|files} for {invoice|contract|certificate}
+I {need|am looking for} {the|a} {document|PDF|form} {from|about} {the bank|child benefit|health insurance}
+Find the file {called|named} {application|CV|quote}
+{Is there|Do I have} a {document|file} {about|on} {the car|the flat}
+
+## document_recent
+Which {documents|files} did I {open|edit|look at} {last|recently}
+{Recently|Lately} {opened|edited|used} {documents|files}{ please|}
+Show me {my|the} {last|latest} {documents|files}
+Which file was I working on {last|earlier}
+{Recent|Latest} {files|documents} {please|}
+Where was the {document|file} from {earlier|yesterday}
+
+## profile
+{Open|Show me|Go to} {my|the} {profile|account}
+{Profile|Account|Account details} {please|}
+I {want|would like} to {see|edit|change} my {profile|account}
+Where do I find my {profile|account}
+{Show|View} my {personal details|account information}
+Which account am I signed in with
+Would you show me my profile
+
+## sign_out
+{Sign|Log} me out{ please| now|}
+{Sign out|Log out|Logout}{ please|}
+I {want|would like} to {sign|log} out
+Get me out of my account
+{End|Close} {my|the} session
+Could you sign me out please
+
+## silent_mode
+{Turn|Switch} {the sound|the sounds|the noise} off
+{Silent|Mute|Quiet} mode{ please| on|}
+{Sound|Sounds} {off|on|back on}
+Make {the app|it|everything} {quiet|silent}
+No {more |}{sounds|noises|beeps}{ please|}
+The app should be {quiet|silent}
+{Mute|Silence} the app
+Could you turn the sound off
+
+## language
+{Set|Switch|Change} {the language|the app} to {English|German|Polish|Czech}
+{Change|Switch|Set} {the |}{language|app language}
+I {want|would like} the app in {English|another language|German}
+{Different|Another} language{ please|}
+How do I change the language
+Could you switch the language to English

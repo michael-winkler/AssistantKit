@@ -11,6 +11,7 @@ import com.nmd.assistantkit.core.AssistantIndex
 import com.nmd.assistantkit.core.AssistantIndexBuilder
 import com.nmd.assistantkit.core.AssistantSemanticCategory
 import com.nmd.assistantkit.core.AssistantWordGroup.CANCEL
+import com.nmd.assistantkit.core.AssistantWordGroup.CHANGE
 import com.nmd.assistantkit.core.AssistantWordGroup.CREATE
 import com.nmd.assistantkit.core.AssistantWordGroup.SEARCH
 import com.nmd.assistantkit.core.AssistantWordGroup.START
@@ -66,6 +67,16 @@ internal object CorpusCatalog {
     const val MESSAGES = "messages"
     const val MESSAGE_SEND = "message_send"
     const val MESSAGE_UNREAD = "message_unread"
+    const val PHOTOS = "photos"
+    const val PHOTO_LAST = "photo_last"
+    const val PHOTO_SHARE = "photo_share"
+    const val DOCUMENTS = "documents"
+    const val DOCUMENT_SEARCH = "document_search"
+    const val DOCUMENT_RECENT = "document_recent"
+    const val PROFILE = "profile"
+    const val SIGN_OUT = "sign_out"
+    const val SILENT_MODE = "silent_mode"
+    const val LANGUAGE = "language"
 
     private val texts = mutableMapOf<Int, Map<String, String>>()
 
@@ -499,6 +510,123 @@ internal object CorpusCatalog {
             )
         }
         feature(
+            id = PHOTOS,
+            trainingRes = training(PHOTOS),
+            titleRes = t("Fotos", "Photos", "Zdjęcia", "Fotky"),
+            descriptionRes = t("Zeigt deine Fotos.", "Shows your photos.", "Pokazuje zdjęcia.", "Ukáže fotky."),
+            keywordsRes = t(
+                "fotos,foto,bilder,galerie,meine fotos",
+                "photos,photo,pictures,gallery,my photos",
+                "zdjęcia,zdjęcie,galeria,moje zdjęcia",
+                "fotky,fotka,obrázky,galerie,moje fotky"
+            ),
+            icon = icon,
+            route = PHOTOS,
+            module = PHOTOS,
+            requiresBackend = false
+        ) {
+            action(
+                id = PHOTO_LAST,
+                trainingRes = training(PHOTO_LAST),
+                titleRes = t("Letztes Foto", "Latest photo", "Ostatnie zdjęcie", "Poslední fotka"),
+                descriptionRes = t("Zeigt das zuletzt aufgenommene Foto.", "Shows the photo you took last.", "Pokazuje ostatnio zrobione zdjęcie.", "Ukáže naposledy pořízenou fotku."),
+                keywordsRes = t(
+                    "letztes foto,neuestes foto,zuletzt aufgenommen,letztes bild",
+                    "latest photo,last photo,most recent picture,last picture",
+                    "ostatnie zdjęcie,najnowsze zdjęcie",
+                    "poslední fotka,nejnovější fotka"
+                ),
+                execution = Run(PHOTO_LAST)
+            )
+            action(
+                id = PHOTO_SHARE,
+                trainingRes = training(PHOTO_SHARE),
+                titleRes = t("Foto teilen", "Share a photo", "Udostępnij zdjęcie", "Sdílet fotku"),
+                descriptionRes = t("Teilt ein Foto mit jemandem.", "Shares a photo with someone.", "Udostępnia komuś zdjęcie.", "Sdílí s někým fotku."),
+                keywordsRes = t(
+                    "foto teilen,bild teilen,foto schicken,foto senden",
+                    "share photo,share picture,send photo",
+                    "udostępnij zdjęcie,wyślij zdjęcie",
+                    "sdílej fotku,pošli fotku"
+                ),
+                execution = Flow(PHOTO_SHARE, noFlow)
+            )
+        }
+        feature(
+            id = DOCUMENTS,
+            trainingRes = training(DOCUMENTS),
+            titleRes = t("Dokumente", "Documents", "Dokumenty", "Dokumenty"),
+            descriptionRes = t("Zeigt deine Dokumente.", "Shows your documents.", "Pokazuje dokumenty.", "Ukáže dokumenty."),
+            keywordsRes = t(
+                "dokumente,dokument,dateien,datei,unterlagen,meine dokumente",
+                "documents,document,files,file,my documents",
+                "dokumenty,dokument,pliki,plik,moje dokumenty",
+                "dokumenty,dokument,soubory,soubor,moje dokumenty"
+            ),
+            icon = icon,
+            route = DOCUMENTS,
+            module = DOCUMENTS,
+            requiresBackend = false
+        ) {
+            action(
+                id = DOCUMENT_SEARCH,
+                trainingRes = training(DOCUMENT_SEARCH),
+                titleRes = t("Dokument suchen", "Search documents", "Szukaj dokumentu", "Hledat dokument"),
+                descriptionRes = t("Findet ein Dokument nach Name oder Inhalt.", "Finds a document by name or content.", "Znajduje dokument po nazwie lub treści.", "Najde dokument podle názvu nebo obsahu."),
+                keywordsRes = t(
+                    "dokument suchen,datei suchen,dokument finden,in dokumenten suchen",
+                    "search documents,find a document,find file,search files",
+                    "szukaj dokumentu,znajdź dokument,znajdź plik",
+                    "hledat dokument,najdi dokument,najdi soubor"
+                ),
+                execution = Flow(DOCUMENT_SEARCH, noFlow),
+                verbs = setOf(SEARCH)
+            )
+            action(
+                id = DOCUMENT_RECENT,
+                trainingRes = training(DOCUMENT_RECENT),
+                titleRes = t("Zuletzt geöffnet", "Recent documents", "Ostatnie dokumenty", "Nedávné dokumenty"),
+                descriptionRes = t("Zeigt die zuletzt geöffneten Dokumente.", "Shows the documents opened last.", "Pokazuje ostatnio otwierane dokumenty.", "Ukáže naposledy otevřené dokumenty."),
+                keywordsRes = t(
+                    "zuletzt geoeffnet,letzte dokumente,letzte dateien,zuletzt bearbeitet",
+                    "recent documents,recent files,last opened,recently edited",
+                    "ostatnie dokumenty,ostatnie pliki,ostatnio otwierane",
+                    "nedávné dokumenty,poslední soubory,naposledy otevřené"
+                ),
+                execution = Run(DOCUMENT_RECENT)
+            )
+        }
+        feature(
+            id = PROFILE,
+            trainingRes = training(PROFILE),
+            titleRes = t("Profil", "Profile", "Profil", "Profil"),
+            descriptionRes = t("Zeigt dein Profil und Konto.", "Shows your profile and account.", "Pokazuje profil i konto.", "Ukáže profil a účet."),
+            keywordsRes = t(
+                "profil,konto,mein profil,mein konto,benutzerkonto",
+                "profile,account,my profile,my account",
+                "profil,konto,mój profil,moje konto",
+                "profil,účet,můj profil,můj účet"
+            ),
+            icon = icon,
+            route = PROFILE,
+            module = PROFILE,
+            requiresBackend = false
+        ) {
+            action(
+                id = SIGN_OUT,
+                trainingRes = training(SIGN_OUT),
+                titleRes = t("Abmelden", "Sign out", "Wyloguj", "Odhlásit"),
+                descriptionRes = t("Meldet dich ab.", "Signs you out.", "Wylogowuje cię.", "Odhlásí tě."),
+                keywordsRes = t(
+                    "abmelden,ausloggen,logout,abmeldung",
+                    "sign out,log out,logout",
+                    "wyloguj,wylogowanie,wyloguj się",
+                    "odhlásit,odhlas,odhlášení"
+                ),
+                execution = Run(SIGN_OUT, confirms = true)
+            )
+        }
+        feature(
             id = SETTINGS,
             trainingRes = training(SETTINGS),
             titleRes = t("Einstellungen", "Settings", "Ustawienia", "Nastavení"),
@@ -526,6 +654,33 @@ internal object CorpusCatalog {
                     "tmavý režim,noční režim,tmavý vzhled"
                 ),
                 execution = Run(DARK_MODE, confirms = true)
+            )
+            action(
+                id = SILENT_MODE,
+                trainingRes = training(SILENT_MODE),
+                titleRes = t("Lautlos", "Silent mode", "Tryb cichy", "Tichý režim"),
+                descriptionRes = t("Schaltet den Ton der App aus oder ein.", "Turns the app's sound off or on.", "Wyłącza lub włącza dźwięk aplikacji.", "Vypne nebo zapne zvuk aplikace."),
+                keywordsRes = t(
+                    "lautlos,stummschalten,ton aus,ruhemodus,lautlos modus",
+                    "silent mode,mute,sound off,quiet mode",
+                    "tryb cichy,wycisz,dźwięk wyłączony,wyciszenie",
+                    "tichý režim,ztlumit,vypnout zvuk,ztišit"
+                ),
+                execution = Run(SILENT_MODE, confirms = true)
+            )
+            action(
+                id = LANGUAGE,
+                trainingRes = training(LANGUAGE),
+                titleRes = t("Sprache ändern", "Change language", "Zmień język", "Změnit jazyk"),
+                descriptionRes = t("Stellt die Sprache der App um.", "Changes the app's language.", "Zmienia język aplikacji.", "Změní jazyk aplikace."),
+                keywordsRes = t(
+                    "sprache,sprache aendern,sprache umstellen,app sprache",
+                    "language,change language,switch language,app language",
+                    "język,zmień język,język aplikacji",
+                    "jazyk,změnit jazyk,jazyk aplikace"
+                ),
+                execution = Flow(LANGUAGE, noFlow),
+                verbs = setOf(CHANGE)
             )
         }
     }

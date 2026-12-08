@@ -493,3 +493,67 @@ Ile mam {nowych|nieprzeczytanych} wiadomości
 Kto do mnie {napisał|pisał}
 {Przeczytaj|Pokaż} {nowe|nieprzeczytane} wiadomości
 Coś nowego w skrzynce
+
+# ---------------------------------------------------------------- Nowe obszary: zdjęcia, dokumenty, profil, tryb cichy, język
+
+## photos
+{Otwórz|Pokaż mi|Przejdź do} {moje |}{zdjęcia|galerię}
+Chcę {zobaczyć|przejrzeć} {moje |}zdjęcia
+Pokaż zdjęcia {z weekendu|z wakacji|z wczoraj}
+Gdzie znajdę {moje |}zdjęcia
+
+## photo_last
+Pokaż {ostatnie|najnowsze} zdjęcie
+Jakie zdjęcie zrobiłem ostatnio
+{Ostatnie|Najnowsze} zdjęcie{ proszę|}
+Zdjęcie, które przed chwilą zrobiłem
+
+## photo_share
+{Udostępnij|Wyślij} {to|ostatnie} zdjęcie {Annie|mamie|rodzinie|Tomkowi}
+Chcę {udostępnić|wysłać} zdjęcie
+Wyślij {babci|bratu} zdjęcia z {urodzin|wycieczki}
+Możesz wysłać to zdjęcie {Feliksowi|siostrze}
+
+## documents
+{Otwórz|Pokaż mi|Przejdź do} {moje |}{dokumenty|pliki}
+Chcę {zobaczyć|przejrzeć} {moje |}dokumenty
+Gdzie znajdę {moje |}{dokumenty|pliki}
+{Dokumenty|Pliki} {proszę|}
+
+## document_search
+{Szukaj|Znajdź} {dokumentu|pliku} {o|z} {umowie najmu|ubezpieczeniu|fakturze}
+Gdzie jest {moja umowa najmu|moja gwarancja}
+Przeszukaj dokumenty w poszukiwaniu {faktury|umowy|świadectwa}
+Potrzebuję dokumentu z {banku|ubezpieczalni}
+Znajdź plik o nazwie {podanie|CV|oferta}
+
+## document_recent
+Które {dokumenty|pliki} ostatnio {otwierałem|edytowałem}
+{Ostatnio|Niedawno} otwierane {dokumenty|pliki}
+Pokaż {ostatnie|najnowsze} {dokumenty|pliki}
+Nad którym plikiem ostatnio pracowałem
+
+## profile
+{Otwórz|Pokaż mi|Przejdź do} {mój |}{profil|konto}
+Chcę {zobaczyć|edytować} {mój |}profil
+Gdzie znajdę {moje konto|mój profil}
+Na jakie konto jestem zalogowany
+
+## sign_out
+Wyloguj mnie{ proszę| teraz|}
+Chcę się wylogować
+{Wylogowanie|Wyloguj się}{ proszę|}
+Zakończ sesję
+
+## silent_mode
+{Wyłącz|Wycisz} {dźwięk|dźwięki}
+{Tryb cichy|Wyciszenie}{ proszę| włącz|}
+Dźwięk {wyłączony|włączony|z powrotem}
+Wycisz aplikację
+Bez dźwięków{ proszę|}
+
+## language
+{Zmień|Przełącz} język na {angielski|niemiecki|polski|czeski}
+{Zmień|Ustaw} język aplikacji
+Chcę aplikację po {angielsku|niemiecku}
+Jak zmienić język

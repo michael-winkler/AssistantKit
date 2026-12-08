@@ -493,3 +493,67 @@ Kolik mám {nových|nepřečtených} zpráv
 Kdo mi {napsal|psal}
 {Přečti|Ukaž} {nové|nepřečtené} zprávy
 Něco nového ve schránce
+
+# ---------------------------------------------------------------- Nové oblasti: fotky, dokumenty, profil, tichý režim, jazyk
+
+## photos
+{Otevři|Ukaž mi|Přejdi na} {moje |}{fotky|galerii}
+Chci {vidět|projít} {moje |}fotky
+Ukaž fotky {z víkendu|z dovolené|ze včerejška}
+Kde najdu {moje |}fotky
+
+## photo_last
+Ukaž {poslední|nejnovější} fotku
+Jakou fotku jsem naposledy vyfotil
+{Poslední|Nejnovější} fotka{ prosím|}
+Fotka, kterou jsem právě udělal
+
+## photo_share
+{Sdílej|Pošli} {tuhle|poslední} fotku {Anně|mámě|rodině|Tondovi}
+Chci {sdílet|poslat} fotku
+Pošli {babičce|bratrovi} fotky z {narozenin|výletu}
+Můžeš poslat tu fotku {Felixovi|sestře}
+
+## documents
+{Otevři|Ukaž mi|Přejdi na} {moje |}{dokumenty|soubory}
+Chci {vidět|projít} {moje |}dokumenty
+Kde najdu {moje |}{dokumenty|soubory}
+{Dokumenty|Soubory} {prosím|}
+
+## document_search
+{Hledej|Najdi} {dokument|soubor} {o|s} {nájemní smlouvě|pojištění|faktuře}
+Kde je {moje nájemní smlouva|můj záruční list}
+Prohledej dokumenty a najdi {fakturu|smlouvu|vysvědčení}
+Potřebuju dokument z {banky|pojišťovny}
+Najdi soubor s názvem {žádost|životopis|nabídka}
+
+## document_recent
+Které {dokumenty|soubory} jsem naposledy {otevřel|upravoval}
+{Naposledy|Nedávno} otevřené {dokumenty|soubory}
+Ukaž {poslední|nejnovější} {dokumenty|soubory}
+Na kterém souboru jsem naposledy pracoval
+
+## profile
+{Otevři|Ukaž mi|Přejdi na} {můj |}{profil|účet}
+Chci {vidět|upravit} {můj |}profil
+Kde najdu {můj účet|můj profil}
+Pod jakým účtem jsem přihlášený
+
+## sign_out
+Odhlas mě{ prosím| teď|}
+Chci se odhlásit
+{Odhlášení|Odhlásit se}{ prosím|}
+Ukonči relaci
+
+## silent_mode
+{Vypni|Ztlum} {zvuk|zvuky}
+{Tichý režim|Ztlumení}{ prosím| zapni|}
+Zvuk {vypnutý|zapnutý|zpátky}
+Ztlum aplikaci
+Bez zvuků{ prosím|}
+
+## language
+{Změň|Přepni} jazyk na {angličtinu|němčinu|polštinu|češtinu}
+{Změň|Nastav} jazyk aplikace
+Chci aplikaci v {angličtině|němčině}
+Jak změním jazyk

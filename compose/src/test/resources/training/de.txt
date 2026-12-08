@@ -659,3 +659,93 @@ Könnten Sie Herrn Weber eine Nachricht schicken
 {Ist|Kam} {was|etwas} {Neues|Neues rein} {im Postfach|bei den Nachrichten}
 {Irgendwelche|Neue} {Nachrichten|Mitteilungen} {für mich|da}
 {Lies|Lies mir} {die neuen|meine ungelesenen} Nachrichten vor
+
+# ---------------------------------------------------------------- Neue Bereiche: Fotos, Dokumente, Profil, Lautlos, Sprache
+
+## photos
+{Öffne|Zeig mir|Geh zu} {meine|die} {Fotos|Bilder|Galerie}
+{Galerie|Fotoalbum|Bilder} {öffnen|anzeigen|bitte}
+Ich {will|möchte} {meine|die} {Fotos|Urlaubsbilder|Bilder} {sehen|anschauen|durchblättern}
+{Zeig|Öffne} {mir |}{die Fotos|die Bilder} {vom Wochenende|aus dem Urlaub|von gestern}
+Mach {mal |}die Galerie auf
+{Wo|Wie} {finde ich|komme ich zu} {meine|meinen} {Fotos|Bildern}
+Würden Sie mir die Fotos zeigen
+
+## photo_last
+{Zeig|Öffne} {mir |}{das letzte|das neueste|mein letztes} {Foto|Bild}
+{Was|Welches Foto} {hab|habe} ich {zuletzt|als letztes} {fotografiert|aufgenommen}
+{Letztes|Neuestes} {Foto|Bild}{ bitte| anzeigen|}
+{Das|Mein} {Foto|Bild} von {eben|gerade|vorhin}
+Zeig {mir |}{das|mein} zuletzt {gemachtes|aufgenommenes} {Foto|Bild}
+Wie ist {das Foto|das Bild} von {eben|gerade} geworden
+
+## photo_share
+{Teil|Teile|Schick} {das|dieses|mein letztes} {Foto|Bild} {mit|an} {Anna|Mama|der Familie|Tom}
+{Foto|Bild} {an|mit} {Lisa|Papa|der Gruppe} {teilen|schicken|senden}
+Ich {will|möchte} {ein|das} {Foto|Bild} {teilen|verschicken|weiterleiten}
+{Schick|Sende} {Oma|meinem Bruder} {die Fotos|das Bild} vom {Geburtstag|Ausflug}
+Kannst du {das Foto|das Bild} {an|mit} {Felix|meiner Schwester} {teilen|schicken}
+{Bilder|Fotos} {vom Urlaub|von heute} {teilen|weitergeben|verschicken}
+
+## documents
+{Öffne|Zeig mir|Geh zu} {meine|die} {Dokumente|Dateien|Unterlagen}
+{Dokumente|Dateien|Unterlagen} {öffnen|anzeigen|bitte}
+Ich {will|möchte} {meine|die} {Dokumente|Dateien} {sehen|durchgehen|ansehen}
+{Wo|Wie} {finde ich|komme ich zu} {meine|meinen} {Dokumente|Dateien|Dokumenten}
+Mach {mal |}die {Dokumente|Dateien} auf
+{Ordner|Dateiablage|Ablage} {öffnen|zeigen}
+Würden Sie mir meine Dokumente zeigen
+
+## document_search
+{Such|Suche|Finde} {das|ein|mein} {Dokument|Datei|PDF} {mit|über|zu} {dem Mietvertrag|der Versicherung|der Rechnung}
+{Wo|In welcher Datei} {ist|liegt|steht} {mein|der|die} {Mietvertrag|Steuerbescheid|Garantie}
+{Durchsuch|Durchsuche} {meine|die} {Dokumente|Dateien} nach {Rechnung|Vertrag|Zeugnis}
+Ich {suche|brauche} {das|ein} {Dokument|PDF|Formular} {von|zum|über} {der Bank|Kindergeld|der Krankenkasse}
+{Finde|Such} {mir |}die Datei {namens|mit dem Namen} {Bewerbung|Lebenslauf|Angebot}
+{Gibt es|Hab ich} {ein|eine} {Dokument|Datei} {zu|über|mit} {dem Auto|der Wohnung}
+{Dokumentsuche|Dateisuche}{: | nach }{Kaufvertrag|Garantieschein}
+
+## document_recent
+{Welche|Was für} {Dokumente|Dateien} {hab|habe} ich {zuletzt|als letztes|kürzlich} {geöffnet|bearbeitet|angesehen}
+{Zuletzt|Kürzlich} {geöffnete|bearbeitete|benutzte} {Dokumente|Dateien}{ bitte| zeigen|}
+{Zeig|Öffne} {mir |}{die letzten|meine letzten} {Dokumente|Dateien}
+{Mit welcher|An welcher} Datei {hab|habe} ich {zuletzt|vorhin} gearbeitet
+{Letzte|Neueste} {Dateien|Dokumente}{ anzeigen| bitte|}
+{Wo|Was} war {das Dokument|die Datei} von {eben|gestern|vorhin}
+
+## profile
+{Öffne|Zeig mir|Geh zu} {mein|das} {Profil|Konto|Benutzerkonto}
+{Profil|Konto|Kontodaten} {öffnen|anzeigen|bitte}
+Ich {will|möchte} {mein|das} {Profil|Konto} {sehen|bearbeiten|ändern}
+{Wo|Wie} {finde ich|komme ich zu} {mein|meinem} {Profil|Konto}
+{Meine|Persönliche} {Daten|Angaben|Kontoinformationen} {anzeigen|ansehen|bitte}
+Mit welchem Konto bin ich angemeldet
+Würden Sie mir mein Profil zeigen
+
+## sign_out
+{Melde|Meld} mich {bitte |}{ab|aus der App ab}
+{Abmelden|Ausloggen|Logout}{ bitte|, jetzt|}
+Ich {will|möchte} mich {abmelden|ausloggen}
+{Log|Logg} mich aus
+{Raus|Abmelden} aus {meinem|dem} Konto
+{Konto|Sitzung} {abmelden|beenden|verlassen}
+Könnten Sie mich bitte abmelden
+
+## silent_mode
+{Schalt|Schalte|Mach} {den Ton|die Töne|die Geräusche} {aus|ab|stumm}
+{Lautlos|Stumm|Ruhemodus}{ bitte| schalten| einschalten| aktivieren|}
+{Ton|Töne|Sound} {aus|an|wieder an}
+{Mach|Stell} {die App|das Ding|alles} {leise|lautlos|stumm}
+{Keine|Ohne} {Töne|Geräusche|Klingeltöne} {mehr|bitte}
+Die App {soll|darf} {still|leise|keinen Ton machen} sein
+{Stummschalten|Lautlos stellen|Ton abschalten}
+Könnten Sie den Ton ausschalten
+
+## language
+{Stell|Stelle|Schalt} {die Sprache|die App} {auf|in} {Englisch|Deutsch|Polnisch|Tschechisch} {um|}
+{Sprache|App-Sprache} {ändern|wechseln|umstellen|einstellen}
+Ich {will|möchte} {die App|alles} {auf Englisch|in einer anderen Sprache|auf Deutsch}
+{Wechsel|Wechsle} {die Sprache|zu Englisch|auf Polnisch}
+{Andere|Neue} Sprache{ bitte| einstellen| wählen|}
+{Wie|Wo} {ändere|stelle} ich die Sprache {um|ein|}
+Könnten Sie die Sprache auf Englisch umstellen
