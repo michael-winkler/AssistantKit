@@ -2635,6 +2635,14 @@ object AssistantEngine {
             allTokens[at] in markers &&
                     isSubject(allTokens.getOrNull(at + 1)?.takeUnless { it in NAMING_ARTICLES } ?: allTokens.getOrNull(at + 2))
         }
+        val creating = AssistantVocabulary.groups(index.language)[AssistantWordGroup.CREATE].orEmpty()
+            .map(::tokenize)
+            // "leg an" is read as "anleg": the particle is glued back in front (see [words]).
+            .flatMap { if (it.size == 2) listOf(it[1] + it[0]) else it.takeIf { one -> one.size == 1 }.orEmpty() }
+            .toSet()
+        if (words.none { it in creating } && create !in words) {
+            about(words, allTokens, doors, available, index, search)?.let { return it }
+        }
         val head = query.substringBefore(':', "").takeIf { query.contains(':') }
             ?.let(::tokenize)?.takeIf { it.size <= MAX_NAMING_HEAD }
         val titled = head != null && head.any(::isSubject)
@@ -2644,6 +2652,41 @@ object AssistantEngine {
             words
         }
     }
+
+    /**
+     * "Notizen mit Kochen", "Welche Notizen habe ich zum Thema Reisen", "notes about cooking",
+     * "notes mentioning travel": the subject of a door, then what the things are about. Showing
+     * all of them is not what was asked - looking through them is. Only where the door's subject
+     * has a capability that searches; a calendar with no search keeps "Termine mit Anna".
+     */
+    private fun about(
+        words: AssistantWords,
+        allTokens: List<String>,
+        doors: List<AssistantSkillEntry>,
+        available: List<AssistantSkillEntry>,
+        index: AssistantIndex,
+        search: String
+    ): AssistantWords? {
+        val topics = TOPIC_MARKERS[index.language] ?: return null
+        val at = allTokens.indices.firstOrNull { at ->
+            allTokens[at] in topics && at > 0 && allTokens.getOrNull(at + 1) != null &&
+                    doors.any { hasStrongKeyword(it, listOf(allTokens[at - 1]), index.stopWords) }
+        } ?: return null
+        val door = doors.first { hasStrongKeyword(it, listOf(allTokens[at - 1]), index.stopWords) }
+        val searches = available.any { entry ->
+            entry.skill.ability != AssistantAbility.OPEN && entry.skill.module == door.skill.module &&
+                    entry.keywords.any { search in tokenize(it) }
+        }
+        return if (searches && search !in words) AssistantWords(words + search, words.spoken, words.exact, words.dated) else null
+    }
+
+    /** What follows a subject when it says what the things are about. */
+    private val TOPIC_MARKERS = mapOf(
+        "de" to setOf("mit", "ueber", "zum", "zur", "zu", "von", "wegen"),
+        "en" to setOf("about", "on", "mentioning", "with", "containing", "regarding"),
+        "pl" to setOf("o", "z", "na"),
+        "cs" to setOf("o", "s", "k")
+    )
 
     /** The word of creating and the word of searching each language's rules above add. */
     private val NAMING_WORDS = mapOf(

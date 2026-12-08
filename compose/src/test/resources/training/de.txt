@@ -290,7 +290,7 @@ Hau {alle|die} Erinnerungen weg
 {Komplett|Alles} {löschen|leeren} bei den Erinnerungen
 
 ## calendar
-{Mach|Öffne} {mal |}{den|meinen} Kalender {auf|}
+Mach {mal |}{den|meinen} Kalender auf
 {Kalender|Terminkalender}{, bitte|, zeigen|}
 Ich {will|möchte} {meine|die} Woche im Kalender sehen
 {Zeig|Öffne} {mir |}{die|den} {Woche|Monat|Tag} im Kalender
@@ -324,7 +324,7 @@ Steht {heute|morgen} {noch |}{was|etwas|ein Termin} an
 {Wo|Wann} {muss|soll} ich {heute|morgen} {sein|hin}
 
 ## tasks
-{Mach|Öffne} {mal |}{die|meine} {Aufgaben|To-do-Liste} {auf|}
+Mach {mal |}{die|meine} {Aufgaben|To-do-Liste} auf
 {Aufgaben|To-dos}{, bitte|, zeigen|}
 Ich {will|möchte} {meine|die} {Aufgabenliste|Liste} {sehen|durchgehen}
 {Geh|Wechsel} {zu den|in die} Aufgaben
@@ -355,7 +355,7 @@ Was {wartet|bleibt} {noch |}{auf mich|zu tun}
 {Rest|Restliche} {Aufgaben|To-dos} {zeigen|bitte|}
 
 ## contacts
-{Mach|Öffne} {mal |}{das|mein} {Adressbuch|Telefonbuch} {auf|}
+Mach {mal |}{das|mein} {Adressbuch|Telefonbuch} auf
 {Kontakte|Adressbuch}{, bitte|, zeigen|}
 Ich {will|möchte} {meine|die} {Kontaktliste|Kontakte} {sehen|durchsuchen}
 {Geh|Wechsel} {zu den|in die} Kontakte{n|}
@@ -374,7 +374,7 @@ Ich {will|möchte} {meine|die} {Kontaktliste|Kontakte} {sehen|durchsuchen}
 {Ich will|Ich möchte} {Anna|meine Tochter|meinen Sohn} {sprechen|hören|anrufen}
 
 ## settings
-{Mach|Öffne} {mal |}{die|meine} Einstellungen {auf|}
+Mach {mal |}{die|meine} Einstellungen auf
 {Einstellungen|Optionen}{, bitte|, zeigen|}
 Ich {will|möchte} {etwas|was} an der App {ändern|anpassen|umstellen}
 {Geh|Wechsel} {zu den|in die} {Einstellungen|Optionen}

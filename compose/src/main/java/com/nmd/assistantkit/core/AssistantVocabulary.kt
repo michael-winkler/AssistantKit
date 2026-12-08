@@ -179,7 +179,11 @@ object AssistantVocabulary {
                         // it is the TAKE word "nimm". The matcher glues the particle back onto the
                         // verb it walked off from, so "nimm ... auf" is read as "aufnimm".
                         "setzen,setze,setz,aufnehmen,aufnimm,aufnehme,packen,packe,pack," +
-                        "planen,plane,einplanen,einplane,festlegen,festlege"
+                        "planen,plane,einplanen,einplane,festlegen,festlege,festleg," +
+                        // "Trag mir für Montag einen Termin in den Kalender", "Merk mir den Termin
+                        // vor", "Halte das fest", "Füg Rasen mähen auf die Liste": the verb without
+                        // the particle a dictionary would give it, as people say it.
+                        "trag,trage,vormerken,vormerke,vormerk,festhalten,festhalte,festhalt,fuege,fueg"
             ),
             // No "stellen": the Stellenausschreibungen own that word as a noun, and a verb group
             // is multiplied across every capability that names it - "Urlaubsantrag stellen" went

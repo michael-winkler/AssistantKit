@@ -258,7 +258,7 @@ Calendar view{ please|}
 
 ## appointment_create
 I have {the dentist|a haircut|a parent meeting} {next Tuesday|the day after tomorrow|on May 3rd} {at two|at nine thirty|in the morning}{, put it in|, add it|}
-{Put|Write} {a|an} {appointment|visit|doctor's appointment} {in|into} {my|the} calendar {for Monday|for the 12th|this weekend}
+{Put|Write} {an appointment|a visit|a doctor's appointment} {in|into} {my|the} calendar {for Monday|for the 12th|this weekend}
 {Create|Add} a {new |}{calendar entry|event|appointment} {for|on} {Friday|tomorrow at noon|next week}
 {Set up|Plan|Organise} {a meeting|a get-together|a call} with {the team|my neighbour|the architect} {on Wednesday|at eleven|}
 Can you {book|reserve|put in} {an appointment|a meeting} {at three|in the afternoon|tomorrow}

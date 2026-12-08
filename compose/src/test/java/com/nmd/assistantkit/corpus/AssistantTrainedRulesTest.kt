@@ -31,7 +31,16 @@ class AssistantTrainedRulesTest {
     }
 
     @Test
+    fun `the things a subject is about are looked for`() {
+        assertEquals(CorpusCatalog.NOTE_SEARCH, reached("Zeig mir die Notizen über Fahrräder", "de"))
+        assertEquals(CorpusCatalog.NOTE_SEARCH, reached("Show me the notes about bicycles", "en"))
+        assertEquals(CorpusCatalog.NOTE_CREATE, reached("Leg eine Notiz über Fahrräder an", "de"))
+    }
+
+    @Test
     fun `planning verbs create`() {
         assertEquals(CorpusCatalog.APPOINTMENT_CREATE, reached("Schedule an appointment with the bank on Friday", "en"))
+        assertEquals(CorpusCatalog.APPOINTMENT_CREATE, reached("Trag mir für Dienstag einen Termin in den Kalender", "de"))
+        assertEquals(CorpusCatalog.APPOINTMENT_CREATE, reached("Merk mir für Freitag den Termin beim Bäcker vor", "de"))
     }
 }
