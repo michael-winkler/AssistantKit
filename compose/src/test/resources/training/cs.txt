@@ -1075,3 +1075,42 @@ Kdy bude další {platba|platba za předplatné}
 Které předplatné se strhne {příště|tento měsíc}
 {Nejbližší|Další} platba{ prosím|}
 Kolik platím za {předplatné|předplatná} {měsíčně|celkem}
+
+# ---------------------------------------------------------------- Kolo 5: slovní zásoba - každodenní věci
+
+## note_create
+Poznamenej: {klíč od sklepa je v předsíni|tlak v pneumatikách vpředu 2,4|dokoupit lepidlo na obklady|vyměnit baterii v hlásiči kouře|PIN k zámku 4821|barva do obýváku pískově béžová|velikost záclon 140 na 245|filtr na vodu každé čtyři týdny|popelnice stojí za přístřeškem}
+Nová poznámka o {stěhování|zahradě|svatbě|dětské oslavě|daňovém přiznání|slavnosti|cyklovýletu|třídních schůzkách|rekonstrukci|štědrovečerní večeři}
+
+## note_search
+Najdi poznámku o {stěhování|zahradě|svatbě|dětské oslavě|daňovém přiznání|slavnosti|cyklovýletu|třídních schůzkách|rekonstrukci|štědrovečerní večeři}
+Kde jsem si zapsal {tlak v pneumatikách|barvu|velikost záclon|PIN k zámku|číslo na elektrikáře}
+
+## task_create
+Přidej do úkolů {vyčistit okapy|přezout zimní pneumatiky|vymalovat dětský pokoj|zastřihnout živý plot|roztřídit daňové papíry|koupit dárek pro dědu|odvápnit kohoutek|utěsnit okna|okopírovat vysvědčení|uklidit zahradní nábytek}
+Nový úkol{: | }{odmrazit mrazák|naolejovat řetěz|vyklidit sklep|odeslat žádost|zavolat pediatrovi|vrátit lahve|zamést balkon}
+
+## reminder_create
+Připomeň mi {zítra|v sobotu|za dvě hodiny|příští týden} {výměnu oleje|poplatek za psa|třídní schůzky|vrácení knih|očkování|vyzvednutí brýlí|svoz velkého odpadu|odečet měřiče|narozeniny Honzy|zalití rajčat}
+
+## appointment_create
+Domluv {návštěvu|schůzku} {u kožního lékaře|na fyzioterapii|u notáře|s pronajímatelem|u ortodontisty|s paní učitelkou|u optika|v autoškole|u zámečníka} {v pondělí|v půl jedenácté|příští čtvrtek|zítra odpoledne}
+
+## shopping_add
+Přidej {papír na pečení|tablety do myčky|ovesné vločky|prací prášek|zubní pastu|brambory|smetanový sýr|olivový olej|toaletní papír|mouku|banány|filtry na kávu|jogurt|rýži|brokolici|hořčici|kapesníky|sprchový gel|cibuli|papriky} na nákupní seznam
+
+## message_send
+Napiš {Honzovi|pronajímateli|babičce|šéfovi|sousedce|trenérovi|sestřenici|tátovi}, že {stojím v zácpě|klíč je pod rohožkou|vyzvednu děti|trénink odpadá|sejdeme se v osm|ležím nemocný|balík dorazil|dnes přijdu později}
+
+## document_search
+Najdi {dokument|soubor|PDF} {pracovní smlouvy|pojištění auta|vyúčtování služeb|kupní smlouvy auta|rodného listu|očkovacího průkazu|nájemní smlouvy|životní pojistky}
+Kde je {faktura|účtenka} za {televizi|řemeslníka|zubaře|pračku|nábytek}
+
+## contact_search
+Jaké je {číslo|adresa|email} na {kominíka|správce domu|školku|útulek|zámečníka|pediatra|správu nemovitosti|cykloservis|malíře|tetu Gábinu}
+
+## expense_add
+Zapiš {350 korun|120 korun|890 korun|75 korun|2100 korun} {za elektrikáře|za dětské boty|za bazén|za zeminu|za myčku aut|za známky|za veterináře|za čistírnu|za jízdenky}
+
+## trip_create
+Vytvoř cestu {na Šumavu|do Krkonoš|do Jižních Tyrol|na Lipno|do Toskánska|do Krakova|do Budapešti|do Bretaně|k Baltu|do Vídně}

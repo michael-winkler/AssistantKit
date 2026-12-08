@@ -1075,3 +1075,42 @@ Kiedy będzie następna {płatność|opłata za subskrypcję}
 Która subskrypcja jest pobierana {następna|w tym miesiącu}
 {Najbliższa|Następna} płatność{ proszę|}
 Ile płacę za {subskrypcje|abonamenty} {miesięcznie|w sumie}
+
+# ---------------------------------------------------------------- Runda 5: słownictwo - codzienne rzeczy
+
+## note_create
+Zanotuj: {klucz do piwnicy jest w przedpokoju|ciśnienie w oponach 2,4|dokupić klej do płytek|wymienić baterię w czujniku dymu|PIN do kłódki 4821|farba do salonu piaskowa|rozmiar zasłon 140 na 245|filtr do wody co cztery tygodnie|kosz stoi za wiatą}
+Nowa notatka o {przeprowadzce|ogrodzie|weselu|urodzinach dziecka|zeznaniu podatkowym|festynie|wycieczce rowerowej|zebraniu rodziców|remoncie|kolacji wigilijnej}
+
+## note_search
+Znajdź notatkę o {przeprowadzce|ogrodzie|weselu|urodzinach dziecka|zeznaniu podatkowym|festynie|wycieczce rowerowej|zebraniu rodziców|remoncie|kolacji wigilijnej}
+Gdzie zapisałem {ciśnienie w oponach|kolor farby|rozmiar zasłon|PIN do kłódki|numer do elektryka}
+
+## task_create
+Dodaj do zadań {wyczyścić rynny|założyć opony zimowe|pomalować pokój dziecka|przyciąć żywopłot|posortować dokumenty podatkowe|kupić prezent dla dziadka|odkamienić kran|uszczelnić okna|skopiować świadectwa|schować meble ogrodowe}
+Nowe zadanie{: | }{rozmrozić zamrażarkę|naoliwić łańcuch|posprzątać piwnicę|wysłać podanie|zadzwonić do pediatry|oddać butelki|zamieść balkon}
+
+## reminder_create
+Przypomnij mi {jutro|w sobotę|za dwie godziny|w przyszłym tygodniu} o {wymianie oleju|podatku od psa|zebraniu w szkole|oddaniu książek|szczepieniu|odbiorze okularów|wywozie gabarytów|odczycie licznika|urodzinach Janka|podlaniu pomidorów}
+
+## appointment_create
+Umów {wizytę|spotkanie} {u dermatologa|na fizjoterapii|u notariusza|z właścicielem mieszkania|u ortodonty|z nauczycielką|u optyka|w szkole jazdy|u ślusarza} {w poniedziałek|o wpół do jedenastej|w przyszły czwartek|jutro po południu}
+
+## shopping_add
+Dodaj {papier do pieczenia|tabletki do zmywarki|płatki owsiane|proszek do prania|pastę do zębów|ziemniaki|serek|oliwę|papier toaletowy|mąkę|banany|filtry do kawy|jogurt|ryż|brokuły|musztardę|chusteczki|żel pod prysznic|cebulę|paprykę} do listy zakupów
+
+## message_send
+Napisz do {Janka|właściciela|babci|szefa|sąsiadki|trenera|kuzynki|taty}, że {stoję w korku|klucz jest pod wycieraczką|odbiorę dzieci|trening jest odwołany|spotykamy się o ósmej|leżę chory|paczka doszła|będę dziś później}
+
+## document_search
+Znajdź {dokument|plik|PDF} {umowy o pracę|ubezpieczenia auta|rozliczenia czynszu|kupna samochodu|aktu urodzenia|książeczki szczepień|umowy najmu|polisy na życie}
+Gdzie jest {faktura|paragon} za {telewizor|fachowca|dentystę|pralkę|meble}
+
+## contact_search
+Jaki jest {numer|adres|email} {kominiarza|dozorcy|przedszkola|schroniska|ślusarza|pediatry|administracji|sklepu rowerowego|malarza|cioci Gosi}
+
+## expense_add
+Zapisz {35 złotych|12 złotych|89 złotych|7,50|210 złotych} {za elektryka|za buty dla dziecka|za basen|za ziemię do kwiatów|za myjnię|za znaczki|za weterynarza|za pralnię|za bilety}
+
+## trip_create
+Utwórz podróż {na Hel|w Bieszczady|do Zakopanego|na Mazury|do Toskanii|do Krakowa|do Budapesztu|do Bretanii|nad Bałtyk|do Wrocławia}

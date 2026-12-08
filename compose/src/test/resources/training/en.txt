@@ -1320,3 +1320,53 @@ When is the next {subscription|payment} {charged|due}
 How much do I pay for {subscriptions|my subscriptions} {per month|in total}
 When does {my subscription|the newspaper} {renew|run out}
 Is a {subscription|payment} {due soon|coming up this week}
+
+# ---------------------------------------------------------------- Round 5: vocabulary - everyday things written about and searched for
+
+## note_create
+Note: {the cellar key is in the hall|tyre pressure front 2.4|buy more tile adhesive|change the smoke alarm battery|bike lock pin 4821|living room paint is sand beige|curtain size 140 by 245|swap the water filter every four weeks|the bin is behind the carport|the electrician's house number is 17}
+Save as a note{: | that }{the meter reading is in January|the chimney sweep comes in May|the spare key is with the neighbours|the washing machine warranty runs until 2028|the router password is on the back}
+New note {about the move|for the garden plan|for the wedding party|for the kids' party|about the tax return|for the club fair|for the bike tour|for parents' evening|about the renovation|for Christmas dinner}
+
+## note_search
+Find the note {about the move|for the garden plan|for the wedding party|for the kids' party|about the tax return|for the club fair|for the bike tour|for parents' evening|about the renovation|for Christmas dinner}
+Where did I note {the tyre pressure|the paint colour|the curtain size|the bike lock pin|the electrician's number|the water filter}
+Is there anything in my notes about {the chimney sweep|the washing machine|the router|the smoke alarm|the cellar key}
+
+## task_create
+Add {clean the gutters|fit winter tyres|paint the kids' room|trim the hedge|sort the tax papers|get a present for grandpa|descale the tap|seal the windows|copy the certificates|store the garden furniture} to my tasks
+New task{: | }{defrost the freezer|oil the bike chain|clear out the cellar|send the application|call the paediatrician|return the bottles|sweep the balcony|check the car tax|get the printer fixed|wash the curtains}
+
+## reminder_create
+Remind me {tomorrow|on Saturday|in two hours|next week} about {the oil change|the dog licence|the parent meeting|returning the library books|the vaccination|picking up my glasses|bulky waste day|the meter reading|Jonas's birthday|watering the tomatoes}
+Remind me {at seven|tonight|early on Friday} to {hang up the washing|take the cake out|post the parcel|close the windows|send the form}
+
+## appointment_create
+{Book|Add} {an appointment|a meeting} {with the dermatologist|at physio|with the notary|with the landlord|at the orthodontist|with the teacher|at the optician|at driving school|with the locksmith|with the gardener} {on Monday|at half ten|next Thursday|tomorrow afternoon}
+New appointment{: | }{parents' day Wednesday|GP Friday nine|tyre change Saturday|viewing Tuesday|trial session Monday evening}
+
+## shopping_add
+Add {baking paper|dishwasher tablets|oats|washing powder|toothpaste|potatoes|cream cheese|olive oil|toilet roll|flour|bananas|coffee filters|yoghurt|rice|broccoli|mustard|tissues|shower gel|onions|peppers} to the shopping list
+We need {butter|pasta|cucumbers|apple juice|washing-up liquid|garlic|lentils|bin bags|mince|basil}{, put it on the shopping list|, add it to the list}
+
+## message_send
+{Text|Message} {Jonas|the landlord|grandma|my boss|the neighbour|the football coach|my cousin|dad} {that |: }{I'm stuck in traffic|the key is under the mat|I'll pick up the kids|training is cancelled|we meet at eight|I'm sick in bed|the parcel arrived|I'll be late today}
+
+## document_search
+Find the {document|file|PDF} for {the savings plan|the car insurance|my employment contract|the service charge statement|the car purchase|the pension plan|the rent index|the birth certificate|the vaccination record|the pension statement}
+Where is the {invoice|receipt} for {the TV|the tradesman|the dentist|the washing machine|the furniture store}
+
+## contact_search
+What's {the number|the address|the email} of {the chimney sweep|the caretaker|the nursery|the animal shelter|the locksmith|the paediatrician|the property manager|the bike shop|the painters|Aunt Gisela}
+
+## expense_add
+Log {35 euros|12 pounds|89 euros|7.50|210 euros} {for the electrician|for kids' shoes|for the pool|for potting soil|for the car wash|for stamps|for the vet|for craft supplies|for dry cleaning|for train tickets}
+
+## bookmark_search
+Find the {link|bookmark} for {the sourdough recipe|the river cycle route|the garden furniture|the tax guide|the knitting pattern|the holiday flat|the camper rental|the yoga guide|the craft video|the rent calculator}
+
+## journal_write
+Dear diary{: |, }{Mia lost her first tooth today|we dug over the garden|I went to the concert in town|the last moving box is finally empty|we adopted a dog|I passed the exam|it rained all day|we went mushroom picking}
+
+## trip_create
+Create a trip to {Cornwall|the Black Forest|South Tyrol|Lake Constance|the Highlands|Tuscany|Krakow|Budapest|Brittany|the Lake District}

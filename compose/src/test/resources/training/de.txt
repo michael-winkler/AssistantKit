@@ -1388,3 +1388,53 @@ Wann wird {das nächste Abo|wieder etwas} abgebucht
 Wie viel {zahle ich|kosten mich} {für Abos|meine Abos} {im Monat|insgesamt}
 Wann {verlängert sich|läuft} {mein Abo|das Zeitungsabo} {ab|automatisch}
 {Kommt|Steht} {bald|diese Woche} eine Abbuchung {an|für ein Abo}
+
+# ---------------------------------------------------------------- Runde 5: Wortschatz - Alltagsdinge, über die geschrieben und gesucht wird
+
+## note_create
+{Notier|Schreib auf}: {Kellerschlüssel liegt im Flur|Reifendruck vorne 2,4|Fliesenkleber nachkaufen|Rauchmelder Batterie wechseln|Pin vom Fahrradschloss 4821|Wandfarbe Wohnzimmer Sandbeige|Hausnummer vom Elektriker 17|Größe der Gardinen 140 mal 245|Wasserfilter alle vier Wochen tauschen|Mülltonne steht hinterm Carport}
+{Merk dir|Speicher} als Notiz{: |, dass }{die Heizungsablesung im Januar ist|der Schornsteinfeger im Mai kommt|der Ersatzschlüssel bei Nachbarn liegt|die Garantie für die Waschmaschine bis 2028 läuft|das Passwort für den Router auf der Rückseite steht}
+Neue Notiz {zum Umzug|zur Gartenplanung|zur Hochzeitsfeier|zum Kindergeburtstag|zur Steuererklärung|zum Vereinsfest|zur Fahrradtour|zum Elternabend|zur Hausrenovierung|zum Weihnachtsessen}
+
+## note_search
+{Such|Finde} die Notiz {zum Umzug|zur Gartenplanung|zur Hochzeitsfeier|zum Kindergeburtstag|zur Steuererklärung|zum Vereinsfest|zur Fahrradtour|zum Elternabend|zur Hausrenovierung|zum Weihnachtsessen}
+Wo hab ich {den Reifendruck|die Wandfarbe|die Gardinengröße|den Pin vom Fahrradschloss|die Nummer vom Elektriker|den Wasserfilter} notiert
+{Steht|Hab ich} {in meinen Notizen|irgendwo} {etwas|was} {über den Schornsteinfeger|zur Waschmaschine|zum Router|zum Rauchmelder|zum Kellerschlüssel}
+
+## task_create
+{Setz|Schreib} {Dachrinne reinigen|Winterreifen aufziehen|Kinderzimmer streichen|Hecke schneiden|Steuerunterlagen sortieren|Geschenk für Opa besorgen|Wasserhahn entkalken|Fenster abdichten|Zeugnisse kopieren|Gartenmöbel einlagern} auf die Aufgabenliste
+Neue Aufgabe{: | }{Kühlschrank abtauen|Fahrradkette ölen|Keller entrümpeln|Bewerbung abschicken|Kinderarzt anrufen|Pfandflaschen wegbringen|Balkon fegen|Kfz-Steuer prüfen|Drucker reparieren lassen|Vorhänge waschen}
+
+## reminder_create
+Erinnere mich {morgen|am Samstag|in zwei Stunden|nächste Woche} an {den Ölwechsel|die Hundesteuer|das Elterngespräch|die Rückgabe der Bücher|den Impftermin|die Abholung der Brille|den Sperrmüll|die Zählerablesung|den Geburtstag von Jonas|das Gießen der Tomaten}
+{Gib mir Bescheid|Erinnere mich} {um sieben|heute Abend|am Freitag früh}, {die Wäsche aufzuhängen|den Kuchen rauszuholen|das Paket zur Post zu bringen|die Fenster zu schließen|den Antrag abzuschicken}
+
+## appointment_create
+{Trag|Leg} {einen Termin|ein Treffen} {beim Hautarzt|bei der Physiotherapie|beim Notar|mit dem Vermieter|beim Kieferorthopäden|mit der Lehrerin|beim Hörgeräteakustiker|in der Fahrschule|beim Schlüsseldienst|mit dem Gärtner} {am Montag|um halb elf|nächsten Donnerstag|morgen Nachmittag} {ein|an}
+Neuer Termin{: | }{Elternsprechtag Mittwoch|Hausarzt Freitag neun Uhr|Reifenwechsel Samstag|Besichtigung Dienstag|Probetraining Montag Abend}
+
+## shopping_add
+{Setz|Schreib} {Backpapier|Spülmaschinentabs|Haferflocken|Waschpulver|Zahnpasta|Kartoffeln|Frischkäse|Olivenöl|Klopapier|Mehl|Bananen|Kaffeefilter|Joghurt|Reis|Brokkoli|Senf|Taschentücher|Duschgel|Zwiebeln|Paprika} auf die Einkaufsliste
+Wir brauchen {Butter|Nudeln|Gurken|Apfelsaft|Spülmittel|Knoblauch|Linsen|Müllsäcke|Hackfleisch|Basilikum}{, schreib es auf die Einkaufsliste|, ab auf die Einkaufsliste}
+
+## message_send
+{Schreib|Schick} {Jonas|dem Vermieter|Oma|meinem Chef|der Nachbarin|dem Fußballtrainer|meiner Cousine|Papa} {eine Nachricht|}{, dass |: }{ich im Stau stehe|der Schlüssel unter der Matte liegt|ich die Kinder abhole|das Training ausfällt|wir uns um acht treffen|ich krank im Bett liege|das Paket angekommen ist|ich heute später komme}
+
+## document_search
+{Such|Finde} {das Dokument|die Datei|das PDF} {zum Bausparvertrag|zur Kfz-Versicherung|zum Arbeitsvertrag|zur Nebenkostenabrechnung|zum Kaufvertrag vom Auto|zur Riester-Rente|zum Mietspiegel|zur Geburtsurkunde|zum Impfpass|zur Rentenauskunft}
+Wo ist {die Rechnung|der Beleg|die Quittung} {vom Fernseher|vom Handwerker|vom Zahnarzt|von der Waschmaschine|vom Möbelhaus}
+
+## contact_search
+{Wie lautet|Such mir} {die Nummer|die Adresse|die E-Mail} {vom Schornsteinfeger|vom Hausmeister|von der Kita|vom Tierheim|vom Schlüsseldienst|vom Kinderarzt|von der Hausverwaltung|vom Fahrradladen|vom Malerbetrieb|von Tante Gisela}
+
+## expense_add
+{Trag|Buch} {35 Euro|12 Euro|89 Euro|7,50|210 Euro} {für den Elektriker|für Kinderschuhe|fürs Schwimmbad|für Blumenerde|für die Autowäsche|für Briefmarken|für den Tierarzt|für Bastelsachen|für die Reinigung|für Fahrkarten} ein
+
+## bookmark_search
+{Such|Finde} {den Link|das Lesezeichen} {zum Sauerteigrezept|zur Radroute an der Elbe|zu den Gartenmöbeln|zum Steuerratgeber|zum Strickmuster|zur Ferienwohnung|zum Wohnmobilverleih|zur Yoga-Anleitung|zum Bastelvideo|zum Mietrechner}
+
+## journal_write
+{Liebes Tagebuch|Tagebuch}{: | }{heute hat Mia ihren ersten Zahn verloren|wir haben den Garten umgegraben|ich war beim Konzert in der Stadthalle|der Umzugskarton ist endlich leer|wir haben einen Hund adoptiert|ich habe die Prüfung bestanden|es hat den ganzen Tag geregnet|wir waren Pilze sammeln}
+
+## trip_create
+{Leg|Lege} eine Reise {nach Usedom|in den Schwarzwald|nach Südtirol|an den Bodensee|nach Sylt|in die Toskana|nach Krakau|nach Budapest|in die Bretagne|nach Rügen} an
