@@ -201,6 +201,25 @@ class AssistantWordingTest {
     }
 
     @Test
+    fun `the word of a date is no inflection of a keyword`() {
+        val calendar = AssistantIndex(
+            skills = listOf(
+                entry("appointment_next", "Nächster Termin", "naechster termin", "was habe ich heute vor"),
+                AssistantSkillEntry(
+                    skill = skill("appointment_create"),
+                    title = "Termin anlegen", description = "",
+                    keywords = AssistantVocabulary.keywords("termin anlegen,neuer termin", "de", listOf("termin"), setOf(AssistantWordGroup.CREATE))
+                )
+            ),
+            stopWords = setOf("einen", "ein", "was", "habe", "ich"),
+            language = "de"
+        )
+        assertEquals("appointment_create", understood("Trag nächste Woche einen Termin ein", calendar))
+        assertEquals("appointment_next", understood("Wann ist mein nächster Termin", calendar))
+        assertEquals("appointment_next", understood("Was habe ich heute vor", calendar))
+    }
+
+    @Test
     fun `words that stand in for each other widen a keyword`() {
         assertTrue("kommender termin" in AssistantVocabulary.keywords("naechster termin", "de"))
         assertTrue("upcoming meeting" in AssistantVocabulary.keywords("next meeting", "en"))

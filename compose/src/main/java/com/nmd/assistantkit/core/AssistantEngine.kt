@@ -208,7 +208,9 @@ internal class AssistantWords(
     private val all: List<String>,
     val spoken: Set<String>,
     /** Words joined by the matcher - the parts of "E-Mail-Adresse" - that count only as themselves. */
-    val exact: Set<String> = emptySet()
+    val exact: Set<String> = emptySet(),
+    /** Words of a date or a period - "nächste Woche" - that count only written out in a keyword. */
+    val dated: Set<String> = emptySet()
 ) : AbstractList<String>() {
     override val size: Int get() = all.size
 
@@ -640,8 +642,11 @@ object AssistantEngine {
         isOffered: (AssistantSkill) -> Boolean = { true }
     ): List<AssistantScore> {
         val allTokens = tokenize(query)
-        val tokens = lookedFor(
-            words(allTokens, index.stopWords, index.language, query), allTokens, index, offered(index, isOffered)
+        val tokens = dated(
+            lookedFor(
+                words(allTokens, index.stopWords, index.language, query), allTokens, index, offered(index, isOffered)
+            ),
+            query, today
         )
         val normalized = normalize(query)
         val weights = weightsFor(query, index, today)
@@ -846,8 +851,9 @@ object AssistantEngine {
     ): AssistantUnderstanding {
         val allTokens = tokenize(query)
         val available = offered(index, isOffered)
-        val tokens = lookedFor(
-            words(allTokens, index.stopWords, index.language, query), allTokens, index, available
+        val tokens = dated(
+            lookedFor(words(allTokens, index.stopWords, index.language, query), allTokens, index, available),
+            query, today
         )
         val normalized = normalize(query)
         val meaning = AssistantSemantics.read(query, index, today)
@@ -2236,7 +2242,13 @@ object AssistantEngine {
      * "email", and a shared beginning is not what was said.
      */
     private fun matchIn(word: String, token: String, tokens: List<String>, inPhrase: Boolean = false): Int =
-        if (tokens is AssistantWords && token in tokens.exact) {
+        if (tokens is AssistantWords && token in tokens.dated) {
+            // **A date says when, not what.** "Trag nächste Woche einen Termin ein" read the
+            // "nächste" of the week as the "nächster" of "nächster Termin" and answered with the
+            // next appointment, sure of itself. A word of a date counts for a keyword that writes
+            // it out ("was habe ich heute vor"), and never in another shape.
+            if (word == token) SCORE_KEYWORD else 0
+        } else if (tokens is AssistantWords && token in tokens.exact) {
             when {
                 word == token -> SCORE_KEYWORD
                 sameWord(word, token) -> SCORE_KEYWORD_INFLECTED
@@ -2487,8 +2499,14 @@ object AssistantEngine {
         val ownedElsewhere = available.any {
             it.skill.ability != AssistantAbility.OPEN && hasStrongKeyword(it, listOf(thing), index.stopWords)
         }
-        return if (door && !ownedElsewhere) AssistantWords(words + search, words.spoken, words.exact) else words
+        return if (door && !ownedElsewhere) AssistantWords(words + search, words.spoken, words.exact, words.dated) else words
     }
+
+    /** The words with the words of the input's dates marked - see [AssistantWords.dated]. */
+    private fun dated(words: AssistantWords, query: String, today: LocalDate): AssistantWords =
+        AssistantPeriods.words(query, today).takeIf { it.isNotEmpty() }
+            ?.let { AssistantWords(words, words.spoken, words.exact, it) }
+            ?: words
 
     /** The reflexive pronouns that stand between "where" and its verb. */
     private val REFLEXIVE = setOf("se", "sie", "sich")

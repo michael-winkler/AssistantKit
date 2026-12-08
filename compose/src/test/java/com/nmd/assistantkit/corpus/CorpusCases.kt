@@ -240,7 +240,11 @@ internal object CorpusCases {
         "Steht heute noch was an" to APPOINTMENT_NEXT,
         "Ist morgen irgendwas" to APPOINTMENT_NEXT,
         "Ich hab nächste Woche Zahnarzt, trag das als Termin ein" to APPOINTMENT_CREATE,
-        "Neuer Termin am Donnerstag um 9" to APPOINTMENT_CREATE
+        "Neuer Termin am Donnerstag um 9" to APPOINTMENT_CREATE,
+        "Trag nächste Woche einen Termin ein" to APPOINTMENT_CREATE,
+        "Leg für nächsten Montag einen Termin an" to APPOINTMENT_CREATE,
+        "Nächste Woche einen Termin eintragen" to APPOINTMENT_CREATE,
+        "Kommende Woche Termin anlegen" to APPOINTMENT_CREATE
     )
 
     private val deSpoken = listOf(
@@ -500,7 +504,9 @@ internal object CorpusCases {
         "When's the next meeting" to APPOINTMENT_NEXT,
         "Is anything still open" to TASK_OPEN,
         "How do I turn on dark mode" to DARK_MODE,
-        "Where are the settings" to SETTINGS
+        "Where are the settings" to SETTINGS,
+        "Add an appointment next week" to APPOINTMENT_CREATE,
+        "Create a meeting next Monday" to APPOINTMENT_CREATE
     )
 
     private val enNoise = listOf(
@@ -583,7 +589,8 @@ internal object CorpusCases {
         "Ile notatek mam w sumie" to NOTE_COUNT,
         "Gdzie są ustawienia" to SETTINGS,
         "Gdzie leży notatka o urlopie" to NOTE_SEARCH,
-        "Gdzie znajduje się notatka z przepisem" to NOTE_SEARCH
+        "Gdzie znajduje się notatka z przepisem" to NOTE_SEARCH,
+        "Dodaj spotkanie w następnym tygodniu" to APPOINTMENT_CREATE
     )
 
     private val csPhrasing = listOf(
@@ -651,6 +658,7 @@ internal object CorpusCases {
         "Kolik poznámek mám celkem" to NOTE_COUNT,
         "Kde je nastavení" to SETTINGS,
         "Kde leží poznámka o dovolené" to NOTE_SEARCH,
-        "Kde se nachází poznámka s receptem" to NOTE_SEARCH
+        "Kde se nachází poznámka s receptem" to NOTE_SEARCH,
+        "Přidej schůzku příští týden" to APPOINTMENT_CREATE
     )
 }
