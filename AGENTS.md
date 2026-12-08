@@ -55,3 +55,5 @@ only point here. **Read only what your task needs.**
   README images"; renders them on the JVM with a demo status bar, never from a device.
 - [host-integration](.agents/skills/host-integration/SKILL.md) - "add a skill to the sample",
   "integrate AssistantKit into an app", "write a flow".
+- [improve-matching](.agents/skills/improve-matching/SKILL.md) - "der Assistent versteht X nicht",
+  "make it smarter", "improve matching"; corpus, general fix, floor.

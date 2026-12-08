@@ -19,3 +19,6 @@
 ## Tests
 - Every wording that went wrong gets a JVM test in `compose/src/test`.
 - `AssistantFixture` is the test host's catalogue; extend it rather than building ad-hoc ones.
+- The corpus (`compose/src/test/.../corpus`) measures how much natural speech the core understands
+  against a neutral catalogue in four languages; `corpus-floor.properties` keeps every figure from
+  dropping. Skill `improve-matching` is the way to raise it.
