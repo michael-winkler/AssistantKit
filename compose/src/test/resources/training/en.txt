@@ -167,3 +167,182 @@ It is too bright{, make it darker|}
 Switch to {dark|light} mode
 Can you turn on the night theme
 The app should be dark
+
+# ---------------------------------------------------------------- Round 2: casual speech, longer sentences, more content
+
+## notes
+Hey, pull up my notes
+{Can|Could} I {see|have a look at} my notes
+{Bring up|Open up} {my|the} notebook
+What have I {written|noted|jotted} down {so far|lately|}
+I'd like to {go through|read through|browse} my notes
+{Let me|I want to} {check|read} {my|the} notes {real quick|for a second|}
+How do I get to my notes
+{Full|Complete} list of notes
+{Notes|My notes}{, please|, quickly|}
+
+## note_create
+Write {this|it} down: {buy toothpaste|get batteries|pick up light bulbs|order coffee filters}
+I've got {an idea|a thought}{, write it down|, note it|, save it}
+{Please |}note: {renew the car inspection|return the watering can|copy the spare key}
+Make a note {that|about} {the parcel pickup|I need to ask the neighbour|the heating is dripping}
+Quick note{: |, }{the painter's number|the window size|the hotel name}
+I {want|need} to write {this|something} down before I forget
+{Write|Put} {the recipe|the ingredients|the measurements} {down|in a note}
+{Start|Create} a {new |}note {for|with} {the groceries|weekend ideas|book tips}
+Can you {jot|write} {this|something} down for me
+{Save|Store} {this info|this address|that thought} {in my notes|as a note}
+I'll dictate a note {now|to you}
+{Add|Put} a note {saying|that says} {call the bank|buy a gift}
+Note to self{: |, }{water the plants|back up the laptop}
+
+## note_count
+How many {notes|entries} have I {made|written|saved} {so far|in total|}
+{Give|Tell} me the {number|count} of my notes
+{Are there|Do I have} {many|lots of} notes
+How many notes are {in|stored in} {my notebook|the app}
+{Total|Overall} number of notes
+How many {notes|memos} {are there|did I make}
+
+## note_search
+{Search|Look through} my notes for the word {holiday|invoice|key|recipe}
+{Find|Show} {me |}{all|the} notes {about|on|with} {cooking|the garden|the car|gifts}
+Is there anything in my notes {about|on} {the washing machine|the router|the bike}
+Which notes {mention|are about} {travel|sports|books}
+{Where|In which note} {is|did I put} {the|my} {address|phone number|account number|size}
+{Find|Get} {me |}{the|my} note {from yesterday|from last week|about shopping}
+I can't find my note {about|on} {the trip|the recipe} {anymore|}
+{Did I write|Did I note|Have I written|Have I noted} {anything|something} {about|on} {the plumber|the dentist}
+
+## reminders
+{Which|What} reminders are {active|running|set right now}
+{Show|Open} {me |}{the|all} {active|upcoming|pending} reminders
+{Reminders|My reminders}{, please|}
+When {will I be reminded|are you going to remind me} next
+What {reminders|alerts} {have I set up|did I schedule|have I got}
+I {want|would like} to {go through|check|review} my reminders
+Are there {any |}{active|pending|upcoming} reminders
+{Overview|Summary} of my reminders
+
+## reminder_create
+{Please |}remind me {tomorrow|tonight|this weekend} that I {need|have} to {post the letter|pay the bill|call grandma}
+{Tomorrow morning|At six today|In two hours|Next Tuesday}{, remind me|: remind me} {to put the bins out|about my pills|to pick up the car}
+{Set|Create} a reminder {for|at} {tomorrow|half past seven|Saturday} {please|}
+I {have|need} to go to the {post office|bakery|petrol station} {at four|tomorrow|later}, {remind me|let me know}
+Can you remind me {in half an hour|at noon|the day after tomorrow}
+Remind me {again |}{later|tomorrow|in the evening} about {the call|the meeting|the parcel}
+{Set|Give} me an alert {for|at} {seven|eight thirty|lunchtime}
+Don't let me forget {the birthday|the deadline|the appointment} {tomorrow|on Monday}
+I must not forget to {water the plants|take my pills|call back} {tonight|later}
+{Reminder|Remind me}{: | }{on Monday|next week} {about the tax return|about the parcel|to water the garden}
+{Create|Make} a reminder to {stretch|drink water|move the car} {every evening|at five|}
+
+## reminder_clear
+{Delete|Remove} all {my |}reminders please
+I {want|would like} to get rid of {all|every one of} my reminders
+{Clear|Wipe} out {all|every} {active|pending} reminder{s|}
+{Empty|Clear} {my|the} reminder list
+No more reminders{, delete them all|, clear everything}
+{Cancel|Drop} all {my |}reminders
+{Wipe|Purge} {all|the} reminders
+
+## calendar
+{Bring|Pull} up {my|the} calendar
+{Calendar|My calendar}{, please|}
+I {want|would like} to see {my week|this month} in the calendar
+{Show|Open} {me |}the {week|month|day} in {my|the} calendar
+{Switch|Go} to {my|the} calendar
+{Can|Could} I {have a look at|see} my calendar
+What's {on|in} my calendar
+Calendar view{ please|}
+
+## appointment_create
+I have {the dentist|a haircut|a parent meeting} {next Tuesday|the day after tomorrow|on May 3rd} {at two|at nine thirty|in the morning}{, put it in|, add it|}
+{Put|Write} {a|an} {appointment|visit|doctor's appointment} {in|into} {my|the} calendar {for Monday|for the 12th|this weekend}
+{Create|Add} a {new |}{calendar entry|event|appointment} {for|on} {Friday|tomorrow at noon|next week}
+{Set up|Plan|Organise} {a meeting|a get-together|a call} with {the team|my neighbour|the architect} {on Wednesday|at eleven|}
+Can you {book|reserve|put in} {an appointment|a meeting} {at three|in the afternoon|tomorrow}
+I have to go to {the garage|the town hall|physio} {on Thursday|tomorrow|on the 20th}{, make an appointment|, put it in the calendar|}
+{Add|Put} {the|a} {parents' evening|dinner|barbecue} {to|in} {my|the} calendar {for Saturday|on Friday evening}
+{Make|Book} an appointment{: | with }{the bank|the accountant|the vet} {at ten|on Monday}
+{Please |}{save|enter} {in my calendar|as an appointment}: {concert|movie night|wedding} {on Saturday|at eight}
+{Schedule|Plan} {a dentist visit|a car service} {for|on} {next Friday|the end of the month}
+
+## appointment_next
+Do I have {any|more} appointments {today|tomorrow|this week}
+What's {still |}{on|planned} {for|on} {today|tomorrow|Friday}
+What is my {next|upcoming} {appointment|meeting|event}
+{When|At what time} is my next {appointment|meeting}
+{What|Which appointment} is {coming up|waiting for me} {next|today}
+{How does|What does} {my week|Friday} look like
+Is there {anything|an appointment} {on|planned} {today|tomorrow}
+Am I {available|free|booked} {tomorrow|at three|on Friday}
+{Next|Upcoming} {appointments|events|meetings} {please|}
+Where do I have to {be|go} {today|tomorrow}
+
+## tasks
+{Bring|Pull} up {my|the} {tasks|to-do list}
+{Tasks|My to-dos}{, please|}
+I {want|would like} to {see|go through} my {task list|list}
+{Switch|Go} to {my|the} tasks
+{Can|Could} I see my tasks
+{Show|List} {all|the full list of} {tasks|to-dos}
+Task overview{ please|}
+
+## task_create
+{Put|Add} {do the laundry|clean the windows|file the tax return|paint the fence} on my {list|task list|to-do list}
+New task{: | }{clear out the cellar|pump up the tyres|return the books}
+I've got a {task|to-do} for you{: |, }{take the car in|pick up the parcel}
+{Add|Put} {wash the car|mow the grass|sort the mail} to {my|the} {list|tasks}
+{Can|Could} you {add|enter|save} {that|recycling the glass|the oil change} as a task
+I {must|should} {file the taxes|go to the recycling centre|feed the lawn} {this week|by Friday|tomorrow}{, put it on the list|, as a to-do|}
+{Create|Make} {me |}a {new |}to-do{: | for }{application|cleaning the flat|invoice}
+{Add|Enter} {a task|a to-do}{: | }{clean the gutters|oil the bike}
+Add an item to my {task list|to-do list}
+
+## task_open
+What's {left|outstanding|pending} {today|this week|still}
+What do I {still |}have {on my list|to get done|ahead of me}
+{Show|Give} me {the|all} {open|unfinished|remaining} {tasks|to-dos|items}
+What {isn't|is not} {done|ticked off|finished} {yet|}
+Which {to-dos|tasks} haven't I {done|finished|ticked off} {yet|}
+What is {still |}{waiting for me|left to do}
+Are there {any |}{open|unfinished} {items|tasks|to-dos}
+{Remaining|Leftover} {tasks|to-dos}{ please|}
+
+## contacts
+{Bring|Pull} up {my|the} {address book|phone book}
+{Contacts|My contacts}{, please|}
+I {want|would like} to {see|search} my {contact list|contacts}
+{Switch|Go} to {my|the} contacts
+{Can|Could} I see my contacts
+{Show|List} {all|saved} {contacts|numbers|addresses}
+
+## contact_call
+{Please |}call {my mother|my father|my wife|my husband|the surgery}
+I {want|need} to {quickly |}{call|phone|ring} {grandma|Lena|the caretaker|the school}
+{Can|Could} you {call|ring|get me} {Felix|aunt Eva|the pizza place}
+{Dial|Call} {the number for|} {Marie|Jonas|the garage|a taxi}
+Start a call {with|to} {mum|dad|grandpa|Carla}
+{Ring|Phone} {the neighbours|my colleague|the babysitter} {please|quickly|}
+{Call|Phone} {Mr Miller|Mrs Smith|the landlord} for me
+I {want|would like} to {speak to|talk to} {Anna|my daughter|my son} {on the phone|}
+
+## settings
+{Bring|Pull} up {the|my} settings
+{Settings|Options}{, please|}
+I {want|would like} to {change|adjust|tweak} something in the app
+{Switch|Go} to {the|my} {settings|options}
+Where do I {change|adjust|set} {that|the app|things}
+{App|Application} {settings|options} {please|}
+{Configuration|Setup} {open|please}
+
+## dark_mode
+{Switch|Change} {to|over to} {dark mode|night mode|the dark theme} {please|}
+{Dark|Darker|Black} {design|theme|colour scheme} {please|}
+{Make|Set} {everything|the display|the interface} {dark|darker}
+{The screen|The app} is {too bright|too glaring|blinding me}
+{Light|Normal|White} {design|theme|mode} {back on|please|again}
+{Toggle|Flip} {dark mode|night mode|the dark theme}
+{Can|Could} you {dim|darken} {the display|the app}
+{Back|Go back} to {light|the light theme|the bright mode}
