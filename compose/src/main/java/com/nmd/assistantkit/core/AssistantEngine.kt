@@ -2367,6 +2367,16 @@ object AssistantEngine {
 
         val joined = hyphenJoins(query, stopWords)
 
+        // **"Gibt es eine Notiz zum Garten" looks for one.** Asked whether **a** thing exists, the
+        // thing is searched for, as with "Wo ist ..."; "Gibt es offene Aufgaben" names no single
+        // one and is left as it is.
+        val looked = EXISTS[language]
+            ?.takeIf { (shape, one, _) ->
+                allTokens.windowed(shape.size + 1).any { it.dropLast(1) == shape && it.last() in one }
+            }
+            ?.let { (_, _, word) -> listOf(word) }
+            .orEmpty()
+
         // **"Vergiss nicht ..." asks to be reminded.** The refusal of forgetting is read as no
         // refusal at all (see `AssistantSemantics`), but that alone left "Don't let me forget to
         // buy milk" with nothing to match: the sentence never says "remind". It is said here, in
@@ -2377,7 +2387,7 @@ object AssistantEngine {
             .orEmpty()
 
         return AssistantWords(
-            spoken + rejoined + unwedged + searched + joined + reminded,
+            spoken + rejoined + unwedged + searched + looked + joined + reminded,
             spoken.toSet(),
             (joined.toSet() - spoken.toSet())
         )
@@ -2402,6 +2412,12 @@ object AssistantEngine {
      * "Where" and the singular "is" in each language, and the [AssistantWordGroup.SEARCH] word
      * the pair stands for (see [words]).
      */
+    /** "Is there a ...": the question, the article of one thing, and the word of searching. */
+    private val EXISTS = mapOf(
+        "de" to Triple(listOf("gibt", "es"), setOf("ein", "eine", "einen"), "suchen"),
+        "en" to Triple(listOf("is", "there"), setOf("a", "an"), "search")
+    )
+
     /** What a refusal of forgetting asks for, in each language: the verb of reminding. */
     private val REMIND = mapOf(
         "de" to "erinnere",
@@ -2647,8 +2663,8 @@ object AssistantEngine {
      * - see [slavicStem].
      */
     private val SLAVIC_ENDINGS = listOf(
-        "ach", "ami", "ich", "ych", "ymi", "ego", "emu", "ow", "om", "ej", "ie", "em", "ou", "um",
-        "a", "u", "y", "i", "e", "o"
+        "owac", "ach", "ami", "ich", "ych", "ymi", "ego", "emu", "iec", "out", "ow", "om", "ej",
+        "ie", "em", "ou", "um", "ac", "at", "it", "ij", "uj", "a", "u", "y", "i", "e", "o"
     )
 
     /** The shortest stem [slavicStem] leaves. */

@@ -82,6 +82,42 @@ class AssistantWordingTest {
         assertEquals("call", understood("Ruf die Mama an", german))
     }
 
+    private val notes = AssistantIndex(
+        skills = listOf(
+            AssistantSkillEntry(
+                skill = skill("notes", AssistantAbility.OPEN, module = "notes"),
+                title = "Notizen", description = "", keywords = listOf("notizen", "notiz", "meine notizen")
+            ),
+            AssistantSkillEntry(
+                skill = skill("note_search", module = "notes"),
+                title = "Notiz suchen", description = "", keywords = listOf("notiz suchen", "finde notiz")
+            )
+        ),
+        stopWords = setOf("es", "eine", "ein", "zum", "der", "die", "gibt"),
+        language = "de"
+    )
+
+    private val polish = AssistantIndex(
+        skills = listOf(
+            entry("note_create", "Nowa notatka", "nowa notatka", "zanotuj"),
+            entry("reminder_create", "Przypomnienie", "przypomnij mi", "nowe przypomnienie")
+        ),
+        stopWords = setOf("czy", "mi", "dla", "mnie", "cos"),
+        language = "pl"
+    )
+
+    @Test
+    fun `asking whether a thing exists searches for it, asking after many does not`() {
+        assertEquals("note_search", understood("Gibt es eine Notiz zum Garten", notes))
+        assertEquals("notes", understood("Gibt es Notizen", notes))
+    }
+
+    @Test
+    fun `a Slavic infinitive is the same verb as its imperative`() {
+        assertEquals("note_create", understood("Czy możesz zanotować coś dla mnie", polish))
+        assertEquals("reminder_create", understood("Możesz mi przypomnieć", polish))
+    }
+
     @Test
     fun `words that stand in for each other widen a keyword`() {
         assertTrue("kommender termin" in AssistantVocabulary.keywords("naechster termin", "de"))

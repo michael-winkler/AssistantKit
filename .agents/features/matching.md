@@ -17,6 +17,8 @@
    together ("wieviele") are split; "daran"/"dass" open a German clause like "to"; a refusal of
    forgetting ("vergiss nicht", "don't let me forget") adds the verb of reminding; non-verb
    synonyms ("nächster/kommender", "příští/další") are swapped into keywords like verb groups.
+   "Gibt es eine ...", "Is there a ..." search like "Wo ist ..."; a Polish or Czech infinitive
+   shares its stem with the imperative ("zanotować"/"zanotuj").
 4. **Semantics** (`AssistantSemantics`): negation scope, questions vs. instructions, two requests
    in one sentence - the first is carried out, the second offered.
 5. **Help or skill**: the question bonus goes to help only when the question reached its heading,

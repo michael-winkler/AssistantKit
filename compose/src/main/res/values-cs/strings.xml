@@ -83,7 +83,7 @@
     <string name="assistant_thanks_reply_3">Kdykoli rádo!</string>
     <string name="assistant_greeting_reply">Ahoj! S čím ti můžu pomoct?</string>
     <string name="assistant_greeting_reply_name">Ahoj %1$s! S čím ti můžu pomoct?</string>
-    <string name="assistant_stop_words">jak,co,kde,proc,proč,ja,já,mi,me,mě,muj,můj,ten,ta,to,a,nebo,ale,prosim,prosím,muze,může,musi,musí,ma,má,je,jsou,pro,od,do,na,v,se,s,ne,že,ze,pod,nad</string>
+    <string name="assistant_stop_words">jak,co,kde,proc,proč,ja,já,mi,me,mě,muj,můj,moje,moji,mojí,mou,mých,mým,mého,ten,ta,to,a,nebo,ale,prosim,prosím,muze,může,musi,musí,ma,má,je,jsou,pro,od,do,na,v,se,s,ne,že,ze,pod,nad</string>
     <string name="assistant_period_this_week">Tento týden</string>
     <string name="assistant_period_last_week">Minulý týden</string>
     <string name="assistant_period_week_before_last">Předminulý týden</string>

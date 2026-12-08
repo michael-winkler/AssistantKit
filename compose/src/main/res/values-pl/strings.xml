@@ -83,7 +83,7 @@
     <string name="assistant_thanks_reply_3">Zawsze chętnie!</string>
     <string name="assistant_greeting_reply">Cześć! W czym mogę pomóc?</string>
     <string name="assistant_greeting_reply_name">Cześć %1$s! W czym mogę pomóc?</string>
-    <string name="assistant_stop_words">jak,co,gdzie,dlaczego,ja,mi,mnie,moj,mój,ten,ta,to,i,lub,ale,prosze,proszę,moge,mogę,musi,jest,sa,są,dla,od,do,na,w,z,sie,się,nie,ze,że,pod,nad</string>
+    <string name="assistant_stop_words">jak,co,gdzie,dlaczego,ja,mi,mnie,moj,mój,moje,moja,moją,moich,moim,mojego,mojej,ten,ta,to,i,lub,ale,prosze,proszę,moge,mogę,musi,jest,sa,są,dla,od,do,na,w,z,sie,się,nie,ze,że,pod,nad</string>
     <string name="assistant_period_this_week">W tym tygodniu</string>
     <string name="assistant_period_last_week">W zeszłym tygodniu</string>
     <string name="assistant_period_week_before_last">Dwa tygodnie temu</string>

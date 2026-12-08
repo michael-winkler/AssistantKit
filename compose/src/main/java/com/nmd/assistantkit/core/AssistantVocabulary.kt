@@ -164,11 +164,11 @@ object AssistantVocabulary {
             family("naechster,kommender,anstehender"),
             family("naechste,kommende,anstehende"),
             family("naechsten,kommenden,anstehenden"),
-            family("termin,verabredung"),
-            family("termine,verabredungen")
+            family("termin,verabredung,meeting,treffen"),
+            family("termine,verabredungen,meetings")
         ),
         "en" to listOf(
-            family("next,upcoming"),
+            family("next,upcoming,coming up"),
             family("meeting,appointment"),
             family("meetings,appointments")
         ),
@@ -208,7 +208,8 @@ object AssistantVocabulary {
                         // somewhere is creating it there. Not "nimm auf": without its particle
                         // it is the TAKE word "nimm". The matcher glues the particle back onto the
                         // verb it walked off from, so "nimm ... auf" is read as "aufnimm".
-                        "setzen,setze,setz,aufnehmen,aufnimm,aufnehme,packen,packe,pack"
+                        "setzen,setze,setz,aufnehmen,aufnimm,aufnehme,packen,packe,pack," +
+                        "planen,plane,einplanen,einplane"
             ),
             // No "stellen": the Stellenausschreibungen own that word as a noun, and a verb group
             // is multiplied across every capability that names it - "Urlaubsantrag stellen" went
@@ -253,7 +254,7 @@ object AssistantVocabulary {
             AssistantWordGroup.CANCEL to family(
                 "stornieren,storniere,storno,loeschen,loesche,entfernen,entferne,zuruecknehmen," +
                         "zurueckziehen,abbrechen,brich ab,rueckgaengig,widerrufen,absagen,absage," +
-                        "weg mit,mach weg,wegmachen,loswerden"
+                        "weg mit,mach weg,wegmachen,loswerden,leeren,leere"
             ),
             // Looking for one thing in a list. "Wo ist ..." is read as "suchen" by the matcher
             // (see `AssistantEngine.words`), so the first word stays the infinitive.
