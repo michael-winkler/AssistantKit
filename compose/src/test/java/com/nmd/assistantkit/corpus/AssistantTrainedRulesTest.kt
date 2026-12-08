@@ -43,4 +43,15 @@ class AssistantTrainedRulesTest {
         assertEquals(CorpusCatalog.APPOINTMENT_CREATE, reached("Trag mir für Dienstag einen Termin in den Kalender", "de"))
         assertEquals(CorpusCatalog.APPOINTMENT_CREATE, reached("Merk mir für Freitag den Termin beim Bäcker vor", "de"))
     }
+
+    @Test
+    fun `a short word is not the head of a long compound`() {
+        assertEquals(null, reached("Vor dem Haus parkt ein Lkw", "de"))
+    }
+
+    @Test
+    fun `a day said to a door that takes none goes to the action that does`() {
+        assertNotEquals(CorpusCatalog.BIRTHDAYS, reached("Am Freitag an Geburtstag von Lisa erinnern", "de"))
+        assertEquals(CorpusCatalog.BIRTHDAY_NEXT, reached("Wann hat Anna Geburtstag", "de"))
+    }
 }

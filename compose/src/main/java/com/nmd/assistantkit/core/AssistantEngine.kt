@@ -1041,6 +1041,7 @@ object AssistantEngine {
             ?.let { best -> preferReading(best, skillScores, meaning) }
             ?.let { best -> preferItem(best, skillScores, available, meaning) }
             ?.let { best -> implied(best, available, meaning, hasAction, isQuestion) }
+            ?.let { best -> dateTaker(best, skillScores, available, meaning, isQuestion) }
         val bestHelp = helpScores.firstOrNull()
 
         // **Two requests in one sentence.** "Trag mir morgen Urlaub ein und zeig mir meine Stunden"
@@ -1650,6 +1651,37 @@ object AssistantEngine {
     }
 
     /**
+     * A day said to a door that takes none belongs to the action of another subject that does.
+     *
+     * **The case.** "Am Freitag an Geburtstag von Lisa erinnern" opened the birthdays: the subject
+     * scored more than the reminding verb. A birthday list cannot do anything with Friday - a
+     * reminder is exactly what a day is for there, and the catalogue says so
+     * ([AssistantSkill.impliedBy] with [AssistantSemanticCategory.DATE]).
+     *
+     * **Narrow on purpose.** Only a door gives way, only when no capability of its own module
+     * takes a day, never in a question, a refusal or a look at a state, and only to an action
+     * that scored at least half of the door on words of its own. The action is handed the score of
+     * the door, so the confirmation rule judges it on what was said (see [AssistantPolicy]).
+     */
+    private fun dateTaker(
+        best: Pair<AssistantSkillEntry, Int>,
+        scores: List<Pair<AssistantSkillEntry, Int>>,
+        available: List<AssistantSkillEntry>,
+        meaning: AssistantMeaning,
+        isQuestion: Boolean
+    ): Pair<AssistantSkillEntry, Int> {
+        val door = best.first.skill
+        if (door.ability != AssistantAbility.OPEN || AssistantSemanticCategory.DATE !in meaning) return best
+        if (isQuestion || meaning.asksYesNo || meaning.asksState || meaning.refuses || meaning.contradicts) return best
+        val module = door.module ?: return best
+        if (available.any { it.skill.module == module && AssistantSemanticCategory.DATE in it.skill.impliedBy }) return best
+        return scores.firstOrNull { (entry, score) ->
+            entry.skill.module != module && AssistantSemanticCategory.DATE in entry.skill.impliedBy &&
+                    score >= SKILL_THRESHOLD && 2 * score >= best.second
+        }?.let { it.first to best.second } ?: best
+    }
+
+    /**
      * A question about a stock beats the action that would spend it.
      *
      * **The case this is for.** "Kann ich noch zehn Tage Urlaub nehmen" opened the leave form. The
@@ -1922,8 +1954,13 @@ object AssistantEngine {
         // **Nor is a short word the start of one a letter longer.** "time" is not "timer", "plan"
         // is not "plane": at four letters one more letter makes another word as often as another
         // form, and the forms of such words are matched as themselves.
+        //
+        // **And a short word said is not the head of a compound twice its length.** "Haus" begins
+        // "Haushaltsbuch", and "Vor dem Haus parkt ein Lkw" opened the expenses. Forms add an
+        // ending; a word more than twice as long adds another word.
         shares(word, token) && !(token in PARTICLES && token.length < word.length) &&
-                !(token.length == MIN_PREFIX_LENGTH && word.length == token.length + 1) ->
+                !(token.length == MIN_PREFIX_LENGTH && word.length == token.length + 1) &&
+                !(token.length == MIN_PREFIX_LENGTH && word.length > 2 * MIN_PREFIX_LENGTH) ->
             SCORE_KEYWORD_PREFIX
 
         // **Last, and only for a word long enough to have a sound of its own.** Below six letters
