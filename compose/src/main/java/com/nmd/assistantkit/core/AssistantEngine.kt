@@ -2629,8 +2629,11 @@ object AssistantEngine {
             val written = WRITTEN[index.language].orEmpty()
             // "Wie viele Notizen sind gespeichert" counts what was written; it looks for nothing.
             val past = (index.language != "en" || PAST_AUXILIARY in allTokens) && allTokens.none { it in HOW_MANY }
-            if (!past || words.none { it in written }) return words
-            return AssistantWords(words.map { if (it in written) search else it }, words.spoken, words.exact, words.dated)
+            // In English the verb is the word after "did I" - "note" is also the thing noted.
+            val verb = allTokens.indexOf(PAST_AUXILIARY).takeIf { it >= 0 }?.let { allTokens.getOrNull(it + 2) }
+            fun isWritten(token: String) = token in written && (verb == null || token == verb)
+            if (!past || words.none(::isWritten)) return words
+            return AssistantWords(words.map { if (isWritten(it)) search else it }, words.spoken, words.exact, words.dated)
         }
         val doors = available.filter { it.skill.ability == AssistantAbility.OPEN }
         fun isSubject(token: String?) = token != null &&
