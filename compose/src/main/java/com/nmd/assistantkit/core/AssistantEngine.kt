@@ -2118,7 +2118,8 @@ object AssistantEngine {
                     // is, word for word; the damping of [AssistantWords.dated] is for a word of a
                     // date standing in for something else.
                     val period = tokens is AssistantWords &&
-                            words.all { it in tokens.dated && it in tokens }
+                            words.all { it in tokens.dated && it in tokens } ||
+                            writtenOut(keyword, words, tokens, normalized)
                     val consumed = if (period) words else words.map { carriedToken(it, tokens) }
 
                     // Each word of the phrase by a word of its own: "Arbeitsanweisungen zeigen"
@@ -2158,7 +2159,8 @@ object AssistantEngine {
                 else -> {
                     val word = words.single()
                     val token = matchedToken(word, tokens)
-                    val points = scoreWord(word, tokens)
+                    val points = if (writtenOut(keyword, words, tokens, normalized)) SCORE_KEYWORD
+                    else scoreWord(word, tokens)
 
                     if (token != null && points > 0) {
                         earned[token] =
@@ -2170,6 +2172,20 @@ object AssistantEngine {
 
         return earned.values.sum()
     }
+
+    /**
+     * Whether a keyword holding a word of a date stands in the sentence word for word.
+     *
+     * Then the date word is part of the name - "week view", "diese woche" - and counts in full;
+     * the damping of [AssistantWords.dated] is for a date word standing in for something else.
+     */
+    private fun writtenOut(
+        keyword: String,
+        words: List<String>,
+        tokens: List<String>,
+        normalized: String
+    ): Boolean = tokens is AssistantWords && words.any { it in tokens.dated } &&
+            (" $normalized ").contains(" $keyword ")
 
     /**
      * The words of a keyword that carry evidence - with a trailing particle glued back on.
@@ -2523,7 +2539,8 @@ object AssistantEngine {
     private fun dated(words: AssistantWords, query: String, today: LocalDate, language: String): AssistantWords =
         // Only in an instruction. "Habe ich für nächste Woche schon Urlaub beantragt" asks after
         // the next leave, and its "nächste" is the very word of that question.
-        if (asksQuestion(query, language)) words else AssistantPeriods.words(query, today)
+        if (asksQuestion(query, language) || asksYesOrNo(query, language)) words
+        else AssistantPeriods.words(query, today)
             .filter { AssistantPeriods.words(it, today).isEmpty() }
             .toSet().takeIf { it.isNotEmpty() }
             ?.let { AssistantWords(words, words.spoken, words.exact, it) }
@@ -2651,6 +2668,25 @@ object AssistantEngine {
      * being a question. Public because the semantic layer reads the same signal, and two readings
      * of "is this a question" would drift apart on the first word added to either.
      */
+    /**
+     * Whether a sentence is a yes-or-no question - "Habe ich ... beantragt", "Do I have ...".
+     *
+     * It carries no question word, only its order: an auxiliary verb first, a pronoun after it.
+     * Read only where a question has to be told from an instruction without a question mark.
+     */
+    internal fun asksYesOrNo(query: String, language: String): Boolean {
+        val (verbs, pronouns) = YES_NO[language] ?: return false
+        val words = tokenize(query)
+        return words.size > 2 && words[0] in verbs && words[1] in pronouns
+    }
+
+    private val YES_NO = mapOf(
+        "de" to (setOf("habe", "hab", "hast", "hat", "haben", "bin", "bist", "ist", "sind", "gibt", "kann", "muss", "wird", "war")
+                to setOf("ich", "du", "es", "er", "sie", "wir", "man", "ihr")),
+        "en" to (setOf("do", "does", "did", "have", "has", "am", "is", "are", "was", "can", "will")
+                to setOf("i", "you", "there", "we", "it", "he", "she", "they"))
+    )
+
     fun asksQuestion(query: String, language: String = "de"): Boolean =
         tokenize(query).any { isQuestionWord(it, language) } || query.trimEnd().endsWith(QUESTION_MARK)
 

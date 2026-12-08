@@ -229,10 +229,13 @@ class AssistantWordingTest {
                 ),
                 entry("report", "Bericht", "bericht", "auswertung")
             ),
-            stopWords = setOf("anzeigen"),
+            stopWords = setOf("anzeigen", "diese"),
             language = "de"
         )
         assertEquals("week_view", understood("diese woche anzeigen", week))
+        assertTrue(AssistantEngine.asksYesOrNo("Habe ich fuer naechste Woche schon Urlaub beantragt", "de"))
+        assertTrue(AssistantEngine.asksYesOrNo("Do I have anything next week", "en"))
+        assertFalse(AssistantEngine.asksYesOrNo("Trag naechste Woche einen Termin ein", "de"))
     }
 
     @Test
