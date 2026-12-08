@@ -77,6 +77,12 @@ internal object CorpusCatalog {
     const val SIGN_OUT = "sign_out"
     const val SILENT_MODE = "silent_mode"
     const val LANGUAGE = "language"
+    const val CONTACT_ADD = "contact_add"
+    const val CONTACT_SEARCH = "contact_search"
+    const val APPOINTMENT_CANCEL = "appointment_cancel"
+    const val TASK_DONE = "task_done"
+    const val NOTE_DELETE = "note_delete"
+    const val TIMER_STOP = "timer_stop"
 
     private val texts = mutableMapOf<Int, Map<String, String>>()
 
@@ -161,6 +167,20 @@ internal object CorpusCatalog {
                 ),
                 execution = Flow(NOTE_SEARCH, noFlow),
                 verbs = setOf(SEARCH)
+            )
+            action(
+                id = NOTE_DELETE,
+                trainingRes = training(NOTE_DELETE),
+                titleRes = t("Notiz löschen", "Delete a note", "Usuń notatkę", "Smazat poznámku"),
+                descriptionRes = t("Löscht eine Notiz.", "Deletes a note.", "Usuwa notatkę.", "Smaže poznámku."),
+                keywordsRes = t(
+                    "notiz loeschen,notiz entfernen,notiz wegwerfen",
+                    "delete note,remove note,delete a note",
+                    "usuń notatkę,skasuj notatkę",
+                    "smaž poznámku,odstraň poznámku"
+                ),
+                execution = Flow(NOTE_DELETE, noFlow),
+                verbs = setOf(CANCEL)
             )
         }
         feature(
@@ -258,6 +278,20 @@ internal object CorpusCatalog {
                 exampleRes = t("Wann ist mein nächster Termin?", "When is my next appointment?", "Kiedy jest moje następne spotkanie?", "Kdy je moje příští schůzka?"),
                 execution = Run(APPOINTMENT_NEXT)
             )
+            action(
+                id = APPOINTMENT_CANCEL,
+                trainingRes = training(APPOINTMENT_CANCEL),
+                titleRes = t("Termin absagen", "Cancel an appointment", "Odwołaj spotkanie", "Zrušit schůzku"),
+                descriptionRes = t("Sagt einen Termin ab und löscht ihn.", "Cancels an appointment and removes it.", "Odwołuje spotkanie i je usuwa.", "Zruší schůzku a smaže ji."),
+                keywordsRes = t(
+                    "termin absagen,termin loeschen,termin streichen,termin stornieren",
+                    "cancel appointment,delete appointment,call off the meeting",
+                    "odwołaj spotkanie,usuń spotkanie,anuluj wizytę",
+                    "zruš schůzku,smaž schůzku,odvolej schůzku"
+                ),
+                execution = Flow(APPOINTMENT_CANCEL, noFlow),
+                verbs = setOf(CANCEL)
+            )
         }
         feature(
             id = TASKS,
@@ -306,6 +340,19 @@ internal object CorpusCatalog {
                 exampleRes = t("Was muss ich noch erledigen?", "What do I still have to do?", "Co jeszcze muszę zrobić?", "Co ještě musím udělat?"),
                 execution = Run(TASK_OPEN)
             )
+            action(
+                id = TASK_DONE,
+                trainingRes = training(TASK_DONE),
+                titleRes = t("Aufgabe erledigt", "Mark a task done", "Oznacz zadanie jako zrobione", "Označit úkol jako hotový"),
+                descriptionRes = t("Hakt eine Aufgabe als erledigt ab.", "Ticks a task off as done.", "Odhacza zadanie jako zrobione.", "Odškrtne úkol jako hotový."),
+                keywordsRes = t(
+                    "aufgabe erledigt,abhaken,aufgabe abhaken,als erledigt markieren",
+                    "task done,tick off,mark as done,complete task",
+                    "zadanie zrobione,odhacz zadanie,oznacz jako zrobione",
+                    "úkol hotový,odškrtni úkol,označ jako hotové"
+                ),
+                execution = Flow(TASK_DONE, noFlow)
+            )
         }
         feature(
             id = CONTACTS,
@@ -336,6 +383,34 @@ internal object CorpusCatalog {
                 ),
                 exampleRes = t("Ruf Anna an", "Call Anna", "Zadzwoń do Anny", "Zavolej Anně"),
                 execution = Run(CONTACT_CALL, confirms = true)
+            )
+            action(
+                id = CONTACT_ADD,
+                trainingRes = training(CONTACT_ADD),
+                titleRes = t("Kontakt anlegen", "Add a contact", "Dodaj kontakt", "Přidat kontakt"),
+                descriptionRes = t("Speichert einen neuen Kontakt.", "Saves a new contact.", "Zapisuje nowy kontakt.", "Uloží nový kontakt."),
+                keywordsRes = t(
+                    "kontakt anlegen,neuer kontakt,kontakt speichern,nummer speichern",
+                    "add contact,new contact,save contact,save number",
+                    "dodaj kontakt,nowy kontakt,zapisz numer",
+                    "přidej kontakt,nový kontakt,ulož číslo"
+                ),
+                execution = Flow(CONTACT_ADD, noFlow),
+                verbs = setOf(CREATE)
+            )
+            action(
+                id = CONTACT_SEARCH,
+                trainingRes = training(CONTACT_SEARCH),
+                titleRes = t("Kontakt suchen", "Find a contact", "Znajdź kontakt", "Najít kontakt"),
+                descriptionRes = t("Findet einen Kontakt und seine Nummer.", "Finds a contact and their number.", "Znajduje kontakt i jego numer.", "Najde kontakt a jeho číslo."),
+                keywordsRes = t(
+                    "kontakt suchen,nummer von,telefonnummer von,adresse von",
+                    "find contact,number of,phone number of,address of",
+                    "znajdź kontakt,numer do,adres",
+                    "najdi kontakt,číslo na,adresa"
+                ),
+                execution = Flow(CONTACT_SEARCH, noFlow),
+                verbs = setOf(SEARCH)
             )
         }
         feature(
@@ -461,6 +536,20 @@ internal object CorpusCatalog {
                 exampleRes = t("Timer auf 10 Minuten", "Set a timer for 10 minutes", "Minutnik na 10 minut", "Minutka na 10 minut"),
                 execution = Run(TIMER_START),
                 verbs = setOf(START)
+            )
+            action(
+                id = TIMER_STOP,
+                trainingRes = training(TIMER_STOP),
+                titleRes = t("Timer stoppen", "Stop the timer", "Zatrzymaj minutnik", "Zastavit minutku"),
+                descriptionRes = t("Hält den laufenden Timer an.", "Stops the running timer.", "Zatrzymuje minutnik.", "Zastaví běžící minutku."),
+                keywordsRes = t(
+                    "timer stoppen,timer aus,timer abbrechen,countdown stoppen",
+                    "stop timer,cancel timer,timer off",
+                    "zatrzymaj minutnik,wyłącz minutnik",
+                    "zastav minutku,vypni minutku"
+                ),
+                execution = Run(TIMER_STOP),
+                verbs = setOf(STOP)
             )
         }
         feature(

@@ -749,3 +749,63 @@ Ich {will|möchte} {die App|alles} {auf Englisch|in einer anderen Sprache|auf De
 {Andere|Neue} Sprache{ bitte| einstellen| wählen|}
 {Wie|Wo} {ändere|stelle} ich die Sprache {um|ein|}
 Könnten Sie die Sprache auf Englisch umstellen
+
+# ---------------------------------------------------------------- Neue Aktionen: Notiz löschen, Termin absagen, Aufgabe erledigt, Kontakt anlegen/suchen, Timer stoppen
+
+## note_delete
+{Lösch|Lösche|Entferne} {die|meine} Notiz {zum Einkauf|über das Auto|von gestern|mit dem Rezept}
+{Diese|Die letzte|Die alte} Notiz {löschen|entfernen|wegwerfen}
+{Wirf|Schmeiß} die Notiz {über den Urlaub|zum Garten} weg
+Die Notiz {zu|über} {dem Keller|den Reifen} {brauche ich nicht mehr|kann weg}
+Ich {will|möchte} {eine|die} Notiz {löschen|loswerden}
+Kannst du {die|meine} Notiz {zum Geburtstag|mit den Maßen} löschen
+{Notiz|Eintrag} {löschen|entfernen}{: | }{Einkaufsliste alt|Telefonnummer Maler}
+
+## appointment_cancel
+{Sag|Sage} {den|meinen} Termin {beim Zahnarzt|morgen|am Freitag|um drei} ab
+{Lösch|Lösche|Streich} {den|meinen} Termin {am Montag|beim Friseur|mit Anna}
+{Den|Mein} {Termin|Treffen|Meeting} {morgen|am Donnerstag} {fällt aus|findet nicht statt|kann weg}
+Ich {kann|schaffe} {den Termin|das Treffen} {morgen|am Freitag} nicht{, sag ab|, streich ihn|}
+{Storniere|Stornier} {meinen|den} Termin {in der Werkstatt|beim Arzt}
+{Termin|Verabredung|Besprechung} {absagen|streichen|löschen}{: | }{Elternabend|Steuerberater|Kino}
+Kannst du {das Meeting|den Termin} {um zehn|am Dienstag} {absagen|aus dem Kalender nehmen}
+{Nimm|Entferne} {den Termin|das Treffen} {aus dem Kalender|vom Kalender}
+
+## task_done
+{Hak|Hake} {Rasen mähen|Einkaufen|die Steuer|Fenster putzen} ab
+{Rasen mähen|Wäsche waschen|Auto waschen} ist {erledigt|fertig|gemacht}
+{Markier|Markiere} {die Aufgabe|das To-do} {Garage aufräumen|Müll rausbringen} als erledigt
+Ich {hab|habe} {den Müll rausgebracht|die Garage aufgeräumt|die Rechnung bezahlt}{, abhaken|, ist erledigt|}
+{Aufgabe|To-do} {erledigt|abgehakt|fertig}{: | }{Keller|Bewerbung|Briefe}
+{Streich|Haken dran an} {Fahrrad ölen|Blumen gießen}
+Kannst du {Altglas|Paket abholen} als erledigt markieren
+{Das|Die Aufgabe} {mit dem|zum} {Drucker|Ölwechsel} {ist erledigt|kann abgehakt werden}
+
+## contact_add
+{Speicher|Speichere} {die Nummer von|} {Anna|dem Klempner|der Nachbarin} {als Kontakt|in den Kontakten|}
+{Neuer|Einen neuen} Kontakt{: | }{Tom Weber|Praxis Dr. Klein|Pizzeria}
+{Leg|Lege} {einen|einen neuen} Kontakt {für|von} {Lisa|meinem Trainer|der Schule} an
+{Füg|Füge} {Max|die Werkstatt|Frau Schmidt} {zu meinen|zu den} Kontakten hinzu
+{Nimm|Trag} {die Nummer|die Adresse} von {Paul|der Physiotherapie} {in die Kontakte|ins Adressbuch} {auf|ein}
+Ich {will|möchte} {einen Kontakt|eine Nummer} {speichern|anlegen|hinzufügen}
+Kannst du {diese Nummer|Lenas Nummer} {speichern|als Kontakt anlegen}
+{Ins|In das} Adressbuch{: | }{Hausarzt|Babysitterin|Hausmeister}
+
+## contact_search
+{Was|Wie} ist {die Nummer|die Telefonnummer|die Adresse} von {Anna|Tom|der Werkstatt|Oma}
+{Such|Finde|Zeig} {mir |}{den Kontakt|die Nummer} {von|zu} {Lisa|dem Klempner|Herrn Weber}
+{Hast du|Gibt es} {eine Nummer|die Adresse|einen Kontakt} {von|für} {Max|der Praxis|dem Hausarzt}
+Wo {wohnt|ist} {Paul|meine Schwester} {nochmal|eigentlich}
+{Wie|Unter welcher Nummer} erreiche ich {Julia|den Vermieter|die Schule}
+{Kontakt|Nummer|Adresse} {suchen|finden}{: | }{Felix|Kindergarten|Taxi}
+Ich {brauche|suche} {die Nummer|die E-Mail-Adresse} von {Ben|der Nachbarin}
+{Steht|Ist} {Sophie|der Handwerker} in meinen Kontakten
+
+## timer_stop
+{Stopp|Stoppe|Halt} den Timer {an|}
+{Timer|Countdown|Kurzzeitwecker} {stoppen|aus|abbrechen|beenden}
+{Mach|Schalt} den Timer {aus|ab}
+{Der|Den} Timer {brauche ich nicht mehr|kannst du abbrechen|soll aufhören}
+{Brich|Brech} den {Timer|Countdown} ab
+{Hör|Hört} {mit dem Timer|auf zu zählen} auf
+{Die Nudeln|Der Kuchen|Die Pizza} {ist|sind} {schon |}fertig{, Timer aus|, stopp den Timer|}

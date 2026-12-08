@@ -690,3 +690,58 @@ I {want|would like} the app in {English|another language|German}
 {Different|Another} language{ please|}
 How do I change the language
 Could you switch the language to English
+
+# ---------------------------------------------------------------- New actions: delete note, cancel appointment, task done, add/find contact, stop timer
+
+## note_delete
+{Delete|Remove|Erase} {the|my} note {about shopping|about the car|from yesterday|with the recipe}
+{Delete|Remove|Throw away} {this|the last|the old} note
+I don't need the note {about the cellar|on the tyres} anymore
+I {want|would like} to {delete|get rid of} a note
+Can you delete {the|my} note {about the birthday|with the measurements}
+{Delete|Remove} note{: | }{old shopping list|painter's number}
+
+## appointment_cancel
+Cancel {my|the} appointment {at the dentist|tomorrow|on Friday|at three}
+{Delete|Remove|Scrap} {my|the} appointment {on Monday|at the hairdresser|with Anna}
+{The|My} {appointment|meeting} {tomorrow|on Thursday} is {off|cancelled|not happening}
+I can't make {the appointment|the meeting} {tomorrow|on Friday}{, cancel it|, call it off|}
+{Call off|Cancel} {the meeting|the appointment} {at ten|on Tuesday}
+Take {the appointment|the meeting} {out of|off} my calendar
+Cancel{: | }{parents' evening|the accountant|the cinema}
+
+## task_done
+Tick off {mow the lawn|the shopping|the taxes|clean the windows}
+{Mow the lawn|Do the laundry|Wash the car} is {done|finished|complete}
+Mark {the task|the to-do} {tidy the garage|take out the trash} as done
+I {took out the trash|tidied the garage|paid the bill}{, tick it off|, it's done|}
+{Task|To-do} {done|completed|finished}{: | }{cellar|application|letters}
+{Cross off|Check off} {oil the bike|water the plants}
+Can you mark {the recycling|pick up parcel} as done
+The {printer|oil change} task is {done|finished}
+
+## contact_add
+Save {the number of|} {Anna|the plumber|my neighbour} {as a contact|to my contacts|}
+{New|A new} contact{: | }{Tom Weber|Dr Klein's surgery|pizza place}
+{Create|Add} a {new |}contact for {Lisa|my coach|the school}
+Add {Max|the garage|Mrs Smith} to {my|the} contacts
+Put {the number|the address} of {Paul|the physio} {in my contacts|in the address book}
+I {want|would like} to {save|add} {a contact|a number}
+Can you {save|store} {this number|Lena's number} {as a contact|}
+
+## contact_search
+What is {the number|the phone number|the address} of {Anna|Tom|the garage|grandma}
+{Find|Look up|Show me} {the contact|the number} {for|of} {Lisa|the plumber|Mr Weber}
+Do I have {a number|the address|a contact} for {Max|the surgery|the GP}
+Where does {Paul|my sister} live {again|}
+How do I reach {Julia|the landlord|the school}
+I {need|am looking for} {the number|the email address} of {Ben|my neighbour}
+Is {Sophie|the handyman} in my contacts
+
+## timer_stop
+Stop the timer{ please| now|}
+{Timer|Countdown} {stop|off|cancel}
+{Turn|Switch} off the timer
+I don't need the timer anymore
+Cancel the {timer|countdown}
+{The pasta|The cake|The pizza} is done{, stop the timer|, timer off|}

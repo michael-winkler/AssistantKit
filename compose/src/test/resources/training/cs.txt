@@ -557,3 +557,44 @@ Bez zvuků{ prosím|}
 {Změň|Nastav} jazyk aplikace
 Chci aplikaci v {angličtině|němčině}
 Jak změním jazyk
+
+# ---------------------------------------------------------------- Nové akce
+
+## note_delete
+{Smaž|Odstraň} poznámku {o nákupu|o autě|ze včerejška|s receptem}
+{Smaž|Vyhoď} {tuhle|poslední|starou} poznámku
+Poznámku o {sklepu|pneumatikách} už nepotřebuju
+Chci smazat poznámku
+
+## appointment_cancel
+Zruš {moji |}schůzku {u zubaře|zítra|v pátek|ve tři}
+{Smaž|Odstraň} schůzku {v pondělí|u kadeřníka|s Annou}
+Schůzka {zítra|ve čtvrtek} odpadá
+Nestihnu to {zítra|v pátek}{, zruš schůzku|}
+Odstraň schůzku z kalendáře
+
+## task_done
+Odškrtni {sekání trávníku|nákup|daně|mytí oken}
+{Sekání trávníku|Praní|Mytí auta} je {hotové|dokončené}
+Označ úkol {úklid garáže|vynést odpadky} jako hotový
+{Vynesl jsem odpadky|Zaplatil jsem účet}{, odškrtni to|}
+Úkol hotový{: | }{sklep|žádost}
+
+## contact_add
+Ulož číslo {Anny|instalatéra|sousedky}{ jako kontakt|}
+Nový kontakt{: | }{Tomáš Weber|ordinace|pizzerie}
+Přidej {Maxe|servis|paní Schmidtovou} do kontaktů
+Chci uložit {kontakt|číslo}
+
+## contact_search
+Jaké je {číslo|adresa} {Anny|Tondy|servisu|babičky}
+{Najdi|Ukaž} {kontakt|číslo} {na|} {Lucii|instalatéra|pana Webera}
+Mám číslo na {Maxe|ordinaci|doktora}
+Kde bydlí {Pavel|moje sestra}
+Jak se spojím s {Julií|pronajímatelem|školou}
+
+## timer_stop
+Zastav minutku{ prosím|}
+{Vypni|Zruš} {minutku|odpočet}
+Minutku už nepotřebuju
+{Těstoviny jsou hotové|Koláč je hotový}{, zastav minutku|}

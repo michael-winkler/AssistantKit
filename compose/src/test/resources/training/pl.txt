@@ -557,3 +557,44 @@ Bez dźwięków{ proszę|}
 {Zmień|Ustaw} język aplikacji
 Chcę aplikację po {angielsku|niemiecku}
 Jak zmienić język
+
+# ---------------------------------------------------------------- Nowe akcje
+
+## note_delete
+{Usuń|Skasuj} notatkę {o zakupach|o samochodzie|z wczoraj|z przepisem}
+{Usuń|Wyrzuć} {tę|ostatnią|starą} notatkę
+Nie potrzebuję już notatki o {piwnicy|oponach}
+Chcę usunąć notatkę
+
+## appointment_cancel
+Odwołaj {moje |}spotkanie {u dentysty|jutro|w piątek|o trzeciej}
+{Usuń|Skasuj} spotkanie {w poniedziałek|u fryzjera|z Anną}
+Spotkanie {jutro|w czwartek} jest odwołane
+Nie dam rady {jutro|w piątek}{, odwołaj spotkanie|}
+Usuń spotkanie z kalendarza
+
+## task_done
+Odhacz {koszenie trawnika|zakupy|podatki|mycie okien}
+{Koszenie trawnika|Pranie|Mycie auta} jest {zrobione|skończone}
+Oznacz zadanie {sprzątanie garażu|wyniesienie śmieci} jako zrobione
+{Wyniosłem śmieci|Zapłaciłem rachunek}{, odhacz to|}
+Zadanie zrobione{: | }{piwnica|podanie}
+
+## contact_add
+Zapisz numer {Anny|hydraulika|sąsiadki}{ jako kontakt|}
+Nowy kontakt{: | }{Tomasz Weber|przychodnia|pizzeria}
+Dodaj {Maksa|warsztat|panią Schmidt} do kontaktów
+Chcę zapisać {kontakt|numer}
+
+## contact_search
+Jaki jest {numer|adres} {Anny|Tomka|warsztatu|babci}
+{Znajdź|Pokaż} {kontakt|numer} {do|} {Lisy|hydraulika|pana Webera}
+Czy mam numer do {Maksa|przychodni|lekarza}
+Gdzie mieszka {Paweł|moja siostra}
+Jak się skontaktować z {Julią|właścicielem|szkołą}
+
+## timer_stop
+Zatrzymaj minutnik{ proszę|}
+{Wyłącz|Anuluj} {minutnik|odliczanie}
+Nie potrzebuję już minutnika
+{Makaron|Ciasto} {gotowy|gotowe}{, zatrzymaj minutnik|}

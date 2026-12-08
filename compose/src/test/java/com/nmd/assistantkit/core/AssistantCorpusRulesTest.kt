@@ -209,7 +209,9 @@ class AssistantCorpusRulesTest {
             skills = listOf(
                 skill(german, CorpusCatalog.CONTACTS).copy(keywords = listOf("mailadresse")),
                 skill(german, CorpusCatalog.SETTINGS).copy(keywords = listOf("adresse"))
-            )
+            ),
+            // Its own two skills, not the weights of the whole catalogue it was copied from.
+            weights = emptyMap()
         )
         assertEquals(CorpusCatalog.CONTACTS, actsOn("E-Mail-Adresse von Anna", index))
     }
