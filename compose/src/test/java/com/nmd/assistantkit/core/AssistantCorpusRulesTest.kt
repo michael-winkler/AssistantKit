@@ -157,4 +157,76 @@ class AssistantCorpusRulesTest {
         // A question with a day is not asked back about.
         assertFalse(understand("Was habe ich morgen eingetragen") is AssistantUnderstanding.NeedsClarification)
     }
+
+    private fun skill(index: AssistantIndex, id: String) = index.skills.first { it.skill.id == id }
+
+    private fun withHelp(title: String, text: String) = german.copy(
+        help = listOf(AssistantHelpEntry(id = "help", group = "", title = title, lines = listOf(text)))
+    )
+
+    @Test
+    fun eachWordOfAPhraseIsSaidOnItsOwn() {
+        // "zeigen" once as itself and once as a slip of "zeiten" is one word, not two.
+        val index = german.copy(
+            skills = listOf(
+                skill(german, CorpusCatalog.NOTES).copy(keywords = listOf("zeiten zeigen")),
+                skill(german, CorpusCatalog.TASKS).copy(keywords = listOf("anweisungen"))
+            )
+        )
+        assertEquals(CorpusCatalog.TASKS, actsOn("Anweisungen zeigen", index))
+    }
+
+    @Test
+    fun theQuestionBonusNeedsTheHeading() {
+        val index = withHelp("Konto und Profil", "Hier steht diesen Monat alles über dein Konto.")
+        assertFalse(understand("Was habe ich diesen Monat notiert?", index) is AssistantUnderstanding.Explain)
+    }
+
+    @Test
+    fun aQuestionAfterOnesOwnStateGetsTheState() {
+        val index = withHelp("Notizen und Aufgaben", "Was eine Notiz von einer Aufgabe unterscheidet.")
+        assertFalse(understand("Sind meine Notizen schon fertig?", index) is AssistantUnderstanding.Explain)
+        assertFalse(understand("Welche Notizen sind noch nicht fertig?", index) is AssistantUnderstanding.Explain)
+    }
+
+    @Test
+    fun aQuestionForAWordOrAWayIsExplained() {
+        val meaning = withHelp("Was eine Notiz bedeutet", "Eine Notiz ist ein kurzer Text.")
+        assertTrue(understand("Was bedeutet Notiz?", meaning) is AssistantUnderstanding.Explain)
+        val way = withHelp("Eine Notiz schreiben", "Tippe auf Neu und schreibe los.")
+        assertTrue(understand("Wie schreibe ich eine Notiz?", way) is AssistantUnderstanding.Explain)
+    }
+
+    @Test
+    fun whereIsTheDoorOpensIt() {
+        val index = withHelp("Wo die Notizen liegen", "Die Notizen findest du im Menü.")
+        assertEquals(CorpusCatalog.NOTES, actsOn("Wo sind die Notizen?", index))
+    }
+
+    @Test
+    fun aHyphenatedWordIsAlsoReadJoined() {
+        val index = german.copy(
+            skills = listOf(
+                skill(german, CorpusCatalog.CONTACTS).copy(keywords = listOf("mailadresse")),
+                skill(german, CorpusCatalog.SETTINGS).copy(keywords = listOf("adresse"))
+            )
+        )
+        assertEquals(CorpusCatalog.CONTACTS, actsOn("E-Mail-Adresse von Anna", index))
+    }
+
+    @Test
+    fun notYetIsAStateInAQuestion() {
+        assertFalse(AssistantSemantics.read("Welche Aufgaben sind noch nicht erledigt?", german, today).refuses)
+        assertTrue(AssistantSemantics.read("Trag noch keine Aufgabe ein", german, today).refuses)
+    }
+
+    @Test
+    fun newVerbGroupsAreThereInEveryLanguage() {
+        val change = AssistantVocabulary.keywords("", "de", listOf("adresse"), setOf(AssistantWordGroup.CHANGE))
+        assertTrue(change.toString(), "adresse aendern" in change)
+        val start = AssistantVocabulary.keywords("", "pl", listOf("czas"), setOf(AssistantWordGroup.START))
+        assertTrue(start.toString(), "czas zacznij" in start)
+        val stop = AssistantVocabulary.keywords("", "cs", listOf("cas"), setOf(AssistantWordGroup.STOP))
+        assertTrue(stop.toString(), "cas ukonci" in stop)
+    }
 }

@@ -10,10 +10,17 @@
    ... an" = "ansteht"); only interchangeable groups are swapped into keywords (never
    `REMAINDER`/`BALANCE`). Before an infinitive marker ("remind me *to* call") only the main
    clause is scored when it names something by itself. "Wo ist meine ..." (one thing) is read
-   as the `SEARCH` group; "Wo sind meine ..." (the list) still opens it.
+   as the `SEARCH` group; "Wo sind meine ..." (the list) still opens it. Each word of a phrase
+   must be carried by its own input word; hyphenated words are also read joined ("E-Mail" ->
+   "email"), counted only as themselves.
 4. **Semantics** (`AssistantSemantics`): negation scope, questions vs. instructions, two requests
    in one sentence - the first is carried out, the second offered.
-5. **Decide**: a clear winner is answered; close candidates are offered as chips; writing skills
+5. **Help or skill**: the question bonus goes to help only when the question reached its heading,
+   never for "my ..." questions, "wo/where" questions a door answers, or questions after one's
+   own state ("schon", "noch nicht"); a statement whose skill keyword was said outright is acted
+   on. "Was bedeutet ...", "Was ist das ..." and "Wie ... ich" questions are explained when the
+   heading is reached. Date words never count for help.
+6. **Decide**: a clear winner is answered; close candidates are offered as chips; writing skills
    are never carried out on a guess (`AssistantRisk`). A verb of creating with a day and no
    subject asks back among the actions that day implies (`impliedBy`).
 

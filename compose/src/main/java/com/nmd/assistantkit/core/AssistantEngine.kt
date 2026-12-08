@@ -206,7 +206,9 @@ object AssistantWeights {
  */
 internal class AssistantWords(
     private val all: List<String>,
-    val spoken: Set<String>
+    val spoken: Set<String>,
+    /** Words joined by the matcher - the parts of "E-Mail-Adresse" - that count only as themselves. */
+    val exact: Set<String> = emptySet()
 ) : AbstractList<String>() {
     override val size: Int get() = all.size
 
@@ -589,7 +591,7 @@ object AssistantEngine {
 
     /** Words a question of knowledge can be recognised by. */
     private val QUESTION_WORDS =
-        setOf("wie", "warum", "wieso", "weshalb", "erklaer", "erklare", "was")
+        setOf("wie", "warum", "wieso", "weshalb", "erklaer", "erklare", "was", "wofuer", "wozu")
 
     /**
      * The same words in the other languages. Without them an English, Polish or Czech question was
@@ -635,7 +637,7 @@ object AssistantEngine {
         isOffered: (AssistantSkill) -> Boolean = { true }
     ): List<AssistantScore> {
         val allTokens = tokenize(query)
-        val tokens = words(allTokens, index.stopWords, index.language)
+        val tokens = words(allTokens, index.stopWords, index.language, query)
         val normalized = normalize(query)
         val weights = weightsFor(query, index, today)
 
@@ -661,7 +663,7 @@ object AssistantEngine {
         index.intentModel.predict(query).map { it.skill.id }
 
     fun rankHelp(query: String, index: AssistantIndex): List<AssistantHelpEntry> =
-        index.helpRanker.rank(words(tokenize(query), index.stopWords, index.language)).map { it.first }
+        index.helpRanker.rank(words(tokenize(query), index.stopWords, query = query)).map { it.first }
 
     /**
      * How sure a match is, on a scale that means something outside the matcher.
@@ -838,7 +840,7 @@ object AssistantEngine {
         count: (AssistantCount) -> Unit
     ): AssistantUnderstanding {
         val allTokens = tokenize(query)
-        val tokens = words(allTokens, index.stopWords, index.language)
+        val tokens = words(allTokens, index.stopWords, index.language, query)
         val normalized = normalize(query)
         val meaning = AssistantSemantics.read(query, index, today)
 
@@ -903,9 +905,17 @@ object AssistantEngine {
             // stands in for; the better of the two is its score.
             .distinctBy { it.first.skill.id }
 
+        // The help is read with the words that were **said** (and the particles put back): the
+        // "suchen" a "Wo ist ..." stands for is the matcher's reading of a request, and in a help
+        // text it found "Die eigenen Aktivitäten suchen" for "Wo ist die Niederlassung in Kassel".
+        // Nor the words of a date: "dieses Jahr" is when the question is about, not what - and it
+        // reached "Urlaubsstand eines Jahres" for "Wie lange war ich dieses Jahr auf Dienstreise".
+        val dateWords = AssistantPeriods.words(query, today)
+        val helpTokens = words(allTokens, index.stopWords, query = query).filterNot { it in dateWords }
+
         val helpScores = index.help
             .filter { it.isOfferedWith(available) }
-            .map { entry -> entry to scoreHelp(entry, tokens, index.stopWords) }
+            .map { entry -> entry to scoreHelp(entry, helpTokens, index.stopWords) }
             .filter { it.second > 0 }
             // **Which answer, by BM25F** (see [AssistantHelpRanker]): a rare word in a short
             // heading says more than a common one in a long paragraph. The points stay what the
@@ -913,15 +923,22 @@ object AssistantEngine {
             // Level there, the one whose heading carries the word **as said**: "Wie funktioniert
             // die Führerscheinkontrolle" tied "Ablauf der Führerscheinkontrolle" with "Besitz
             // eines Führerscheins melden", and the order of the file decided.
+            //
+            // **A heading the question reached comes first.** "Ist meine neue Bankverbindung schon
+            // durch?" reached "Adresse oder Bankverbindung ändern" in its heading; BM25F put the
+            // settings first on the rare word "durch" in their text, and the answer shown was
+            // not the one that had earned the points. Among answers on the same side of that line
+            // BM25F still decides.
             .let { scored ->
-                val fit = index.helpRanker.rank(tokens).toMap()
+                val fit = index.helpRanker.rank(helpTokens).toMap()
                 scored.sortedWith(
                     compareByDescending<Pair<AssistantHelpEntry, Int>> { (entry, _) ->
-                        fit[entry] ?: 0.0
+                        helpTitleHits(entry, helpTokens, index.stopWords) > 0
                     }
+                        .thenByDescending { (entry, _) -> fit[entry] ?: 0.0 }
                         .thenByDescending { it.second }
                         .thenByDescending { (entry, _) ->
-                            exactTitleHits(entry, tokens, index.stopWords)
+                            exactTitleHits(entry, helpTokens, index.stopWords)
                         }
                 )
             }
@@ -1007,7 +1024,23 @@ object AssistantEngine {
         // Checked against **all** words and not against the filtered ones: "how" and "what" are on
         // the stop word list themselves - on their own they say nothing about the topic, but a
         // great deal about this being a question rather than an instruction.
-        val helpBonus = if (isQuestion) QUESTION_HELP_BONUS else 0
+        //
+        // **Only for an answer whose heading the question reached.** A paragraph that shares one
+        // filler word with the question - "diesen", "Jahr", "durch" - collected the bonus all the
+        // same and answered "Auf welche Aufträge hab ich diesen Monat gebucht?" with the sign-in
+        // of another app. And not against a capability that reads the asked state: "Sind meine
+        // Fehlermeldungen schon bearbeitet?" wants the reports, not the text about which is which.
+        //
+        // **"Wo sind die Dokumente?" wants the documents.** Where a thing is, in an app, is the
+        // screen it is on; a capability that opens it by its own word answers the question, and a
+        // paragraph about where things are kept does not get the bonus over it.
+        val asksWhereDoor = allTokens.any { it in WHERE } &&
+                skillScores.firstOrNull()?.let { namesDoor(it.first, tokens, index.stopWords) } == true
+        val helpBonus = if (
+            isQuestion && bestHelp != null && allTokens.none { it in OWN } && !asksWhereDoor &&
+            helpTitleHits(bestHelp.first, helpTokens, index.stopWords) > 0 &&
+            !(meaning.asksState && (skillScores.firstOrNull()?.second ?: 0) >= SKILL_THRESHOLD)
+        ) QUESTION_HELP_BONUS else 0
 
         // And the other way round from the question: an instruction wants to be carried out (see
         // [COMMAND_ACTION_BONUS]).
@@ -1026,8 +1059,14 @@ object AssistantEngine {
         // "Urlaub beantragen" and explains, while "Wie trage ich eine Arbeitszeit nach?" - which
         // this catalogue has no answer for - still opens the form rather than explaining the
         // statistics.
-        val explains = isQuestion && hasAction && bestHelp != null && helpScores.any {
-            helpTitleHits(it.first, tokens, index.stopWords) >= HELP_TITLE_ANSWER
+        // "Was bedeutet versendet?" asks after a word, and the figure behind the word is not its
+        // meaning: a question for a definition is explained like a question for a way.
+        // And "Wie gebe ich Feedback?" asks for a way as plainly as one with a verb of the
+        // catalogue in it - see [asksHow].
+        val explains = isQuestion &&
+                (hasAction || asksMeaning(allTokens) || asksHow(allTokens)) && bestHelp != null &&
+                helpScores.any {
+            helpTitleHits(it.first, helpTokens, index.stopWords) >= HELP_TITLE_ANSWER
         }
 
         val skillPoints = bestSkill?.second ?: 0
@@ -1048,9 +1087,26 @@ object AssistantEngine {
                 !bestSkill.first.skill.writes &&
                 hasStrongKeyword(bestSkill.first, tokens, index.stopWords)
 
+        // **A question after one's own state wants the state.** "Welche Meldungen sind noch nicht
+        // erledigt?" names the reports and asks where they stand; a paragraph about which report
+        // is which shares the noun and answers nothing that was asked. Where a capability holds
+        // the subject, it answers - unless the question wrote out the heading of an explanation.
+        //
+        // **And a statement is not a question.** "Ich will mich intern bewerben" asks nothing; the
+        // job postings it named are the answer, not the paragraph about internal news that shares
+        // a word with it. Only where the capability's own word was said outright: "Ich brauche
+        // meine Lohnsteuerbescheinigung" reached the documents on "bescheinigung" inside the
+        // compound, and the answer about the payslip is still what is wanted.
+        val asksOwnState = skillPoints >= SKILL_THRESHOLD && (
+                meaning.asksState ||
+                        (isQuestion && AssistantSemanticCategory.REMAINDER in meaning) ||
+                        (!isQuestion && bestSkill != null &&
+                                hasStrongKeyword(bestSkill.first, tokens, index.stopWords))
+                )
+
         return when {
-            explains || !readsFigure && bestHelp != null && helpPoints >= HELP_THRESHOLD &&
-                    helpPoints > skillPoints + commandBonus ->
+            explains || !readsFigure && !asksOwnState && bestHelp != null &&
+                    helpPoints >= HELP_THRESHOLD && helpPoints > skillPoints + commandBonus ->
                 AssistantUnderstanding.Explain(
                     entry = bestHelp.first,
                     skill = offerFor(bestHelp.first, bestSkill?.first?.skill, available),
@@ -1651,7 +1707,7 @@ object AssistantEngine {
      * first in the catalogue.
      */
     private fun scoreWord(word: String, tokens: List<String>): Int =
-        tokens.maxOfOrNull { match(word, it, spoken = spoken(tokens, it)) } ?: 0
+        tokens.maxOfOrNull { matchIn(word, it, tokens) } ?: 0
 
     /**
      * What one word of a keyword is worth against one word of the input.
@@ -1939,7 +1995,10 @@ object AssistantEngine {
                 words.size > 1 -> {
                     val consumed = words.map { carriedToken(it, tokens) }
 
-                    if (consumed.none { it == null }) {
+                    // Each word of the phrase by a word of its own: "Arbeitsanweisungen zeigen"
+                    // satisfied "zeiten zeigen" with the single "zeigen" - once as itself, once as
+                    // a slip of "zeiten" - and the working times took the work instructions.
+                    if (consumed.none { it == null } && consumed.distinct().size == consumed.size) {
                         // Written exactly that way is the strongest form there is. Scattered still
                         // counts - "arbeitszeit **fuer heute** erstellen" is how people talk, and
                         // demanding the words side by side made the assistant miss its own main
@@ -2035,7 +2094,7 @@ object AssistantEngine {
      * rung above [SCORE_KEYWORD_PREFIX] counts, the last one does not.
      */
     private fun carriedToken(word: String, tokens: List<String>): String? = tokens.firstOrNull {
-        match(word, it, inPhrase = true, spoken = spoken(tokens, it)) >= SCORE_KEYWORD_TYPO
+        matchIn(word, it, tokens, inPhrase = true) >= SCORE_KEYWORD_TYPO
     }
 
     /**
@@ -2058,8 +2117,24 @@ object AssistantEngine {
 
     /** Which word of the input a keyword word answered to best - `null` when none did. */
     private fun matchedToken(word: String, tokens: List<String>): String? = tokens
-        .filter { match(word, it, spoken = spoken(tokens, it)) > 0 }
-        .maxByOrNull { match(word, it, spoken = spoken(tokens, it)) }
+        .filter { matchIn(word, it, tokens) > 0 }
+        .maxByOrNull { matchIn(word, it, tokens) }
+
+    /**
+     * [match] for a word of this input. A word the matcher joined itself - the parts of a
+     * hyphenated word - is evidence only as itself or inflected: "emailadresse" begins with
+     * "email", and a shared beginning is not what was said.
+     */
+    private fun matchIn(word: String, token: String, tokens: List<String>, inPhrase: Boolean = false): Int =
+        if (tokens is AssistantWords && token in tokens.exact) {
+            when {
+                word == token -> SCORE_KEYWORD
+                sameWord(word, token) -> SCORE_KEYWORD_INFLECTED
+                else -> 0
+            }
+        } else {
+            match(word, token, inPhrase = inPhrase, spoken = spoken(tokens, token))
+        }
 
     /**
      * Whether this word was really said, or put together by [words].
@@ -2179,7 +2254,8 @@ object AssistantEngine {
     internal fun words(
         allTokens: List<String>,
         stopWords: Set<String>,
-        language: String = ""
+        language: String = "",
+        query: String = ""
     ): AssistantWords {
         val spoken = allTokens.filterNot { it in stopWords }
         val particles = allTokens.filter { it in PARTICLES }
@@ -2212,8 +2288,29 @@ object AssistantEngine {
             ?.let { (_, _, word) -> listOf(word) }
             .orEmpty()
 
-        return AssistantWords(spoken + rejoined + unwedged + searched, spoken.toSet())
+        val joined = hyphenJoins(query, stopWords)
+
+        return AssistantWords(
+            spoken + rejoined + unwedged + searched + joined,
+            spoken.toSet(),
+            (joined.toSet() - spoken.toSet())
+        )
     }
+
+    /**
+     * The words a hyphen split, put back together.
+     *
+     * "E-Mail-Adresse" reached the matcher as "e", "mail" and "adresse", and the address of a
+     * facility took it - the catalogue that knows "email" and "mailadresse" never heard either.
+     * Every run of neighbouring parts is joined: "email", "mailadresse", "emailadresse".
+     */
+    private fun hyphenJoins(query: String, stopWords: Set<String>): List<String> =
+        query.split(WHITESPACE).filter { HYPHEN in it }.flatMap { word ->
+            val parts = word.split(HYPHEN).map(::normalize).filter { it.isNotBlank() }
+            (parts.indices).flatMap { from ->
+                (from + 2..parts.size).map { to -> parts.subList(from, to).joinToString("") }
+            }
+        }.filterNot { it in stopWords }.distinct()
 
     /**
      * "Where" and the singular "is" in each language, and the [AssistantWordGroup.SEARCH] word
@@ -2235,6 +2332,60 @@ object AssistantEngine {
      * something: "to my list" and "to 5 pm" are a place and a time, not a clause. German wedges
      * its "zu" into the verb and is left alone here.
      */
+    private fun asksMeaning(allTokens: List<String>): Boolean {
+        if (allTokens.any { it in MEANING_WORDS }) return true
+        val shape = DEFINITIONS.firstOrNull { allTokens.size > it.size && allTokens.take(it.size) == it }
+            ?: return false
+        val next = allTokens[shape.size]
+        // Polish and Czech have no articles: any word but "my" makes it a general question.
+        return next in ARTICLES || (shape.first() in ARTICLELESS && next !in OWN)
+    }
+
+    private val ARTICLELESS = setOf("co", "czym")
+
+    /** "Was ist das E-Lab", "What is the ...", "Co to jest", "Co je" - a question for a definition. */
+    private val DEFINITIONS = listOf(
+        listOf("was", "ist"), listOf("was", "sind"), listOf("what", "is"), listOf("what", "s"),
+        listOf("what", "are"), listOf("co", "to"), listOf("co", "je"), listOf("czym", "jest")
+    )
+
+    /** What has to follow the shape for it to ask about a thing in general, not about "mein ...". */
+    private val ARTICLES = setOf(
+        "das", "der", "die", "ein", "eine", "the", "a", "an", "jest", "je", "to"
+    )
+
+    /**
+     * Whether the question asks for a way: "Wie gebe ich Feedback", "How do I ...", "Jak ...".
+     * Not "wie viele", "wie lange", "wie ist" - those ask for a figure or a state.
+     */
+    private fun asksHow(allTokens: List<String>): Boolean =
+        allTokens.firstOrNull() in HOW && allTokens.getOrNull(1) !in NOT_A_WAY
+
+    private val HOW = setOf("wie", "how", "jak")
+
+    private val NOT_A_WAY = setOf(
+        "viel", "viele", "lange", "oft", "spaet", "alt", "weit", "ist", "sind", "steht", "stehen",
+        "much", "many", "long", "often", "late", "old", "far", "is", "are",
+        "dlugo", "czesto", "jest", "dlouho", "casto", "je", "moc", null
+    )
+
+    /** "Where", in the four languages. */
+    private val WHERE = setOf("wo", "where", "gdzie", "kde")
+
+    /**
+     * The words a person names their own things with. A question about **my** reports asks after
+     * data, and knowledge answers about the app; the question bonus is not for it (see read).
+     */
+    private val OWN = setOf(
+        "mein", "meine", "meinen", "meinem", "meiner", "meines", "my", "mine",
+        "moj", "moja", "moje", "moich", "moim", "mojego"
+    )
+
+    /** "What does it mean", in the four languages. */
+    private val MEANING_WORDS = setOf(
+        "bedeutet", "bedeuten", "bedeutung", "meaning", "mean", "means", "oznacza", "znaczy", "znamena"
+    )
+
     private fun mainClause(allTokens: List<String>, language: String): List<String>? {
         val markers = CLAUSE_MARKERS[language] ?: return null
         val at = allTokens.indexOfFirst { it in markers }

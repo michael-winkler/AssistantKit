@@ -11,7 +11,7 @@ package com.nmd.assistantkit.core
  */
 enum class AssistantWordGroup {
     CREATE, REQUEST, TAKE, COPY, SHOW, OPEN, START, STOP, REPORT, PLANNED, DESIRE, BALANCE,
-    CANCEL, REMAINDER, SEARCH;
+    CANCEL, REMAINDER, SEARCH, CHANGE;
 
     companion object {
 
@@ -27,7 +27,7 @@ enum class AssistantWordGroup {
          * as one would hand the bonus to the very sentences the help is right about.
          */
         val COMMANDS: Set<AssistantWordGroup> =
-            setOf(CREATE, REQUEST, TAKE, COPY, SHOW, OPEN, START, STOP, REPORT, SEARCH)
+            setOf(CREATE, REQUEST, TAKE, COPY, SHOW, OPEN, START, STOP, REPORT, SEARCH, CHANGE)
     }
 }
 
@@ -180,7 +180,9 @@ object AssistantVocabulary {
             // No "stellen": the Stellenausschreibungen own that word as a noun, and a verb group
             // is multiplied across every capability that names it - "Urlaubsantrag stellen" went
             // to the job postings the moment the noun in front of it was mistyped.
-            AssistantWordGroup.REQUEST to family("beantragen,einreichen,anfordern,reiche ein"),
+            AssistantWordGroup.REQUEST to family(
+                "beantragen,einreichen,anfordern,reiche ein,abgeben,gib ab,gebe ab"
+            ),
             AssistantWordGroup.REPORT to family(
                 "melden,melde,meld,mitteilen,teile mit,bescheid geben"
             ),
@@ -202,11 +204,18 @@ object AssistantVocabulary {
             AssistantWordGroup.OPEN to family(
                 "oeffnen,oeffne,aufmachen,aufrufen,wechsle zu"
             ),
+            // "anmachen", "einschalten": the matcher glues "mach ... an" into "anmach".
             AssistantWordGroup.START to family(
-                "starten,starte,beginnen,beginne,anfangen,fange an,fang an,loslegen"
+                "starten,starte,beginnen,beginne,anfangen,fange an,fang an,loslegen," +
+                        "anmachen,anmach,einschalten,einschalt"
             ),
             AssistantWordGroup.STOP to family(
-                "beenden,beende,stoppen,stoppe,aufhoeren,hoere auf,hoer auf,schluss machen"
+                "beenden,beende,stoppen,stoppe,aufhoeren,hoere auf,hoer auf,schluss machen," +
+                        "ausmachen,ausmach,ausschalten,ausschalt"
+            ),
+            // Changing what is there: an address, a bank account, an entry.
+            AssistantWordGroup.CHANGE to family(
+                "aendern,aendere,aender,bearbeiten,bearbeite,korrigieren,korrigiere,anpassen"
             ),
             AssistantWordGroup.CANCEL to family(
                 "stornieren,storniere,storno,loeschen,loesche,entfernen,entferne,zuruecknehmen," +
@@ -246,6 +255,7 @@ object AssistantVocabulary {
             AssistantWordGroup.DESIRE to family("want,need,would like"),
             AssistantWordGroup.TAKE to family("take"),
             AssistantWordGroup.SEARCH to family("search,find,look for,look up"),
+            AssistantWordGroup.CHANGE to family("change,edit,update,correct"),
             AssistantWordGroup.BALANCE to family("remaining,left,how much,how many"),
             AssistantWordGroup.REMAINDER to family("still,already"),
             AssistantWordGroup.CANCEL to family("cancel,delete,remove,withdraw,undo,revoke,clear,get rid of,wipe")
@@ -262,6 +272,9 @@ object AssistantVocabulary {
             AssistantWordGroup.REQUEST to family("wnioskuj,zloz wniosek,złóż wniosek"),
             AssistantWordGroup.TAKE to family("wez,weź"),
             AssistantWordGroup.SEARCH to family("szukaj,znajdz,znajdź,wyszukaj,poszukaj"),
+            AssistantWordGroup.START to family("zacznij,rozpocznij,startuj,uruchom"),
+            AssistantWordGroup.CHANGE to family("zmien,zmień,edytuj,popraw,zaktualizuj"),
+            AssistantWordGroup.STOP to family("zakoncz,zakończ,zatrzymaj,skoncz,skończ"),
             AssistantWordGroup.BALANCE to family("pozostaly,pozostały,ile,zostalo,zostało"),
             AssistantWordGroup.REMAINDER to family("jeszcze,juz,już"),
             AssistantWordGroup.CANCEL to family("anuluj,usun,usuń,wycofaj,skasuj,odwolaj,odwołaj,wyczysc,wyczyść")
@@ -278,6 +291,9 @@ object AssistantVocabulary {
             AssistantWordGroup.REQUEST to family("zazadat,zažádat,podat zadost,podat žádost"),
             AssistantWordGroup.TAKE to family("vzit,vzít"),
             AssistantWordGroup.SEARCH to family("hledej,najdi,vyhledej,hledat,najit,najít"),
+            AssistantWordGroup.START to family("zacni,začni,spust,spusť,zahaj"),
+            AssistantWordGroup.CHANGE to family("zmen,změň,uprav,oprav,aktualizuj"),
+            AssistantWordGroup.STOP to family("ukonci,ukonči,zastav,skonci,skonči"),
             AssistantWordGroup.BALANCE to family("zbyvajici,zbývající,kolik,zbyva,zbývá"),
             AssistantWordGroup.REMAINDER to family("jeste,ještě,uz,už"),
             AssistantWordGroup.CANCEL to family("zrus,zruš,smaz,smaž,odstran,odstraň,stornovat,vymaz,vymaž")

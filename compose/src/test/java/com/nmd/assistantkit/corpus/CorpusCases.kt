@@ -93,6 +93,8 @@ internal object CorpusCases {
         "Was steht diese Woche noch an" to APPOINTMENT_NEXT,
         "Was kommt als Nächstes" to APPOINTMENT_NEXT,
         "Setz das auf meine Aufgabenliste" to TASK_CREATE,
+        "Zeig mir die To-do-Liste" to TASKS,
+        "Notiz-Buch öffnen" to NOTES,
         "Setz Brot kaufen auf die Aufgabenliste" to TASK_CREATE,
         "Nimm das Einkaufen als Aufgabe auf" to TASK_CREATE,
         "Neues Todo anlegen" to TASK_CREATE,

@@ -41,6 +41,9 @@ enum class AssistantSemanticCategory {
     /** Looks for one thing: "suchen", "finden" - and "wo ist ...". Reads, writes nothing. */
     SEARCH,
 
+    /** Changes what is there: "ändern", "korrigieren". */
+    CHANGE,
+
     /** A word the catalogue wrote down for a capability - "urlaub", "arbeitszeit". */
     SUBJECT,
 
@@ -77,7 +80,7 @@ enum class AssistantSemanticCategory {
             entries.first { it.name == group.name }
 
         private val ACTIONS = setOf(
-            CREATE, REQUEST, TAKE, COPY, SHOW, OPEN, START, STOP, REPORT, CANCEL, SEARCH
+            CREATE, REQUEST, TAKE, COPY, SHOW, OPEN, START, STOP, REPORT, CANCEL, SEARCH, CHANGE
         )
 
         /**
@@ -87,7 +90,7 @@ enum class AssistantSemanticCategory {
          * away. Showing and opening are in neither list: they can be got wrong without costing
          * anybody anything.
          */
-        private val CREATING = setOf(CREATE, REQUEST, TAKE, COPY, START, STOP, REPORT)
+        private val CREATING = setOf(CREATE, REQUEST, TAKE, COPY, START, STOP, REPORT, CHANGE)
     }
 }
 
@@ -259,7 +262,7 @@ object AssistantSemantics {
         // "nicht nur" says the opposite of "nicht".
         words.forEachIndexed { at, word ->
             if (word in index.negationWords && words.getOrNull(at + 1) !in PSEUDO &&
-                !remembers(words, at)
+                !remembers(words, at) && !stillNot(query, words, at, index.language)
             ) {
                 taken[at] = true
                 tokens += AssistantSemanticToken(
@@ -444,6 +447,18 @@ object AssistantSemantics {
         (maxOf(0, at - FORGET_REACH)..minOf(words.lastIndex, at + FORGET_REACH)).any { near ->
             near != at && FORGET.any { words[near].startsWith(it) }
         }
+
+    /**
+     * "Welche Meldungen sind **noch nicht** erledigt?" asks where things stand; the "nicht" says
+     * what is not done yet, and refuses nothing. Only in a question: "Trag noch keine Zeit ein"
+     * refuses, and has to stay a refusal.
+     */
+    private fun stillNot(query: String, words: List<String>, at: Int, language: String): Boolean =
+        (words.getOrNull(at - 1) in STILL || words.getOrNull(at + 1) == "yet") &&
+                AssistantEngine.asksQuestion(query, language)
+
+    /** "Still", in the four languages - what a "not yet" is said with. */
+    private val STILL = setOf("noch", "still", "jeszcze", "jeste")
 
     /** How far from the negation a word of forgetting still belongs to it. */
     private const val FORGET_REACH = 3

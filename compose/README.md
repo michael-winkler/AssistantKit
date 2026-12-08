@@ -130,7 +130,7 @@ val commands = assistantCatalog<Route, Nothing> {
   always asked about.
 - `isStarter = true` puts a skill into the suggestions of the welcome pane.
 - `verbs` names the word groups an action answers to beside its subject (`CREATE`, `SHOW`,
-  `CANCEL`, `SEARCH`, ...); the library knows their words in de/en/pl/cs. A search action with
+  `CANCEL`, `SEARCH`, `CHANGE`, ...); the library knows their words in de/en/pl/cs. A search action with
   `SEARCH` also answers "Where is my note about ...".
 - `impliedBy = setOf(AssistantSemanticCategory.DATE)` says a day beside the bare subject means this
   action; a day with a verb of creating and no subject is asked back among these actions.
