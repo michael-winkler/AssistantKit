@@ -13,6 +13,10 @@
    as the `SEARCH` group; "Wo sind meine ..." (the list) still opens it. Each word of a phrase
    must be carried by its own input word; hyphenated words are also read joined ("E-Mail" ->
    "email"), counted only as themselves.
+   A particle ("nach", "unter") never counts as the start of a longer keyword; words written
+   together ("wieviele") are split; "daran"/"dass" open a German clause like "to"; a refusal of
+   forgetting ("vergiss nicht", "don't let me forget") adds the verb of reminding; non-verb
+   synonyms ("nächster/kommender", "příští/další") are swapped into keywords like verb groups.
 4. **Semantics** (`AssistantSemantics`): negation scope, questions vs. instructions, two requests
    in one sentence - the first is carried out, the second offered.
 5. **Help or skill**: the question bonus goes to help only when the question reached its heading,

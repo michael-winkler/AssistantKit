@@ -111,7 +111,56 @@ internal object CorpusCases {
         "Mach das dunkle Design an" to DARK_MODE,
         "Schalte den Nachtmodus ein" to DARK_MODE,
         "Die App soll dunkel sein" to DARK_MODE,
-        "Dark Mode aus" to DARK_MODE
+        "Dark Mode aus" to DARK_MODE,
+        "Schreib dir auf, dass ich Milch kaufen muss" to NOTE_CREATE,
+        "Mach mal eine Notiz" to NOTE_CREATE,
+        "Ich möchte mir etwas notieren" to NOTE_CREATE,
+        "Kannst du das notieren" to NOTE_CREATE,
+        "Neue Notiz bitte" to NOTE_CREATE,
+        "Notiere: Reifen wechseln" to NOTE_CREATE,
+        "Wie viele Notizen habe ich eigentlich" to NOTE_COUNT,
+        "Wieviele Notizen sind gespeichert" to NOTE_COUNT,
+        "Such in meinen Notizen nach Rezept" to NOTE_SEARCH,
+        "Geh zu den Notizen" to NOTES,
+        "Erinner mich daran die Mama anzurufen" to REMINDER_CREATE,
+        "Vergiss nicht mich an die Tabletten zu erinnern" to REMINDER_CREATE,
+        "Erinnerungen bitte alle weg" to REMINDER_CLEAR,
+        "Zeig mir die Erinnerungen" to REMINDERS,
+        "Welche Erinnerungen habe ich" to REMINDERS,
+        "Neuen Termin anlegen" to APPOINTMENT_CREATE,
+        "Was habe ich heute noch" to APPOINTMENT_NEXT,
+        "Wann muss ich als nächstes wo sein" to APPOINTMENT_NEXT,
+        "Habe ich heute noch Termine" to APPOINTMENT_NEXT,
+        "Was steht heute an" to APPOINTMENT_NEXT,
+        "Wann ist das nächste Meeting" to APPOINTMENT_NEXT,
+        "Öffne den Kalender" to CALENDAR,
+        "Kalender" to CALENDAR,
+        "Zeig mir meine Termine" to CALENDAR,
+        "Ich muss noch die Steuer machen, setz das auf die Liste" to TASK_CREATE,
+        "Neue Aufgabe: Fenster putzen" to TASK_CREATE,
+        "Füge eine Aufgabe hinzu" to TASK_CREATE,
+        "Pack Wäsche waschen auf meine Todo Liste" to TASK_CREATE,
+        "Erstell mir ein Todo" to TASK_CREATE,
+        "Was muss ich heute noch machen" to TASK_OPEN,
+        "Was habe ich noch nicht erledigt" to TASK_OPEN,
+        "Gibt es offene Aufgaben" to TASK_OPEN,
+        "Meine Aufgaben anzeigen" to TASKS,
+        "Aufgabenliste öffnen" to TASKS,
+        "Ruf Peter an" to CONTACT_CALL,
+        "Ich will meine Mutter anrufen" to CONTACT_CALL,
+        "Kannst du Tom anrufen" to CONTACT_CALL,
+        "Wähl die Nummer von Lisa" to CONTACT_CALL,
+        "Telefoniere mit dem Chef" to CONTACT_CALL,
+        "Zeig mir meine Kontakte" to CONTACTS,
+        "Öffne das Telefonbuch" to CONTACTS,
+        "Adressbuch" to CONTACTS,
+        "Schalte den Dunkelmodus ein" to DARK_MODE,
+        "Mach es dunkel" to DARK_MODE,
+        "Dunkles Design aktivieren" to DARK_MODE,
+        "Nachtmodus an" to DARK_MODE,
+        "Öffne die Einstellungen" to SETTINGS,
+        "Wo sind die Einstellungen" to SETTINGS,
+        "Ich will etwas einstellen" to SETTINGS
     )
 
     private val deTime = listOf(
@@ -126,7 +175,15 @@ internal object CorpusCases {
         "Am 3. März habe ich einen Termin beim Arzt" to APPOINTMENT_CREATE,
         "Was habe ich morgen für Termine" to APPOINTMENT_NEXT,
         "Hab ich heute Nachmittag was vor" to APPOINTMENT_NEXT,
-        "Bis Freitag muss die Steuer fertig sein, als Aufgabe" to TASK_CREATE
+        "Bis Freitag muss die Steuer fertig sein, als Aufgabe" to TASK_CREATE,
+        "Erinnere mich morgen um acht an den Müll" to REMINDER_CREATE,
+        "Kannst du mich in einer Stunde erinnern" to REMINDER_CREATE,
+        "Stell mir eine Erinnerung für Freitag" to REMINDER_CREATE,
+        "Trag morgen um 10 einen Termin beim Arzt ein" to APPOINTMENT_CREATE,
+        "Ich habe am Freitag einen Termin, trag ihn ein" to APPOINTMENT_CREATE,
+        "Mach mir einen Termin für Dienstag" to APPOINTMENT_CREATE,
+        "Plane ein Treffen mit Anna am Montag" to APPOINTMENT_CREATE,
+        "Termin am 12. März eintragen" to APPOINTMENT_CREATE
     )
 
     private val deSpoken = listOf(
@@ -182,7 +239,18 @@ internal object CorpusCases {
         "Spiel Musik von den Beatles" to NO_ACTION,
         "Wie viel ist 17 mal 23" to NO_ACTION,
         "Ich mag keine Notizen" to NO_ACTION,
-        "Erinnere mich nicht" to NO_ACTION
+        "Erinnere mich nicht" to NO_ACTION,
+        "Ich warte auf den Bus" to NO_ACTION,
+        "Stell das Glas auf den Tisch" to NO_ACTION,
+        "Ich fahre nach Hause" to NO_ACTION,
+        "Das Wetter ist schön" to NO_ACTION,
+        "Wie spät ist es" to NO_ACTION,
+        "Erzähl mir was über Dinosaurier" to NO_ACTION,
+        "Wer hat die Fußball WM gewonnen" to NO_ACTION,
+        "Ich gehe vor dem Essen joggen" to NO_ACTION,
+        "Bei mir ist alles gut" to NO_ACTION,
+        "Spiel Musik von Queen" to NO_ACTION,
+        "Kauf mir neue Schuhe" to NO_ACTION
     )
 
     // Found in a host: the "nicht" belonged to the coming, and the door was what was meant.
@@ -217,7 +285,44 @@ internal object CorpusCases {
         "Open settings" to SETTINGS,
         "Show me my contacts" to CONTACTS,
         "Where are my notes" to NOTES,
-        "Where is my note about the trip" to NOTE_SEARCH
+        "Where is my note about the trip" to NOTE_SEARCH,
+        "Jot this down for me" to NOTE_CREATE,
+        "Make a note that the car needs oil" to NOTE_CREATE,
+        "Can you write something down" to NOTE_CREATE,
+        "Note this" to NOTE_CREATE,
+        "How many notes do I have" to NOTE_COUNT,
+        "Search my notes for recipe" to NOTE_SEARCH,
+        "Remind me tomorrow to call mom" to REMINDER_CREATE,
+        "Set a reminder for 5 pm" to REMINDER_CREATE,
+        "Please remind me about the dentist" to REMINDER_CREATE,
+        "Don't let me forget to buy milk" to REMINDER_CREATE,
+        "Clear all my reminders" to REMINDER_CLEAR,
+        "Delete every reminder" to REMINDER_CLEAR,
+        "Add a meeting on Friday at 2" to APPOINTMENT_CREATE,
+        "Book an appointment with the doctor tomorrow" to APPOINTMENT_CREATE,
+        "Put lunch with Sarah in my calendar" to APPOINTMENT_CREATE,
+        "Schedule a meeting for Monday" to APPOINTMENT_CREATE,
+        "What's next on my schedule" to APPOINTMENT_NEXT,
+        "Do I have anything today" to APPOINTMENT_NEXT,
+        "When is my next meeting" to APPOINTMENT_NEXT,
+        "What do I have coming up" to APPOINTMENT_NEXT,
+        "Open my calendar" to CALENDAR,
+        "Show my appointments" to CALENDAR,
+        "Add buy groceries to my to do list" to TASK_CREATE,
+        "Create a new task" to TASK_CREATE,
+        "I need to add a task" to TASK_CREATE,
+        "What's left to do" to TASK_OPEN,
+        "What tasks are still open" to TASK_OPEN,
+        "What haven't I done yet" to TASK_OPEN,
+        "Call John" to CONTACT_CALL,
+        "Phone my wife" to CONTACT_CALL,
+        "Give Tom a ring" to CONTACT_CALL,
+        "I want to call the office" to CONTACT_CALL,
+        "Show my contacts" to CONTACTS,
+        "Open the address book" to CONTACTS,
+        "Switch to the dark theme" to DARK_MODE,
+        "Enable night mode" to DARK_MODE,
+        "Go to the settings" to SETTINGS
     )
 
     private val enNoise = listOf(
@@ -226,7 +331,9 @@ internal object CorpusCases {
         "Who won the world cup" to NO_ACTION,
         "qwertz" to NO_ACTION,
         "Order a pizza" to NO_ACTION,
-        "Play some music" to NO_ACTION
+        "Play some music" to NO_ACTION,
+        "I am waiting for the bus" to NO_ACTION,
+        "Who won the game last night" to NO_ACTION
     )
 
     private val plPhrasing = listOf(
@@ -245,7 +352,19 @@ internal object CorpusCases {
         "Otwórz ustawienia" to SETTINGS,
         "Gdzie są moje notatki" to NOTES,
         "Gdzie jest moja notatka o urlopie" to NOTE_SEARCH,
-        "Przypomnij mi, żeby zadzwonić do mamy" to REMINDER_CREATE
+        "Przypomnij mi, żeby zadzwonić do mamy" to REMINDER_CREATE,
+        "Zanotuj, że muszę kupić chleb" to NOTE_CREATE,
+        "Zapisz mi notatkę" to NOTE_CREATE,
+        "Znajdź notatkę o urlopie" to NOTE_SEARCH,
+        "Przypomnij mi jutro o lekarzu" to REMINDER_CREATE,
+        "Ustaw przypomnienie na piątek" to REMINDER_CREATE,
+        "Umów mnie na wizytę u dentysty" to APPOINTMENT_CREATE,
+        "Co mam dzisiaj w planie" to APPOINTMENT_NEXT,
+        "Dodaj zadanie umyć okna" to TASK_CREATE,
+        "Pokaż moje zadania" to TASKS,
+        "Pokaż kontakty" to CONTACTS,
+        "Jaka jest pogoda" to NO_ACTION,
+        "Zamów pizzę" to NO_ACTION
     )
 
     private val csPhrasing = listOf(
@@ -265,6 +384,17 @@ internal object CorpusCases {
         // Found in a host: "kde" (where) wants the thing opened, not explained.
         "Kde jsou moje poznámky" to NOTES,
         "Kde je moje poznámka o dovolené" to NOTE_SEARCH,
-        "Připomeň mi, abych zavolal mámě" to REMINDER_CREATE
+        "Připomeň mi, abych zavolal mámě" to REMINDER_CREATE,
+        "Poznamenej si, že musím koupit mléko" to NOTE_CREATE,
+        "Napiš poznámku" to NOTE_CREATE,
+        "Najdi poznámku o dovolené" to NOTE_SEARCH,
+        "Připomeň mi zítra doktora" to REMINDER_CREATE,
+        "Nastav připomínku na pátek" to REMINDER_CREATE,
+        "Co mám dnes v plánu" to APPOINTMENT_NEXT,
+        "Přidej úkol umýt okna" to TASK_CREATE,
+        "Ukaž moje úkoly" to TASKS,
+        "Ukaž kontakty" to CONTACTS,
+        "Jaké je počasí" to NO_ACTION,
+        "Objednej pizzu" to NO_ACTION
     )
 }

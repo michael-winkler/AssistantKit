@@ -460,6 +460,26 @@ object AssistantSemantics {
     /** "Still", in the four languages - what a "not yet" is said with. */
     private val STILL = setOf("noch", "still", "jeszcze", "jeste")
 
+    /**
+     * Whether the sentence refuses to forget something - "Vergiss nicht ...", "Don't let me forget
+     * ...", "Nie zapomnij ...", "Nezapomeň ...": a request to be reminded of it.
+     */
+    internal fun refusesToForget(all: List<String>): Boolean {
+        // "don't" comes apart into "don" and "t"; the letter left over is no word of its own.
+        val words = all.filter { it.length > 1 }
+        return words.indices.any { at ->
+            val word = words[at]
+            // Czech writes the "not" onto the verb: "nezapomeň".
+            FORGET.any { word.startsWith("ne$it") } ||
+                FORGET.any { word.startsWith(it) } &&
+                (maxOf(0, at - FORGET_REACH)..minOf(words.lastIndex, at + FORGET_REACH))
+                    .any { it != at && words[it] in NOT_FORGETTING }
+        }
+    }
+
+    /** The negations a word of forgetting is refused with, normalised. */
+    private val NOT_FORGETTING = setOf("nicht", "nie", "not", "dont", "don", "never", "ne")
+
     /** How far from the negation a word of forgetting still belongs to it. */
     private const val FORGET_REACH = 3
 

@@ -1823,7 +1823,13 @@ object AssistantEngine {
         // matched as itself or as an inflection of itself, and not by resemblance.
         isTypo(word, token) -> if (spoken) SCORE_KEYWORD_TYPO else 0
 
-        shares(word, token) -> SCORE_KEYWORD_PREFIX
+        // **A particle is a word of its own, not the start of one.** "nach", "unter", "vor" begin
+        // half the language - "Nachtmodus", "Unterlagen", "Vorlage" - and "Ich fahre nach Hause"
+        // switched the dark mode on because the night mode begins with the word for "to". Only
+        // the keyword may be the shorter of the two then: a particle written as a keyword still
+        // begins the words that continue it.
+        shares(word, token) && !(token in PARTICLES && token.length < word.length) ->
+            SCORE_KEYWORD_PREFIX
 
         // **Last, and only for a word long enough to have a sound of its own.** Below six letters
         // the phonetic code collapses half the language into the same number - "az" and "as" are
@@ -2361,8 +2367,17 @@ object AssistantEngine {
 
         val joined = hyphenJoins(query, stopWords)
 
+        // **"Vergiss nicht ..." asks to be reminded.** The refusal of forgetting is read as no
+        // refusal at all (see `AssistantSemantics`), but that alone left "Don't let me forget to
+        // buy milk" with nothing to match: the sentence never says "remind". It is said here, in
+        // the word a catalogue writes for it.
+        val reminded = REMIND[language]
+            ?.takeIf { AssistantSemantics.refusesToForget(allTokens) }
+            ?.let { listOf(it) }
+            .orEmpty()
+
         return AssistantWords(
-            spoken + rejoined + unwedged + searched + joined,
+            spoken + rejoined + unwedged + searched + joined + reminded,
             spoken.toSet(),
             (joined.toSet() - spoken.toSet())
         )
@@ -2387,6 +2402,14 @@ object AssistantEngine {
      * "Where" and the singular "is" in each language, and the [AssistantWordGroup.SEARCH] word
      * the pair stands for (see [words]).
      */
+    /** What a refusal of forgetting asks for, in each language: the verb of reminding. */
+    private val REMIND = mapOf(
+        "de" to "erinnere",
+        "en" to "remind",
+        "pl" to "przypomnij",
+        "cs" to "pripomen"
+    )
+
     private val WHERE_ONE = mapOf(
         "de" to Triple("wo", setOf("ist"), "suchen"),
         "en" to Triple("where", setOf("is", "s"), "search"),
@@ -2401,7 +2424,7 @@ object AssistantEngine {
      * "Remind me **to** call the bank", "Przypomnij mi, **żeby** zadzwonić", "Připomeň mi, **abych**
      * zavolal". The marker has to have something before it and a word after it that says
      * something: "to my list" and "to 5 pm" are a place and a time, not a clause. German wedges
-     * its "zu" into the verb and is left alone here.
+     * its "zu" into the verb; its clause starts at "daran" or "dass".
      */
     private fun asksMeaning(allTokens: List<String>): Boolean {
         if (allTokens.any { it in MEANING_WORDS }) return true
@@ -2469,6 +2492,10 @@ object AssistantEngine {
     }
 
     private val CLAUSE_MARKERS = mapOf(
+        // German has no word that is only a "to": "Erinnere mich **daran**, die Mama anzurufen",
+        // "Schreib auf, **dass** ich Milch brauche". What follows them is what to be reminded of
+        // or what to write down - the call in it is content, not a second request.
+        "de" to setOf("daran", "dass"),
         "en" to setOf("to"),
         "pl" to setOf("zeby", "abym", "abys", "aby"),
         "cs" to setOf("abych", "abys", "aby")
@@ -2533,9 +2560,26 @@ object AssistantEngine {
         }
     }
 
-    /** Splits a text into comparable words. */
+    /**
+     * Splits a text into comparable words.
+     *
+     * A word that is two words written together is split back into them, in the input and in the
+     * keywords alike: "Wieviele Notizen" is "wie viele Notizen", and a catalogue that wrote the
+     * question the official way must not lose the person who wrote it the common way.
+     */
     fun tokenize(text: String): List<String> =
         normalize(text).split(SPACE).filter { it.isNotBlank() }
+            .flatMap { CLOSED_UP[it] ?: listOf(it) }
+
+    /** Two words written as one, and the two they are. */
+    private val CLOSED_UP = mapOf(
+        "wieviel" to listOf("wie", "viel"),
+        "wieviele" to listOf("wie", "viele"),
+        "wievielen" to listOf("wie", "vielen"),
+        "wielange" to listOf("wie", "lange"),
+        "wieoft" to listOf("wie", "oft"),
+        "cannot" to listOf("can", "not")
+    )
 
     /**
      * Normalises a text for matching.

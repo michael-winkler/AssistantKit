@@ -1,0 +1,92 @@
+package com.nmd.assistantkit.core
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Star
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Wordings people use that the catalogue never wrote, and the general rules that read them.
+ *
+ * Each case stands for a kind of sentence: a particle that begins a longer keyword ("nach" and
+ * "Nachtmodus"), a question word written together ("wieviele"), a refusal of forgetting with no
+ * "remind" in it, a German clause after "daran" and words that stand in for each other in a
+ * keyword ("nächster" and "kommender").
+ */
+class AssistantWordingTest {
+
+    private fun skill(id: String, ability: AssistantAbility = AssistantAbility.RUN, module: String = id) =
+        AssistantSkill(
+            id = id,
+            titleRes = 0,
+            descriptionRes = 0,
+            keywordsRes = 0,
+            ability = ability,
+            icon = AssistantIcon("ITEM", Icons.Outlined.Star),
+            module = module
+        )
+
+    private fun entry(id: String, title: String, vararg keywords: String) =
+        AssistantSkillEntry(skill = skill(id), title = title, description = "", keywords = keywords.toList())
+
+    private fun understood(query: String, index: AssistantIndex): String? =
+        (AssistantEngine.understand(query, index) as? AssistantUnderstanding.Act)?.skill?.id
+
+    private val german = AssistantIndex(
+        skills = listOf(
+            entry("night_mode", "Nachtmodus", "nachtmodus", "dunkelmodus"),
+            entry("reminder_create", "Erinnerung anlegen", "erinnere mich", "erinner mich", "neue erinnerung"),
+            entry("call", "Anrufen", "anrufen", "ruf an", "telefonieren"),
+            entry("note_count", "Notizen zählen", "wie viele notizen", "anzahl notizen")
+        ),
+        stopWords = setOf("ich", "mich", "mir", "die", "der", "das", "nach", "wie", "sind"),
+        language = "de"
+    )
+
+    private val english = AssistantIndex(
+        skills = listOf(
+            entry("reminder_create", "Create a reminder", "remind me", "new reminder", "set a reminder"),
+            entry("note_create", "Create a note", "new note", "write note")
+        ),
+        stopWords = setOf("me", "to", "let", "i", "my", "the"),
+        language = "en"
+    )
+
+    @Test
+    fun `a particle on its own is not the beginning of a longer keyword`() {
+        assertNotEquals("night_mode", understood("Ich fahre nach Hause", german))
+        assertEquals("night_mode", understood("Nachtmodus einschalten", german))
+    }
+
+    @Test
+    fun `a question word written together is read as its two words`() {
+        assertEquals(listOf("wie", "viele", "notizen"), AssistantEngine.tokenize("Wieviele Notizen"))
+        assertEquals("note_count", understood("Wieviele Notizen sind gespeichert", german))
+    }
+
+    @Test
+    fun `a refusal of forgetting asks for a reminder`() {
+        assertEquals("reminder_create", understood("Don't let me forget to buy milk", english))
+        assertTrue(AssistantSemantics.refusesToForget(AssistantEngine.tokenize("Vergiss nicht den Müll")))
+        assertTrue(AssistantSemantics.refusesToForget(AssistantEngine.tokenize("Nie zapomnij o lekarzu")))
+        assertTrue(AssistantSemantics.refusesToForget(AssistantEngine.tokenize("Nezapomeň na schůzku")))
+        assertFalse(AssistantSemantics.refusesToForget(AssistantEngine.tokenize("I forgot my keys")))
+    }
+
+    @Test
+    fun `what follows daran is the content of a reminder, not a second request`() {
+        assertEquals("reminder_create", understood("Erinner mich daran die Mama anzurufen", german))
+        assertEquals("call", understood("Ruf die Mama an", german))
+    }
+
+    @Test
+    fun `words that stand in for each other widen a keyword`() {
+        assertTrue("kommender termin" in AssistantVocabulary.keywords("naechster termin", "de"))
+        assertTrue("upcoming meeting" in AssistantVocabulary.keywords("next meeting", "en"))
+        assertTrue("dalsi schuzka" in AssistantVocabulary.keywords("pristi schuzka", "cs"))
+        assertTrue("kolejne spotkanie" in AssistantVocabulary.keywords("nastepne spotkanie", "pl"))
+    }
+}

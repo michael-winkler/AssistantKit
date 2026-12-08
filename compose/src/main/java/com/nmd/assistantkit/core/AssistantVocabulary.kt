@@ -115,7 +115,7 @@ object AssistantVocabulary {
         // took "Was steht heute noch an" away from the appointments on the word "steht" alone.
         val synonyms = groups.filterKeys { it !in NOT_INTERCHANGEABLE }
         val legacy = words(text).flatMap { keyword ->
-            synonyms.values.fold(listOf(keyword)) { variants, family ->
+            (synonyms.values + SYNONYMS[language].orEmpty()).fold(listOf(keyword)) { variants, family ->
                 variants.flatMap { variant ->
                     val padded = " $variant "
                     val verb = family.firstOrNull { " $it " in padded && it != variant }
@@ -151,6 +151,39 @@ object AssistantVocabulary {
         return legacy + composed
     }
 
+    /**
+     * Words that stand in for each other in a keyword, and are no verb.
+     *
+     * "Wann ist mein **nächster** Termin" and "Wann ist mein **kommender** Termin" ask the same,
+     * and so do "příští schůzka" and "další schůzka". A catalogue writes one of them; the others
+     * are swapped in where it does, as the verbs of a group are. They are not a group of their
+     * own: nothing reads a sentence by them, they only widen what a keyword says.
+     */
+    private val SYNONYMS: Map<String, List<List<String>>> = mapOf(
+        "de" to listOf(
+            family("naechster,kommender,anstehender"),
+            family("naechste,kommende,anstehende"),
+            family("naechsten,kommenden,anstehenden"),
+            family("termin,verabredung"),
+            family("termine,verabredungen")
+        ),
+        "en" to listOf(
+            family("next,upcoming"),
+            family("meeting,appointment"),
+            family("meetings,appointments")
+        ),
+        "pl" to listOf(
+            family("nastepne,następne,kolejne,najblizsze,najbliższe"),
+            family("nastepny,następny,kolejny,najblizszy,najbliższy"),
+            family("spotkanie,wizyta,wizytę"),
+            family("spotkania,wizyty")
+        ),
+        "cs" to listOf(
+            family("pristi,příští,dalsi,další"),
+            family("schuzka,schůzka,schuzku,schůzku")
+        )
+    )
+
     /** The groups whose words belong together without meaning the same (see [keywords]). */
     private val NOT_INTERCHANGEABLE = setOf(
         AssistantWordGroup.REMAINDER, AssistantWordGroup.BALANCE, AssistantWordGroup.PLANNED
@@ -175,7 +208,7 @@ object AssistantVocabulary {
                         // somewhere is creating it there. Not "nimm auf": without its particle
                         // it is the TAKE word "nimm". The matcher glues the particle back onto the
                         // verb it walked off from, so "nimm ... auf" is read as "aufnimm".
-                        "setzen,setze,setz,aufnehmen,aufnimm,aufnehme"
+                        "setzen,setze,setz,aufnehmen,aufnimm,aufnehme,packen,packe,pack"
             ),
             // No "stellen": the Stellenausschreibungen own that word as a noun, and a verb group
             // is multiplied across every capability that names it - "Urlaubsantrag stellen" went
@@ -243,7 +276,7 @@ object AssistantVocabulary {
         ),
         "en" to mapOf(
             AssistantWordGroup.CREATE to family(
-                "create,add,enter,log,record,book,write down,make"
+                "create,add,enter,log,record,book,write down,make,put"
             ),
             AssistantWordGroup.REQUEST to family("request,apply for,submit,hand in"),
             AssistantWordGroup.REPORT to family("report,notify,tell"),
@@ -262,7 +295,7 @@ object AssistantVocabulary {
         ),
         "pl" to mapOf(
             AssistantWordGroup.CREATE to family(
-                "wprowadz,wprowadź,dodaj,zarejestruj,utworz,utwórz,zapisz,zrob,zrób"
+                "wprowadz,wprowadź,dodaj,zarejestruj,utworz,utwórz,zapisz,zrob,zrób,napisz"
             ),
             AssistantWordGroup.COPY to family("skopiuj,kopiuj,duplikuj"),
             AssistantWordGroup.SHOW to family("pokaz,pokaż,wyswietl,wyświetl"),
@@ -281,7 +314,7 @@ object AssistantVocabulary {
         ),
         "cs" to mapOf(
             AssistantWordGroup.CREATE to family(
-                "zadej,pridej,přidej,zaevidovat,vytvor,vytvoř,zapis,zapiš,udelej,udělej"
+                "zadej,pridej,přidej,zaevidovat,vytvor,vytvoř,zapis,zapiš,udelej,udělej,napis,napiš"
             ),
             AssistantWordGroup.COPY to family("kopiruj,kopíruj,zkopiruj,zkopíruj,duplikuj"),
             AssistantWordGroup.SHOW to family("ukaz,ukaž,zobraz"),
