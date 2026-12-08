@@ -50,7 +50,7 @@ Filter {my|the} notes by {work|shopping}
 {Open|Show me|Go to|Take me to} {my|the} reminders
 {List|Display|Show} {all|every one of} my reminders
 Which reminders {do I have|are set|are coming up}
-What {will|are} you {going to |}remind me {of|about}
+What {will you|are you going to} remind me {of|about}
 {Reminder list|List of reminders|All reminders}
 What reminders did I set
 I want to see my reminders
@@ -60,7 +60,7 @@ Remind me {tomorrow|tonight|in an hour|on Friday} {to|about} {take out the trash
 {Set|Create|Add|Make} a {new |}reminder {for|at} {tomorrow morning|eight o'clock|next Monday|}
 I {want|need} to be reminded {about something|of that|later}
 Can you remind me {later|this evening|in the afternoon}
-{Ping|Nudge|Alert} me {in ten minutes|at nine|tomorrow} {about|to} {the bill|call back|buy fuel}
+{Ping|Nudge|Alert} me {in ten minutes|at nine|tomorrow} {about the bill|to call back|to buy fuel}
 Don't let me forget {the doctor|the invoice|practice}
 Give me a {heads up|reminder} {tomorrow at nine|at five}
 Reminder {for|at} {Wednesday|eight pm}: {take the pills|close the windows}
@@ -86,7 +86,7 @@ What's in my calendar
 
 ## appointment_create
 {Add|Create|Make|Schedule|Book} {an|a new} appointment {for tomorrow|on Monday|at three|}
-{Put|Enter|Pencil} {a|an} {appointment|meeting} {in|into} {my|the} calendar
+{Put|Enter|Pencil} {an appointment|a meeting} {in|into} {my|the} calendar
 I have {a doctor's appointment|a meeting|a date} {tomorrow|on Thursday|next week}{, add it|, put it in|}
 {Set up|Arrange|Plan} a meeting {with my landlord|for the garage|on Tuesday}
 {Schedule|Book} {me |}{a haircut|the dentist|the car service} {for Friday|at ten|in the morning}
