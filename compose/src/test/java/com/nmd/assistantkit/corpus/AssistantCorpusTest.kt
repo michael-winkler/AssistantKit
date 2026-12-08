@@ -1,0 +1,109 @@
+package com.nmd.assistantkit.corpus
+
+import com.nmd.assistantkit.core.AssistantEngine
+import com.nmd.assistantkit.core.AssistantUnderstanding
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.time.LocalDate
+import java.util.Properties
+
+/**
+ * How much of natural speech the core understands - measured on every test run, and never allowed
+ * to drop.
+ *
+ * Every category of [CorpusCases] is run against [CorpusCatalog]. A sentence counts as understood
+ * when the assistant acts on exactly the skill it means; for [CorpusCases.NO_ACTION] when it does
+ * not act at all. Asking back counts as not understood: it is better than a wrong act, but it is not
+ * what the sentence said.
+ *
+ * **The floor.** `src/test/resources/corpus-floor.properties` holds, per category, how many
+ * sentences were understood when it was last raised. Fewer fails the build - an improvement for one
+ * kind of sentence that costs another shows up here, not in somebody's app. More is an improvement:
+ * raise the floor in the same change (skill `improve-matching`), so that it is kept.
+ *
+ * The report with every sentence that missed goes to `build/reports/assistant-corpus.md`.
+ */
+class AssistantCorpusTest {
+
+    /** A fixed day: "morgen" and "nächste Woche" must read the same on every run. */
+    private val today = LocalDate.of(2026, 3, 11)
+
+    private data class Outcome(val case: CorpusCases.Case, val got: AssistantUnderstanding) {
+        val understood: Boolean
+            get() = if (case.expected == CorpusCases.NO_ACTION) got !is AssistantUnderstanding.Act
+            else (got as? AssistantUnderstanding.Act)?.skill?.id == case.expected
+    }
+
+    @Test
+    fun theCoreUnderstandsAtLeastAsMuchAsBefore() {
+        val floors = Properties().apply {
+            File("src/test/resources/corpus-floor.properties").reader(Charsets.UTF_8).use { load(it) }
+        }
+        val results = CorpusCases.ALL.associateWith { category ->
+            val index = CorpusCatalog.index(category.language)
+            category.cases.map { Outcome(it, AssistantEngine.understand(it.sentence, index, today)) }
+        }
+
+        writeReport(results, floors)
+
+        val missingFloor = results.keys.map { it.key }.filterNot { floors.containsKey(it) }
+        assertTrue("categories without a floor in corpus-floor.properties: $missingFloor", missingFloor.isEmpty())
+
+        val dropped = results.mapNotNull { (category, outcomes) ->
+            val floor = floors.getProperty(category.key).toInt()
+            val hits = outcomes.count { it.understood }
+            if (hits < floor) "${category.key}: $hits < $floor" else null
+        }
+        assertTrue(
+            "the core understands fewer sentences than before - see build/reports/assistant-corpus.md: $dropped",
+            dropped.isEmpty()
+        )
+    }
+
+    private fun writeReport(results: Map<CorpusCases.Category, List<Outcome>>, floors: Properties) {
+        val total = results.values.sumOf { it.size }
+        val hits = results.values.sumOf { list -> list.count { it.understood } }
+        val report = buildString {
+            appendLine("# AssistantKit corpus")
+            appendLine()
+            appendLine("Understood: **$hits of $total** (" + percent(hits, total) + ")")
+            appendLine()
+            appendLine("| Category | Language | Understood | Floor | |")
+            appendLine("|---|---|---|---|---|")
+            results.forEach { (category, outcomes) ->
+                val got = outcomes.count { it.understood }
+                val floor = floors.getProperty(category.key)?.toIntOrNull()
+                val note = when {
+                    floor == null -> "no floor"
+                    got > floor -> "raise the floor to $got"
+                    got < floor -> "DROPPED"
+                    else -> ""
+                }
+                appendLine(
+                    "| ${category.title} (`${category.key}`) | ${category.language} | $got / ${outcomes.size} " +
+                        "(${percent(got, outcomes.size)}) | ${floor ?: "-"} | $note |"
+                )
+            }
+            results.forEach { (category, outcomes) ->
+                val missed = outcomes.filterNot { it.understood }
+                if (missed.isEmpty()) return@forEach
+                appendLine()
+                appendLine("## ${category.title} - not understood")
+                appendLine()
+                missed.forEach { appendLine("- \"${it.case.sentence}\" -> ${describe(it.got)}, meant: ${it.case.expected}") }
+            }
+        }
+        File("build/reports/assistant-corpus.md").apply { parentFile?.mkdirs() }.writeText(report)
+    }
+
+    private fun percent(part: Int, whole: Int) = if (whole == 0) "-" else "%.0f %%".format(100.0 * part / whole)
+
+    private fun describe(result: AssistantUnderstanding): String = when (result) {
+        is AssistantUnderstanding.Act -> result.skill.id + " (" + "%.2f".format(result.confidence) + ")"
+        is AssistantUnderstanding.Explain -> "help:" + result.entry.id
+        is AssistantUnderstanding.NeedsClarification ->
+            "asked back (" + result.doubt.name + ": " + result.candidates.joinToString { it.id } + ")"
+        is AssistantUnderstanding.Unclear -> "unclear"
+    }
+}
