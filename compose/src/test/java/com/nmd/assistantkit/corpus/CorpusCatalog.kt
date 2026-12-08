@@ -98,6 +98,18 @@ internal object CorpusCatalog {
     const val MEDICATIONS = "medications"
     const val MEDICATION_ADD = "medication_add"
     const val MEDICATION_TAKEN = "medication_taken"
+    const val TRIPS = "trips"
+    const val TRIP_CREATE = "trip_create"
+    const val TRIP_NEXT = "trip_next"
+    const val PLANTS = "plants"
+    const val PLANT_WATERED = "plant_watered"
+    const val PLANT_DUE = "plant_due"
+    const val BOOKMARKS = "bookmarks"
+    const val BOOKMARK_ADD = "bookmark_add"
+    const val BOOKMARK_SEARCH = "bookmark_search"
+    const val FITNESS = "fitness"
+    const val WORKOUT_START = "workout_start"
+    const val STEPS_TODAY = "steps_today"
 
     private val texts = mutableMapOf<Int, Map<String, String>>()
 
@@ -947,6 +959,182 @@ internal object CorpusCatalog {
                     "vzal jsem lék,lék užit"
                 ),
                 execution = Flow(MEDICATION_TAKEN, noFlow)
+            )
+        }
+        feature(
+            id = TRIPS,
+            trainingRes = training(TRIPS),
+            titleRes = t("Reisen", "Trips", "Podróże", "Cesty"),
+            descriptionRes = t("Zeigt deine Reisen.", "Shows your trips.", "Pokazuje podróże.", "Ukáže cesty."),
+            keywordsRes = t(
+                "reisen,reise,urlaubsreise,reiseplan,meine reisen",
+                "trips,trip,travel,itinerary,my trips",
+                "podróże,podróż,wyjazd,plan podróży",
+                "cesty,cesta,výlet,cestovní plán"
+            ),
+            icon = icon,
+            route = TRIPS,
+            module = TRIPS,
+            requiresBackend = false
+        ) {
+            action(
+                id = TRIP_CREATE,
+                trainingRes = training(TRIP_CREATE),
+                titleRes = t("Reise anlegen", "New trip", "Nowa podróż", "Nová cesta"),
+                descriptionRes = t("Legt eine neue Reise an.", "Creates a new trip.", "Tworzy nową podróż.", "Vytvoří novou cestu."),
+                keywordsRes = t(
+                    "reise planen,neue reise,reise anlegen",
+                    "trip planner,new trip,create trip",
+                    "zaplanuj podróż,nowa podróż",
+                    "naplánuj cestu,nová cesta"
+                ),
+                execution = Flow(TRIP_CREATE, noFlow),
+                verbs = setOf(CREATE)
+            )
+            action(
+                id = TRIP_NEXT,
+                trainingRes = training(TRIP_NEXT),
+                titleRes = t("Nächste Reise", "Next trip", "Najbliższa podróż", "Nejbližší cesta"),
+                descriptionRes = t("Zeigt die nächste Reise.", "Shows the next trip.", "Pokazuje najbliższą podróż.", "Ukáže nejbližší cestu."),
+                keywordsRes = t(
+                    "naechste reise,wann fliege ich,wann geht es los",
+                    "next trip,when do I fly,when do we leave",
+                    "najbliższa podróż,kiedy lecę",
+                    "nejbližší cesta,kdy letím"
+                ),
+                execution = Run(TRIP_NEXT)
+            )
+        }
+        feature(
+            id = PLANTS,
+            trainingRes = training(PLANTS),
+            titleRes = t("Pflanzen", "Plants", "Rośliny", "Rostliny"),
+            descriptionRes = t("Zeigt deine Pflanzen.", "Shows your plants.", "Pokazuje rośliny.", "Ukáže rostliny."),
+            keywordsRes = t(
+                "pflanzen,pflanze,zimmerpflanzen,meine pflanzen",
+                "plants,plant,houseplants,my plants",
+                "rośliny,roślina,kwiaty doniczkowe",
+                "rostliny,rostlina,pokojovky"
+            ),
+            icon = icon,
+            route = PLANTS,
+            module = PLANTS,
+            requiresBackend = false
+        ) {
+            action(
+                id = PLANT_WATERED,
+                trainingRes = training(PLANT_WATERED),
+                titleRes = t("Gießen eintragen", "Log watering", "Zapisz podlewanie", "Zapsat zalití"),
+                descriptionRes = t("Vermerkt, dass eine Pflanze gegossen wurde.", "Notes that a plant was watered.", "Zapisuje podlanie rośliny.", "Zaznamená zalití rostliny."),
+                keywordsRes = t(
+                    "gegossen,pflanze gegossen,giessen eintragen",
+                    "watered,watered the plant,log watering",
+                    "podlałem,podlewanie",
+                    "zalil jsem,zalití"
+                ),
+                execution = Flow(PLANT_WATERED, noFlow)
+            )
+            action(
+                id = PLANT_DUE,
+                trainingRes = training(PLANT_DUE),
+                titleRes = t("Was braucht Wasser", "Plants due", "Co podlać", "Co zalít"),
+                descriptionRes = t("Zeigt, welche Pflanzen Wasser brauchen.", "Shows which plants need water.", "Pokazuje, które rośliny trzeba podlać.", "Ukáže, které rostliny potřebují vodu."),
+                keywordsRes = t(
+                    "welche pflanzen giessen,durst,wasser brauchen,giessen faellig",
+                    "which plants need water,thirsty,due for water",
+                    "które rośliny podlać,potrzebują wody",
+                    "které rostliny zalít,potřebují vodu"
+                ),
+                execution = Run(PLANT_DUE)
+            )
+        }
+        feature(
+            id = BOOKMARKS,
+            trainingRes = training(BOOKMARKS),
+            titleRes = t("Lesezeichen", "Bookmarks", "Zakładki", "Záložky"),
+            descriptionRes = t("Zeigt deine Lesezeichen.", "Shows your bookmarks.", "Pokazuje zakładki.", "Ukáže záložky."),
+            keywordsRes = t(
+                "lesezeichen,links,favoriten,gemerkte seiten",
+                "bookmarks,bookmark,saved links,favourites",
+                "zakładki,zakładka,zapisane linki,ulubione",
+                "záložky,záložka,uložené odkazy,oblíbené"
+            ),
+            icon = icon,
+            route = BOOKMARKS,
+            module = BOOKMARKS,
+            requiresBackend = false
+        ) {
+            action(
+                id = BOOKMARK_ADD,
+                trainingRes = training(BOOKMARK_ADD),
+                titleRes = t("Lesezeichen setzen", "Add a bookmark", "Dodaj zakładkę", "Přidat záložku"),
+                descriptionRes = t("Merkt sich einen Link.", "Saves a link.", "Zapisuje link.", "Uloží odkaz."),
+                keywordsRes = t(
+                    "lesezeichen setzen,link speichern,seite merken",
+                    "add bookmark,save link,bookmark this",
+                    "dodaj zakładkę,zapisz link",
+                    "přidej záložku,ulož odkaz"
+                ),
+                execution = Flow(BOOKMARK_ADD, noFlow),
+                verbs = setOf(CREATE)
+            )
+            action(
+                id = BOOKMARK_SEARCH,
+                trainingRes = training(BOOKMARK_SEARCH),
+                titleRes = t("Lesezeichen suchen", "Search bookmarks", "Szukaj zakładki", "Hledat záložku"),
+                descriptionRes = t("Findet einen gemerkten Link.", "Finds a saved link.", "Znajduje zapisany link.", "Najde uložený odkaz."),
+                keywordsRes = t(
+                    "lesezeichen suchen,link finden,gemerkten link",
+                    "search bookmarks,find link,saved link about",
+                    "szukaj zakładki,znajdź link",
+                    "hledej záložku,najdi odkaz"
+                ),
+                execution = Flow(BOOKMARK_SEARCH, noFlow),
+                verbs = setOf(SEARCH)
+            )
+        }
+        feature(
+            id = FITNESS,
+            trainingRes = training(FITNESS),
+            titleRes = t("Fitness", "Fitness", "Fitness", "Fitness"),
+            descriptionRes = t("Zeigt deine Aktivität.", "Shows your activity.", "Pokazuje aktywność.", "Ukáže aktivitu."),
+            keywordsRes = t(
+                "fitness,aktivitaet,training,bewegung",
+                "fitness,activity,workouts,exercise",
+                "fitness,aktywność,trening,ruch",
+                "fitness,aktivita,trénink,pohyb"
+            ),
+            icon = icon,
+            route = FITNESS,
+            module = FITNESS,
+            requiresBackend = false
+        ) {
+            action(
+                id = WORKOUT_START,
+                trainingRes = training(WORKOUT_START),
+                titleRes = t("Training starten", "Start a workout", "Rozpocznij trening", "Spustit trénink"),
+                descriptionRes = t("Startet die Aufzeichnung eines Trainings.", "Starts recording a workout.", "Rozpoczyna nagrywanie treningu.", "Spustí záznam tréninku."),
+                keywordsRes = t(
+                    "training starten,workout starten,lauf aufzeichnen",
+                    "start workout,start a run,record a ride",
+                    "rozpocznij trening,nagrywaj bieg",
+                    "spusť trénink,nahrávej běh"
+                ),
+                execution = Run(WORKOUT_START),
+                verbs = setOf(START)
+            )
+            action(
+                id = STEPS_TODAY,
+                trainingRes = training(STEPS_TODAY),
+                titleRes = t("Schrittzähler", "Step count", "Licznik kroków", "Počet kroků"),
+                descriptionRes = t("Zeigt, wie viele Schritte du gegangen bist.", "Shows how many steps you walked.", "Pokazuje, ile kroków zrobiłeś.", "Ukáže, kolik kroků jsi ušel."),
+                keywordsRes = t(
+                    "schritte,schrittzahl,wie viel gelaufen",
+                    "steps,step count,how far walked",
+                    "kroki,liczba kroków",
+                    "kroky,počet kroků"
+                ),
+                execution = Run(STEPS_TODAY)
             )
         }
         feature(

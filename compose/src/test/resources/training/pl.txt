@@ -934,3 +934,74 @@ Lekarz przepisał mi {krople|tabletki|spray}, dodaj je
 {Tabletka|Lek|Dawka poranna} {wzięta|przyjęta}{, zaznacz|}
 Zaznacz {tabletkę|lek} na {dziś|dzisiejszy ranek}
 Czy {dzisiaj|rano} wziąłem już {tabletki|lek}
+
+# ---------------------------------------------------------------- Nowe obszary: podróże, rośliny, zakładki, fitness
+
+## trips
+{Otwórz|Pokaż mi|Przejdź do} {moje |}{podróże|plany podróży}
+Chcę {zobaczyć|przejrzeć} {moje podróże|plan podróży}
+Gdzie znajdę moje podróże
+
+## trip_create
+{Utwórz|Dodaj} {nową |}podróż do {Rzymu|Wiednia|nad morze|Pragi}
+Nowa podróż{: | }{Barcelona w maju|narty w lutym|weekend w Gdańsku}
+Lecę do {Lizbony|Hiszpanii|Kopenhagi} {w lipcu|w przyszłym miesiącu}{, dodaj podróż|}
+Zorganizuj {wyjazd|nasze wakacje} do {Chorwacji|w góry}
+
+## trip_next
+Kiedy {zaczyna się moja następna podróż|są moje następne wakacje|wyjeżdżamy}
+Kiedy lecę do {Rzymu|na wakacje}
+Dokąd jedziemy następnym razem
+{Najbliższa|Następna} podróż{ proszę|}
+Ile dni zostało do {wakacji|wyjazdu}
+
+## plants
+{Otwórz|Pokaż mi|Przejdź do} {moje |}{rośliny|kwiaty doniczkowe}
+Chcę {zobaczyć|przejrzeć} {moje rośliny|kwiaty}
+Gdzie znajdę moje rośliny
+
+## plant_watered
+Podlałem {monsterę|kaktusa|storczyka|wszystkie rośliny}
+{Monstera|Bazylia|Fikus} {podlana|podlany}
+Zapisz, że {storczyk|fikus|zioła} {został podlany|zostały podlane}
+Podlewanie zrobione{: | }{balkon|salon|zioła}
+
+## plant_due
+Które rośliny {muszę|powinienem} {podlać|dziś podlać}
+Czy {monstera|rośliny} potrzebują wody
+Która roślina jest spragniona
+Czy muszę {dziś|jutro} podlewać
+
+## bookmarks
+{Otwórz|Pokaż mi|Przejdź do} {moje |}{zakładki|ulubione|zapisane linki}
+Chcę {zobaczyć|przejrzeć} {moje zakładki|zapisane linki}
+Gdzie znajdę moje zakładki
+
+## bookmark_add
+Zapisz {ten link|tę stronę|artykuł}{ proszę| na później|}
+Dodaj zakładkę do {tej strony|przepisu|artykułu o ogrodach}
+Nowa zakładka{: | }{szlak górski|porady podatkowe}
+Dodaj {link|stronę} do {zakładek|ulubionych}
+
+## bookmark_search
+Znajdź {link|zakładkę} do {przepisu|wycieczki|porad podatkowych}
+Gdzie był {link|strona} o {meblach ogrodowych|sklepie rowerowym}
+Czy zapisałem {link|coś} o {pieczeniu chleba|kempingach}
+Przeszukaj {zakładki|ulubione} pod kątem {wakacji|przepisów}
+
+## fitness
+{Otwórz|Pokaż mi|Przejdź do} {moją |}{aktywność|treningi|fitness}
+Chcę {zobaczyć|przejrzeć} {moją aktywność|treningi}
+Gdzie znajdę moje treningi
+
+## workout_start
+{Rozpocznij|Zacznij} {trening|bieg|jazdę rowerem}{ proszę| teraz|}
+Idę {biegać|pobiegać|na rower} {teraz|za chwilę}{, nagrywaj|}
+Nagrywaj {mój bieg|trening|okrążenie}
+Możesz włączyć {trening|nagrywanie}
+
+## steps_today
+Ile kroków {zrobiłem|przeszedłem} {dzisiaj|do tej pory}
+Ile przeszedłem {dzisiaj|w tym tygodniu}
+{Liczba kroków|Moje kroki}{ proszę|}
+Czy osiągnąłem {cel kroków|dziesięć tysięcy kroków}

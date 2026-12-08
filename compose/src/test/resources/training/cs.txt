@@ -934,3 +934,74 @@ Doktor mi předepsal {kapky|prášky|sprej}, přidej je
 {Prášek|Lék|Ranní dávka} {vzatý|užitý}{, odškrtni|}
 Odškrtni {prášek|lék} na {dnešek|dnešní ráno}
 Vzal jsem si {dnes|ráno} už {prášky|lék}
+
+# ---------------------------------------------------------------- Nové oblasti: cesty, rostliny, záložky, fitness
+
+## trips
+{Otevři|Ukaž mi|Přejdi na} {moje |}{cesty|cestovní plány}
+Chci {vidět|projít} {moje cesty|cestovní plán}
+Kde najdu moje cesty
+
+## trip_create
+{Vytvoř|Přidej} {novou |}cestu do {Říma|Vídně|k moři|Brna}
+Nová cesta{: | }{Barcelona v květnu|hory v únoru|víkend v Olomouci}
+Letím do {Lisabonu|Španělska|Kodaně} {v červenci|příští měsíc}{, přidej cestu|}
+Zorganizuj {výlet|naši dovolenou} do {Chorvatska|na hory}
+
+## trip_next
+Kdy {začíná moje další cesta|je moje další dovolená|odjíždíme}
+Kdy letím do {Říma|na dovolenou}
+Kam jedeme příště
+{Nejbližší|Další} cesta{ prosím|}
+Kolik dní zbývá do {dovolené|odjezdu}
+
+## plants
+{Otevři|Ukaž mi|Přejdi na} {moje |}{rostliny|pokojovky}
+Chci {vidět|projít} {moje rostliny|pokojovky}
+Kde najdu moje rostliny
+
+## plant_watered
+Zalil jsem {monsteru|kaktus|orchidej|všechny rostliny}
+{Monstera|Bazalka|Fíkus} {zalitá|zalitý}
+Zapiš, že {orchidej|fíkus|bylinky} {byla zalita|byly zality}
+Zalévání hotové{: | }{balkon|obývák|bylinky}
+
+## plant_due
+Které rostliny {musím|bych měl} {zalít|dnes zalít}
+Potřebují {monstera|rostliny} vodu
+Která rostlina má žízeň
+Musím {dnes|zítra} zalévat
+
+## bookmarks
+{Otevři|Ukaž mi|Přejdi na} {moje |}{záložky|oblíbené|uložené odkazy}
+Chci {vidět|projít} {moje záložky|uložené odkazy}
+Kde najdu moje záložky
+
+## bookmark_add
+Ulož {tenhle odkaz|tuhle stránku|článek}{ prosím| na později|}
+Přidej záložku na {tuhle stránku|recept|článek o zahradách}
+Nová záložka{: | }{turistická trasa|daňové tipy}
+Přidej {odkaz|stránku} do {záložek|oblíbených}
+
+## bookmark_search
+Najdi {odkaz|záložku} na {recept|výlet|daňové tipy}
+Kde byl {odkaz|stránka} o {zahradním nábytku|cykloobchodu}
+Uložil jsem {odkaz|něco} o {pečení chleba|kempech}
+Prohledej {záložky|oblíbené} a najdi {dovolenou|recepty}
+
+## fitness
+{Otevři|Ukaž mi|Přejdi na} {moji |}{aktivitu|tréninky|fitness}
+Chci {vidět|projít} {moji aktivitu|tréninky}
+Kde najdu moje tréninky
+
+## workout_start
+{Spusť|Začni} {trénink|běh|jízdu na kole}{ prosím| teď|}
+Jdu {běhat|si zaběhat|na kolo} {teď|za chvíli}{, nahrávej|}
+Nahrávej {můj běh|trénink|kolo}
+Můžeš spustit {trénink|nahrávání}
+
+## steps_today
+Kolik kroků jsem {dnes|zatím} {udělal|ušel}
+Kolik jsem {dnes|tento týden} nachodil
+{Počet kroků|Moje kroky}{ prosím|}
+Splnil jsem {cíl kroků|deset tisíc kroků}

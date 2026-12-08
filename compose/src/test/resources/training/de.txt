@@ -1200,3 +1200,97 @@ Ich {hab|habe} {meine Tabletten|das Medikament|Vitamin D} {genommen|eingenommen}
 {Vermerk|Bestätige}, dass ich {die Tabletten|das Antibiotikum} genommen habe
 {Abenddosis|Mittagstablette} ist {drin|genommen}
 Hab ich {heute|heute früh} {meine Tabletten|das Medikament} schon genommen
+
+# ---------------------------------------------------------------- Neue Bereiche: Reisen, Pflanzen, Lesezeichen, Fitness
+
+## trips
+{Öffne|Zeig mir|Geh zu} {meine|die} {Reisen|Reisepläne|Urlaubsreisen}
+{Reisen|Reiseplan|Reiseübersicht} {anzeigen|öffnen|bitte}
+Ich {will|möchte} {meine Reisen|den Reiseplan} {sehen|durchgehen}
+Wo {finde|sehe} ich {meine Reisen|die Reisepläne}
+Würden Sie mir meine Reisen zeigen
+
+## trip_create
+{Leg|Lege} eine {neue |}Reise {nach Rom|nach Wien|an die Ostsee|nach Prag} an
+{Neue Reise|Reise anlegen}{: | }{Barcelona im Mai|Skiurlaub Februar|Hamburg Wochenende}
+Ich {fliege|fahre} {im Juli|nächsten Monat|über Ostern} nach {Lissabon|Mallorca|Kopenhagen}{, leg die Reise an|, trag das ein|}
+{Plan|Erstell} {eine Reise|unseren Urlaub} {nach Kroatien|in die Berge|an den Gardasee}
+{Nimm|Trag} {die Reise|den Trip} {nach London|nach Paris} {in die Reisen|in den Reiseplan} {auf|ein}
+Kannst du {eine Reise|einen Kurztrip} {nach Dresden|nach Amsterdam} anlegen
+
+## trip_next
+Wann {geht|beginnt} {meine nächste Reise|der nächste Urlaub|es los}
+Wann {fliege|fahre} ich {nach Rom|in den Urlaub|wieder weg}
+Wohin geht {die nächste Reise|es als nächstes}
+{Nächste|Kommende} Reise{ bitte| anzeigen|}
+Wie viele Tage {noch bis|sind es noch bis zum} {Urlaub|zur Reise}
+Wann {ist|geht} {mein Flug|der Zug} {nach Wien|in die Ferien}
+
+## plants
+{Öffne|Zeig mir|Geh zu} {meine|die} {Pflanzen|Zimmerpflanzen}
+{Pflanzen|Pflanzenliste|Zimmerpflanzen} {anzeigen|öffnen|bitte}
+Ich {will|möchte} {meine Pflanzen|die Zimmerpflanzen} {sehen|durchgehen}
+Wo {finde|sehe} ich {meine Pflanzen|die Pflanzenliste}
+Würden Sie mir meine Pflanzen zeigen
+
+## plant_watered
+Ich {hab|habe} {die Monstera|den Kaktus|die Orchidee|alle Pflanzen} {gegossen|gewässert}
+{Monstera|Basilikum|Ficus} {gegossen|ist gegossen|hat Wasser bekommen}
+{Trag|Vermerk} {ein|}, dass {die Orchidee|der Ficus|die Kräuter} {gegossen|gewässert} {sind|ist|wurde}
+{Gießen|Wässern} {erledigt|eingetragen}{: | }{Balkon|Wohnzimmer|Küchenkräuter}
+{Hak|Hake} {das Gießen|die Pflanzen} {für heute|im Wohnzimmer} ab
+Die {Tomaten|Kräuter|Palme} {haben|hat} {gerade|eben} Wasser bekommen
+
+## plant_due
+{Welche|Was für} Pflanzen {muss ich|sollte ich} {gießen|heute gießen|wässern}
+{Braucht|Brauchen} {die Monstera|die Pflanzen|eine Pflanze} {Wasser|was zu trinken}
+{Wer|Welche Pflanze} hat {Durst|als nächstes Durst}
+{Muss|Sollte} ich {heute|morgen|bald} gießen
+{Gießplan|Gießen fällig}{ bitte| anzeigen|}
+Wann {muss|sollte} {der Kaktus|die Orchidee} wieder gegossen werden
+
+## bookmarks
+{Öffne|Zeig mir|Geh zu} {meine|die} {Lesezeichen|Favoriten|gespeicherten Links}
+{Lesezeichen|Favoriten|Linkliste} {anzeigen|öffnen|bitte}
+Ich {will|möchte} {meine Lesezeichen|die gemerkten Seiten} {sehen|durchgehen}
+Wo {finde|sehe} ich {meine Lesezeichen|die Favoriten}
+Würden Sie mir meine Lesezeichen zeigen
+
+## bookmark_add
+{Speicher|Merk dir} {diesen Link|diese Seite|den Artikel}{ bitte| für später|}
+{Setz|Leg} ein Lesezeichen {für|auf} {diese Seite|das Rezept|den Artikel über Gärten}
+Neues Lesezeichen{: | }{Wanderroute Harz|Steuertipps|Bastelideen}
+{Füg|Füge} {den Link|die Seite} {zu meinen Lesezeichen|zu den Favoriten} hinzu
+Ich {will|möchte} {diesen Link|die Seite} {speichern|aufheben|merken}
+Kannst du {den Link zum Video|die Anleitung} {speichern|als Lesezeichen anlegen}
+
+## bookmark_search
+{Such|Finde} {den Link|das Lesezeichen} {zu|über|mit} {dem Rezept|der Wanderung|den Steuertipps}
+{Wo|Wie} war {der Link|die Seite} {über Gartenmöbel|zum Fahrradladen|mit dem Video}
+{Hab|Habe} ich {einen Link|ein Lesezeichen} {zu|über} {Brotbacken|Campingplätze} {gespeichert|gemerkt}
+{Durchsuch|Durchsuche} {meine Lesezeichen|die Favoriten} nach {Urlaub|Rezepten|Möbeln}
+Ich {suche|brauche} {den Link|die Seite} {von neulich|mit der Anleitung}
+Lesezeichensuche{: | nach }{Pflanzenpflege|Bewerbungstipps}
+
+## fitness
+{Öffne|Zeig mir|Geh zu} {meine|die} {Fitness|Aktivität|Trainingsübersicht}
+{Fitness|Aktivität|Trainings} {anzeigen|öffnen|bitte}
+Ich {will|möchte} {meine Aktivität|meine Trainings} {sehen|durchgehen}
+Wo {finde|sehe} ich {meine Fitness|die Trainings}
+Würden Sie mir meine Aktivität zeigen
+
+## workout_start
+{Starte|Start} {ein Training|einen Lauf|eine Radtour|das Workout}{ bitte| jetzt|}
+Ich {gehe|geh} {jetzt|gleich} {laufen|joggen|Rad fahren}{, zeichne auf|, nimm das auf|}
+{Lauf|Radtour|Krafttraining|Yoga-Einheit} {starten|aufzeichnen|beginnen}
+{Zeichne|Nimm} {meinen Lauf|die Runde|das Training} auf
+{Los|Jetzt} geht's{ mit dem Training|, Lauf starten|}
+Kannst du {ein Workout|die Aufzeichnung} starten
+
+## steps_today
+Wie viele Schritte {hab|habe} ich {heute|bisher|schon} {gemacht|geschafft}
+{Wie weit|Wie viel} bin ich {heute|diese Woche} gelaufen
+{Schrittzahl|Meine Schritte|Schritte}{ bitte| anzeigen|}
+{Hab|Habe} ich {mein Schrittziel|die zehntausend Schritte} {geschafft|erreicht}
+Wie {viel|weit} fehlt {noch|mir} bis zum Schrittziel
+{Bin|War} ich {heute|gestern} genug {gelaufen|unterwegs}

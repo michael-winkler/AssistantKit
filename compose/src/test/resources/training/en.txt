@@ -1133,3 +1133,96 @@ Check off {the pill|the medication} for {today|this morning}
 {Note|Confirm} that I took {the pills|the antibiotics}
 {Evening dose|Lunchtime pill} {taken|done}
 Did I take {my pills|the medication} {today|this morning}
+
+# ---------------------------------------------------------------- New areas: trips, plants, bookmarks, fitness
+
+## trips
+{Open|Show me|Go to} {my|the} {trips|travel plans|itinerary}
+{Trips|Travel plans|Itinerary} {please|}
+I {want|would like} to {see|go through} my {trips|travel plans}
+Where do I find my trips
+Would you show me my trips
+
+## trip_create
+{Create|Add|Set up} a {new |}trip to {Rome|Vienna|the coast|Prague}
+New trip{: | }{Barcelona in May|ski holiday February|Hamburg weekend}
+I'm {flying|going} to {Lisbon|Majorca|Copenhagen} {in July|next month|over Easter}{, add the trip|, put it in|}
+{Set up|Organise} {a trip|our holiday} to {Croatia|the mountains|Lake Garda}
+Add {the trip|the getaway} to {London|Paris} to my trips
+Can you create a {trip|short break} to {Dresden|Amsterdam}
+
+## trip_next
+When {does my next trip start|is my next holiday|do we leave}
+When am I {flying to Rome|going on holiday|off again}
+Where {is my next trip|am I going next}
+{Next|Upcoming} trip{ please|}
+How many days {until|left until} {the holiday|my trip}
+When is my {flight|train} to {Vienna|the coast}
+
+## plants
+{Open|Show me|Go to} {my|the} {plants|houseplants}
+{Plants|Plant list|Houseplants} {please|}
+I {want|would like} to {see|go through} my {plants|houseplants}
+Where do I find my plants
+Would you show me my plants
+
+## plant_watered
+I {watered|just watered} {the monstera|the cactus|the orchid|all the plants}
+{Monstera|Basil|Ficus} {watered|has been watered|got water}
+{Log|Note} that {the orchid|the ficus|the herbs} {was|were} watered
+Watering {done|logged}{: | }{balcony|living room|kitchen herbs}
+Check off {watering|the plants} for {today|the living room}
+The {tomatoes|herbs|palm} just got water
+
+## plant_due
+Which plants {do I need to|should I} water {today|}
+{Does the monstera|Do the plants|Does any plant} need water
+Which plant is thirsty {next|}
+{Do I need|Should I} to water {today|tomorrow|soon}
+{Watering schedule|Watering due}{ please|}
+When does {the cactus|the orchid} need water again
+
+## bookmarks
+{Open|Show me|Go to} {my|the} {bookmarks|favourites|saved links}
+{Bookmarks|Favourites|Saved links} {please|}
+I {want|would like} to {see|go through} my {bookmarks|saved links}
+Where do I find my bookmarks
+Would you show me my bookmarks
+
+## bookmark_add
+{Save|Bookmark} {this link|this page|the article}{ please| for later|}
+Add a bookmark for {this page|the recipe|the article about gardens}
+New bookmark{: | }{hiking route|tax tips|craft ideas}
+Add {the link|the page} to my {bookmarks|favourites}
+I {want|would like} to {save|keep} {this link|the page}
+Can you {save|bookmark} {the link to the video|the instructions}
+
+## bookmark_search
+Find {the link|the bookmark} {for|about|with} {the recipe|the hike|the tax tips}
+Where was {the link|the page} {about garden furniture|for the bike shop|with the video}
+Did I {save|bookmark} {a link|anything} about {baking bread|campsites}
+Search my {bookmarks|favourites} for {holidays|recipes|furniture}
+I {need|am looking for} {the link|the page} {from the other day|with the instructions}
+
+## fitness
+{Open|Show me|Go to} {my|the} {fitness|activity|workouts}
+{Fitness|Activity|Workouts} {please|}
+I {want|would like} to {see|go through} my {activity|workouts}
+Where do I find my workouts
+Would you show me my activity
+
+## workout_start
+{Start|Begin} {a workout|a run|a ride|my session}{ please| now|}
+I'm going {for a run|jogging|cycling} {now|in a minute}{, record it|, track it|}
+{Run|Bike ride|Strength session|Yoga session} {start|record|begin}
+{Record|Track} {my run|the lap|the workout}
+Let's go{, start the workout|, start my run|}
+Can you start {a workout|the tracking}
+
+## steps_today
+How many steps have I {done|walked|taken} {today|so far}
+How far have I walked {today|this week}
+{Step count|My steps|Steps}{ please|}
+Did I {hit|reach} my {step goal|ten thousand steps}
+How many steps {are left|do I need} to reach my goal
+Did I walk enough {today|yesterday}
