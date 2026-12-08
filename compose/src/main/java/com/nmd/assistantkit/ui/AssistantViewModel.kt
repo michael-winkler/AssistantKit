@@ -1133,9 +1133,9 @@ class AssistantViewModel : ViewModel() {
                         chips = if (giveUp) {
                             // The chain does not end at the assistant: first the catalogue, then
                             // a human.
-                            listOf(helpCatalogChip(), contactChip())
+                            listOfNotNull(helpCatalogChip(), contactChip())
                         } else {
-                            result.suggestions.map { skillChip(it) } + helpCatalogChip()
+                            result.suggestions.map { skillChip(it) } + listOfNotNull(helpCatalogChip())
                         }
                     )
                 )
@@ -1294,7 +1294,7 @@ class AssistantViewModel : ViewModel() {
                                 // A failed call is the most common case without reception - the
                                 // catalogue helps on from there, and it needs no network.
                                 add(retryChip(skill))
-                                add(helpCatalogChip())
+                                helpCatalogChip()?.let(::add)
                             }
                         }
                     )
@@ -1322,7 +1322,7 @@ class AssistantViewModel : ViewModel() {
                     role = AssistantRole.BOT,
                     text = start.text,
                     tone = AssistantTone.ERROR,
-                    chips = listOf(openChip(skill), helpCatalogChip())
+                    chips = listOfNotNull(openChip(skill), helpCatalogChip())
                 )
             )
 
@@ -1733,7 +1733,7 @@ class AssistantViewModel : ViewModel() {
                 chips = catalog.starters
                     .filter { it.isOffered(isDemo) }
                     .take(MAX_GREETING_CHIPS)
-                    .map { skillChip(it) } + helpCatalogChip()
+                    .map { skillChip(it) } + listOfNotNull(helpCatalogChip())
             )
         )
     }
@@ -2049,22 +2049,30 @@ class AssistantViewModel : ViewModel() {
         )
     }
 
-    private fun helpCatalogChip() = AssistantChip(
-        id = CHIP_CATALOG,
-        label = UiText.StringResource(R.string.assistant_action_all_topics),
-        action = AssistantChipAction.OpenSkill(ID_HELP_CATALOG)
-    )
+    /**
+     * "Alle Hilfethemen" - only where the host has a help catalogue to open. A host without one
+     * would get a chip that does nothing.
+     */
+    private fun helpCatalogChip(): AssistantChip? = catalog.byId(ID_HELP_CATALOG)?.let {
+        AssistantChip(
+            id = CHIP_CATALOG,
+            label = UiText.StringResource(R.string.assistant_action_all_topics),
+            action = AssistantChipAction.OpenSkill(ID_HELP_CATALOG)
+        )
+    }
 
     /**
      * "Contact" - the last link of the chain, after the catalogue. It never leads: beside a green
      * "Alle Hilfethemen" two filled chips said nothing about which one is meant.
      */
-    private fun contactChip() = AssistantChip(
-        id = CHIP_CONTACT,
-        label = UiText.StringResource(R.string.toolbar_title_contact),
-        action = AssistantChipAction.OpenSkill(ID_CONTACT),
-        leads = false
-    )
+    private fun contactChip(): AssistantChip? = catalog.byId(ID_CONTACT)?.let {
+        AssistantChip(
+            id = CHIP_CONTACT,
+            label = UiText.StringResource(R.string.toolbar_title_contact),
+            action = AssistantChipAction.OpenSkill(ID_CONTACT),
+            leads = false
+        )
+    }
 
     private fun cancelChip() = AssistantChip(
         id = CHIP_CANCEL,

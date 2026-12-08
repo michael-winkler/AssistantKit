@@ -139,13 +139,14 @@ internal val AssistantContentInset = 16.dp
  * @param onBack Back navigation.
  * @param onOpenRoute Opens a screen of the app. The value is the host's own navigation key, passed
  * back exactly as the catalogue put it in; the module never looks inside it.
- * @param onOpenHelpCatalog Opens the host's own help catalogue, when it has one.
+ * @param onOpenHelpCatalog Opens the host's own help catalogue; `null` (a host without one) leaves
+ *   the menu entry out.
  */
 @Composable
 fun AssistantScreen(
     onBack: () -> Unit = {},
     onOpenRoute: (Any) -> Unit = {},
-    onOpenHelpCatalog: () -> Unit = {},
+    onOpenHelpCatalog: (() -> Unit)? = null,
     viewModel: AssistantViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -382,7 +383,7 @@ private fun AssistantContent(
     examples: List<AssistantSuggestion>,
     functions: List<AssistantFunctionGroup>,
     onBack: () -> Unit,
-    onOpenHelpCatalog: () -> Unit,
+    onOpenHelpCatalog: (() -> Unit)?,
     onRestartClick: () -> Unit,
     onHistoryClick: () -> Unit,
     onCapabilitiesClick: () -> Unit,
@@ -490,12 +491,14 @@ private fun AssistantContent(
                             dismiss = dismiss,
                             onClick = onHelpClick
                         )
-                        AssistantMoreActionsItem(
-                            text = stringResource(R.string.assistant_action_all_topics),
-                            imageVector = Icons.AutoMirrored.Outlined.MenuBook,
-                            dismiss = dismiss,
-                            onClick = onOpenHelpCatalog
-                        )
+                        if (onOpenHelpCatalog != null) {
+                            AssistantMoreActionsItem(
+                                text = stringResource(R.string.assistant_action_all_topics),
+                                imageVector = Icons.AutoMirrored.Outlined.MenuBook,
+                                dismiss = dismiss,
+                                onClick = onOpenHelpCatalog
+                            )
+                        }
                     }
                 }
             )

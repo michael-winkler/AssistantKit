@@ -199,6 +199,10 @@ fun AssistantRoute(onBack: () -> Unit, navigate: (Route) -> Unit) {
 }
 ```
 
+A host with a help catalogue of its own passes `onOpenHelpCatalog` and lists a skill with the id
+`ID_HELP_CATALOG`; without them the assistant offers no "Alle Hilfethemen" (the same for a contact
+skill with `ID_CONTACT`).
+
 Without a theme of your own, wrap it in `AssistantTheme { ... }` - the library's fallback theme.
 
 ---
