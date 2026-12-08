@@ -83,6 +83,21 @@ internal object CorpusCatalog {
     const val TASK_DONE = "task_done"
     const val NOTE_DELETE = "note_delete"
     const val TIMER_STOP = "timer_stop"
+    const val EXPENSES = "expenses"
+    const val EXPENSE_ADD = "expense_add"
+    const val EXPENSE_MONTH = "expense_month"
+    const val BIRTHDAYS = "birthdays"
+    const val BIRTHDAY_NEXT = "birthday_next"
+    const val BIRTHDAY_ADD = "birthday_add"
+    const val PARCELS = "parcels"
+    const val PARCEL_TRACK = "parcel_track"
+    const val PARCEL_ADD = "parcel_add"
+    const val HABITS = "habits"
+    const val HABIT_LOG = "habit_log"
+    const val HABIT_STREAK = "habit_streak"
+    const val MEDICATIONS = "medications"
+    const val MEDICATION_ADD = "medication_add"
+    const val MEDICATION_TAKEN = "medication_taken"
 
     private val texts = mutableMapOf<Int, Map<String, String>>()
 
@@ -205,7 +220,7 @@ internal object CorpusCatalog {
                 titleRes = t("Erinnerung anlegen", "Create a reminder", "Utwórz przypomnienie", "Vytvořit připomínku"),
                 descriptionRes = t("Legt eine Erinnerung an.", "Creates a reminder.", "Tworzy przypomnienie.", "Vytvoří připomínku."),
                 keywordsRes = t(
-                    "erinnere mich,erinnerung anlegen,neue erinnerung,erinnerung erstellen,erinner mich,denk dran",
+                    "erinnere mich,erinnerung anlegen,neue erinnerung,erinnerung erstellen,erinner mich,denk dran,erinnern,sag mir bescheid,gib mir bescheid",
                     "remind me,create reminder,new reminder,set a reminder",
                     "przypomnij mi,nowe przypomnienie,utwórz przypomnienie,ustaw przypomnienie",
                     "připomeň mi,nová připomínka,vytvořit připomínku,nastav připomínku"
@@ -713,6 +728,225 @@ internal object CorpusCatalog {
                     "odhlásit,odhlas,odhlášení"
                 ),
                 execution = Run(SIGN_OUT, confirms = true)
+            )
+        }
+        feature(
+            id = EXPENSES,
+            trainingRes = training(EXPENSES),
+            titleRes = t("Ausgaben", "Expenses", "Wydatki", "Výdaje"),
+            descriptionRes = t("Zeigt deine Ausgaben.", "Shows your expenses.", "Pokazuje wydatki.", "Ukáže výdaje."),
+            keywordsRes = t(
+                "ausgaben,haushaltsbuch,budget,meine ausgaben",
+                "expenses,spending,budget,my expenses",
+                "wydatki,budżet,moje wydatki",
+                "výdaje,rozpočet,moje výdaje"
+            ),
+            icon = icon,
+            route = EXPENSES,
+            module = EXPENSES,
+            requiresBackend = false
+        ) {
+            action(
+                id = EXPENSE_ADD,
+                trainingRes = training(EXPENSE_ADD),
+                titleRes = t("Ausgabe eintragen", "Log an expense", "Dodaj wydatek", "Zapsat výdaj"),
+                descriptionRes = t("Trägt eine Ausgabe ins Haushaltsbuch ein.", "Logs an expense in the budget book.", "Zapisuje wydatek.", "Zapíše výdaj."),
+                keywordsRes = t(
+                    "ausgabe eintragen,ausgabe notieren,neue ausgabe",
+                    "log expense,add expense,new expense",
+                    "dodaj wydatek,zapisz wydatek,nowy wydatek",
+                    "zapiš výdaj,přidej výdaj,nový výdaj"
+                ),
+                execution = Flow(EXPENSE_ADD, noFlow),
+                verbs = setOf(CREATE)
+            )
+            action(
+                id = EXPENSE_MONTH,
+                trainingRes = training(EXPENSE_MONTH),
+                titleRes = t("Ausgaben im Monat", "Monthly spending", "Wydatki w miesiącu", "Výdaje za měsíc"),
+                descriptionRes = t("Zeigt, wie viel diesen Monat ausgegeben wurde.", "Shows how much was spent this month.", "Pokazuje wydatki w tym miesiącu.", "Ukáže výdaje za tento měsíc."),
+                keywordsRes = t(
+                    "ausgaben diesen monat,monatsausgaben,wie viel ausgegeben",
+                    "spent this month,monthly spending,how much spent",
+                    "wydatki w tym miesiącu,ile wydałem",
+                    "výdaje tento měsíc,kolik jsem utratil"
+                ),
+                execution = Run(EXPENSE_MONTH)
+            )
+        }
+        feature(
+            id = BIRTHDAYS,
+            trainingRes = training(BIRTHDAYS),
+            titleRes = t("Geburtstage", "Birthdays", "Urodziny", "Narozeniny"),
+            descriptionRes = t("Zeigt die Geburtstage.", "Shows the birthdays.", "Pokazuje urodziny.", "Ukáže narozeniny."),
+            keywordsRes = t(
+                "geburtstage,geburtstag,geburtstagsliste",
+                "birthdays,birthday,birthday list",
+                "urodziny,lista urodzin",
+                "narozeniny,seznam narozenin"
+            ),
+            icon = icon,
+            route = BIRTHDAYS,
+            module = BIRTHDAYS,
+            requiresBackend = false
+        ) {
+            action(
+                id = BIRTHDAY_NEXT,
+                trainingRes = training(BIRTHDAY_NEXT),
+                titleRes = t("Nächster Geburtstag", "Next birthday", "Najbliższe urodziny", "Nejbližší narozeniny"),
+                descriptionRes = t("Zeigt, wer als Nächstes Geburtstag hat.", "Shows whose birthday comes next.", "Pokazuje, kto ma najbliższe urodziny.", "Ukáže, kdo má nejbližší narozeniny."),
+                keywordsRes = t(
+                    "naechster geburtstag,wer hat geburtstag,geburtstag bald",
+                    "next birthday,whose birthday,birthday coming up",
+                    "najbliższe urodziny,kto ma urodziny",
+                    "nejbližší narozeniny,kdo má narozeniny"
+                ),
+                execution = Run(BIRTHDAY_NEXT)
+            )
+            action(
+                id = BIRTHDAY_ADD,
+                trainingRes = training(BIRTHDAY_ADD),
+                titleRes = t("Geburtstag eintragen", "Add a birthday", "Dodaj urodziny", "Přidat narozeniny"),
+                descriptionRes = t("Trägt einen Geburtstag ein.", "Adds a birthday.", "Dodaje urodziny.", "Přidá narozeniny."),
+                keywordsRes = t(
+                    "geburtstag eintragen,geburtstag speichern,geburtstag merken",
+                    "add birthday,save birthday,remember birthday",
+                    "dodaj urodziny,zapisz urodziny",
+                    "přidej narozeniny,ulož narozeniny"
+                ),
+                execution = Flow(BIRTHDAY_ADD, noFlow),
+                verbs = setOf(CREATE)
+            )
+        }
+        feature(
+            id = PARCELS,
+            trainingRes = training(PARCELS),
+            titleRes = t("Pakete", "Parcels", "Paczki", "Balíky"),
+            descriptionRes = t("Zeigt deine Sendungen.", "Shows your deliveries.", "Pokazuje przesyłki.", "Ukáže zásilky."),
+            keywordsRes = t(
+                "pakete,paket,sendungen,sendung,lieferungen",
+                "parcels,parcel,packages,deliveries,shipments",
+                "paczki,paczka,przesyłki,przesyłka",
+                "balíky,balík,zásilky,zásilka"
+            ),
+            icon = icon,
+            route = PARCELS,
+            module = PARCELS,
+            requiresBackend = false
+        ) {
+            action(
+                id = PARCEL_TRACK,
+                trainingRes = training(PARCEL_TRACK),
+                titleRes = t("Paket verfolgen", "Track a parcel", "Śledź paczkę", "Sledovat balík"),
+                descriptionRes = t("Zeigt, wo ein Paket gerade ist.", "Shows where a parcel is now.", "Pokazuje, gdzie jest paczka.", "Ukáže, kde je balík."),
+                keywordsRes = t(
+                    "paket verfolgen,wo ist mein paket,sendungsverfolgung,wann kommt mein paket",
+                    "track parcel,where is my package,tracking,when does my parcel arrive",
+                    "śledź paczkę,gdzie jest moja paczka,kiedy przyjdzie paczka",
+                    "sleduj balík,kde je můj balík,kdy přijde balík"
+                ),
+                execution = Run(PARCEL_TRACK)
+            )
+            action(
+                id = PARCEL_ADD,
+                trainingRes = training(PARCEL_ADD),
+                titleRes = t("Sendung hinzufügen", "Add a tracking number", "Dodaj przesyłkę", "Přidat zásilku"),
+                descriptionRes = t("Nimmt eine Sendungsnummer auf.", "Adds a tracking number.", "Dodaje numer przesyłki.", "Přidá číslo zásilky."),
+                keywordsRes = t(
+                    "sendungsnummer,trackingnummer hinzufuegen,sendung hinzufuegen",
+                    "tracking number,add tracking number,add parcel",
+                    "numer przesyłki,dodaj przesyłkę",
+                    "číslo zásilky,přidej zásilku"
+                ),
+                execution = Flow(PARCEL_ADD, noFlow),
+                verbs = setOf(CREATE)
+            )
+        }
+        feature(
+            id = HABITS,
+            trainingRes = training(HABITS),
+            titleRes = t("Gewohnheiten", "Habits", "Nawyki", "Návyky"),
+            descriptionRes = t("Zeigt deine Gewohnheiten.", "Shows your habits.", "Pokazuje nawyki.", "Ukáže návyky."),
+            keywordsRes = t(
+                "gewohnheiten,gewohnheit,habit tracker,routinen",
+                "habits,habit,habit tracker,routines",
+                "nawyki,nawyk,rutyny",
+                "návyky,návyk,rutiny"
+            ),
+            icon = icon,
+            route = HABITS,
+            module = HABITS,
+            requiresBackend = false
+        ) {
+            action(
+                id = HABIT_LOG,
+                trainingRes = training(HABIT_LOG),
+                titleRes = t("Gewohnheit abhaken", "Log a habit", "Zaznacz nawyk", "Zaznamenat návyk"),
+                descriptionRes = t("Hakt eine Gewohnheit für heute ab.", "Logs a habit for today.", "Zaznacza nawyk na dziś.", "Zaznamená návyk na dnes."),
+                keywordsRes = t(
+                    "gewohnheit abhaken,heute geschafft,gewohnheit erledigt",
+                    "log habit,did my habit,habit done",
+                    "zaznacz nawyk,nawyk zrobiony",
+                    "zaznamenej návyk,návyk splněn"
+                ),
+                execution = Flow(HABIT_LOG, noFlow)
+            )
+            action(
+                id = HABIT_STREAK,
+                trainingRes = training(HABIT_STREAK),
+                titleRes = t("Serie", "Streak", "Seria", "Série"),
+                descriptionRes = t("Zeigt, wie viele Tage am Stück eine Gewohnheit gehalten wurde.", "Shows how many days in a row a habit was kept.", "Pokazuje serię dni.", "Ukáže sérii dní."),
+                keywordsRes = t(
+                    "serie,tage am stueck,wie lange schon,durchgehalten",
+                    "streak,days in a row,how long kept",
+                    "seria,dni z rzędu",
+                    "série,dní v řadě"
+                ),
+                execution = Run(HABIT_STREAK)
+            )
+        }
+        feature(
+            id = MEDICATIONS,
+            trainingRes = training(MEDICATIONS),
+            titleRes = t("Medikamente", "Medication", "Leki", "Léky"),
+            descriptionRes = t("Zeigt deine Medikamente.", "Shows your medication.", "Pokazuje leki.", "Ukáže léky."),
+            keywordsRes = t(
+                "medikamente,medikament,tabletten,arznei,medikamentenplan",
+                "medication,medicine,pills,tablets,medication plan",
+                "leki,lek,tabletki,lekarstwa",
+                "léky,lék,prášky,tablety"
+            ),
+            icon = icon,
+            route = MEDICATIONS,
+            module = MEDICATIONS,
+            requiresBackend = false
+        ) {
+            action(
+                id = MEDICATION_ADD,
+                trainingRes = training(MEDICATION_ADD),
+                titleRes = t("Medikament hinzufügen", "Add a medication", "Dodaj lek", "Přidat lék"),
+                descriptionRes = t("Nimmt ein Medikament in den Plan auf.", "Adds a medication to the plan.", "Dodaje lek do planu.", "Přidá lék do plánu."),
+                keywordsRes = t(
+                    "medikament hinzufuegen,neues medikament,tablette eintragen",
+                    "add medication,new medicine,add pills",
+                    "dodaj lek,nowy lek",
+                    "přidej lék,nový lék"
+                ),
+                execution = Flow(MEDICATION_ADD, noFlow),
+                verbs = setOf(CREATE)
+            )
+            action(
+                id = MEDICATION_TAKEN,
+                trainingRes = training(MEDICATION_TAKEN),
+                titleRes = t("Einnahme bestätigen", "Mark as taken", "Potwierdź przyjęcie", "Potvrdit užití"),
+                descriptionRes = t("Vermerkt, dass ein Medikament genommen wurde.", "Notes that a medication was taken.", "Zaznacza przyjęcie leku.", "Zaznamená užití léku."),
+                keywordsRes = t(
+                    "tablette genommen,medikament genommen,einnahme bestaetigen",
+                    "took my pills,medication taken,mark as taken",
+                    "wziąłem tabletkę,lek przyjęty",
+                    "vzal jsem lék,lék užit"
+                ),
+                execution = Flow(MEDICATION_TAKEN, noFlow)
             )
         }
         feature(

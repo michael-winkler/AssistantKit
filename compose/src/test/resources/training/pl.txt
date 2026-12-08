@@ -842,3 +842,95 @@ Przejdź do ustawień konta
 Wyloguj mnie
 Wyloguj się z aplikacji
 Chcę się wylogować
+
+# ---------------------------------------------------------------- Nowe obszary: wydatki, urodziny, paczki, nawyki, leki
+
+## expenses
+{Otwórz|Pokaż mi|Przejdź do} {moje |}{wydatki|budżet}
+Chcę {zobaczyć|sprawdzić} {moje wydatki|mój budżet}
+Gdzie znajdę {moje wydatki|budżet}
+Na co wydałem {pieniądze|tyle pieniędzy}
+
+## expense_add
+Zapisz {dwadzieścia złotych|12,50|pięć złotych} {za paliwo|za obiad|u fryzjera}
+Właśnie wydałem {30 złotych|dziesięć złotych} {w supermarkecie|na kino|w piekarni}
+Nowy wydatek{: | }{paliwo 45|książki 18|parking 4}
+Dodaj rachunek z {restauracji|marketu budowlanego} jako wydatek
+Możesz zapisać {osiem złotych|te 25 złotych} {za taksówkę|za pralnię}
+
+## expense_month
+Ile wydałem {w tym miesiącu|w marcu|do tej pory}
+{Wydatki w tym miesiącu|Miesięczne wydatki|Bilans miesiąca}{ proszę|}
+Jak wygląda mój budżet {w tym miesiącu|teraz}
+Czy jestem {ponad budżetem|na minusie} {w tym miesiącu|teraz}
+
+## birthdays
+{Otwórz|Pokaż mi|Przejdź do} {urodziny|listę urodzin}
+Chcę zobaczyć urodziny
+Gdzie znajdę urodziny
+
+## birthday_next
+Kto ma najbliższe urodziny
+Czy ktoś ma {wkrótce|w tym tygodniu} urodziny
+Kiedy {Anna|mama|Tomek|babcia} ma urodziny
+{Najbliższe|Nadchodzące} urodziny{ proszę|}
+Czy muszę {wkrótce|w tym miesiącu} kupić prezent
+
+## birthday_add
+Zapisz urodziny {Anny|Tomka|babci} {3 maja|12 czerwca|}
+{Lisa|Mój bratanek|Pani Weber} ma urodziny {14 lutego|20 października}{, zapamiętaj|}
+Nowe urodziny{: | }{Ben 5 marca|wujek Paweł 1 lipca}
+Chcę dodać urodziny
+
+## parcels
+{Otwórz|Pokaż mi|Przejdź do} {moje |}{paczki|przesyłki}
+Chcę {zobaczyć|sprawdzić} {moje paczki|przesyłki}
+Gdzie znajdę {moje paczki|przesyłki}
+
+## parcel_track
+Gdzie jest {moja paczka|przesyłka} {teraz|z Allegro|z butami}
+Kiedy przyjdzie {moja paczka|przesyłka}
+Czy {moja paczka|dostawa} przyjdzie {dzisiaj|jutro}
+Śledź {moją paczkę|przesyłkę}{ proszę|}
+Status {przesyłki|paczki}{ proszę|}
+Czy kurier już {coś przyniósł|przyniósł moją paczkę}
+
+## parcel_add
+Dodaj numer przesyłki {1Z999|JJD0001|PL12345}
+Nowa przesyłka{: | }{zamówienie butów|paczka od babci|drukarka}
+Dostałem numer przesyłki, {zapisz go|dodaj go}
+Możesz dodać {nową przesyłkę|ten numer}
+
+## habits
+{Otwórz|Pokaż mi|Przejdź do} {moje |}{nawyki|rutyny}
+Chcę {zobaczyć|sprawdzić} {moje nawyki|rutyny}
+Gdzie znajdę moje nawyki
+
+## habit_log
+{Medytowałem|Ćwiczyłem|Wypiłem dwa litry|Czytałem} {dzisiaj|przed chwilą}{, zaznacz to|}
+Zaznacz {medytację|bieganie|czytanie} na dziś
+{Jogging|Joga|Nauka słówek} {zrobiona|zaliczona} na dziś
+Oznacz {picie wody|spacer} jako zrobione
+
+## habit_streak
+Ile dni z rzędu {medytowałem|trenowałem|czytałem}
+Jak długa jest moja seria {w bieganiu|w czytaniu|w jodze}
+Jak długo już {biegam|medytuję} bez przerwy
+Czy przerwałem serię
+
+## medications
+{Otwórz|Pokaż mi|Przejdź do} {moje |}{leki|tabletki}
+Chcę {zobaczyć|sprawdzić} {moje leki|plan leków}
+Jakie {tabletki|leki} biorę
+
+## medication_add
+Dodaj {ibuprofen|witaminę D|tabletki na ciśnienie} do {moich leków|planu}
+Nowy lek{: | }{antybiotyk trzy razy dziennie|magnez wieczorem}
+Od {dzisiaj|jutra} muszę brać {antybiotyk|żelazo}{, dodaj to|}
+Lekarz przepisał mi {krople|tabletki|spray}, dodaj je
+
+## medication_taken
+{Wziąłem|Przyjąłem} {tabletki|lek|witaminę D}
+{Tabletka|Lek|Dawka poranna} {wzięta|przyjęta}{, zaznacz|}
+Zaznacz {tabletkę|lek} na {dziś|dzisiejszy ranek}
+Czy {dzisiaj|rano} wziąłem już {tabletki|lek}

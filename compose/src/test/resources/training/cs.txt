@@ -842,3 +842,95 @@ Přejdi do nastavení účtu
 Odhlas mě
 Odhlas se z aplikace
 Chci se odhlásit
+
+# ---------------------------------------------------------------- Nové oblasti: výdaje, narozeniny, balíky, návyky, léky
+
+## expenses
+{Otevři|Ukaž mi|Přejdi na} {moje |}{výdaje|rozpočet}
+Chci {vidět|zkontrolovat} {moje výdaje|můj rozpočet}
+Kde najdu {moje výdaje|rozpočet}
+Za co jsem utratil {peníze|tolik peněz}
+
+## expense_add
+Zapiš {dvacet korun|12,50|pět set korun} {za benzín|za oběd|u kadeřníka}
+Právě jsem utratil {300 korun|sto korun} {v supermarketu|za kino|v pekárně}
+Nový výdaj{: | }{benzín 450|knihy 180|parkování 40}
+Přidej účet z {restaurace|hobbymarketu} jako výdaj
+Můžeš zapsat {osmdesát korun|těch 250 korun} {za taxi|za čistírnu}
+
+## expense_month
+Kolik jsem utratil {tento měsíc|v březnu|zatím}
+{Výdaje tento měsíc|Měsíční výdaje|Bilance měsíce}{ prosím|}
+Jak vypadá můj rozpočet {tento měsíc|teď}
+Jsem {nad rozpočtem|v mínusu} {tento měsíc|teď}
+
+## birthdays
+{Otevři|Ukaž mi|Přejdi na} {narozeniny|seznam narozenin}
+Chci vidět narozeniny
+Kde najdu narozeniny
+
+## birthday_next
+Kdo má nejbližší narozeniny
+Má někdo {brzy|tento týden} narozeniny
+Kdy má {Anna|máma|Tonda|babička} narozeniny
+{Nejbližší|Nadcházející} narozeniny{ prosím|}
+Musím {brzy|tento měsíc} koupit dárek
+
+## birthday_add
+Ulož narozeniny {Anny|Tondy|babičky} {3. května|12. června|}
+{Lucie|Můj synovec|Paní Weberová} má narozeniny {14. února|20. října}{, zapamatuj si to|}
+Nové narozeniny{: | }{Ben 5. března|strýc Pavel 1. července}
+Chci přidat narozeniny
+
+## parcels
+{Otevři|Ukaž mi|Přejdi na} {moje |}{balíky|zásilky}
+Chci {vidět|zkontrolovat} {moje balíky|zásilky}
+Kde najdu {moje balíky|zásilky}
+
+## parcel_track
+Kde je {můj balík|zásilka} {teď|z Alzy|s botami}
+Kdy přijde {můj balík|zásilka}
+Přijde {můj balík|doručení} {dnes|zítra}
+Sleduj {můj balík|zásilku}{ prosím|}
+Stav {zásilky|balíku}{ prosím|}
+Přinesl už kurýr {něco|můj balík}
+
+## parcel_add
+Přidej číslo zásilky {1Z999|JJD0001|CZ12345}
+Nová zásilka{: | }{objednávka bot|balík od babičky|tiskárna}
+Dostal jsem číslo zásilky, {ulož ho|přidej ho}
+Můžeš přidat {novou zásilku|tohle číslo}
+
+## habits
+{Otevři|Ukaž mi|Přejdi na} {moje |}{návyky|rutiny}
+Chci {vidět|zkontrolovat} {moje návyky|rutiny}
+Kde najdu moje návyky
+
+## habit_log
+{Meditoval jsem|Cvičil jsem|Vypil jsem dva litry|Četl jsem} {dnes|právě}{, zaznamenej to|}
+Zaznamenej {meditaci|běh|čtení} na dnešek
+{Běhání|Jóga|Učení slovíček} {splněno|hotovo} na dnešek
+Označ {pití vody|procházku} jako hotové
+
+## habit_streak
+Kolik dní v řadě jsem {meditoval|trénoval|četl}
+Jak dlouhá je moje série {v běhání|ve čtení|v józe}
+Jak dlouho už {běhám|medituju} bez přestávky
+Přerušil jsem sérii
+
+## medications
+{Otevři|Ukaž mi|Přejdi na} {moje |}{léky|prášky}
+Chci {vidět|zkontrolovat} {moje léky|plán léků}
+Jaké {prášky|léky} beru
+
+## medication_add
+Přidej {ibuprofen|vitamín D|prášky na tlak} do {mých léků|plánu}
+Nový lék{: | }{antibiotika třikrát denně|hořčík večer}
+Od {dneška|zítřka} musím brát {antibiotika|železo}{, přidej to|}
+Doktor mi předepsal {kapky|prášky|sprej}, přidej je
+
+## medication_taken
+{Vzal jsem|Užil jsem} {prášky|lék|vitamín D}
+{Prášek|Lék|Ranní dávka} {vzatý|užitý}{, odškrtni|}
+Odškrtni {prášek|lék} na {dnešek|dnešní ráno}
+Vzal jsem si {dnes|ráno} už {prášky|lék}

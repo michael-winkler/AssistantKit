@@ -1014,3 +1014,122 @@ Go to my account settings
 Log me out
 Sign out of the app
 I want to log out
+
+# ---------------------------------------------------------------- New areas: expenses, birthdays, parcels, habits, medication
+
+## expenses
+{Open|Show me|Go to} {my|the} {expenses|spending|budget}
+{Expenses|Budget|Spending} {please|}
+I {want|would like} to {see|check|go through} my {expenses|budget|spending}
+Where do I find my {expenses|budget}
+What did I spend {my money|so much money} on
+Would you show me my expenses
+
+## expense_add
+{Log|Add} {twenty euros|12.50|five pounds} {for petrol|for lunch|at the hairdresser}
+I {just|today} spent {30 euros|ten pounds} {at the supermarket|on the cinema|at the bakery}
+New expense{: | }{fuel 45|books 18|parking 4}
+{Record|Note} an expense of {15|80} euros {for shoes|for presents}
+Add the {restaurant bill|hardware store receipt} as an expense
+Can you log {eight euros|the 25 pounds} {for the taxi|for dry cleaning}
+
+## expense_month
+How much have I spent {this month|in March|so far}
+What did I spend {this month|last month}
+{Monthly spending|Spending this month|Monthly total}{ please|}
+How is my budget looking {this month|right now}
+Am I {over budget|in the red|on track} {this month|right now}
+What has {this month|last month} cost me {so far|in total}
+
+## birthdays
+{Open|Show me|Go to} {the|my} {birthdays|birthday list}
+{Birthdays|Birthday calendar} {please|}
+I {want|would like} to see the birthdays
+Where do I find the birthdays
+Would you show me the birthdays
+
+## birthday_next
+Whose birthday is {next|coming up}
+Is {anyone's birthday|a birthday} coming up {soon|this week}
+When is {Anna's|mum's|Tom's|grandma's} birthday
+Which birthday is next
+{Next|Upcoming} birthday{ please|}
+Do I need to {get a present|send wishes} {soon|this month}
+
+## birthday_add
+{Add|Save} {Anna's|Tom's|grandma's} birthday {on May 3rd|on June 12th|}
+{Lisa|My nephew|Mrs Weber} has a birthday on {February 14th|October 20th}{, remember that|, add it|}
+New birthday{: | }{Ben March 5th|Uncle Paul July 1st}
+{Remember|Save} {Felix's|my colleague Jana's|grandpa's} birthday
+I {want|would like} to {add|save} a birthday
+Can you {store|save} {Sophie's|Max's} birthday
+
+## parcels
+{Open|Show me|Go to} {my|the} {parcels|packages|deliveries}
+{Parcels|Packages|Deliveries} {please|}
+I {want|would like} to {see|check} my {parcels|deliveries}
+Where do I find my {packages|deliveries}
+Would you show me my parcels
+
+## parcel_track
+Where is my {parcel|package} {right now|from Amazon|with the shoes}
+When will my {parcel|package} {arrive|get here|come}
+Is my {package|delivery} {arriving today|coming tomorrow|on its way}
+Track my {parcel|package}{ please|}
+How far along is the {delivery|shipment} {with the printer|from yesterday}
+{Delivery|Tracking|Parcel} status{ please|}
+Has the courier {delivered anything|brought my package} yet
+
+## parcel_add
+Add the tracking number {1Z999|JJD0001|DE12345}
+New {shipment|delivery}{: | }{shoe order|parcel from grandma|printer}
+{Track|Watch} {this|the} tracking number {AB123|JJD777}
+I got a tracking number, {save it|add it}
+Add the {parcel|delivery} {from Zalando|from the hardware store}
+Can you {add|create} {a new shipment|this tracking number}
+
+## habits
+{Open|Show me|Go to} {my|the} {habits|routines|habit tracker}
+{Habits|Routines|Habit tracker} {please|}
+I {want|would like} to {see|check} my {habits|routines}
+Where do I find my habits
+Would you show me my habits
+
+## habit_log
+I {meditated|worked out|drank two litres|read} {today|just now}{, log it|, tick it off|}
+{Log|Check off} {meditation|running|reading|flossing} for today
+{Jogging|Yoga|Vocabulary practice} {done|completed} {today|for today}
+Mark {drinking water|going for a walk} as done
+{Log|Record} my {workout|meditation} for today
+Habit done{: | }{stretching|journal|early rise}
+
+## habit_streak
+How many days in a row have I {meditated|trained|read}
+How long is my {streak|run} {for running|for reading|for yoga}
+How long have I kept up {jogging|meditating}
+{My|What's my} streak{ please|}
+Did I {break|keep} my streak
+How many days have I {done sport|drunk enough water} in a row
+
+## medications
+{Open|Show me|Go to} {my|the} {medication|pills|medication list}
+{Medication|Medication plan|Pills} {please|}
+I {want|would like} to {see|check} my {medication|medication plan}
+Which {pills|medicines} {do I take|do I have to take}
+Would you show me my medication
+
+## medication_add
+Add {ibuprofen|vitamin D|blood pressure pills} to my {medication|plan}
+New medication{: | }{antibiotics three times a day|magnesium at night}
+I {have to|need to} take {antibiotics|iron tablets} from {today|tomorrow}{, add that|}
+Put {aspirin|the new pills} {on the plan|on the list}
+The doctor prescribed {drops|tablets|a spray}, add {them|it}
+Can you {add|create} {a new medication|omega 3}
+
+## medication_taken
+I {took|have taken} {my pills|the medication|vitamin D}
+{Pill|Medication|Morning dose} {taken|done}{, tick it off|}
+Check off {the pill|the medication} for {today|this morning}
+{Note|Confirm} that I took {the pills|the antibiotics}
+{Evening dose|Lunchtime pill} {taken|done}
+Did I take {my pills|the medication} {today|this morning}

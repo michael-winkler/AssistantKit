@@ -1080,3 +1080,123 @@ Geh zu den Kontoeinstellungen
 Log mich aus
 Melde mich von der App ab
 Ich will mich abmelden
+
+# ---------------------------------------------------------------- Neue Bereiche: Ausgaben, Geburtstage, Pakete, Gewohnheiten, Medikamente
+
+## expenses
+{Öffne|Zeig mir|Geh zu} {meine|die} {Ausgaben|Finanzen|Haushaltskasse}
+{Ausgaben|Haushaltsbuch|Budget} {öffnen|anzeigen|bitte}
+Ich {will|möchte} {meine Ausgaben|mein Budget} {sehen|durchgehen|prüfen}
+{Wo|Wie} {finde ich|komme ich zu} {meinen Ausgaben|meinem Budget}
+Wofür hab ich {mein Geld|so viel Geld} ausgegeben
+Würden Sie mir meine Ausgaben zeigen
+
+## expense_add
+{Trag|Schreib} {zwanzig Euro|12,50|fünf Euro} {für Tanken|fürs Mittagessen|für den Friseur} ein
+Ich hab {gerade|eben|heute} {30 Euro|zehn Euro} {im Supermarkt|für Kino|beim Bäcker} ausgegeben
+Neue Ausgabe{: | }{Tanken 45 Euro|Bücher 18 Euro|Parkhaus 4 Euro}
+{Notier|Buch} {eine Ausgabe|die Ausgabe} {von|über} {15 Euro|80 Euro} {für Schuhe|für Geschenke}
+{Füg|Füge} {die Rechnung|eine Ausgabe} {vom Restaurant|vom Baumarkt} hinzu
+Kannst du {acht Euro|die 25 Euro} {fürs Taxi|für die Reinigung} eintragen
+{Habe|Hab} {heute|gestern} {60 Euro|zwölf Euro} {getankt|beim Arzt bezahlt}{, bitte eintragen|}
+
+## expense_month
+Wie viel hab ich {diesen Monat|im März|bisher} ausgegeben
+{Was|Wie viel} {haben wir|hab ich} {diesen Monat|letzten Monat} {verbraucht|ausgegeben}
+{Monatsausgaben|Ausgaben im Monat|Monatsbilanz}{ bitte| anzeigen|}
+Wie {steht|sieht} {mein Budget|es mit dem Geld} {diesen Monat|gerade} {aus|}
+Bin ich {diesen Monat|im Moment} {über dem Budget|im Plus|im Minus}
+Was {kostet|kostete} mich {der Monat|der letzte Monat} {bisher|insgesamt}
+
+## birthdays
+{Öffne|Zeig mir|Geh zu} {die|meine} {Geburtstage|Geburtstagsliste}
+{Geburtstage|Geburtstagskalender} {anzeigen|öffnen|bitte}
+Ich {will|möchte} die Geburtstage {sehen|durchgehen}
+Wo {finde|sehe} ich die Geburtstage
+Würden Sie mir die Geburtstage zeigen
+
+## birthday_next
+Wer hat als {Nächstes|nächstes} Geburtstag
+{Hat|Steht} {bald|diese Woche|demnächst} {jemand Geburtstag|ein Geburtstag an}
+Wann hat {Anna|Mama|Tom|Oma} Geburtstag
+{Welcher|Wessen} Geburtstag {kommt als nächstes|steht bevor}
+{Nächster|Kommender} Geburtstag{ bitte|}
+Muss ich {bald|diesen Monat} {ein Geschenk|Glückwünsche} {besorgen|schicken}
+
+## birthday_add
+{Trag|Speicher} {Annas|Toms|Omas} Geburtstag {am 3. Mai|am 12. Juni|ein}
+{Lisa|Mein Neffe|Frau Weber} hat am {14. Februar|20. Oktober} Geburtstag{, merk dir das|, trag es ein|}
+Neuer Geburtstag{: | }{Ben 5. März|Onkel Paul 1. Juli}
+{Merk dir|Speicher} den Geburtstag {von Felix|meiner Kollegin Jana|von Opa}
+Ich {will|möchte} einen Geburtstag {eintragen|speichern|hinzufügen}
+Kannst du {Sophies|den} Geburtstag {von Max|} {aufnehmen|speichern}
+
+## parcels
+{Öffne|Zeig mir|Geh zu} {meine|die} {Pakete|Sendungen|Lieferungen}
+{Pakete|Sendungen|Lieferungen} {anzeigen|öffnen|bitte}
+Ich {will|möchte} {meine Pakete|meine Lieferungen} {sehen|prüfen}
+{Wo|Wie} {finde ich|komme ich zu} {meinen Paketen|den Sendungen}
+Würden Sie mir meine Pakete zeigen
+
+## parcel_track
+Wo ist {mein|das} Paket {gerade|jetzt|von Amazon|mit den Schuhen}
+Wann kommt {mein|das} Paket{ an|}
+{Ist|Kommt} {mein Paket|die Lieferung} {heute|morgen|schon} {an|unterwegs|da}
+{Verfolg|Verfolge} {mein|das} Paket{ bitte|}
+{Wie weit|Wo} ist {die Sendung|die Lieferung} {mit dem Drucker|von gestern}
+{Sendungsstatus|Lieferstatus|Paketstatus}{ bitte| anzeigen|}
+Hat der {Paketbote|Zusteller} {schon was gebracht|mein Paket schon}
+
+## parcel_add
+{Füg|Füge} die {Sendungsnummer|Trackingnummer} {1Z999|JJD0001|DE12345} hinzu
+Neue Sendung{: | }{Bestellung Schuhe|Paket von Oma|Drucker}
+{Verfolg|Beobachte} {diese|die} {Sendungsnummer|Nummer} {AB123|JJD777}
+Ich hab eine {Sendungsnummer|Trackingnummer} bekommen, {speicher sie|trag sie ein}
+{Nimm|Trag} {das Paket|die Sendung} {von Zalando|vom Baumarkt} {auf|ein}
+Kannst du {eine neue Sendung|diese Trackingnummer} {anlegen|hinzufügen}
+
+## habits
+{Öffne|Zeig mir|Geh zu} {meine|die} {Gewohnheiten|Routinen}
+{Gewohnheiten|Routinen|Gewohnheitstracker} {anzeigen|öffnen|bitte}
+Ich {will|möchte} {meine Gewohnheiten|meine Routinen} {sehen|prüfen}
+Wo {finde|sehe} ich {meine Gewohnheiten|die Routinen}
+Würden Sie mir meine Gewohnheiten zeigen
+
+## habit_log
+Ich {hab|habe} {heute|eben} {meditiert|Sport gemacht|zwei Liter getrunken|gelesen}{, abhaken|, eintragen|}
+{Hak|Hake} {Meditation|Laufen|Lesen|Zähne putzen} für heute ab
+{Joggen|Yoga|Vokabeln lernen} {heute|für heute} {geschafft|erledigt|gemacht}
+{Markier|Markiere} {Wasser trinken|Spazieren gehen} als {geschafft|erledigt}
+{Trag|Vermerk} {mein Training|die Meditation} für heute ein
+Gewohnheit erledigt{: | }{Dehnen|Tagebuch|früh aufstehen}
+
+## habit_streak
+Wie viele Tage {am Stück|in Folge|hintereinander} hab ich {meditiert|trainiert|gelesen}
+Wie lang ist meine {Serie|Strähne} {beim Laufen|beim Lesen|bei Yoga}
+Wie lange {halte ich|schaffe ich} {das Joggen|das Meditieren} schon durch
+{Meine|Wie ist meine} Serie{ bitte| anzeigen|}
+Hab ich {meine Serie|die Kette} {unterbrochen|gehalten}
+{Seit wann|Wie viele Tage schon} {mache ich|trinke ich} {Sport|genug Wasser}
+
+## medications
+{Öffne|Zeig mir|Geh zu} {meine|die} {Medikamente|Tabletten|Medikamentenliste}
+{Medikamente|Medikamentenplan|Tabletten} {anzeigen|öffnen|bitte}
+Ich {will|möchte} {meine Medikamente|meinen Medikamentenplan} {sehen|prüfen}
+{Welche|Was für} {Tabletten|Medikamente} {nehme ich|muss ich nehmen}
+Würden Sie mir meine Medikamente zeigen
+
+## medication_add
+{Füg|Füge} {Ibuprofen|Vitamin D|Blutdrucktabletten} {zu meinen Medikamenten|zum Plan} hinzu
+Neues Medikament{: | }{Antibiotikum dreimal täglich|Magnesium abends}
+Ich {muss|soll} ab {heute|morgen} {Antibiotika|Eisentabletten} nehmen{, trag das ein|}
+{Nimm|Trag} {Aspirin|die neuen Tabletten} {in den Plan|in die Liste} {auf|ein}
+Der Arzt hat mir {Tropfen|Tabletten|ein Spray} verschrieben, {trag sie ein|nimm sie auf}
+Kannst du {ein neues Medikament|Omega 3} {anlegen|hinzufügen}
+
+## medication_taken
+Ich {hab|habe} {meine Tabletten|das Medikament|Vitamin D} {genommen|eingenommen}
+{Tablette|Medikament|Morgendosis} {genommen|erledigt|eingenommen}{, abhaken|}
+{Hak|Hake} {die Tablette|das Medikament} {für heute|für heute morgen} ab
+{Vermerk|Bestätige}, dass ich {die Tabletten|das Antibiotikum} genommen habe
+{Abenddosis|Mittagstablette} ist {drin|genommen}
+Hab ich {heute|heute früh} {meine Tabletten|das Medikament} schon genommen
