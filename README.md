@@ -138,6 +138,35 @@ it without a single line in your `proguard-rules.pro`; the sample app proves tha
 
 ---
 
+## 🤖 Skill for AI coding agents
+
+Let your coding agent do the integration. [`skills/assistantkit/SKILL.md`](./skills/assistantkit/SKILL.md)
+teaches an agent such as Claude Code how to wire AssistantKit into an app, write skills with the
+right keywords and word groups, build flows, and prove the matching with JVM tests. Add it to your
+project once:
+
+```bash
+# Claude Code
+mkdir -p .claude/skills/assistantkit
+curl -fsSL https://raw.githubusercontent.com/michael-winkler/AssistantKit/main/skills/assistantkit/SKILL.md   -o .claude/skills/assistantkit/SKILL.md
+
+# Other agents that read .agents/skills
+mkdir -p .agents/skills/assistantkit
+curl -fsSL https://raw.githubusercontent.com/michael-winkler/AssistantKit/main/skills/assistantkit/SKILL.md   -o .agents/skills/assistantkit/SKILL.md
+```
+
+Then just ask, for example:
+
+> *Add AssistantKit to the app and give it a skill that tells me how many orders are due today,
+> in German and English, with a test.*
+
+> *The assistant does not understand "Wo ist mein Auftrag 2027003" - fix it.*
+
+The agent follows the skill: the catalogue entry, the strings in every language, the job, and a
+test with the sentences people say, a close neighbour and a negation.
+
+---
+
 ## 📱 Sample App
 The `:app` module is a small notes app that hands its abilities to the assistant: counting notes,
 creating a note, a three-step reminder flow and a destructive action with confirmation.
