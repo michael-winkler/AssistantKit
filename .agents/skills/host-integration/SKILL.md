@@ -15,7 +15,7 @@ app (`AssistantNeutralityTest`).
 
 ## Wiring an app (once)
 
-1. Dependency: `implementation("com.github.michael-winkler.AssistantKit:compose:<version>")`
+1. Dependency: `implementation("com.github.michael-winkler:AssistantKit:<version>")`
    (JitPack repository in `settings.gradle.kts`). For a local test before a release:
    `./gradlew :compose:publishToMavenLocal` here and `mavenLocal()` plus
    `com.nmd.assistantkit:compose:<version>` in the app.

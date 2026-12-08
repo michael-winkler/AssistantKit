@@ -2,7 +2,7 @@
 
 ## Module Structure
 - **`:compose`**: the library (`com.nmd.assistantkit`). Published as
-  `com.github.michael-winkler.AssistantKit:compose` via JitPack.
+  `com.github.michael-winkler:AssistantKit` via JitPack.
 - **`:app`**: the sample host (`com.nmd.assistantKitSample`, applicationId `com.nmd.assistantKit`).
   It only demonstrates the public API; no library logic lives there.
 

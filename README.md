@@ -89,7 +89,7 @@ Replace `LATEST_VERSION` with [![](https://jitpack.io/v/michael-winkler/Assistan
 
 ```kotlin
 dependencies {
-    implementation("com.github.michael-winkler.AssistantKit:compose:LATEST_VERSION")
+    implementation("com.github.michael-winkler:AssistantKit:LATEST_VERSION")
 }
 ```
 
