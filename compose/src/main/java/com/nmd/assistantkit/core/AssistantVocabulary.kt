@@ -247,60 +247,63 @@ object AssistantVocabulary {
         ),
         "en" to mapOf(
             AssistantWordGroup.CREATE to family(
-                "create,add,enter,log,record,book,write down,make,put"
+                "create,add,enter,log,record,book,write down,make,put,set up"
             ),
-            AssistantWordGroup.REQUEST to family("request,apply for,submit,hand in"),
-            AssistantWordGroup.REPORT to family("report,notify,tell"),
+            AssistantWordGroup.REQUEST to family("request,apply for,submit,hand in,ask for,file"),
+            AssistantWordGroup.REPORT to family("report,notify,tell,inform,let know,flag"),
             AssistantWordGroup.COPY to family("copy,duplicate,repeat"),
-            AssistantWordGroup.SHOW to family("show,display"),
-            AssistantWordGroup.OPEN to family("open"),
-            AssistantWordGroup.START to family("start,begin"),
-            AssistantWordGroup.STOP to family("stop,end,finish"),
-            AssistantWordGroup.DESIRE to family("want,need,would like"),
+            AssistantWordGroup.SHOW to family("show,display,view,bring up,pull up"),
+            AssistantWordGroup.OPEN to family("open,go to,launch,navigate to,switch to"),
+            AssistantWordGroup.START to family("start,begin,turn on,switch on,enable,activate"),
+            AssistantWordGroup.STOP to family("stop,end,finish,turn off,switch off,disable,deactivate,pause"),
+            AssistantWordGroup.DESIRE to family("want,need,would like,wanna,wish"),
             AssistantWordGroup.TAKE to family("take"),
-            AssistantWordGroup.SEARCH to family("search,find,look for,look up"),
-            AssistantWordGroup.CHANGE to family("change,changed,edit,update,correct"),
+            AssistantWordGroup.SEARCH to family("search,find,look for,look up,locate,track down,check for"),
+            AssistantWordGroup.CHANGE to family("change,changed,edit,update,correct,modify,adjust,alter,rename"),
             AssistantWordGroup.BALANCE to family("remaining,left,how much,how many"),
             AssistantWordGroup.REMAINDER to family("still,already"),
-            AssistantWordGroup.CANCEL to family("cancel,delete,remove,withdraw,undo,revoke,clear,get rid of,wipe")
+            AssistantWordGroup.CANCEL to family("cancel,delete,remove,withdraw,undo,revoke,clear,get rid of,wipe,erase,discard,scrap,call off,abort")
         ),
         "pl" to mapOf(
             AssistantWordGroup.CREATE to family(
-                "wprowadz,wprowadź,dodaj,zarejestruj,utworz,utwórz,zapisz,zrob,zrób,napisz"
+                "wprowadz,wprowadź,dodaj,zarejestruj,utworz,utwórz,zapisz,zrob,zrób,napisz," +
+                        "dodac,dodać,utworzyc,utworzyć,stworz,stwórz,stworzyc,stworzyć,wpisz,wpisac,wpisać," +
+                        "zapisac,zapisać,dopisz,ustaw,ustawic,ustawić"
             ),
             AssistantWordGroup.COPY to family("skopiuj,kopiuj,duplikuj"),
-            AssistantWordGroup.SHOW to family("pokaz,pokaż,wyswietl,wyświetl"),
-            AssistantWordGroup.OPEN to family("otworz,otwórz,przejdz,przejdź"),
-            AssistantWordGroup.REPORT to family("zglos,zgłoś,zglosic,zgłosić,powiadom"),
-            AssistantWordGroup.DESIRE to family("chce,chcę,potrzebuje,potrzebuję"),
+            AssistantWordGroup.SHOW to family("pokaz,pokaż,wyswietl,wyświetl,pokazac,pokazać,wyswietlic,wyświetlić,zobacz"),
+            AssistantWordGroup.OPEN to family("otworz,otwórz,przejdz,przejdź,otworzyc,otworzyć,przejsc,przejść"),
+            AssistantWordGroup.REPORT to family("zglos,zgłoś,zglosic,zgłosić,powiadom,powiadomic,powiadomić"),
+            AssistantWordGroup.DESIRE to family("chce,chcę,potrzebuje,potrzebuję,chcialbym,chciałbym,chcialabym,chciałabym"),
             AssistantWordGroup.REQUEST to family("wnioskuj,zloz wniosek,złóż wniosek"),
             AssistantWordGroup.TAKE to family("wez,weź"),
-            AssistantWordGroup.SEARCH to family("szukaj,znajdz,znajdź,wyszukaj,poszukaj"),
-            AssistantWordGroup.START to family("zacznij,rozpocznij,startuj,uruchom"),
-            AssistantWordGroup.CHANGE to family("zmien,zmień,zmienil,zmienił,edytuj,popraw,zaktualizuj"),
-            AssistantWordGroup.STOP to family("zakoncz,zakończ,zatrzymaj,skoncz,skończ"),
+            AssistantWordGroup.SEARCH to family("szukaj,znajdz,znajdź,wyszukaj,poszukaj,szukac,szukać,znalezc,znaleźć,wyszukac,wyszukać"),
+            AssistantWordGroup.START to family("zacznij,rozpocznij,startuj,uruchom,zaczac,zacząć,rozpoczac,rozpocząć,uruchomic,uruchomić,wlacz,włącz,wlaczyc,włączyć"),
+            AssistantWordGroup.CHANGE to family("zmien,zmień,zmienil,zmienił,edytuj,popraw,zaktualizuj,zmienic,zmienić,edytowac,edytować,poprawic,poprawić"),
+            AssistantWordGroup.STOP to family("zakoncz,zakończ,zatrzymaj,skoncz,skończ,zakonczyc,zakończyć,zatrzymac,zatrzymać,wylacz,wyłącz,wylaczyc,wyłączyć"),
             AssistantWordGroup.BALANCE to family("pozostaly,pozostały,ile,zostalo,zostało"),
             AssistantWordGroup.REMAINDER to family("jeszcze,juz,już"),
-            AssistantWordGroup.CANCEL to family("anuluj,usun,usuń,wycofaj,skasuj,odwolaj,odwołaj,wyczysc,wyczyść")
+            AssistantWordGroup.CANCEL to family("anuluj,usun,usuń,wycofaj,skasuj,odwolaj,odwołaj,wyczysc,wyczyść,usunac,usunąć,anulowac,anulować,skasowac,skasować,wyczyscic,wyczyścić")
         ),
         "cs" to mapOf(
             AssistantWordGroup.CREATE to family(
-                "zadej,pridej,přidej,zaevidovat,vytvor,vytvoř,zapis,zapiš,udelej,udělej,napis,napiš"
+                "zadej,pridej,přidej,zaevidovat,vytvor,vytvoř,zapis,zapiš,udelej,udělej,napis,napiš," +
+                        "pridat,přidat,vytvorit,vytvořit,zapsat,udelat,udělat,zadat,napsat"
             ),
             AssistantWordGroup.COPY to family("kopiruj,kopíruj,zkopiruj,zkopíruj,duplikuj"),
-            AssistantWordGroup.SHOW to family("ukaz,ukaž,zobraz"),
-            AssistantWordGroup.OPEN to family("otevri,otevři,prejdi,přejdi"),
-            AssistantWordGroup.REPORT to family("nahlas,nahlaš,nahlasit,nahlásit,oznam"),
-            AssistantWordGroup.DESIRE to family("chci,potrebuji,potřebuji"),
+            AssistantWordGroup.SHOW to family("ukaz,ukaž,zobraz,ukazat,ukázat,zobrazit"),
+            AssistantWordGroup.OPEN to family("otevri,otevři,prejdi,přejdi,otevrit,otevřít,prejit,přejít"),
+            AssistantWordGroup.REPORT to family("nahlas,nahlaš,nahlasit,nahlásit,oznam,oznamit,oznámit"),
+            AssistantWordGroup.DESIRE to family("chci,potrebuji,potřebuji,chtel bych,chtěl bych,chtela bych,chtěla bych"),
             AssistantWordGroup.REQUEST to family("zazadat,zažádat,podat zadost,podat žádost"),
             AssistantWordGroup.TAKE to family("vzit,vzít"),
             AssistantWordGroup.SEARCH to family("hledej,najdi,vyhledej,hledat,najit,najít"),
-            AssistantWordGroup.START to family("zacni,začni,spust,spusť,zahaj"),
-            AssistantWordGroup.CHANGE to family("zmen,změň,zmenil,změnil,uprav,oprav,aktualizuj"),
-            AssistantWordGroup.STOP to family("ukonci,ukonči,zastav,skonci,skonči"),
+            AssistantWordGroup.START to family("zacni,začni,spust,spusť,zahaj,zacit,začít,spustit,zapni,zapnout"),
+            AssistantWordGroup.CHANGE to family("zmen,změň,zmenil,změnil,uprav,oprav,aktualizuj,zmenit,změnit,upravit,opravit"),
+            AssistantWordGroup.STOP to family("ukonci,ukonči,zastav,skonci,skonči,ukoncit,ukončit,zastavit,vypni,vypnout"),
             AssistantWordGroup.BALANCE to family("zbyvajici,zbývající,kolik,zbyva,zbývá"),
             AssistantWordGroup.REMAINDER to family("jeste,ještě,uz,už"),
-            AssistantWordGroup.CANCEL to family("zrus,zruš,smaz,smaž,odstran,odstraň,stornovat,vymaz,vymaž")
+            AssistantWordGroup.CANCEL to family("zrus,zruš,smaz,smaž,odstran,odstraň,stornovat,vymaz,vymaž,zrusit,zrušit,smazat,odstranit,vymazat")
         )
     )
 }

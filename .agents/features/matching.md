@@ -24,7 +24,8 @@
    "don't" is joined back into "dont"; a Czech verb with "ne" written on ("nemaž") refuses. A
    refusal followed by "sondern"/"but"/"ale"/"nur" (or at the start of the sentence, by a comma)
    is a correction: what follows is read on its own when it names something.
-   A word of a date ("nächste Woche") counts for a keyword only written out, never inflected.
+   A word that is only part of a date (the "nächste" of "nächste Woche", the "next" of "next
+   week") counts for no keyword; a word that is a date by itself ("heute") still does.
    The corpus report ends with a knowledge table: verb words, expanded keywords and the intent
    model's parameters per language, and the size of the concepts.
 4. **Semantics** (`AssistantSemantics`): negation scope, questions vs. instructions, two requests

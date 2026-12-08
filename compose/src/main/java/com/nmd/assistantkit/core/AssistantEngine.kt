@@ -209,7 +209,7 @@ internal class AssistantWords(
     val spoken: Set<String>,
     /** Words joined by the matcher - the parts of "E-Mail-Adresse" - that count only as themselves. */
     val exact: Set<String> = emptySet(),
-    /** Words of a date or a period - "nächste Woche" - that count only written out in a keyword. */
+    /** Words that are only part of a date - the "nächste" of "nächste Woche" - and count for nothing. */
     val dated: Set<String> = emptySet()
 ) : AbstractList<String>() {
     override val size: Int get() = all.size
@@ -2250,9 +2250,10 @@ object AssistantEngine {
         if (tokens is AssistantWords && token in tokens.dated) {
             // **A date says when, not what.** "Trag nächste Woche einen Termin ein" read the
             // "nächste" of the week as the "nächster" of "nächster Termin" and answered with the
-            // next appointment, sure of itself. A word of a date counts for a keyword that writes
-            // it out ("was habe ich heute vor"), and never in another shape.
-            if (word == token) SCORE_KEYWORD else 0
+            // next appointment, sure of itself - and "Add an appointment next week" did the same
+            // with the word written out. A word that is only part of a date counts for nothing;
+            // a word that is a date by itself ("heute", "today") is not marked (see [dated]).
+            0
         } else if (tokens is AssistantWords && token in tokens.exact) {
             when {
                 word == token -> SCORE_KEYWORD
@@ -2509,7 +2510,9 @@ object AssistantEngine {
 
     /** The words with the words of the input's dates marked - see [AssistantWords.dated]. */
     private fun dated(words: AssistantWords, query: String, today: LocalDate): AssistantWords =
-        AssistantPeriods.words(query, today).takeIf { it.isNotEmpty() }
+        AssistantPeriods.words(query, today)
+            .filter { AssistantPeriods.words(it, today).isEmpty() }
+            .toSet().takeIf { it.isNotEmpty() }
             ?.let { AssistantWords(words, words.spoken, words.exact, it) }
             ?: words
 
