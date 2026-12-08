@@ -9,6 +9,7 @@ import com.nmd.assistantkit.core.AssistantExecution.Run
 import com.nmd.assistantkit.core.AssistantIcon
 import com.nmd.assistantkit.core.AssistantIndex
 import com.nmd.assistantkit.core.AssistantIndexBuilder
+import com.nmd.assistantkit.core.AssistantSemanticCategory
 import com.nmd.assistantkit.core.AssistantWordGroup.CANCEL
 import com.nmd.assistantkit.core.AssistantWordGroup.CREATE
 import com.nmd.assistantkit.core.assistantCatalog
@@ -149,7 +150,9 @@ internal object CorpusCatalog {
                 ),
                 exampleRes = t("Erinnere mich morgen um 9", "Remind me tomorrow at 9", "Przypomnij mi jutro o 9", "Připomeň mi zítra v 9"),
                 execution = Flow(REMINDER_CREATE, noFlow),
-                verbs = setOf(CREATE)
+                verbs = setOf(CREATE),
+                // A day beside the bare subject means this action, as a host declares it.
+                impliedBy = setOf(AssistantSemanticCategory.DATE)
             )
             action(
                 id = REMINDER_CLEAR,
@@ -192,7 +195,9 @@ internal object CorpusCatalog {
                 ),
                 exampleRes = t("Trag mir einen Termin ein", "Add an appointment", "Dodaj spotkanie", "Přidej schůzku"),
                 execution = Flow(APPOINTMENT_CREATE, noFlow),
-                verbs = setOf(CREATE)
+                verbs = setOf(CREATE),
+                // A day beside the bare subject means this action, as a host declares it.
+                impliedBy = setOf(AssistantSemanticCategory.DATE)
             )
             action(
                 id = APPOINTMENT_NEXT,
@@ -235,7 +240,9 @@ internal object CorpusCatalog {
                 ),
                 exampleRes = t("Neue Aufgabe anlegen", "Add a new task", "Dodaj nowe zadanie", "Přidej nový úkol"),
                 execution = Flow(TASK_CREATE, noFlow),
-                verbs = setOf(CREATE)
+                verbs = setOf(CREATE),
+                // A day beside the bare subject means this action, as a host declares it.
+                impliedBy = setOf(AssistantSemanticCategory.DATE)
             )
             action(
                 id = TASK_OPEN,

@@ -194,7 +194,8 @@ object AssistantVocabulary {
             ),
             AssistantWordGroup.CANCEL to family(
                 "stornieren,storniere,storno,loeschen,loesche,entfernen,entferne,zuruecknehmen," +
-                        "zurueckziehen,abbrechen,brich ab,rueckgaengig,widerrufen,absagen,absage"
+                        "zurueckziehen,abbrechen,brich ab,rueckgaengig,widerrufen,absagen,absage," +
+                        "weg mit,mach weg,wegmachen,loswerden"
             ),
             AssistantWordGroup.PLANNED to family("geplanter,geplanten"),
             AssistantWordGroup.DESIRE to family("moechte,brauche,haette gern,haett gern,will"),
@@ -222,7 +223,7 @@ object AssistantVocabulary {
             AssistantWordGroup.TAKE to family("take"),
             AssistantWordGroup.BALANCE to family("remaining,left,how much,how many"),
             AssistantWordGroup.REMAINDER to family("still,already"),
-            AssistantWordGroup.CANCEL to family("cancel,delete,remove,withdraw,undo,revoke")
+            AssistantWordGroup.CANCEL to family("cancel,delete,remove,withdraw,undo,revoke,clear,get rid of,wipe")
         ),
         "pl" to mapOf(
             AssistantWordGroup.CREATE to family(
@@ -237,7 +238,7 @@ object AssistantVocabulary {
             AssistantWordGroup.TAKE to family("wez,weź"),
             AssistantWordGroup.BALANCE to family("pozostaly,pozostały,ile,zostalo,zostało"),
             AssistantWordGroup.REMAINDER to family("jeszcze,juz,już"),
-            AssistantWordGroup.CANCEL to family("anuluj,usun,usuń,wycofaj,skasuj,odwolaj,odwołaj")
+            AssistantWordGroup.CANCEL to family("anuluj,usun,usuń,wycofaj,skasuj,odwolaj,odwołaj,wyczysc,wyczyść")
         ),
         "cs" to mapOf(
             AssistantWordGroup.CREATE to family(
@@ -252,7 +253,7 @@ object AssistantVocabulary {
             AssistantWordGroup.TAKE to family("vzit,vzít"),
             AssistantWordGroup.BALANCE to family("zbyvajici,zbývající,kolik,zbyva,zbývá"),
             AssistantWordGroup.REMAINDER to family("jeste,ještě,uz,už"),
-            AssistantWordGroup.CANCEL to family("zrus,zruš,smaz,smaž,odstran,odstraň,stornovat")
+            AssistantWordGroup.CANCEL to family("zrus,zruš,smaz,smaž,odstran,odstraň,stornovat,vymaz,vymaž")
         )
     )
 }

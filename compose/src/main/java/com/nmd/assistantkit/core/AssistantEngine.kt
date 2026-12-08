@@ -592,6 +592,17 @@ object AssistantEngine {
         setOf("wie", "warum", "wieso", "weshalb", "erklaer", "erklare", "was")
 
     /**
+     * The same words in the other languages. Without them an English, Polish or Czech question was
+     * a question only when it ended in a question mark - which is typed by roughly nobody on a
+     * telephone - and "What do I still have to do" was taken as an order.
+     */
+    private val QUESTION_WORDS_BY_LANGUAGE = mapOf(
+        "en" to setOf("what", "how", "why", "when", "where", "which", "explain"),
+        "pl" to setOf("jak", "dlaczego", "czemu", "co", "kiedy", "gdzie", "ile", "wyjasn"),
+        "cs" to setOf("jak", "proc", "co", "kdy", "kde", "kolik", "vysvetli")
+    )
+
+    /**
      * How much longer than the question word the input's word may be.
      *
      * Enough for "erklaere" and "erklaer mir", not enough for "Erklaervideo". A word start was
@@ -806,6 +817,14 @@ object AssistantEngine {
         val comparedTexts: Int = 0
     )
 
+    /**
+     * Two numbers joined by an arithmetic word, normalised - a calculation in any of the four
+     * languages ("17 mal 23", "5 plus 3", "20 geteilt durch 4", "6 times 7", "3 razy 4", "2 krat 8").
+     */
+    private val CALCULATION = Regex(
+        """\b\d+\s*(mal|x|plus|minus|geteilt|durch|hoch|times|divided|razy|podzielone|krat|deleno)\s*\d+\b"""
+    )
+
     /** How many nanoseconds go into a microsecond. */
     private const val NANOS_PER_MICRO = 1_000L
 
@@ -836,6 +855,13 @@ object AssistantEngine {
         // "nachtragen" - the conversation answers a greeting before it gets here, and a reading
         // that is asked anyway must not turn the good night into a time entry.
         if (tokens.isEmpty() || available.isEmpty() || smallTalk(query, index) != null) {
+            return AssistantUnderstanding.Unclear(suggestions(available))
+        }
+
+        // **A sum is not a request.** "Wie viel ist 17 mal 23" read the two numbers as a time and
+        // the "wie viel" as a question about a balance, and carried out whatever counted things.
+        // No catalogue calculates; the sentence is turned away as plainly as the weather.
+        if (CALCULATION.containsMatchIn(normalized)) {
             return AssistantUnderstanding.Unclear(suggestions(available))
         }
 
@@ -886,7 +912,7 @@ object AssistantEngine {
 
         // Does the sentence name something being **done**, or ask? Checked against the same words
         // the matcher scores with, so that "faengt an" counts as "anfangen" here too.
-        val isQuestion = asksQuestion(query)
+        val isQuestion = asksQuestion(query, index.language)
         val hasAction = tokens.any { token ->
             index.commandWords.any { it == token || (shares(it, token) && isEnding(it, token)) }
         }
@@ -941,6 +967,20 @@ object AssistantEngine {
                     doubt = AssistantDoubt.QUESTION
                 )
             }
+        }
+
+        // **A "no" to a door opens nothing either.** "Ich mag keine Notizen" refuses the very
+        // subject the door is named after, and asks for nothing and orders nothing. Opening the
+        // notes answered a sentence nobody said; what was understood is offered instead, and the
+        // tap is the consent - as for a refused action above. A question ("Warum habe ich keine
+        // ...") and an instruction carry their own intent and go the normal way.
+        if (bestSkill != null && bestSkill.first.skill.ability == AssistantAbility.OPEN &&
+            meaning.refuses && !meaning.isQuestion && !meaning.asksYesNo && !hasAction
+        ) {
+            return AssistantUnderstanding.NeedsClarification(
+                candidates = listOf(bestSkill.first.skill),
+                doubt = AssistantDoubt.NEGATED
+            )
         }
 
         // A question wants to be explained. "How do I request leave?" should bring the help text -
@@ -1435,10 +1475,18 @@ object AssistantEngine {
         val answers = best.first.skill.writes ||
                 best.first.skill.ability == AssistantAbility.OPEN
 
-        if (!answers || !meaning.asksState) return best
+        // **A question about a day wants that day's data.** "Was habe ich morgen für Termine"
+        // named the calendar and a day, and opened the calendar - safe, and not what was asked:
+        // the answer for that day is what a reading capability of the module fetches. The day
+        // names the reading the way a counted amount does, so it is taken on the same terms.
+        val asksAboutDay = (meaning.isQuestion || meaning.asksYesNo) &&
+                best.first.skill.ability == AssistantAbility.OPEN &&
+                AssistantSemanticCategory.DATE in meaning
+
+        if (!answers || !(meaning.asksState || asksAboutDay)) return best
 
         val module = best.first.skill.module ?: return best
-        val named = AssistantSemanticCategory.NUMBER in meaning
+        val named = AssistantSemanticCategory.NUMBER in meaning || asksAboutDay
 
         return scores.firstOrNull { (entry, points) ->
             entry.skill.module == module &&
@@ -2064,13 +2112,20 @@ object AssistantEngine {
      * being a question. Public because the semantic layer reads the same signal, and two readings
      * of "is this a question" would drift apart on the first word added to either.
      */
-    fun asksQuestion(query: String): Boolean =
-        tokenize(query).any { isQuestionWord(it) } || query.trimEnd().endsWith(QUESTION_MARK)
+    fun asksQuestion(query: String, language: String = "de"): Boolean =
+        tokenize(query).any { isQuestionWord(it, language) } || query.trimEnd().endsWith(QUESTION_MARK)
 
-    /** Whether this word of the input is one of the words a question is asked with. */
-    private fun isQuestionWord(token: String): Boolean = QUESTION_WORDS.any { word ->
-        token.startsWith(word) && token.length <= word.length + QUESTION_WORD_SLACK
-    }
+    /**
+     * Whether this word of the input is one of the words a question is asked with.
+     *
+     * The German words count in every language, as they always have; the index's own language adds
+     * its words. Per language, because the slack would let a short word of one language claim a
+     * word of another - the Polish "co" would take the English "copy".
+     */
+    private fun isQuestionWord(token: String, language: String): Boolean =
+        (QUESTION_WORDS + QUESTION_WORDS_BY_LANGUAGE[language].orEmpty()).any { word ->
+            token.startsWith(word) && token.length <= word.length + QUESTION_WORD_SLACK
+        }
 
     /**
      * Whether a sentence is nothing but a greeting - "Hallo", "Servus", "Guten Morgen".

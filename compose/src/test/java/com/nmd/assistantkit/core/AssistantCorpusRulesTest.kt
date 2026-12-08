@@ -1,0 +1,83 @@
+package com.nmd.assistantkit.core
+
+import com.nmd.assistantkit.corpus.CorpusCatalog
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+/**
+ * The rules the first round of corpus work added, each pinned to the sentence it was written for.
+ *
+ * The corpus (`AssistantCorpusTest`) says how much lands; these say why a given sentence does, so a
+ * later change that undoes one of them fails here by name rather than as a figure that dropped.
+ */
+class AssistantCorpusRulesTest {
+
+    private val today = LocalDate.of(2026, 3, 11)
+    private val german = CorpusCatalog.index("de")
+    private val english = CorpusCatalog.index("en")
+
+    private fun understand(sentence: String, index: AssistantIndex = german) =
+        AssistantEngine.understand(sentence, index, today)
+
+    private fun actsOn(sentence: String, index: AssistantIndex = german): String? =
+        (understand(sentence, index) as? AssistantUnderstanding.Act)?.skill?.id
+
+    @Test
+    fun aRefusalOfForgettingAsksToRemember() {
+        assertFalse(AssistantSemantics.read("Vergiss nicht, mich an den Müll zu erinnern", german, today).refuses)
+        assertFalse(AssistantSemantics.read("Nicht vergessen: Zahnarzt", german, today).refuses)
+        assertFalse(AssistantSemantics.read("Don't forget the meeting", english, today).refuses)
+        assertTrue(AssistantSemantics.read("Ich will keine Erinnerung anlegen", german, today).refuses)
+        assertEquals(CorpusCatalog.REMINDER_CREATE, actsOn("Vergiss nicht, mich an den Müll zu erinnern"))
+    }
+
+    @Test
+    fun aCalculationIsNotARequest() {
+        listOf("Wie viel ist 17 mal 23", "5 plus 3", "Was ist 20 geteilt durch 4").forEach {
+            assertFalse(it, understand(it) is AssistantUnderstanding.Act)
+        }
+        assertFalse(understand("What is 6 times 7", english) is AssistantUnderstanding.Act)
+    }
+
+    @Test
+    fun aQuestionAboutADayGetsThatDaysData() {
+        assertEquals(CorpusCatalog.APPOINTMENT_NEXT, actsOn("Was habe ich morgen für Termine"))
+        assertEquals(CorpusCatalog.APPOINTMENT_NEXT, actsOn("Anything on my calendar today", english))
+        // Without a day the door stays the answer: nothing names a reading.
+        assertEquals(CorpusCatalog.CALENDAR, actsOn("Zeig mir den Kalender"))
+    }
+
+    @Test
+    fun questionWordsCountInTheIndexLanguage() {
+        assertTrue(AssistantEngine.asksQuestion("What do I still have to do", "en"))
+        assertTrue(AssistantEngine.asksQuestion("Co jeszcze muszę zrobić", "pl"))
+        assertTrue(AssistantEngine.asksQuestion("Kdy mám schůzku", "cs"))
+        // The short Polish "co" must not reach into another language.
+        assertFalse(AssistantEngine.asksQuestion("copy my note", "en"))
+        assertTrue(AssistantEngine.asksQuestion("Wie viele Notizen habe ich", "en"))
+    }
+
+    @Test
+    fun aRefusedDoorAsksBackInsteadOfOpening() {
+        val refused = understand("Ich mag keine Notizen")
+        assertTrue(refused is AssistantUnderstanding.NeedsClarification)
+        assertEquals(AssistantDoubt.NEGATED, (refused as AssistantUnderstanding.NeedsClarification).doubt)
+        // A question with a "keine" in it is still a question, not a refusal to ask back about.
+        val asked = understand("Warum habe ich keine Notizen")
+        assertFalse((asked as? AssistantUnderstanding.NeedsClarification)?.doubt == AssistantDoubt.NEGATED)
+    }
+
+    @Test
+    fun everydayWaysOfThrowingAwayCountAsCancel() {
+        assertEquals(CorpusCatalog.REMINDER_CLEAR, actsOn("Weg mit den Erinnerungen"))
+        assertEquals(CorpusCatalog.REMINDER_CLEAR, actsOn("Clear my reminders", english))
+    }
+
+    @Test
+    fun aDayBesideTheBareSubjectMeansTheActionTheHostDeclared() {
+        assertEquals(CorpusCatalog.APPOINTMENT_CREATE, actsOn("Am 3. März habe ich einen Termin beim Arzt"))
+    }
+}

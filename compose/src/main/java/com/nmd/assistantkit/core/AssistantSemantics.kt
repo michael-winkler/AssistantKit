@@ -255,7 +255,9 @@ object AssistantSemantics {
         // it is the one signal that must never be lost to a filter. A pseudo-negation is skipped:
         // "nicht nur" says the opposite of "nicht".
         words.forEachIndexed { at, word ->
-            if (word in index.negationWords && words.getOrNull(at + 1) !in PSEUDO) {
+            if (word in index.negationWords && words.getOrNull(at + 1) !in PSEUDO &&
+                !remembers(words, at)
+            ) {
                 taken[at] = true
                 tokens += AssistantSemanticToken(
                     AssistantSemanticCategory.NEGATION, word, clause = clauses[at]
@@ -319,7 +321,7 @@ object AssistantSemantics {
             }
         }
 
-        if (AssistantEngine.asksQuestion(query)) {
+        if (AssistantEngine.asksQuestion(query, index.language)) {
             tokens += AssistantSemanticToken(AssistantSemanticCategory.QUESTION, query)
         }
 
@@ -366,8 +368,23 @@ object AssistantSemantics {
         val first = words.firstOrNull() ?: return false
         val second = words.getOrNull(1) ?: return false
 
-        return first in QUESTION_VERBS && second in QUESTION_PERSONS
+        return first in QUESTION_VERBS && second in QUESTION_PERSONS ||
+                first in YES_NO_STARTS ||
+                first in OTHER_QUESTION_VERBS && second in OTHER_QUESTION_PERSONS
     }
+
+    /** Words that make a yes-or-no question of whatever follows: the Polish "czy". */
+    private val YES_NO_STARTS = setOf("czy")
+
+    /**
+     * The English verbs a yes-or-no question about oneself starts with - "Do I have ...", "Is
+     * there ...", "Anything on my ..." - and whom they have to be about. Kept apart from the German
+     * lists so that neither language's short words reach into the other.
+     */
+    private val OTHER_QUESTION_VERBS =
+        setOf("do", "does", "did", "is", "are", "am", "have", "has", "can", "will", "anything", "any")
+
+    private val OTHER_QUESTION_PERSONS = setOf("i", "my", "me", "there", "on", "we")
 
     /**
      * Which clause each word of the input belongs to.
@@ -410,6 +427,26 @@ object AssistantSemantics {
      * pseudo-negations, and skipping them is the cheapest correction in the whole rule.
      */
     private val PSEUDO = setOf("nur", "only", "just", "tylko", "jen", "pouze")
+
+    /**
+     * A refusal of forgetting is a request to remember.
+     *
+     * "Vergiss nicht, mich an den Müll zu erinnern", "nicht vergessen: Zahnarzt", "don't let me
+     * forget the meeting" carry a "nicht" and a "don't" - and ask for exactly the reminder they
+     * seem to refuse. Read as a refusal they were asked back about, the safe direction and still
+     * the wrong one. A negation with a word of forgetting close by (three words either side, within
+     * the same statement) is the double negative, not a no.
+     */
+    private fun remembers(words: List<String>, at: Int): Boolean =
+        (maxOf(0, at - FORGET_REACH)..minOf(words.lastIndex, at + FORGET_REACH)).any { near ->
+            near != at && FORGET.any { words[near].startsWith(it) }
+        }
+
+    /** How far from the negation a word of forgetting still belongs to it. */
+    private const val FORGET_REACH = 3
+
+    /** The stems of "to forget", normalised (umlauts spelled out), in the four languages. */
+    private val FORGET = listOf("vergiss", "vergess", "forget", "forgot", "zapomn", "zapome")
 
     /**
      * Which words of the input a wording claims - or `null` when it is not in there.
