@@ -209,7 +209,7 @@ internal class AssistantWords(
     val spoken: Set<String>,
     /** Words joined by the matcher - the parts of "E-Mail-Adresse" - that count only as themselves. */
     val exact: Set<String> = emptySet(),
-    /** Words that are only part of a date - the "nächste" of "nächste Woche" - and count for nothing. */
+    /** Words that are only part of a date - the "nächste" of "nächste Woche" - and count for little. */
     val dated: Set<String> = emptySet()
 ) : AbstractList<String>() {
     override val size: Int get() = all.size
@@ -646,7 +646,7 @@ object AssistantEngine {
             lookedFor(
                 words(allTokens, index.stopWords, index.language, query), allTokens, index, offered(index, isOffered)
             ),
-            query, today
+            query, today, index.language
         )
         val normalized = normalize(query)
         val weights = weightsFor(query, index, today)
@@ -853,7 +853,7 @@ object AssistantEngine {
         val available = offered(index, isOffered)
         val tokens = dated(
             lookedFor(words(allTokens, index.stopWords, index.language, query), allTokens, index, available),
-            query, today
+            query, today, index.language
         )
         val normalized = normalize(query)
         val meaning = AssistantSemantics.read(query, index, today)
@@ -2114,7 +2114,12 @@ object AssistantEngine {
                 // These do add up: two different phrases matching is two different things the user
                 // said, not the same word paid for twice.
                 words.size > 1 -> {
-                    val consumed = words.map { carriedToken(it, tokens) }
+                    // A keyword that **is** the period - "diese woche" - is said when the period
+                    // is, word for word; the damping of [AssistantWords.dated] is for a word of a
+                    // date standing in for something else.
+                    val period = tokens is AssistantWords &&
+                            words.all { it in tokens.dated && it in tokens }
+                    val consumed = if (period) words else words.map { carriedToken(it, tokens) }
 
                     // Each word of the phrase by a word of its own: "Arbeitsanweisungen zeigen"
                     // satisfied "zeiten zeigen" with the single "zeigen" - once as itself, once as
@@ -2251,9 +2256,15 @@ object AssistantEngine {
             // **A date says when, not what.** "Trag nächste Woche einen Termin ein" read the
             // "nächste" of the week as the "nächster" of "nächster Termin" and answered with the
             // next appointment, sure of itself - and "Add an appointment next week" did the same
-            // with the word written out. A word that is only part of a date counts for nothing;
-            // a word that is a date by itself ("heute", "today") is not marked (see [dated]).
-            0
+            // with the word written out. A word that is only part of a date counts for little:
+            // half when written out - a keyword that is itself the period ("diese woche") still
+            // carries - and a point inflected. A word that is a date by itself ("heute",
+            // "today") is not marked (see [dated]).
+            when {
+                word == token -> SCORE_KEYWORD_PREFIX
+                sameWord(word, token) -> SCORE_KEYWORD_SOUND
+                else -> 0
+            }
         } else if (tokens is AssistantWords && token in tokens.exact) {
             when {
                 word == token -> SCORE_KEYWORD
@@ -2509,8 +2520,10 @@ object AssistantEngine {
     }
 
     /** The words with the words of the input's dates marked - see [AssistantWords.dated]. */
-    private fun dated(words: AssistantWords, query: String, today: LocalDate): AssistantWords =
-        AssistantPeriods.words(query, today)
+    private fun dated(words: AssistantWords, query: String, today: LocalDate, language: String): AssistantWords =
+        // Only in an instruction. "Habe ich für nächste Woche schon Urlaub beantragt" asks after
+        // the next leave, and its "nächste" is the very word of that question.
+        if (asksQuestion(query, language)) words else AssistantPeriods.words(query, today)
             .filter { AssistantPeriods.words(it, today).isEmpty() }
             .toSet().takeIf { it.isNotEmpty() }
             ?.let { AssistantWords(words, words.spoken, words.exact, it) }
