@@ -118,7 +118,7 @@ object AssistantVocabulary {
         // took "Was steht heute noch an" away from the appointments on the word "steht" alone.
         val synonyms = groups.filterKeys { it !in NOT_INTERCHANGEABLE }
         val legacy = words(text).flatMap { keyword ->
-            (synonyms.values + SYNONYMS[language].orEmpty()).fold(listOf(keyword)) { variants, family ->
+            synonyms.values.fold(listOf(keyword)) { variants, family ->
                 variants.flatMap { variant ->
                     val padded = " $variant "
                     val verb = family.firstOrNull { " $it " in padded && it != variant }
@@ -153,39 +153,6 @@ object AssistantVocabulary {
         }
         return legacy + composed
     }
-
-    /**
-     * Words that stand in for each other in a keyword, and are no verb.
-     *
-     * "Wann ist mein **nächster** Termin" and "Wann ist mein **kommender** Termin" ask the same,
-     * and so do "příští schůzka" and "další schůzka". A catalogue writes one of them; the others
-     * are swapped in where it does, as the verbs of a group are. They are not a group of their
-     * own: nothing reads a sentence by them, they only widen what a keyword says.
-     */
-    private val SYNONYMS: Map<String, List<List<String>>> = mapOf(
-        "de" to listOf(
-            family("naechster,kommender,anstehender"),
-            family("naechste,kommende,anstehende"),
-            family("naechsten,kommenden,anstehenden"),
-            family("termin,verabredung,meeting,treffen"),
-            family("termine,verabredungen,meetings")
-        ),
-        "en" to listOf(
-            family("next,upcoming,coming up"),
-            family("meeting,appointment"),
-            family("meetings,appointments")
-        ),
-        "pl" to listOf(
-            family("nastepne,następne,kolejne,najblizsze,najbliższe"),
-            family("nastepny,następny,kolejny,najblizszy,najbliższy"),
-            family("spotkanie,wizyta,wizytę"),
-            family("spotkania,wizyty")
-        ),
-        "cs" to listOf(
-            family("pristi,příští,dalsi,další"),
-            family("schuzka,schůzka,schuzku,schůzku")
-        )
-    )
 
     /** The groups whose words belong together without meaning the same (see [keywords]). */
     private val NOT_INTERCHANGEABLE = setOf(

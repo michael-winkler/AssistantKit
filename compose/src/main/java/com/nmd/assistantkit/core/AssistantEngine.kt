@@ -1842,6 +1842,11 @@ object AssistantEngine {
         // It did: "lege an" became the word "anlege", which is one letter from "Anlage", and a
         // bare verb with no subject in it opened a module. A word the matcher built itself is
         // matched as itself or as an inflection of itself, and not by resemblance.
+        // **A word one may say for the other** (see [AssistantConcepts]): "Verabredung" for the
+        // "Termin" a catalogue wrote, "paystub" for its "payslip". Worth what an inflection is -
+        // the meaning is the same, the word is not - and never for a word the matcher built.
+        spoken && AssistantConcepts.related(word, token) -> SCORE_KEYWORD_INFLECTED
+
         isTypo(word, token) -> if (spoken) SCORE_KEYWORD_TYPO else 0
 
         // **A particle is a word of its own, not the start of one.** "nach", "unter", "vor" begin

@@ -19,6 +19,13 @@ internal class AssistantIntentModel private constructor(
     private val vocabulary: Set<String>
 ) {
 
+    /**
+     * How many numbers the model learnt: one likelihood per feature and class, and one for the
+     * features a class has not seen - what "parameters" means for a model of any size.
+     */
+    val parameters: Int
+        get() = classes.sumOf { it.likelihoods.size + 1 }
+
     /** Relative model support, not a calibrated probability of understanding or permission. */
     data class Prediction(val skill: AssistantSkill, val support: Double)
 

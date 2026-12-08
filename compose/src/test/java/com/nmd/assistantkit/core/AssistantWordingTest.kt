@@ -220,10 +220,16 @@ class AssistantWordingTest {
     }
 
     @Test
-    fun `words that stand in for each other widen a keyword`() {
-        assertTrue("kommender termin" in AssistantVocabulary.keywords("naechster termin", "de"))
-        assertTrue("upcoming meeting" in AssistantVocabulary.keywords("next meeting", "en"))
-        assertTrue("dalsi schuzka" in AssistantVocabulary.keywords("pristi schuzka", "cs"))
-        assertTrue("kolejne spotkanie" in AssistantVocabulary.keywords("nastepne spotkanie", "pl"))
+    fun `words that share a concept count as one`() {
+        assertTrue(AssistantConcepts.related("termin", "verabredungen"))
+        assertTrue(AssistantConcepts.related("naechster", "kommende"))
+        assertTrue(AssistantConcepts.related("fehler", "error"))
+        assertTrue(AssistantConcepts.related("pristi", "dalsi"))
+        assertFalse(AssistantConcepts.related("termin", "kalender"))
+        val calendar = AssistantIndex(
+            skills = listOf(entry("appointment_next", "Nächster Termin", "naechster termin")),
+            language = "de"
+        )
+        assertEquals("appointment_next", understood("kommende Verabredung", calendar))
     }
 }

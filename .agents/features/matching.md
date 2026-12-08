@@ -15,8 +15,9 @@
    "email"), counted only as themselves.
    A particle ("nach", "unter") never counts as the start of a longer keyword; words written
    together ("wieviele") are split; "daran"/"dass" open a German clause like "to"; a refusal of
-   forgetting ("vergiss nicht", "don't let me forget") adds the verb of reminding; non-verb
-   synonyms ("nächster/kommender", "příští/další") are swapped into keywords like verb groups.
+   forgetting ("vergiss nicht", "don't let me forget") adds the verb of reminding. Words that
+   share a concept (`AssistantConcepts`: "Termin/Verabredung/Meeting", "příští/další") count
+   like an inflection; a host's subjects never go there.
    "Gibt es eine ...", "Is there a ..." search like "Wo ist ..." when the thing is a door's own
    noun and no other capability's word; a Polish or Czech infinitive
    shares its stem with the imperative ("zanotować"/"zanotuj").
@@ -24,6 +25,8 @@
    refusal followed by "sondern"/"but"/"ale"/"nur" (or at the start of the sentence, by a comma)
    is a correction: what follows is read on its own when it names something.
    A word of a date ("nächste Woche") counts for a keyword only written out, never inflected.
+   The corpus report ends with a knowledge table: verb words, expanded keywords and the intent
+   model's parameters per language, and the size of the concepts.
 4. **Semantics** (`AssistantSemantics`): negation scope, questions vs. instructions, two requests
    in one sentence - the first is carried out, the second offered.
 5. **Help or skill**: the question bonus goes to help only when the question reached its heading,

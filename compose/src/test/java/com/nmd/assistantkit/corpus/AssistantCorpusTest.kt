@@ -1,7 +1,9 @@
 package com.nmd.assistantkit.corpus
 
+import com.nmd.assistantkit.core.AssistantConcepts
 import com.nmd.assistantkit.core.AssistantEngine
 import com.nmd.assistantkit.core.AssistantUnderstanding
+import com.nmd.assistantkit.core.AssistantVocabulary
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -70,6 +72,27 @@ class AssistantCorpusTest {
         )
     }
 
+    /**
+     * What the core knows, counted - the library's answer to "how many parameters": the words it
+     * reads a sentence with, the concepts that make one word stand for another, the keywords the
+     * neutral catalogue expands to, and the numbers the intent model learnt from them.
+     */
+    private fun StringBuilder.appendKnowledge() {
+        appendLine()
+        appendLine("## Knowledge")
+        appendLine()
+        appendLine("Concepts: ${AssistantConcepts.families} families, ${AssistantConcepts.words} words in four languages.")
+        appendLine()
+        appendLine("| Language | Verb words | Keywords (expanded) | Model parameters |")
+        appendLine("|---|---|---|---|")
+        listOf("de", "en", "pl", "cs").forEach { language ->
+            val index = CorpusCatalog.index(language)
+            val verbs = AssistantVocabulary.groups(language).values.sumOf { it.size }
+            val keywords = index.skills.sumOf { it.keywords.size }
+            appendLine("| $language | $verbs | $keywords | ${index.intentModel.parameters} |")
+        }
+    }
+
     private fun writeReport(results: Map<CorpusCases.Category, List<Outcome>>, floors: Properties) {
         val total = results.values.sumOf { it.size }
         val hits = results.values.sumOf { list -> list.count { it.understood } }
@@ -97,6 +120,7 @@ class AssistantCorpusTest {
                         "(${percent(got, outcomes.size)}) | ${floor ?: "-"} | $note |"
                 )
             }
+            appendKnowledge()
             results.forEach { (category, outcomes) ->
                 val missed = outcomes.filterNot { it.understood }
                 if (missed.isEmpty()) return@forEach
