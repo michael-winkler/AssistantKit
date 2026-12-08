@@ -1,0 +1,193 @@
+package com.nmd.assistantkit.core
+
+import com.nmd.assistantkit.core.AssistantIntentModel.Companion.MIN_FAMILIARITY
+import com.nmd.assistantkit.core.AssistantIntentModel.Companion.MIN_SIMILARITY
+import kotlin.math.exp
+import kotlin.math.ln
+
+/**
+ * A local multinomial Naive Bayes classifier with word and character-trigram features.
+ *
+ * Training uses catalogue phrases, never conversation history. Each distinct phrase contributes
+ * one unit of evidence and each class has an equal prior. Generated synonym combinations are
+ * excluded by the index builder so their quantity cannot masquerade as observations from users.
+ * This learns associations, not general language or facts; it cannot generate an answer.
+ */
+internal class AssistantIntentModel private constructor(
+    private val classes: List<IntentClass>,
+    private val ignored: Set<String>,
+    private val vocabulary: Set<String>
+) {
+
+    /** Relative model support, not a calibrated probability of understanding or permission. */
+    data class Prediction(val skill: AssistantSkill, val support: Double)
+
+    private data class IntentClass(
+        val skill: AssistantSkill,
+        val words: Set<String>,
+        val grams: Map<String, Set<String>>,
+        val likelihoods: Map<String, Double>,
+        val unseen: Double
+    ) {
+
+        /** Whether the word is one this class was taught at all - see [MIN_FAMILIARITY]. */
+        fun knows(token: String, parts: Set<String>): Boolean = token in words ||
+                grams.values.any { similarity(parts, it) >= MIN_FAMILIARITY }
+    }
+
+    /**
+     * Abstains without two content words supported by the same class and sufficient coverage.
+     * Scores all classes before availability filtering: hiding a winner must not inflate a rival.
+     * Inputs are bounded, and repeating a word never adds evidence.
+     *
+     * **A content word no class has ever seen is the subject of the sentence.** "Wie viel kostet
+     * ein Kaffee" carries two words the catalogue does know - a quantity and a verb - and one it
+     * does not, and that one is what the sentence is about. Weighing the two against the one is
+     * how a classifier ends up offering a leave forecast for a cup of coffee, so a word that
+     * reaches nothing anywhere ends the reading instead of being outvoted by its neighbours.
+     */
+    fun predict(query: String, parameterWords: Set<String> = emptySet()): List<Prediction> {
+        if (query.length > MAX_QUERY_LENGTH || classes.isEmpty()) return emptyList()
+        val tokens = tokens(query, ignored + parameterWords)
+        if (tokens.size < MIN_EVIDENCE) return emptyList()
+        val features = features(tokens).filterKeys { it in vocabulary }
+        if (features.isEmpty()) return emptyList()
+
+        val queryGrams = tokens.associateWith(::grams)
+        if (tokens.any { token -> classes.none { it.knows(token, queryGrams.getValue(token)) } }) {
+            return emptyList()
+        }
+
+        val scores = classes.map { intent ->
+            intent to features.entries.sumOf { (feature, weight) ->
+                weight * (intent.likelihoods[feature] ?: intent.unseen)
+            }
+        }
+        val maximum = scores.maxOf { it.second }
+        val denominator = scores.sumOf { exp(it.second - maximum) }
+
+        return scores.mapNotNull { (intent, score) ->
+            val support = exp(score - maximum) / denominator
+            val evidence = tokens.filter { it in intent.words }.toMutableSet()
+            tokens.filterNot { it in intent.words }.forEach { token ->
+                val parts = queryGrams.getValue(token)
+                val word = intent.grams.keys
+                    .filterNot { it in evidence }
+                    .map { known -> known to similarity(parts, intent.grams.getValue(known)) }
+                    .maxByOrNull { it.second }
+                    ?.takeIf { it.second >= MIN_SIMILARITY }
+                    ?.first
+                if (word != null) evidence.add(word)
+            }
+            val covered = evidence.size
+            if (support < MIN_SUPPORT || covered < MIN_EVIDENCE ||
+                covered.toDouble() / tokens.size < MIN_COVERAGE
+            ) {
+                null
+            } else {
+                Prediction(intent.skill, support)
+            }
+        }.sortedWith(compareByDescending<Prediction> { it.support }.thenBy { it.skill.id })
+    }
+
+    companion object {
+        private const val MAX_QUERY_LENGTH = 2_048
+        private const val MAX_WORD_LENGTH = 48
+        private const val MIN_EVIDENCE = 2
+        private const val MIN_COVERAGE = 0.65
+
+        /** How close a word has to stand to a learned one before it counts as that word. */
+        private const val MIN_SIMILARITY = 0.5
+
+        /**
+         * And how close it has to stand to be a word of this world at all.
+         *
+         * The lower of the two bars, because it answers a different question. Above
+         * [MIN_SIMILARITY] a word **is** the learned one - that is what makes it evidence. Here it
+         * only has to be recognizable as a misspelling of something: "erholugn" for "erholung"
+         * shares four tenths of its shape, while "Kaffee" reaches nine hundredths against the
+         * nearest word in the whole catalogue. Between the two lies the difference between a typing
+         * slip and a subject nobody has taught the assistant, and the second one ends the reading
+         * rather than being outvoted by the known words standing beside it.
+         */
+        private const val MIN_FAMILIARITY = 0.4
+        private const val MIN_SUPPORT = 0.15
+        private const val SMOOTHING = 0.001
+
+        fun train(
+            entries: List<AssistantSkillEntry>,
+            stopWords: Set<String>,
+            commandWords: Set<String>
+        ): AssistantIntentModel {
+            val ignored = (stopWords + commandWords).flatMap(AssistantEngine::tokenize).toSet()
+            val documents = entries.associate { entry ->
+                entry.skill.id to (entry.trainingPhrases + entry.title)
+                    .map { tokens(it, ignored) }.filter { it.isNotEmpty() }.distinct()
+            }
+            // Words present in every class cannot establish a subject on their own.
+            val shared = if (entries.size > 1) {
+                documents.values.map { it.flatten().toSet() }
+                    .reduceOrNull { left, right -> left.intersect(right) }.orEmpty()
+            } else {
+                emptySet()
+            }
+            val excluded = ignored + shared
+            val counts = entries.associate { entry ->
+                val accumulated = mutableMapOf<String, Double>()
+                val phrases = documents.getValue(entry.skill.id)
+                    .map { it.filterNot { token -> token in shared } }
+                    .filter { it.isNotEmpty() }.distinct()
+                phrases.forEach { phrase ->
+                    val vector = features(phrase)
+                    val mass = vector.values.sum() * phrases.size
+                    vector.forEach { (feature, value) ->
+                        accumulated[feature] = (accumulated[feature] ?: 0.0) + value / mass
+                    }
+                }
+                entry.skill.id to accumulated
+            }
+            val vocabulary = counts.values.flatMap { it.keys }.toSet()
+            val classes = entries.mapNotNull { entry ->
+                val frequencies = counts.getValue(entry.skill.id)
+                if (frequencies.isEmpty()) return@mapNotNull null
+                val total = frequencies.values.sum() + SMOOTHING * vocabulary.size
+                val words = documents.getValue(entry.skill.id).flatten().toSet() - shared
+                IntentClass(
+                    skill = entry.skill,
+                    words = words,
+                    grams = words.associateWith(::grams),
+                    likelihoods = frequencies.mapValues { (_, count) -> ln((count + SMOOTHING) / total) },
+                    unseen = ln(SMOOTHING / total)
+                )
+            }
+            return AssistantIntentModel(classes, excluded, vocabulary)
+        }
+
+        private fun tokens(text: String, ignored: Set<String>): List<String> =
+            AssistantEngine.tokenize(text).filter {
+                it.length in 3..MAX_WORD_LENGTH && it.all(Char::isLetter) && it !in ignored
+            }.distinct()
+
+        /** One word feature and one unit distributed over its subword features. */
+        private fun features(tokens: List<String>): Map<String, Double> {
+            val result = mutableMapOf<String, Double>()
+            tokens.forEach { token ->
+                result["w:$token"] = 1.0
+                val grams = grams(token)
+                grams.forEach { gram ->
+                    val key = "g:$gram"
+                    result[key] = (result[key] ?: 0.0) + 1.0 / grams.size
+                }
+            }
+            return result
+        }
+
+        private fun grams(word: String): Set<String> = "^$word$".windowed(3).toSet()
+
+        /** How much two words share, as the Jaccard index over their character trigrams. */
+        private fun similarity(left: Set<String>, right: Set<String>): Double {
+            val shared = left.intersect(right).size
+            return shared.toDouble() / (left.size + right.size - shared)
+        }
+    }
+}

@@ -1,0 +1,125 @@
+package com.nmd.assistantKitSample
+
+import com.nmd.assistantkit.core.AssistantDates
+import com.nmd.assistantkit.core.AssistantJobResult
+import com.nmd.assistantkit.core.AssistantTimes
+import com.nmd.assistantkit.flow.AssistantFlow
+import com.nmd.assistantkit.flow.AssistantFlowStart
+import com.nmd.assistantkit.flow.AssistantSlotKind
+import com.nmd.assistantkit.flow.AssistantStep
+import com.nmd.assistantkit.flow.AssistantSummaryRow
+import com.nmd.assistantkit.text.UiText
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+/** One question, one summary, one save: the smallest multi-step operation. */
+class NoteCreateFlow : AssistantFlow {
+
+    override val job: String = SampleJob.NOTE_CREATE.name
+
+    override val stepCount: Int = 1
+
+    override suspend fun prepare(): AssistantFlowStart = AssistantFlowStart.Ready(
+        intro = UiText.StringResource(R.string.note_create_intro),
+        step = textStep()
+    )
+
+    override fun parse(step: AssistantStep, input: String): String? = input.trim().ifBlank { null }
+
+    override fun next(values: Map<String, String>): AssistantStep? =
+        if (values.containsKey(SLOT_TEXT)) null else textStep()
+
+    override fun summary(values: Map<String, String>): List<AssistantSummaryRow> = listOf(
+        AssistantSummaryRow(
+            label = UiText.StringResource(R.string.note_create_label_text),
+            value = UiText.DynamicString(values[SLOT_TEXT].orEmpty()),
+            slot = SLOT_TEXT
+        )
+    )
+
+    override suspend fun submit(values: Map<String, String>): AssistantJobResult {
+        SampleStore.notes += values[SLOT_TEXT].orEmpty()
+        return AssistantJobResult(
+            success = true,
+            text = UiText.PluralResource(R.plurals.note_create_done, SampleStore.notes.size, SampleStore.notes.size),
+            route = SampleRoute.NOTES
+        )
+    }
+
+    private fun textStep() = AssistantStep(
+        slot = SLOT_TEXT,
+        question = UiText.StringResource(R.string.note_create_ask_text),
+        kind = AssistantSlotKind.TEXT
+    )
+
+    private companion object {
+        const val SLOT_TEXT = "text"
+    }
+}
+
+/**
+ * Day, time and text. What the first sentence already says ("morgen um 9") is filled in by
+ * [prefill], so the assistant only asks for what is missing.
+ */
+class ReminderCreateFlow : AssistantFlow {
+
+    override val job: String = SampleJob.REMINDER_CREATE.name
+
+    override val stepCount: Int = 3
+
+    override suspend fun prepare(): AssistantFlowStart = AssistantFlowStart.Ready(
+        intro = UiText.StringResource(R.string.reminder_create_intro),
+        step = step(SLOT_DATE)
+    )
+
+    override fun prefill(text: String): Map<String, String> = buildMap {
+        AssistantDates.day(text)?.let { put(SLOT_DATE, it.toString()) }
+        AssistantTimes.times(text).firstOrNull()?.let { put(SLOT_TIME, it) }
+    }
+
+    override fun parse(step: AssistantStep, input: String): String? = when (step.slot) {
+        SLOT_DATE -> AssistantDates.day(input)?.toString()
+        SLOT_TIME -> AssistantTimes.time(input)
+        else -> input.trim().ifBlank { null }
+    }
+
+    override fun next(values: Map<String, String>): AssistantStep? =
+        listOf(SLOT_DATE, SLOT_TIME, SLOT_TEXT).firstOrNull { it !in values }?.let(::step)
+
+    override fun summary(values: Map<String, String>): List<AssistantSummaryRow> = listOf(
+        row(R.string.reminder_label_date, readable(values[SLOT_DATE]), SLOT_DATE),
+        row(R.string.reminder_label_time, values[SLOT_TIME].orEmpty(), SLOT_TIME),
+        row(R.string.reminder_label_text, values[SLOT_TEXT].orEmpty(), SLOT_TEXT)
+    )
+
+    override suspend fun submit(values: Map<String, String>): AssistantJobResult {
+        val day = readable(values[SLOT_DATE])
+        val time = values[SLOT_TIME].orEmpty()
+        SampleStore.reminders += "$day $time ${values[SLOT_TEXT].orEmpty()}"
+        return AssistantJobResult(
+            success = true,
+            text = UiText.StringResource(R.string.reminder_done, day, time),
+            route = SampleRoute.REMINDERS
+        )
+    }
+
+    private fun step(slot: String) = when (slot) {
+        SLOT_DATE -> AssistantStep(slot, UiText.StringResource(R.string.reminder_ask_date), AssistantSlotKind.DATE)
+        SLOT_TIME -> AssistantStep(slot, UiText.StringResource(R.string.reminder_ask_time), AssistantSlotKind.TIME)
+        else -> AssistantStep(slot, UiText.StringResource(R.string.reminder_ask_text), AssistantSlotKind.TEXT)
+    }
+
+    private fun row(label: Int, value: String, slot: String) =
+        AssistantSummaryRow(UiText.StringResource(label), UiText.DynamicString(value), slot)
+
+    private fun readable(iso: String?): String = iso?.let {
+        LocalDate.parse(it).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+    }.orEmpty()
+
+    private companion object {
+        const val SLOT_DATE = "date"
+        const val SLOT_TIME = "time"
+        const val SLOT_TEXT = "text"
+    }
+}

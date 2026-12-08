@@ -1,0 +1,455 @@
+package com.nmd.assistantkit.ui.items
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.nmd.assistantkit.R
+import com.nmd.assistantkit.ui.AnimatedBorderWidth
+import com.nmd.assistantkit.ui.AssistantItemPreviews
+import com.nmd.assistantkit.ui.AssistantRoundIconButton
+import com.nmd.assistantkit.ui.AssistantTheme
+import com.nmd.assistantkit.ui.AssistantTooltip
+import com.nmd.assistantkit.ui.Text
+import com.nmd.assistantkit.ui.animatedBorder
+import com.nmd.assistantkit.ui.assistantBackgroundColor
+import com.nmd.assistantkit.ui.assistantBorderColor
+import com.nmd.assistantkit.ui.assistantBrandColor
+import com.nmd.assistantkit.ui.assistantFieldActionColor
+import com.nmd.assistantkit.ui.assistantIconButtonShapes
+import com.nmd.assistantkit.ui.assistantOnBrandColor
+import com.nmd.assistantkit.ui.assistantSheetBackgroundColor
+import com.nmd.assistantkit.ui.assistantTextSecondaryColor
+import com.nmd.assistantkit.ui.noAutofill
+import com.nmd.assistantkit.ui.tabMovesFocus
+
+/** Corner of the input row - a pill, as in every messaging app. */
+private val InputCorner = 28.dp
+
+/** Stroke width of the quiet border - none to see at rest, the fill carries the field. */
+private val IdleBorderWidth = 1.dp
+
+
+/**
+ * What the field keeps free above and below the writing.
+ *
+ * It makes the field as tall as the row it sits in - and a `BasicTextField` takes a tap only
+ * where it is tall.
+ */
+private val InputFieldPadding = 12.dp
+
+/**
+ * The assistant's input row.
+ *
+ * **The running border.** While the assistant is working, brand-green colours travel around the
+ * pill - drawn *in* its outline, not as a halo behind it. The first attempt was a soft drop shadow;
+ * that tints the area as well, and the white field turned into a milky green pill with a corona.
+ * It now uses `Modifier.animatedBorder`, the sweep-gradient-with-`BlendMode.SrcIn` technique from
+ * "Animate borders in Jetpack Compose" (proandroiddev.com), masked to the outline.
+ *
+ * **The row never moves.** Both states draw the same ring at the same place, only in different
+ * colours and stroke widths - and a stroke width is a drawing property, not a size. So the pill
+ * does not grow when the assistant starts thinking, the text does not shift by two points, and the
+ * measured height the conversation list pads itself with stays the same.
+ *
+ * **Otherwise it stays quiet.** While typing, the pill carries a brand-green edge, at rest the
+ * usual grey one. A glow that runs all the time is decoration after two minutes.
+ *
+ * **One control instead of three.** Microphone and send sit *inside* the pill. As long as nothing
+ * has been typed the microphone stands there, as soon as something has, send does. Without speech
+ * recognition on the device the microphone is absent altogether.
+ *
+ * **Why `BasicTextField` and not the app's wrapper.** The border here belongs to the pill. An
+ * outlined text field would bring its own - two borders inside each other - and its floating
+ * label would make the row grow on the first keystroke. Everything else the wrapper contributes is
+ * spelled out by hand: placeholder, keyboard action, line limit, cursor colour - a deliberate
+ * deviation.
+ *
+ * **A bar, not a floating field.** The conversation ends at a line, as every page of the app ends
+ * at the navigation bar: white below it down to the screen edge, the grey field inside.
+ *
+ * **Landscape.** The insets are taken on all three free sides, not only at the bottom. Turned
+ * sideways the navigation bar moves to one edge and the camera cutout to the other, and a row that
+ * only knew about the bottom would slide its send button underneath them. The background is laid
+ * down *before* the insets so it still reaches the physical edge; only the pill moves in.
+ *
+ * @param canSpeak Whether the device has speech recognition (see `AssistantDevice`).
+ * @param isThinking Whether the assistant is working - then the border runs.
+ * @param contentMaxWidth The widest the content of the bar gets; the bar itself is always as wide
+ *   as the screen.
+ */
+@Composable
+fun AssistantInputBar(
+    value: String,
+    enabled: Boolean,
+    isThinking: Boolean,
+    canSpeak: Boolean,
+    isAnswering: Boolean,
+    onValueChange: (String) -> Unit,
+    onSend: () -> Unit,
+    onSpeak: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentMaxWidth: Dp = Dp.Unspecified
+) {
+    val haptics = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+
+    val background = assistantBackgroundColor
+
+    // **The same bar as the app's navigation.** A field floating on the grey page above the white
+    // system bar read as two things stacked on each other. Now it is one white bar from the line
+    // at its top down to the screen edge - the line, the white and the missing shadow are those
+    // of `MainNavigationBar` - and the field inside it is a grey pill, as in a messenger.
+    Column(modifier = modifier.fillMaxWidth()) {
+        HorizontalDivider(thickness = 1.dp, color = assistantBorderColor)
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                // Background *before* the insets: that way the area reaches the screen edge.
+                .background(assistantSheetBackgroundColor)
+                // The white reaches both edges; what stands on it keeps to the width of the
+                // conversation above, insets included, so the field lines up with the bubbles on a
+                // tablet.
+                .wrapContentWidth(Alignment.CenterHorizontally)
+                .widthIn(max = contentMaxWidth)
+                // Not `navigationBarsPadding()`: in landscape the cutout sits on the opposite
+                // edge from the bar, and it is not part of that inset. The IME is excluded on
+                // purpose - the screen around this row already applies `imePadding()`, and asking
+                // for it twice would lift the row by the height of the keyboard.
+                .windowInsetsPadding(
+                    WindowInsets.systemBars
+                        .union(WindowInsets.displayCutout)
+                        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                )
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+        ) {
+            // The field and the button beside it, as in a messenger: the button is the one
+            // green thing at the bottom of the screen and is found without looking for it.
+            Row(verticalAlignment = Alignment.Bottom) {
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        // Both states of the border are pure drawing, so the row keeps its size and
+                        // the conversation keeps its bottom padding.
+                        .animatedBorder(
+                            cornerRadius = InputCorner,
+                            active = isThinking,
+                            idleColor = if (isFocused) assistantBrandColor else Color.Transparent,
+                            width = AnimatedBorderWidth,
+                            idleWidth = if (isFocused) AnimatedBorderWidth else IdleBorderWidth
+                        ),
+                    shape = RoundedCornerShape(InputCorner),
+                    color = background
+                ) {
+                    // With the clearing disc at its end the pill keeps only the air the disc's own
+                    // touch area brings: the disc then stands as far from the edge as from top and
+                    // bottom.
+                    val canClear = value.isNotEmpty() && enabled
+                    val focusRequester = remember { FocusRequester() }
+
+                    Row(
+                        modifier = Modifier
+                            .padding(start = 20.dp, end = if (canClear) 2.dp else 20.dp)
+                            .heightIn(min = 52.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (value.isEmpty()) {
+                                // Font size and line height *equal* to those of the field: otherwise
+                                // the placeholder would sit a point higher than the text replacing it,
+                                // and the row would twitch on the first character.
+                                Text(
+                                    // The same field does two jobs: it starts a conversation, and it
+                                    // answers a question the assistant just asked. Saying which one is
+                                    // meant costs a word and saves a moment of "was that for me?".
+                                    text = stringResource(
+                                        if (isAnswering) {
+                                            R.string.assistant_input_answer
+                                        } else {
+                                            R.string.assistant_input_label
+                                        }
+                                    ),
+                                    color = assistantTextSecondaryColor,
+                                    fontSize = 16.sp,
+                                    lineHeight = 22.sp,
+                                    // The same padding the field carries below - otherwise the
+                                    // word would sit where the writing that replaces it does not.
+                                    modifier = Modifier.padding(vertical = InputFieldPadding)
+                                )
+                            }
+
+                            // The state-based field: the `value`/`onValueChange` overload is deprecated from
+                            // Compose Foundation 1.13.0-alpha03 on (`b/552879150`). The signature of this
+                            // component stays a `String`; the state lives in here, follows the caller's value
+                            // and reports back what is typed - the usual bridge for a state-based field.
+                            val state = rememberTextFieldState(value)
+                            val latestOnValueChange by rememberUpdatedState(onValueChange)
+
+                            LaunchedEffect(value) {
+                                if (state.text.toString() != value) state.setTextAndPlaceCursorAtEnd(
+                                    value
+                                )
+                            }
+
+                            LaunchedEffect(state) {
+                                snapshotFlow { state.text.toString() }.collect {
+                                    latestOnValueChange(
+                                        it
+                                    )
+                                }
+                            }
+
+                            BasicTextField(
+                                state = state,
+                                modifier = Modifier
+                                    .noAutofill()
+                                    .tabMovesFocus()
+                                    .fillMaxWidth()
+                                    .focusRequester(focusRequester)
+                                    // **Enter sends, Shift+Enter breaks the line** - a chat on a
+                                    // keyboard (Play's adaptive app quality, tier 2, `Keyboard_Send`).
+                                    // The field is multi-line, so without this a hardware Enter only
+                                    // ever added a line; the on-screen keyboard keeps its send key.
+                                    .onPreviewKeyEvent { event ->
+                                        val send = (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
+                                            !event.isShiftPressed
+                                        if (!send) return@onPreviewKeyEvent false
+                                        // Only where the send button would take it: something typed, no answer running.
+                                        val ready = enabled && !isAnswering && state.text.isNotBlank()
+                                        if (event.type == KeyEventType.KeyDown && ready) onSend()
+                                        true
+                                    },
+                                enabled = enabled,
+                                textStyle = LocalTextStyle.current.copy(
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontSize = 16.sp,
+                                    lineHeight = 22.sp,
+                                    textAlign = TextAlign.Start
+                                ),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                                onKeyboardAction = KeyboardActionHandler { onSend() },
+                                // What `maxLines` said before: it grows to this many lines and
+                                // scrolls after that.
+                                lineLimits = TextFieldLineLimits.MultiLine(
+                                    maxHeightInLines = INPUT_MAX_LINES
+                                ),
+                                cursorBrush = SolidColor(assistantBrandColor),
+                                interactionSource = interactionSource,
+                                // The padding stands *inside* the field: a `BasicTextField` puts
+                                // the modifier it is given in front of its own gesture handling,
+                                // so a padding out there would be dead space. Without it the
+                                // field is as tall as its one line, and the row around it took no
+                                // tap above or below the writing.
+                                decorator = { innerTextField ->
+                                    Box(modifier = Modifier.padding(vertical = InputFieldPadding)) {
+                                        innerTextField()
+                                    }
+                                }
+                            )
+                        }
+
+                        // The clear cross every other field of the app carries at its end - without
+                        // it, a question spoken wrong or a long one dropped meant holding down the
+                        // delete key. It sits on the last line as the send
+                        // button does, and emptied, the field keeps the focus for the next words
+                        // (B24).
+                        if (canClear) {
+                            // The box carries the place in the row: the button's own modifier ends
+                            // up inside its tooltip, where a row alignment means nothing.
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.Bottom)
+                                    .padding(bottom = 2.dp)
+                            ) {
+                                AssistantRoundIconButton(
+                                    imageVector = Icons.Outlined.Close,
+                                    contentDescription = stringResource(R.string.assistant_input_clear),
+                                    onClick = {
+                                        onValueChange("")
+                                        focusRequester.requestFocus()
+                                    },
+                                    containerColor = assistantFieldActionColor
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                // Microphone and send share the same spot.
+                AnimatedContent(
+                    targetState = value.isBlank() && canSpeak,
+                    transitionSpec = {
+                        (fadeIn() + scaleIn(initialScale = SWAP_SCALE))
+                            .togetherWith(fadeOut() + scaleOut(targetScale = SWAP_SCALE))
+                    },
+                    label = SWAP_LABEL
+                ) { showMicrophone ->
+                    if (showMicrophone) {
+                        // Green like send, in the same place: the one way in that needs no
+                        // keyboard is as easy to find as the one that does.
+                        AssistantTooltip(text = stringResource(R.string.assistant_action_speak)) {
+                            FilledIconButton(
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onSpeak()
+                                },
+                                shapes = assistantIconButtonShapes(),
+                                enabled = enabled,
+                                modifier = Modifier.size(ButtonSize),
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = assistantBrandColor,
+                                    contentColor = assistantOnBrandColor
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Mic,
+                                    // A tap target without text has to be labelled.
+                                    contentDescription = stringResource(
+                                        R.string.assistant_action_speak
+                                    )
+                                )
+                            }
+                        }
+                    } else {
+                        AssistantTooltip(text = stringResource(R.string.assistant_action_send)) {
+                            FilledIconButton(
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onSend()
+                                },
+                                shapes = assistantIconButtonShapes(),
+                                enabled = enabled && value.isNotBlank(),
+                                modifier = Modifier.size(ButtonSize),
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = assistantBrandColor,
+                                    contentColor = assistantOnBrandColor
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.Send,
+                                    contentDescription = stringResource(
+                                        R.string.assistant_action_send
+                                    ),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val SWAP_SCALE = 0.7f
+private const val INPUT_MAX_LINES = 4
+
+/** As tall as the field beside it, so the two stand on one line. */
+private val ButtonSize = 52.dp
+
+private const val SWAP_LABEL = "assistant-input-swap"
+
+@AssistantItemPreviews
+@Composable
+private fun AssistantInputBarThinkingPreview() {
+    AssistantTheme {
+        AssistantInputBar(
+            value = "",
+            enabled = true,
+            isThinking = true,
+            canSpeak = true,
+            isAnswering = false,
+            onValueChange = {},
+            onSend = {},
+            onSpeak = {}
+        )
+    }
+}
+
+@AssistantItemPreviews
+@Composable
+private fun AssistantInputBarIdlePreview() {
+    AssistantTheme {
+        AssistantInputBar(
+            value = "Wie viele Aufgaben sind noch offen?",
+            enabled = true,
+            isThinking = false,
+            canSpeak = true,
+            isAnswering = false,
+            onValueChange = {},
+            onSend = {},
+            onSpeak = {}
+        )
+    }
+}

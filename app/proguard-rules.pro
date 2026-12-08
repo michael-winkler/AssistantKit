@@ -1,0 +1,1 @@
+# The sample keeps nothing beyond the defaults.

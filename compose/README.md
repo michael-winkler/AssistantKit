@@ -1,0 +1,268 @@
+# AssistantKit Compose
+
+An offline assistant screen for **Jetpack Compose**: conversation, intent matching, multi-step
+flows, speech input and history. The library brings the frame and the logic; your app brings what
+it can do through one interface, `AssistantHost`.
+
+---
+
+## 📸 Screenshots
+
+<p align="center">
+  <img src="../images/screenshot_welcome.png" height="500px"> &nbsp;&nbsp;
+  <img src="../images/screenshot_summary.png" height="500px"> &nbsp;&nbsp;
+  <img src="../images/screenshot_dark.png" height="500px">
+</p>
+
+---
+
+## Installation (JitPack)
+
+### 1) Add JitPack repository
+
+In your **root** `settings.gradle.kts`:
+
+```kotlin
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri("https://jitpack.io") }
+    }
+}
+```
+
+### 2) Add the dependency
+
+Replace `LATEST_VERSION`
+with [![](https://jitpack.io/v/michael-winkler/AssistantKit.svg)](https://jitpack.io/#michael-winkler/AssistantKit)
+
+```kotlin
+dependencies {
+    implementation("com.github.michael-winkler.AssistantKit:compose:LATEST_VERSION")
+}
+```
+
+---
+
+## Requirements
+
+- **Min SDK:** 29
+- **Kotlin:** 2.x with the Compose compiler plugin
+- **Jetpack Compose:** 1.13+, **Material3:** 1.5+ (expressive theme)
+- **Permissions:** `RECORD_AUDIO` is declared by the library and only asked for when the
+  microphone is tapped. Refusing it removes the microphone, nothing else.
+- **Localization:** German (default), English, Polish and Czech. Your skill texts should exist
+  in the same languages.
+
+---
+
+## How it fits together
+
+```
+Your app                                   AssistantKit
+─────────────────────────────              ──────────────────────────────────
+Application.onCreate()                     Assistant.install(host)
+  └─ AssistantHost ───────────────────────▶ catalog, index, jobs, flows, style
+       ├─ catalog   (skills: open/run/flow)
+       ├─ buildIndex(resources)            AssistantScreen(onBack, onOpenRoute)
+       ├─ runJob(job, query)                 ├─ matching   (on device)
+       ├─ flowFor(job)                       ├─ conversation, history, speech
+       └─ style     (your design measures)   └─ hands routes back to your navigation
+```
+
+The library never looks inside a route or a module key: it hands them back to you untouched.
+
+---
+
+## Minimal Setup
+
+### 1) Describe your skills
+
+Every skill has a title, a description and a comma-separated list of keywords as string
+resources. Write keywords in lowercase; umlauts may be spelled out (`ae`, `oe`, `ue`).
+
+```xml
+<string name="notes">Notes</string>
+<string name="notes_desc">Shows all your notes.</string>
+<string name="notes_keys">notes,note,notebook,my notes</string>
+<string name="note_count_title">Count notes</string>
+<string name="note_count_desc">Tells you how many notes you have.</string>
+<string name="note_count_keys">how many notes,number of notes,count notes</string>
+```
+
+```kotlin
+enum class Job { NOTE_COUNT, NOTE_CREATE }
+
+val commands = assistantCatalog<Route, Nothing> {
+    feature(
+        id = "notes",
+        titleRes = R.string.notes,
+        descriptionRes = R.string.notes_desc,
+        keywordsRes = R.string.notes_keys,
+        icon = AssistantIcon("NOTES", Icons.AutoMirrored.Outlined.StickyNote2),
+        route = Route.Notes,
+        requiresBackend = false
+    ) {
+        // Runs straight away.
+        action(
+            id = "note_count",
+            titleRes = R.string.note_count_title,
+            descriptionRes = R.string.note_count_desc,
+            keywordsRes = R.string.note_count_keys,
+            execution = AssistantExecution.Run(Job.NOTE_COUNT),
+            isStarter = true
+        )
+        // Asks for what is missing, then runs.
+        action(
+            id = "note_create",
+            /* ... */
+            execution = AssistantExecution.Flow(Job.NOTE_CREATE) { NoteCreateFlow() },
+            verbs = setOf(AssistantWordGroup.CREATE)
+        )
+    }
+}
+```
+
+- `feature(...)` is a screen of your app and answers to "open …".
+- `action(...)` with `Run(job, confirms = true)` asks before it writes; `destroys = true` is
+  always asked about.
+- `isStarter = true` puts a skill into the suggestions of the welcome pane.
+
+### 2) Implement the host
+
+```kotlin
+object MyAssistantHost : AssistantHost {
+
+    override val catalog = object : AssistantCatalogSource {
+        override val skills = commands.map { it.skill }
+        override val starters = skills.filter { it.isStarter }
+        override fun byId(id: String) = skills.firstOrNull { it.id == id }
+        override fun byJob(job: String) = skills.firstOrNull { it.job == job }
+        override fun byModule(module: Any) = skills.filter { it.module == module }
+    }
+
+    override fun buildIndex(resources: Resources) =
+        AssistantIndexBuilder.build(resources = resources, commands = commands)
+
+    override suspend fun runJob(job: String, query: String) = when (job) {
+        Job.NOTE_COUNT.name -> AssistantJobResult(
+            success = true,
+            text = UiText.DynamicString("You have ${repository.count()} notes."),
+            route = Route.Notes          // offers "Open" afterwards
+        )
+        else -> AssistantJobResult(false, UiText.DynamicString("Not available."))
+    }
+
+    override fun flowFor(job: String) =
+        commands.firstOrNull { it.skill.job == job }?.createFlow?.invoke()
+}
+```
+
+Optional hooks with sensible defaults:
+
+| Member | Purpose |
+|---|---|
+| `style` | Button height, column width, column gap and brand tones (`AssistantStyle`). |
+| `icons` | Every icon the history may need to restore. Defaults to the catalog's icons. |
+| `appIconRes` | Your mark, shown for a moment when the assistant opens. Defaults to the launcher icon. |
+| `userFirstName()` | Greets by name. |
+| `confirmationFor(job)` | A specific question before a confirmed job ("Start or stop?"). |
+| `isRestricted()` | A demo state: skills with `requiresBackend` are hidden. |
+| `isModuleReleased(module)` / `isSkillAvailable(skill)` | Hide skills the signed-in person may not use. |
+| `locationOf(skill)` | "Where do I find this?" — the path in your own menus. |
+
+### 3) Register it and show the screen
+
+```kotlin
+class App : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Assistant.install(MyAssistantHost)
+    }
+}
+
+@Composable
+fun AssistantRoute(onBack: () -> Unit, navigate: (Route) -> Unit) {
+    MyAppTheme {                       // your MaterialTheme - the assistant takes its colors
+        AssistantScreen(
+            onBack = onBack,
+            onOpenRoute = { route -> navigate(route as Route) }
+        )
+    }
+}
+```
+
+Without a theme of your own, wrap it in `AssistantTheme { ... }` - the library's fallback theme.
+
+---
+
+## Multi-step flows
+
+A flow asks for one value at a time, shows a summary and only then submits.
+
+```kotlin
+class ReminderCreateFlow : AssistantFlow {
+    override val job = Job.REMINDER_CREATE.name
+    override val stepCount = 2
+
+    override suspend fun prepare() = AssistantFlowStart.Ready(
+        intro = UiText.DynamicString("Sure, let's create a reminder."),
+        step = step("date")
+    )
+
+    // "Remind me tomorrow at 9" fills both values before the first question.
+    override fun prefill(text: String) = buildMap {
+        AssistantDates.day(text)?.let { put("date", it.toString()) }
+        AssistantTimes.times(text).firstOrNull()?.let { put("time", it) }
+    }
+
+    override fun parse(step: AssistantStep, input: String) = when (step.slot) {
+        "date" -> AssistantDates.day(input)?.toString()
+        else -> AssistantTimes.time(input)
+    }
+
+    override fun next(values: Map<String, String>) =
+        listOf("date", "time").firstOrNull { it !in values }?.let(::step)
+
+    override fun summary(values: Map<String, String>) = values.map { (slot, value) ->
+        AssistantSummaryRow(UiText.DynamicString(slot), UiText.DynamicString(value), slot)
+    }
+
+    override suspend fun submit(values: Map<String, String>): AssistantJobResult { /* save */ }
+
+    private fun step(slot: String) = AssistantStep(
+        slot = slot,
+        question = UiText.DynamicString(if (slot == "date") "On which day?" else "At what time?"),
+        kind = if (slot == "date") AssistantSlotKind.DATE else AssistantSlotKind.TIME
+    )
+}
+```
+
+Slot kinds: `DATE` and `TIME` (with pickers), `CHOICE` (chips, optionally `searchable` in a
+sheet), `TEXT` and `NUMBER`. Every row of the summary can be edited before saving.
+
+---
+
+## Match your design
+
+```kotlin
+override val style = AssistantStyle(
+    buttonHeight = 56.dp,     // your buttons
+    columnWidth = 600.dp,     // one column of your pages on a tablet
+    brandLight = Color(0xFF6C8CFF),
+    brandPale = Color(0xFFB7C6FF)
+)
+```
+
+Colors are read from your `MaterialTheme.colorScheme`: `background` for the page, `surface` for
+cards, bubbles and the input bar, `surfaceVariant` for fields and round buttons, `primary` for the
+accent. Keep these three surfaces apart and the assistant looks like one more screen of your app.
+
+---
+
+## Sample
+
+The `:app` module of this repository is a complete host: see `SampleAssistantHost.kt` and
+`SampleFlows.kt`.

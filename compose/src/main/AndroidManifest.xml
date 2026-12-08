@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        The microphone belongs to the app that shows a microphone.
+
+        Speech used to go out through `RecognizerIntent.ACTION_RECOGNIZE_SPEECH`, which needs no
+        permission because the recording happens in somebody else's app - and brings that app's
+        dialog along on top of ours, with its own microphone and its own "I didn't understand
+        that". The module records itself now (`AssistantSpeech`), which costs this permission and
+        in exchange keeps the assistant a single screen.
+
+        It is asked for when the microphone is tapped, never before. Refusing it costs the
+        microphone button and nothing else.
+    -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!--
+        From Android 11 an app sees only what it declares. The module asks whether a speech
+        recogniser exists before it shows the microphone button; without this the answer would
+        always be no, and the button would be missing on every device.
+
+        It stands here rather than in the host: a module that needs a query and leaves it to
+        whoever integrates it has a feature that silently disappears in the second app.
+    -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
+</manifest>

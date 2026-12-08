@@ -1,0 +1,6 @@
+# JitPack only needs the library AAR. Its default command assembles every module, the sample app
+# included; publishing :compose alone is all a consumer downloads.
+jdk:
+  - openjdk21
+install:
+  - ./gradlew :compose:publishToMavenLocal --console=plain

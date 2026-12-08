@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_title">AssistantKit Demo</string>
+    <string name="home_text">A small notes app that hands its abilities to the assistant. Ask it, for example, “How many notes do I have?” or “Remind me tomorrow at 9”.</string>
+    <string name="home_open_assistant">Open assistant</string>
+    <string name="back">Back</string>
+
+    <string name="screen_notes">Notes</string>
+    <string name="screen_reminders">Reminders</string>
+    <string name="screen_settings">Settings</string>
+    <string name="screen_placeholder">This is where the app’s “%1$s” screen would be. The assistant opened it.</string>
+
+    <string name="category_notes">Notes</string>
+    <string name="category_reminders">Reminders</string>
+    <string name="category_app">App</string>
+
+    <string name="notes_desc">Shows all your notes.</string>
+    <string name="notes_keys">notes,note,notebook,my notes,open notes</string>
+    <string name="note_count_title">Count notes</string>
+    <string name="note_count_desc">Tells you how many notes you have.</string>
+    <string name="note_count_example">How many notes do I have?</string>
+    <string name="note_count_keys">how many notes,number of notes,count notes,how many notes do i have</string>
+    <plurals name="note_count_result">
+        <item quantity="one">You have %1$d note.</item>
+        <item quantity="other">You have %1$d notes.</item>
+    </plurals>
+    <string name="note_create_title">Create note</string>
+    <string name="note_create_desc">Creates a new note – I ask for the text.</string>
+    <string name="note_create_example">Create a new note</string>
+    <string name="note_create_keys">create note,new note,write note,add note,write down,jot down,take a note</string>
+    <string name="note_create_intro">Sure, let’s create a note.</string>
+    <string name="note_create_ask_text">What should the note say?</string>
+    <string name="note_create_label_text">Text</string>
+    <plurals name="note_create_done">
+        <item quantity="one">Note saved. You now have %1$d note.</item>
+        <item quantity="other">Note saved. You now have %1$d notes.</item>
+    </plurals>
+
+    <string name="reminders_desc">Shows your reminders.</string>
+    <string name="reminders_keys">reminders,reminder,alarm,appointments</string>
+    <string name="reminder_create_title">Create reminder</string>
+    <string name="reminder_create_desc">Creates a reminder – I ask for the day, time and text.</string>
+    <string name="reminder_create_example">Remind me tomorrow at 9</string>
+    <string name="reminder_create_keys">remind me,create reminder,new reminder,add reminder,set reminder,dont let me forget</string>
+    <string name="reminder_create_intro">Sure, let’s create a reminder.</string>
+    <string name="reminder_ask_date">On which day?</string>
+    <string name="reminder_ask_time">At what time?</string>
+    <string name="reminder_ask_text">What should I remind you of?</string>
+    <string name="reminder_label_date">Day</string>
+    <string name="reminder_label_time">Time</string>
+    <string name="reminder_label_text">Text</string>
+    <string name="reminder_done">Reminder saved for %1$s at %2$s.</string>
+    <string name="reminder_clear_title">Delete reminders</string>
+    <string name="reminder_clear_desc">Deletes all reminders.</string>
+    <string name="reminder_clear_keys">delete reminders,delete all reminders,remove reminders,clear reminders</string>
+    <string name="reminder_clear_done">All reminders are deleted.</string>
+
+    <string name="settings_desc">Opens the app’s settings.</string>
+    <string name="settings_keys">settings,options,preferences,configuration</string>
+
+    <string name="job_unknown">I can’t do that in this app.</string>
+</resources>

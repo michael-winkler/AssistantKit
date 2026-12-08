@@ -1,0 +1,48 @@
+# AssistantKit - Agent Index
+
+The one instruction file for every agent (Claude, Copilot, Cursor, Gemini, ...). Tool-specific files
+only point here. **Read only what your task needs.**
+
+## Project
+- Android library for an offline, on-device assistant screen: `:compose` (Jetpack Compose,
+  Material 3). `:app` is the sample app - a small notes app that acts as a host.
+- Kotlin, no language model, no network: input is matched against the catalogue the host declares.
+- **Min SDK**: 29. **compileSdk/targetSdk**: 37. **Java**: 21.
+
+## Commands
+- Build: `./gradlew assembleDebug`
+- Test: `./gradlew test`
+- Lint: `./gradlew lint`
+- Local publish check: `./gradlew :compose:publishToMavenLocal`
+
+## Core Rules
+1. **Frame and logic, nothing of an app.** The library holds the conversation, the matching and the
+   interface. Skills, their texts, icons, routes and jobs come from the host through
+   `AssistantHost`. `AssistantNeutralityTest` guards this - never weaken it.
+2. **Design measures come from the host** (`AssistantStyle`): button height, column width, brand
+   tones. No measure of a specific app is hard-coded in the library.
+3. **Colors come from `MaterialTheme.colorScheme`.** Literals only in the fallback
+   `AssistantTheme` and in the aurora of the running border.
+4. **On device only.** No network, no analytics, no word of the user leaving the device.
+5. **Public API is stable.** `AssistantHost`, `AssistantStyle`, the catalogue DSL, `AssistantFlow`
+   and `AssistantScreen` are what hosts use - changes there are semver-relevant.
+6. **Surgical edits**: change only what the task needs, no unrelated refactors, follow the
+   existing style. Comments explain *why*.
+7. **Text files use CRLF** (`.gitattributes`); `gradlew` and `*.sh` stay LF.
+8. **Everything in the repo is English** - code, comments, commits, docs. The library's own
+   default language for the user-facing texts is German (`values/`), with `values-en`, `-pl`, `-cs`.
+
+## Instructions
+- [Architecture & boundaries](.agents/core/architecture.md): modules, packages, the host seam.
+- [Working approach](.agents/core/working-approach.md): analyse, edit, verify.
+- [`:compose` guidelines](.agents/modules/compose.md)
+- [Matching & conversation](.agents/features/matching.md): how input becomes an answer.
+- [Styling](.agents/features/styling.md): theme roles, `AssistantStyle`, previews.
+
+## Skills (`.agents/skills/`)
+- [commit](.agents/skills/commit/SKILL.md) - "commit", "commit everything", "commit as me".
+- [changelog](.agents/skills/changelog/SKILL.md) - "bump the version", "write the changelog".
+- [release](.agents/skills/release/SKILL.md) - "make a release", "release X.Y.Z", "ein Release
+  machen"; calls the changelog skill.
+- [host-integration](.agents/skills/host-integration/SKILL.md) - "add a skill to the sample",
+  "integrate AssistantKit into an app", "write a flow".

@@ -1,0 +1,145 @@
+# AssistantKit
+
+[![](https://jitpack.io/v/michael-winkler/AssistantKit.svg)](https://jitpack.io/#michael-winkler/AssistantKit)
+[![Last commit](https://img.shields.io/github/last-commit/michael-winkler/AssistantKit?style=flat)](https://github.com/michael-winkler/AssistantKit/commits)
+![GitHub all releases](https://img.shields.io/github/downloads/michael-winkler/AssistantKit/total)
+[![API](https://img.shields.io/badge/API-29%2B-orange.svg?style=flat)](https://android-arsenal.com/api?level=29)
+[![License Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg?style=true)](http://www.apache.org/licenses/LICENSE-2.0)
+
+An **offline, on-device assistant** for Android apps built with **Jetpack Compose** and **Material 3**.
+Drop in one screen and your app gets a chat that understands what people type or say, opens the
+right screen, runs actions and walks through multi-step forms. Your app only brings its skills.
+
+> **No language model, no network, no data leaving the device.** AssistantKit matches input
+> against the catalogue your app declares — fast, predictable and private.
+
+---
+
+## 📸 Screenshots
+
+<p align="center">
+  <img src="images/screenshot_welcome.png" height="500px"> &nbsp;&nbsp;
+  <img src="images/screenshot_flow.png" height="500px"> &nbsp;&nbsp;
+  <img src="images/screenshot_summary.png" height="500px">
+</p>
+<p align="center">
+  <i>Welcome with suggestions and all functions · a multi-step flow that reuses what was already said · the summary before anything is saved</i>
+</p>
+<p align="center">
+  <img src="images/screenshot_result.png" height="500px"> &nbsp;&nbsp;
+  <img src="images/screenshot_dark.png" height="500px">
+</p>
+<p align="center">
+  <i>The result with a way into the app · dark theme</i>
+</p>
+
+---
+
+## ✨ Features
+
+- 💬 **A complete assistant screen** — welcome, suggestions, a searchable list of all functions,
+  conversation, history and help sheet, in one composable: `AssistantScreen()`.
+- 🧠 **Robust on-device matching** — typos, inflections, sound-alikes, negations ("nicht"), two
+  requests in one sentence and follow-ups ("und danach?") are understood without a model.
+- 🧭 **Three kinds of skills** — *open* a screen, *run* an action, or start a *flow* that asks for
+  what is missing, step by step.
+- 📅 **Dates and times in plain words** — "morgen um 9", "ab Montag für drei Tage", "vom 21.12. bis
+  02.01." are read into values and pre-fill the flow.
+- ✅ **Safe by design** — writing actions are confirmed, destructive ones always asked about, and
+  nothing is carried out on a guess.
+- 🎙️ **Speech input** — recorded in-app, no foreign dialog on top; the microphone only appears
+  where a recognizer exists.
+- 🗂️ **History** — conversations are kept on the device and can be continued.
+- 🎨 **Looks like your app** — colors come from your `MaterialTheme`, measures (button height,
+  column width) from your design through `AssistantStyle`.
+- 📱 **Phones, tablets and foldables** — one centered column, two columns on wide windows,
+  keyboard navigation and full edge-to-edge support.
+- 🌍 **Localized** in **German, English, Polish and Czech**.
+
+---
+
+## 📦 Module
+
+### 🚀 [AssistantKit Compose](./compose/README.md)
+*For Jetpack Compose projects.*
+- Built 100% with Compose and Material 3 (expressive).
+- **Min SDK: 29**
+- No network layer, no image loader, no navigation library pulled in.
+- **[Read the documentation →](./compose/README.md)**
+
+---
+
+## 🛠 Installation
+
+### 1) Add JitPack repository
+Add it to your `settings.gradle.kts`:
+
+```kotlin
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri("https://jitpack.io") }
+    }
+}
+```
+
+### 2) Add the dependency
+Replace `LATEST_VERSION` with [![](https://jitpack.io/v/michael-winkler/AssistantKit.svg)](https://jitpack.io/#michael-winkler/AssistantKit)
+
+```kotlin
+dependencies {
+    implementation("com.github.michael-winkler.AssistantKit:compose:LATEST_VERSION")
+}
+```
+
+### 3) Register your app and show the screen
+
+```kotlin
+class App : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Assistant.install(MyAssistantHost)
+    }
+}
+
+@Composable
+fun AssistantRoute(navController: NavController) {
+    AssistantScreen(
+        onBack = { navController.popBackStack() },
+        onOpenRoute = { route -> navController.navigate(route) }
+    )
+}
+```
+
+See the **[Compose documentation](./compose/README.md)** for writing a host, skills and flows.
+
+---
+
+## 📱 Sample App
+The `:app` module is a small notes app that hands its abilities to the assistant: counting notes,
+creating a note, a three-step reminder flow and a destructive action with confirmation.
+You can download the latest sample APK from the releases page:
+**[Download latest Sample App](https://github.com/michael-winkler/AssistantKit/releases)**
+
+---
+
+## 📄 License
+```text
+Copyright Author @NMD [Next Mobile Development - Michael Winkler]
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+   http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+```
+
+---
+If you like this library, feel free to **star** it! ⭐

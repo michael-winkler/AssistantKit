@@ -1,0 +1,1 @@
+# The library ships no reflection-based API; nothing to keep beyond the defaults.

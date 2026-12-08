@@ -1,0 +1,2216 @@
+package com.nmd.assistantkit.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.nmd.assistantkit.R
+import com.nmd.assistantkit.core.Assistant
+import com.nmd.assistantkit.core.AssistantAbility
+import com.nmd.assistantkit.core.AssistantContext
+import com.nmd.assistantkit.core.AssistantContextResolver
+import com.nmd.assistantkit.core.AssistantConversation
+import com.nmd.assistantkit.core.AssistantDetail
+import com.nmd.assistantkit.core.AssistantDialogue
+import com.nmd.assistantkit.core.AssistantDoubt
+import com.nmd.assistantkit.core.AssistantEngine
+import com.nmd.assistantkit.core.AssistantHistoryLine
+import com.nmd.assistantkit.core.AssistantHistoryStore
+import com.nmd.assistantkit.core.AssistantIcon
+import com.nmd.assistantkit.core.AssistantIndex
+import com.nmd.assistantkit.core.AssistantJobResult
+import com.nmd.assistantkit.core.AssistantPolicy
+import com.nmd.assistantkit.core.AssistantReferences
+import com.nmd.assistantkit.core.AssistantReplyResolver
+import com.nmd.assistantkit.core.AssistantSemanticCategory
+import com.nmd.assistantkit.core.AssistantSemantics
+import com.nmd.assistantkit.core.AssistantSkill
+import com.nmd.assistantkit.core.AssistantSmallTalk
+import com.nmd.assistantkit.core.AssistantUnderstanding
+import com.nmd.assistantkit.core.AssistantUsageStore
+import com.nmd.assistantkit.core.ID_CONTACT
+import com.nmd.assistantkit.core.ID_HELP_CATALOG
+import com.nmd.assistantkit.core.isOffered
+import com.nmd.assistantkit.flow.AssistantFlow
+import com.nmd.assistantkit.flow.AssistantFlowCorrection
+import com.nmd.assistantkit.flow.AssistantFlowStart
+import com.nmd.assistantkit.flow.AssistantSlotKind
+import com.nmd.assistantkit.flow.AssistantStep
+import com.nmd.assistantkit.text.UiText
+import com.nmd.assistantkit.ui.items.AssistantCapabilityGroup
+import com.nmd.assistantkit.ui.items.AssistantFunctionGroup
+import com.nmd.assistantkit.ui.models.AssistantChip
+import com.nmd.assistantkit.ui.models.AssistantChipAction
+import com.nmd.assistantkit.ui.models.AssistantMessage
+import com.nmd.assistantkit.ui.models.AssistantProgress
+import com.nmd.assistantkit.ui.models.AssistantRole
+import com.nmd.assistantkit.ui.models.AssistantSheet
+import com.nmd.assistantkit.ui.models.AssistantSuggestion
+import com.nmd.assistantkit.ui.models.AssistantTone
+import com.nmd.assistantkit.ui.models.AssistantUiState
+import com.nmd.assistantkit.ui.models.AssistantVoiceStatus
+import java.time.LocalTime
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
+
+/** One-off events of the assistant. */
+sealed interface AssistantEvent {
+
+    /** Open a screen. The NavHost does the navigating, not the screen. */
+    data class Open(val route: Any) : AssistantEvent
+}
+
+/**
+ * The assistant: understands, asks back, carries out.
+ *
+ * **What lives here.** The conversation. Which message comes next, which question is open, what a
+ * tapped suggestion means. The substance lives next to it: the matching in [AssistantEngine], the
+ * immediate actions in the host's jobs, the multi-step ones in its flows.
+ *
+ * **No Context.** The lookup index ([AssistantIndex]) and the device's properties are determined
+ * in the screen and handed in once - what lives here is strings, [UiText] and booleans.
+ *
+ * **The user stays in the conversation.** A booking is made here, not in a form next door: the
+ * operation asks its questions as messages, collects the answers and sends. Only afterwards - and
+ * only if the user wants to - does it go into the module.
+ *
+ * **Nobody is left without help.** When the assistant fails to understand twice in a row, it leads
+ * into the help catalogue and, when that does not fit either, to the people to ask. The chain is
+ * deliberate: assistant -> catalogue -> human. A call that fails for want of reception takes the
+ * same way.
+ */
+class AssistantViewModel : ViewModel() {
+
+    private val _state = MutableStateFlow(AssistantUiState())
+    val state: StateFlow<AssistantUiState> = _state.asStateFlow()
+
+    private val _events = MutableSharedFlow<AssistantEvent>(extraBufferCapacity = 1)
+    val events: SharedFlow<AssistantEvent> = _events.asSharedFlow()
+
+    /** The lookup index from the screen. */
+    private var index = AssistantIndex()
+
+    /** The host app's skills. Read through the host so a test can swap them. */
+    private val catalog get() = Assistant.host().catalog
+
+    /** In the demo state everything that needs a backend falls away. */
+    private var isDemo = false
+
+    /** Consecutive id of the messages. */
+    private var nextId = 0L
+
+    /** The running operation - `null` when none is running. */
+    private var flow: AssistantFlow? = null
+
+    /** The values of the running operation that have been answered already. */
+    private val values = mutableMapOf<String, String>()
+
+    /** In which order they were answered - for the step back. */
+    private val answered = mutableListOf<String>()
+
+    /**
+     * The values taken back to be answered again - by the step back or a tap on the summary. The
+     * choice with a search marks the old one, so whoever only looks needs no second search.
+     */
+    private val replaced = mutableMapOf<String, String>()
+
+    /** The open question of the running operation. */
+    private var step: AssistantStep? = null
+
+    /** The operation is waiting for the confirmation. */
+    private var awaitingConfirm = false
+
+    /** How often nothing was recognised in a row - after that the way leads to the catalogue. */
+    private var misses = 0
+
+    /**
+     * What the assistant asked back about, until it is answered.
+     *
+     * Empty for all of a normal conversation: it is filled only when the assistant put a question
+     * of its own, and emptied by the next thing that means something on its own (see
+     * [AssistantDialogue]).
+     */
+    private var context = AssistantContext()
+
+    /** The exact request awaiting an action confirmation, including its parameters. */
+    private var pendingRun: Pair<AssistantSkill, String>? = null
+
+    /** Cursor within the most recently shown result; cleared when a different answer is posted. */
+    private var selectedResult: AssistantReplyResolver.Reply.Row? = null
+
+    /** The welcome pane is built once - a rotation does not build it again. */
+    private var isStarted = false
+
+    /** Where finished conversations are kept; handed in by the screen, which has the Context. */
+    private var history: AssistantHistoryStore? = null
+
+    /**
+     * Where the work of each turn is counted, for whoever maintains the app.
+     *
+     * Optional on purpose: a host that does not want the log hands none in, and then nothing is
+     * measured and nothing is written. Counts only - no text ever goes in here (see
+     * [com.nmd.assistantkit.core.AssistantTurnUsage]).
+     */
+    private var usage: AssistantUsageStore? = null
+
+    /**
+     * Which conversation the turns are being counted under.
+     *
+     * The moment the first one is read, so that a conversation has one id from its first sentence -
+     * the history stamps its own at the end, when it is put away, and a number that only exists
+     * afterwards cannot label the turns that led to it.
+     */
+    private var conversationId = 0L
+
+    /**
+     * Takes the lookup index and the device's properties.
+     *
+     * The call is guarded against repetition: after a rotation the screen's `LaunchedEffect` is a
+     * new one while the ViewModel is the same. Without the guard the conversation would start over
+     * every time the device is tilted.
+     *
+     * @param canSpeak Whether the device has speech recognition.
+     * @param history Where finished conversations live. It needs a Context, so the screen builds
+     * it and hands it in - the ViewModel keeps none.
+     * @param usage Where the work of each turn is counted. The same arrangement as the history, and
+     * optional: without it nothing is measured.
+     */
+    fun start(
+        index: AssistantIndex,
+        canSpeak: Boolean,
+        history: AssistantHistoryStore,
+        usage: AssistantUsageStore? = null
+    ) {
+        this.index = index
+        this.isDemo = Assistant.host().isRestricted()
+        this.history = history
+        this.usage = usage
+
+        _state.update {
+            it.copy(
+                canSpeak = canSpeak,
+                userName = Assistant.host().userFirstName()?.trim().orEmpty()
+            )
+        }
+
+        if (isStarted || !index.isReady) return
+        isStarted = true
+
+        _state.update {
+            it.copy(starters = starterSuggestions(), history = history.read())
+        }
+
+        // While this conversation is still empty, a conversation left behind - now or a moment
+        // later - is taken up (see AssistantLeftConversation.left).
+        viewModelScope.launch {
+            AssistantLeftConversation.left.collect { left ->
+                if (left != null && _state.value.messages.isEmpty()) resumeLeftConversation(history)
+            }
+        }
+    }
+
+    /**
+     * Takes up the conversation the assistant was left in - see [AssistantLeftConversation].
+     *
+     * Fresh enough, it comes back as it was: the lines, the subject a follow-up refers to, the
+     * buttons that only open or show something. Older, it stays where [onCleared] already put it -
+     * in the history.
+     */
+    private fun resumeLeftConversation(store: AssistantHistoryStore) {
+        val left = AssistantLeftConversation.take() ?: return
+        if (System.currentTimeMillis() - left.at > RESUME_WINDOW_MILLIS) return
+
+        store.remove(left.archivedId)
+        context = left.context
+        conversationId = left.conversationId
+        nextId = left.messages.maxOfOrNull { it.id + 1 } ?: nextId
+        _state.update {
+            it.copy(messages = left.messages, topic = left.topic, history = store.read())
+        }
+    }
+
+    /**
+     * The screen goes away with the conversation still on it.
+     *
+     * "Gibt es Neuigkeiten?" - "Öffnen" leads to the news place, and the frame of the four places
+     * takes everything above itself off. The conversation was simply gone then - not even in the
+     * history, which is filled by "Neues Gespräch" alone. Now it goes into the history at once and
+     * is kept aside besides, so the next visit can carry on.
+     *
+     * A running operation is not kept: its values and its next question belong to a moment that
+     * has passed, and the history holds what was said in it.
+     */
+    override fun onCleared() {
+        val messages = _state.value.messages
+        if (messages.none { it.role == AssistantRole.USER }) return
+
+        val archivedId = archiveCurrent() ?: return
+        if (flow != null) return
+
+        // A question that was waiting for its "Ja" is taken off together with the sentence that
+        // raised it: half an hour later nobody is asked to confirm a clocking-in, and a question
+        // without its buttons would only stand there. Everything before it comes back.
+        val kept = if (awaitingConfirm) {
+            messages.take(messages.indexOfLast { it.role == AssistantRole.USER }.coerceAtLeast(0))
+        } else {
+            messages
+        }
+        if (kept.none { it.role == AssistantRole.USER }) return
+
+        AssistantLeftConversation.keep(
+            AssistantLeftConversation.Left(
+                messages = kept.map { message ->
+                    message.copy(chips = message.chips.filter { it.action.isHarmless })
+                },
+                context = context.cleared(),
+                conversationId = conversationId,
+                topic = _state.value.topic,
+                archivedId = archivedId,
+                at = System.currentTimeMillis()
+            )
+        )
+    }
+
+    // ------------------------------------------------------------------- history and panes
+
+    /**
+     * Puts the running conversation away and starts a fresh one.
+     *
+     * **Why storing and clearing are one step.** "New conversation" that silently dropped what was
+     * on screen would be a delete button wearing a friendly label. Everything the user said is kept
+     * and reachable again from the history; what goes away is only what is in front of them.
+     */
+    fun onRestartClick() {
+        archiveCurrent()
+        reset()
+        misses = 0
+        context = context.forgotten()
+        conversationId = 0L
+        _state.update {
+            it.copy(
+                messages = emptyList(),
+                input = "",
+                detail = null,
+                picker = null,
+                pickerTitle = null,
+                pickerSelected = null,
+                datePicker = false,
+                timePicker = false,
+                sheet = null,
+                history = history?.read() ?: it.history,
+                exampleSeed = it.exampleSeed + 1
+            )
+        }
+    }
+
+    /**
+     * The back gesture, one step at a time.
+     *
+     * **Why the assistant does not simply close.** Tapping a suggestion looks like going one level
+     * deeper: the tiles give way to a conversation, and a running operation even counts its steps
+     * ("Schritt 3 von 7"). A back press that jumped straight out of all of that would throw away
+     * what the user was in the middle of - and it would land them two screens further out than
+     * they came from, which reads as the app losing its place.
+     *
+     * So it unwinds in the order the user built it up:
+     * 1. a running operation is cancelled - the conversation stays,
+     * 2. a conversation goes into the history and the suggestions come back,
+     * 3. only then does the assistant close.
+     *
+     * Nothing is lost on the way: step 2 archives, so the conversation is one tap away in the
+     * history. The sheets are not in this list - each one closes its own back press (see
+     * [com.nmd.assistantkit.ui.AssistantBottomSheet]).
+     *
+     * @return `true` when the press was used up here. `false` means: nothing left to unwind, the
+     * caller may leave the screen.
+     */
+    fun onBackRequest(): Boolean {
+        if (flow != null || step != null || awaitingConfirm) {
+            cancel()
+            return true
+        }
+
+        if (_state.value.messages.isNotEmpty()) {
+            onRestartClick()
+            return true
+        }
+
+        return false
+    }
+
+    /** Opens the list of finished conversations. */
+    fun onHistoryClick() = _state.update { it.copy(sheet = AssistantSheet.HISTORY) }
+
+    /** The chosen category in the function list. */
+    fun onFilterSelected(key: String?) = _state.update { it.copy(functionFilter = key) }
+
+    /**
+     * The whole catalogue, filed by subject.
+     *
+     * **Why by subject and not by what it does.** Somebody looking for the holiday request is
+     * thinking "holiday" - not "is this carried out for me or merely opened". The skills therefore
+     * group by their [AssistantSkill.categoryRes]; whatever carries none lands in one unnamed block
+     * at the end, so a catalogue that has not sorted itself out yet still shows everything.
+     *
+     * The order of the categories is the order of the catalogue, not alphabetical: the catalogue is
+     * already sorted by how often things are needed, and an alphabet would throw that away.
+     */
+    fun functionGroups(): List<AssistantFunctionGroup> {
+        val available = catalog.skills.filter { it.isOffered(isDemo) }
+
+        return available
+            .groupBy { it.categoryRes }
+            .map { (categoryRes, skills) ->
+                AssistantFunctionGroup(
+                    key = categoryRes?.toString() ?: CATEGORY_OTHER,
+                    title = categoryRes?.let { UiText.StringResource(it) }
+                        ?: UiText.StringResource(R.string.assistant_category_other),
+                    entries = skills.map(::suggestionOf)
+                )
+            }
+            .sortedBy { it.key == CATEGORY_OTHER }
+    }
+
+    /**
+     * A couple of sentences to tap.
+     *
+     * **Why they are their own strings.** They used to be the skills' titles, and a title is a
+     * label: "Resturlaub" is what the entry in the function list is called, not something anybody
+     * would type. Under a heading that says "for example, ask" a single noun is not an example of
+     * a question - it is the same list again, one section higher. Each skill that is worth asking
+     * about therefore brings a sentence of its own along.
+     *
+     * Two of them, because the block is an invitation and not a menu.
+     *
+     * **Why they change.** The block says "for example", and an example that is the same two
+     * sentences every single time stops being an example: after the third visit it reads as the
+     * only two things the assistant understands. So each new conversation draws two others - the
+     * catalogue holds far more than two, and the point of the block is to show that.
+     *
+     * @param seed Which two. It comes from the state and only changes when a conversation starts,
+     * so the pair stays put while the pane is on screen instead of shuffling under the thumb.
+     */
+    fun exampleQuestions(seed: Int): List<AssistantSuggestion> =
+        catalog.skills
+            .filter { it.isOffered(isDemo) }
+            .mapNotNull { skill ->
+                skill.exampleRes?.let { example ->
+                    suggestionOf(skill).copy(title = UiText.StringResource(example))
+                }
+            }
+            .shuffled(Random(seed))
+            .take(EXAMPLE_COUNT)
+
+    /** The welcome pane came into view - draw other examples than last time. */
+    fun onWelcomeShown() = _state.update { it.copy(exampleSeed = it.exampleSeed + 1) }
+
+    /** Opens the long form of what the assistant can do. */
+    fun onCapabilitiesClick() = _state.update { it.copy(sheet = AssistantSheet.CAPABILITIES) }
+
+    /** Opens how the assistant works. */
+    fun onHelpClick() = _state.update { it.copy(sheet = AssistantSheet.HELP) }
+
+    /** Closes whichever of the assistant's own panes is open. */
+    fun onSheetDismiss() = _state.update { it.copy(sheet = null) }
+
+    /**
+     * Puts a stored conversation back on screen.
+     *
+     * It comes back **as a transcript**: the lines are there, the chips are not. A chip from
+     * yesterday would offer to carry out today what was decided then, and the operation behind it
+     * has long since ended. Whoever wants it again asks again - one tap on the input field away.
+     */
+    fun onHistoryOpen(id: Long) {
+        val stored = _state.value.history.firstOrNull { it.id == id } ?: return
+
+        archiveCurrent()
+        reset()
+        misses = 0
+        context = context.forgotten()
+        conversationId = 0L
+
+        val lines = stored.lines.map { line ->
+            AssistantMessage(
+                id = nextId++,
+                role = if (line.isUser) AssistantRole.USER else AssistantRole.BOT,
+                text = line.text,
+                tone = line.tone,
+                // The subject's symbol, as it stood when the answer was given. Without it the avatar
+                // fell back to the question mark of "not understood".
+                icon = if (line.isUser) null else stored.icon
+            )
+        }
+
+        // **It goes on where it stopped.** A transcript that could only be read made "Und letzte
+        // Woche?" after it a sentence about nothing. The subject it ended on is offered again,
+        // so a follow-up refers to it - exactly as before the conversation was put away.
+        val topic = stored.topicId?.let { catalog.byId(it) }?.takeIf { it.isOffered(isDemo) }
+        if (topic != null) context = AssistantContext().about(topic, stored.topicQuery)
+
+        _state.update {
+            it.copy(
+                messages = lines,
+                topic = topic?.let { skill -> UiText.StringResource(skill.titleRes) },
+                input = "",
+                detail = null,
+                picker = null,
+                pickerTitle = null,
+                pickerSelected = null,
+                datePicker = false,
+                timePicker = false,
+                sheet = null,
+                history = history?.read() ?: it.history
+            )
+        }
+    }
+
+    /**
+     * Asks a stored question once more, as a new conversation with today's answer.
+     *
+     * What is looked up in the history is mostly a question asked every week - the overtime, the
+     * remaining leave. Reading yesterday's figure again answers the wrong day.
+     */
+    fun onHistoryAskAgain(id: Long) {
+        val question = _state.value.history.firstOrNull { it.id == id }?.question ?: return
+        onRestartClick()
+        handle(question)
+    }
+
+    /** Removes one conversation from the history. */
+    fun onHistoryDelete(id: Long) {
+        val store = history ?: return
+        store.remove(id)
+        _state.update { it.copy(history = store.read()) }
+    }
+
+    /**
+     * Removes the whole history.
+     *
+     * The running conversation is left alone: it is what the user is looking at, and clearing what
+     * is on screen is what "new conversation" is for.
+     */
+    fun onHistoryClear() {
+        val store = history ?: return
+        store.clear()
+        _state.update { it.copy(history = emptyList()) }
+    }
+
+    /** Puts what is on screen into the history - if there is anything the user said. */
+    private fun archiveCurrent(): Long? {
+        val store = history ?: return null
+        val messages = _state.value.messages
+        val firstUser = messages.firstOrNull { it.role == AssistantRole.USER } ?: return null
+        val id = System.currentTimeMillis()
+
+        store.add(
+            AssistantConversation(
+                id = id,
+                title = firstUser.text,
+                // The line across the conversation comes along as a line of its own: without it
+                // the transcript went from a question straight to "Was kann ich sonst für dich tun?".
+                lines = messages.flatMap { message ->
+                    listOfNotNull(
+                        message.divider?.let { AssistantHistoryLine(isUser = false, text = it) },
+                        AssistantHistoryLine(
+                            isUser = message.role == AssistantRole.USER,
+                            text = message.text,
+                            tone = message.tone
+                        ),
+                        // The card itself is not stored, but what it said is: without it the
+                        // transcript went from "Passt das so?" straight to "ja" and never said what
+                        // had been confirmed.
+                        message.summaryTranscript()
+                            ?.let { AssistantHistoryLine(isUser = false, text = it) }
+                    )
+                },
+                // The subject the conversation began with - the one its title asks about.
+                icon = messages.firstOrNull { it.role == AssistantRole.BOT && it.icon != null }?.icon
+                    ?: context.topic?.icon,
+                topicId = context.topic?.id,
+                topicQuery = context.query
+            )
+        )
+        return id
+    }
+
+    /** The text in the input field. */
+    fun onInputChange(value: String) = _state.update { it.copy(input = value) }
+
+    /** Send whatever stands in the input field. */
+    fun onSend() {
+        val text = _state.value.input.trim()
+        if (text.isBlank() || !_state.value.isInputEnabled) return
+
+        _state.update { it.copy(input = "") }
+        handle(text)
+    }
+
+    /**
+     * Speech input has started.
+     *
+     * The state is set **here** and not in the screen, so that a rotation while listening does not
+     * drop the mode: the screen's launcher is gone after it, the ViewModel is not.
+     */
+    fun onListenStart() = _state.update {
+        it.copy(
+            isListening = true,
+            transcript = "",
+            voice = AssistantVoiceStatus.LISTENING,
+            voiceLevel = 0f
+        )
+    }
+
+    /** How loud it is right now - the waveform runs on this. */
+    fun onVoiceLevel(level: Float) = _state.update { it.copy(voiceLevel = level) }
+
+    /** What has been understood so far, while it is still being said. */
+    fun onTranscript(text: String) = _state.update { it.copy(transcript = text) }
+
+    /** The recogniser has finished. What it heard now waits for a yes. */
+    fun onListenDone(text: String) = _state.update {
+        it.copy(
+            transcript = text,
+            voice = AssistantVoiceStatus.HEARD,
+            voiceLevel = 0f
+        )
+    }
+
+    /**
+     * Nothing usable came of it.
+     *
+     * The row stays where it is and says so. Closing it instead would leave a tap on the microphone
+     * looking like a button that does nothing at all.
+     */
+    fun onListenFailed() = _state.update {
+        it.copy(
+            isListening = true,
+            transcript = "",
+            voice = AssistantVoiceStatus.FAILED,
+            voiceLevel = 0f
+        )
+    }
+
+    /**
+     * The microphone permission was refused.
+     *
+     * The row opens for it: the refusal comes before [onListenStart], and without this the tap on
+     * the microphone ended in nothing at all.
+     */
+    fun onListenDenied() = _state.update {
+        it.copy(
+            isListening = true,
+            transcript = "",
+            voice = AssistantVoiceStatus.DENIED,
+            voiceLevel = 0f
+        )
+    }
+
+    /** Dropped. Nothing of it is kept. */
+    fun onListenCancel() = _state.update {
+        it.copy(
+            isListening = false,
+            transcript = "",
+            voice = AssistantVoiceStatus.LISTENING,
+            voiceLevel = 0f
+        )
+    }
+
+    /** Taken over - what was heard now takes the way of a typed sentence. */
+    fun onListenAccept() {
+        val text = _state.value.transcript.trim()
+        onListenCancel()
+        if (text.isNotBlank()) handle(text)
+    }
+
+    /** A suggestion from the welcome pane. */
+    fun onSuggestionClick(suggestion: AssistantSuggestion) {
+        val skill = catalog.byId(suggestion.skillId) ?: return
+
+        if (skill.ability == AssistantAbility.OPEN) {
+            open(skill.id)
+            return
+        }
+
+        // What stood there, not what the skill is called: a whole question comes out of the example
+        // block, and it should appear in the conversation that way too. In the function list the
+        // two are the same thing anyway.
+        addUser(suggestion.title)
+        // And what stood there is also what the skill reads: "Reicht mein Urlaub vom 21.12. bis
+        // 31.12.?" carries its period, and answering it with "which period?" was the example
+        // contradicting itself.
+        viewModelScope.launch { act(skill, spokenText = suggestion.query) }
+    }
+
+    /** A tapped suggestion. */
+    fun onChipClick(chip: AssistantChip) = dispatchChip(chip, echo = true)
+
+    private fun dispatchChip(chip: AssistantChip, echo: Boolean) {
+        if (!_state.value.isInputEnabled) return
+        // A button of an earlier step stays on screen in the conversation above. Tapped, it used
+        // to do nothing at all - or, for an answer, to answer the question that stands **now**
+        // with a value meant for another one. It now says so and does nothing.
+        if (chip.action.isStepBound && !isOnCurrentStep(chip)) {
+            postStaleStepHint()
+            return
+        }
+        when (val action = chip.action) {
+            is AssistantChipAction.Ask -> handle(action.query)
+
+            is AssistantChipAction.Answer -> {
+                val current = step ?: return
+                if (echo) addUser(action.label)
+                applyAnswer(current, action.value)
+            }
+
+            is AssistantChipAction.OpenSkill -> open(action.skillId)
+
+            is AssistantChipAction.LocateSkill -> {
+                val origin = _state.value.messages.lastOrNull { message ->
+                    message.chips.any { it === chip }
+                }
+                if (echo) addUser(chip.label)
+                showLocation(action.skillId, origin)
+            }
+
+            is AssistantChipAction.ShowDetail -> {
+                val selection = selectedResult?.takeIf { it.detail === action.detail }
+                val origin = _state.value.messages.lastOrNull { message ->
+                    message.chips.any { (it.action as? AssistantChipAction.ShowDetail)?.detail === action.detail }
+                }
+                val originContext = origin?.conversationContext ?: context.forgotten()
+                if (flow == null && !awaitingConfirm) context = originContext
+                // Only the sheet. A message with the sheet's title and the same button again stood
+                // under the answer after every tap - the answer it came from keeps its button.
+                _state.update { it.copy(detail = action.detail) }
+                selectedResult = selection
+            }
+
+            is AssistantChipAction.OpenTarget -> viewModelScope.launch {
+                _events.emit(AssistantEvent.Open(action.route))
+            }
+
+            is AssistantChipAction.StartSkill ->
+                catalog.byId(action.skillId)?.let { skill ->
+                    if (!skill.isOffered(isDemo)) return
+                    // A tapped opener leads straight there. The follow-up question "shall I open
+                    // that?" is only in order for free text, where the assistant has guessed -
+                    // whoever taps the suggestion has already chosen.
+                    if (skill.ability == AssistantAbility.OPEN) {
+                        open(skill.id)
+                        return
+                    }
+
+                    val request = when {
+                        context.pending.any { it.id == skill.id } -> context.query
+                        context.isRepairing -> index.skills.firstOrNull { it.skill.id == skill.id }
+                            ?.title?.let { title ->
+                                AssistantContextResolver.completeTopic(
+                                    context, title, skill, index,
+                                    isOffered = { it.isOffered(isDemo) }
+                                )
+                            }.orEmpty()
+
+                        else -> ""
+                    }
+                    if (echo) addUser(UiText.StringResource(skill.titleRes))
+                    viewModelScope.launch { act(skill, spokenText = request) }
+                }
+
+            is AssistantChipAction.RunSkill ->
+                catalog.byId(action.skillId)?.let { skill ->
+                    val pending = pendingRun?.takeIf { it.first.id == skill.id } ?: return
+                    if (!skill.isOffered(isDemo)) return
+                    pendingRun = null
+                    if (echo) addUser(UiText.StringResource(R.string.assistant_action_do))
+                    viewModelScope.launch {
+                        act(
+                            skill,
+                            spokenText = pending.second,
+                            confirmed = true
+                        )
+                    }
+                }
+
+            is AssistantChipAction.ShowHelp -> showHelp(action.helpIndex, echo)
+
+            is AssistantChipAction.ModuleHelp -> showModuleHelp(action.skillId, echo)
+
+            AssistantChipAction.OpenPicker -> _state.update {
+                it.copy(
+                    picker = step?.options.orEmpty(),
+                    pickerTitle = step?.question,
+                    pickerSelected = step?.slot?.let(replaced::get)
+                )
+            }
+
+            AssistantChipAction.OpenDatePicker -> _state.update { it.copy(datePicker = true) }
+
+            AssistantChipAction.OpenTimePicker -> _state.update { it.copy(timePicker = true) }
+
+            AssistantChipAction.Back -> goBack()
+
+            AssistantChipAction.Confirm -> confirm()
+
+            AssistantChipAction.Cancel -> cancel()
+        }
+    }
+
+    /**
+     * The assistant's latest answer - the one the open step stands on. The hint about a stale
+     * button ([postStaleStepHint]) does not count: posted in between, it would otherwise take the
+     * step's buttons and the typed reply away from the question that is still open.
+     */
+    private fun currentAnswer(): AssistantMessage? =
+        _state.value.messages.lastOrNull { message ->
+            message.role == AssistantRole.BOT &&
+                    (message.text as? UiText.StringResource)?.resId != R.string.assistant_stale_step
+        }
+
+    /** Whether [chip] belongs to the step that is open now - see [currentAnswer]. */
+    private fun isOnCurrentStep(chip: AssistantChip): Boolean {
+        val current = currentAnswer() ?: return false
+        return current.chips.any { it === chip } ||
+                current.summaryConfirm === chip || current.summaryCancel === chip
+    }
+
+    /** Says that a button of an earlier step no longer counts - without buttons of its own. */
+    private fun postStaleStepHint() {
+        post(
+            AssistantMessage(
+                id = nextId++,
+                role = AssistantRole.BOT,
+                text = UiText.StringResource(R.string.assistant_stale_step)
+            )
+        )
+    }
+
+    /**
+     * A line of the summary was tapped.
+     *
+     * The value is discarded and **only this one** question asked again. Afterwards the summary
+     * stands there again - every other value stays. Whoever mistyped one digit does not answer
+     * seven questions a second time.
+     */
+    fun onSummaryRowClick(slot: String) {
+        val running = flow ?: return postStaleStepHint()
+
+        values.remove(slot)?.let { replaced[slot] = it }
+        answered.remove(slot)
+        awaitingConfirm = false
+
+        running.next(values)?.let { ask(it) }
+    }
+
+    /** An entry from the choice with a search. */
+    fun onPickerSelect(value: String, label: String) {
+        val current = step ?: return
+        _state.update { it.copy(picker = null, pickerTitle = null, pickerSelected = null) }
+        addUser(UiText.DynamicString(label))
+        applyAnswer(current, value)
+    }
+
+    /** The choice was closed without choosing anything. */
+    fun onPickerDismiss() = _state.update {
+        it.copy(picker = null, pickerTitle = null, pickerSelected = null)
+    }
+
+    /** A date from the date picker, already as `yyyy-MM-dd`. */
+    fun onDatePicked(isoDate: String, label: String) {
+        val current = step ?: return
+        _state.update { it.copy(datePicker = false) }
+        addUser(UiText.DynamicString(label))
+        applyAnswer(current, isoDate)
+    }
+
+    /** A time from the time picker, already as `HH:mm`. */
+    fun onTimePicked(time: String) {
+        val current = step ?: return
+        _state.update { it.copy(timePicker = false) }
+        addUser(UiText.DynamicString(time))
+        applyAnswer(current, time)
+    }
+
+    /** The picker was cancelled. */
+    fun onPickerDialogDismiss() = _state.update {
+        it.copy(datePicker = false, timePicker = false)
+    }
+
+    /** Start the conversation over. */
+    // ------------------------------------------------------------------- running the conversation
+
+    /** Something the user entered - typed, spoken, or tapped as a suggestion. */
+    private fun handle(text: String) {
+        if (!_state.value.isInputEnabled) return
+        addUser(UiText.DynamicString(text))
+
+        val current = step
+
+        when {
+            (current != null || awaitingConfirm) && AssistantReferences.cancels(text) -> cancel()
+            (current != null || awaitingConfirm) && AssistantReferences.goesBack(text) -> goBack()
+            AssistantReferences.repeats(text) && replyToMessage(text) -> Unit
+            current != null -> applyInput(current, text)
+            awaitingConfirm -> confirmFromText(text)
+            pendingRun != null && AssistantReferences.confirms(text) -> {
+                val pending = pendingRun ?: return
+                pendingRun = null
+                viewModelScope.launch {
+                    act(
+                        pending.first,
+                        spokenText = pending.second,
+                        confirmed = true
+                    )
+                }
+            }
+
+            (pendingRun != null || context.isWaiting) && AssistantReferences.cancels(text) -> cancel()
+            replyToMessage(text) -> Unit
+            else -> viewModelScope.launch { understand(text) }
+        }
+    }
+
+    /** Resolve against what is on screen before an isolated word reaches the global matcher. */
+    private fun replyToMessage(text: String): Boolean {
+        val last = currentAnswer() ?: return false
+        return when (val reply = AssistantReplyResolver.resolve(text, last, selectedResult)) {
+            is AssistantReplyResolver.Reply.Choice -> {
+                dispatchChip(reply.chip, echo = false)
+                true
+            }
+
+            is AssistantReplyResolver.Reply.Row -> {
+                context = last.conversationContext ?: context.forgotten()
+                _state.update { it.copy(detail = reply.detail) }
+                // The row itself is named - "Mo, 14.09.2026" - so that whoever said "den vom
+                // Montag" sees which one was taken before doing anything with it.
+                post(
+                    AssistantMessage(
+                        id = nextId++, role = AssistantRole.BOT,
+                        text = reply.detail.groups.singleOrNull()?.rows?.singleOrNull()?.label
+                            ?: reply.detail.title,
+                        chips = listOf(showDetailChip(reply.detail))
+                    )
+                )
+                selectedResult = reply
+                true
+            }
+
+            is AssistantReplyResolver.Reply.Repeat -> {
+                // Replay data, never an operation or a backend call.
+                if (flow == null && !awaitingConfirm) {
+                    context = reply.message.conversationContext ?: context.forgotten()
+                }
+                val selection = selectedResult
+                post(reply.message.copy(id = nextId++))
+                selectedResult = selection
+                true
+            }
+
+            is AssistantReplyResolver.Reply.Location -> {
+                showLocation(reply.skillId, last)
+                true
+            }
+
+            is AssistantReplyResolver.Reply.ChooseLocation -> {
+                context = last.conversationContext ?: context.forgotten()
+                // The question was understood, only the place is open - not the "cannot assign
+                // your answer" of a doubt. The same for ChooseOpen.
+                post(
+                    AssistantMessage(
+                        id = nextId++,
+                        role = AssistantRole.BOT,
+                        text = UiText.StringResource(R.string.assistant_location_choose),
+                        chips = reply.chips.map { chip ->
+                            val skillId = (chip.action as AssistantChipAction.OpenSkill).skillId
+                            val skill = catalog.byId(skillId)
+                            chip.copy(
+                                label = skill?.let { UiText.StringResource(it.titleRes) }
+                                    ?: chip.label,
+                                action = AssistantChipAction.LocateSkill(skillId)
+                            )
+                        }
+                    )
+                )
+                selectedResult = null
+                true
+            }
+
+            is AssistantReplyResolver.Reply.ChooseOpen -> {
+                context = last.conversationContext ?: context.forgotten()
+                post(
+                    AssistantMessage(
+                        id = nextId++,
+                        role = AssistantRole.BOT,
+                        text = UiText.StringResource(R.string.assistant_open_choose),
+                        chips = reply.chips.map { chip ->
+                            val skillId = (chip.action as AssistantChipAction.OpenSkill).skillId
+                            val skill = catalog.byId(skillId)
+                            chip.copy(label = skill?.let { UiText.StringResource(it.titleRes) }
+                                ?: chip.label)
+                        }
+                    )
+                )
+                selectedResult = null
+                true
+            }
+
+            AssistantReplyResolver.Reply.NoRow -> {
+                // Understood as a reference, only nothing shown fits - said so, with the list
+                // still at hand, instead of the "cannot use that" of an input that made no sense.
+                val selection = selectedResult
+                post(
+                    AssistantMessage(
+                        id = nextId++,
+                        role = AssistantRole.BOT,
+                        text = UiText.StringResource(R.string.assistant_reference_none),
+                        chips = last.chips.filter { it.action is AssistantChipAction.ShowDetail },
+                        conversationContext = last.conversationContext
+                    )
+                )
+                selectedResult = selection
+                true
+            }
+
+            is AssistantReplyResolver.Reply.SeveralRows -> {
+                context = last.conversationContext ?: context.forgotten()
+                // Only the rows that fit, to choose from: "den ersten" then counts in them.
+                post(
+                    AssistantMessage(
+                        id = nextId++,
+                        role = AssistantRole.BOT,
+                        text = UiText.StringResource(R.string.assistant_reference_several),
+                        chips = listOf(showDetailChip(reply.detail)),
+                        conversationContext = last.conversationContext
+                    )
+                )
+                selectedResult = null
+                true
+            }
+
+            AssistantReplyResolver.Reply.Unresolved -> {
+                val selection = selectedResult
+                post(
+                    last.copy(
+                        id = nextId++,
+                        text = UiText.StringResource(R.string.assistant_value_not_understood),
+                        tone = AssistantTone.NEUTRAL
+                    )
+                )
+                selectedResult = selection
+                true
+            }
+
+            null -> false
+        }
+    }
+
+    /** Reads free input and acts on it. */
+    private suspend fun understand(text: String) {
+        think(UiText.StringResource(R.string.assistant_thinking))
+        delay(THINKING_MILLIS.milliseconds)
+        stopThinking()
+
+        val said = context
+        pendingRun = null
+
+        // The first sentence names the conversation the counting runs under - see [conversationId].
+        if (conversationId == 0L) conversationId = System.currentTimeMillis()
+
+        AssistantEngine.smallTalk(text, index)?.let { kind ->
+            if (kind == AssistantSmallTalk.GREETING) greet() else answerSmallTalk(kind)
+            return
+        }
+
+        val turn = AssistantDialogue.interpret(
+            context = said,
+            query = text,
+            index = index,
+            conversation = conversationId,
+            isOffered = { it.isOffered(isDemo) }
+        )
+        val reading = turn.reading
+        val result = reading.result
+        usage?.add(reading.usage)
+
+        // The line under the title says what the conversation is about **now**. It was set by the
+        // answers that compute something and by nothing else, so after "Wie viele Überstunden?"
+        // and a question about the fingerprint sign-in it still read "Saldo".
+        _state.update {
+            it.copy(
+                topic = when (result) {
+                    is AssistantUnderstanding.Act -> UiText.StringResource(result.skill.titleRes)
+                    is AssistantUnderstanding.Explain -> UiText.DynamicString(result.entry.title)
+                    else -> null
+                }
+            )
+        }
+
+        when (result) {
+            is AssistantUnderstanding.Act -> {
+                misses = 0
+                val request = turn.request
+                context = said.about(result.skill, request)
+                act(
+                    skill = result.skill,
+                    alternatives = result.alternatives,
+                    spokenText = request,
+                    confidence = result.confidence,
+                    also = result.also,
+                    further = result.further
+                )
+            }
+
+            is AssistantUnderstanding.Explain -> {
+                misses = 0
+                context = result.skill?.let { said.about(it, text) } ?: said.forgotten()
+                explain(result)
+            }
+
+            // The sentence was understood and carrying it out would still be a guess with a cost:
+            // it refused, it contradicted itself, or two readings were level and one of them
+            // writes. Understood counts as understood, so the miss counter is reset - what follows
+            // is a question, not a failure.
+            is AssistantUnderstanding.NeedsClarification -> {
+                misses = 0
+                context = AssistantContext(
+                    query = turn.request,
+                    pending = result.candidates,
+                    doubt = result.doubt,
+                    topic = said.topic
+                )
+                clarify(result)
+            }
+
+            is AssistantUnderstanding.Unclear -> {
+                // A near miss was understood in part; it is a question, not a failure.
+                if (result.nearMiss) misses = 0 else misses++
+                val needsTopic = AssistantContextResolver.needsTopic(text, index)
+                val repairing = needsTopic || said.isRepairing
+                val giveUp = misses >= MISSES_BEFORE_FALLBACK
+                context = when {
+                    giveUp -> said.forgotten()
+                    needsTopic -> AssistantContext(unresolved = text)
+                    said.isRepairing -> said
+                    else -> said.forgotten()
+                }
+
+                // **The one feedback this assistant has.** A sentence that reached nothing is the
+                // only place where the catalogue is demonstrably missing a word, and until now it
+                // went by unremarked. The words go into a tally - words, never the sentence (see
+                // `AssistantUsageStore.addUnknown`).
+                usage?.addUnknown(reading.unknownWords)
+
+                post(
+                    AssistantMessage(
+                        id = nextId++,
+                        role = AssistantRole.BOT,
+                        text = UiText.StringResource(
+                            if (giveUp) {
+                                R.string.assistant_not_understood_twice
+                            } else if (repairing) {
+                                R.string.assistant_clarify_topic
+                            } else if (result.nearMiss) {
+                                // Close to something, and every word of it known: offer the
+                                // readings it came near rather than "nicht verstanden".
+                                varied(DID_YOU_MEAN)
+                            } else {
+                                varied(NOT_UNDERSTOOD)
+                            }
+                        ),
+                        icon = if (giveUp) AssistantIcon.HELP else null,
+                        bullets = if (!giveUp && !repairing && result.nearMiss) {
+                            result.suggestions.map { UiText.StringResource(it.descriptionRes) }
+                        } else {
+                            emptyList()
+                        },
+                        chips = if (giveUp) {
+                            // The chain does not end at the assistant: first the catalogue, then
+                            // a human.
+                            listOf(helpCatalogChip(), contactChip())
+                        } else {
+                            result.suggestions.map { skillChip(it) } + helpCatalogChip()
+                        }
+                    )
+                )
+            }
+        }
+    }
+
+    /**
+     * Asks which of several readings was meant.
+     *
+     * The wording follows the doubt and nothing else: a refusal is answered differently from a
+     * sentence that asked for two opposite things, and both differently from one the matcher only
+     * half understood. What they share is that nothing happens until the user taps.
+     */
+    private fun clarify(result: AssistantUnderstanding.NeedsClarification) {
+        post(
+            AssistantMessage(
+                id = nextId++,
+                role = AssistantRole.BOT,
+                text = UiText.StringResource(
+                    when (result.doubt) {
+                        AssistantDoubt.NEGATED -> R.string.assistant_clarify_negated
+                        AssistantDoubt.CONTRADICTION -> R.string.assistant_clarify_contradiction
+                        AssistantDoubt.AMBIGUOUS -> R.string.assistant_clarify_ambiguous
+                        AssistantDoubt.REPHRASE -> R.string.assistant_clarify_rephrase
+                        AssistantDoubt.QUESTION -> R.string.assistant_clarify_question
+                    }
+                ),
+                icon = result.candidates.firstOrNull()?.icon,
+                bullets = result.candidates.map { skill ->
+                    UiText.StringResource(skill.descriptionRes)
+                },
+                chips = result.candidates.map { skillChip(it) } + cancelChip()
+            )
+        )
+    }
+
+    /** Carries a skill out - open, do it straight away, or ask back. */
+    private suspend fun act(
+        skill: AssistantSkill,
+        alternatives: List<AssistantSkill> = emptyList(),
+        spokenText: String = "",
+        confirmed: Boolean = false,
+        confidence: Float = CERTAIN,
+        also: AssistantSkill? = null,
+        further: List<AssistantSkill> = emptyList()
+    ) {
+        if (!skill.isOffered(isDemo)) return
+        context = context.about(skill, spokenText)
+        // **The second request is offered for what answers at once, and dropped for an
+        // operation.** An operation takes over the conversation with its own questions; an offer
+        // pushed in beside them reads as one of them. What was asked for second is then lost - and
+        // that is the better of two bad options: interrupting somebody in the middle of booking
+        // their leave is worse than making them ask again (see [AssistantUnderstanding.Act.also]).
+
+        // Whatever writes is asked about first, and so is anything the matcher was not sure about.
+        // "Arbeitszeit starten" hit next to the target would otherwise be a booking nobody wanted -
+        // and somebody has to delete it again by hand. The rule itself is in one place, because it
+        // is one rule (see AssistantPolicy).
+        if (AssistantPolicy.confirms(skill, confidence) && !confirmed) {
+            pendingRun = skill to spokenText
+            // A question that names the direction rather than the skill, where the host knows it
+            // (see AssistantHost.confirmationFor).
+            val question = skill.job?.let { job ->
+                think(UiText.StringResource(R.string.assistant_thinking))
+                Assistant.host().confirmationFor(job).also { stopThinking() }
+            }
+            post(
+                AssistantMessage(
+                    id = nextId++,
+                    role = AssistantRole.BOT,
+                    text = question ?: UiText.StringResource(
+                        R.string.assistant_confirm_run,
+                        UiText.StringResource(skill.titleRes)
+                    ),
+                    icon = skill.icon,
+                    chips = listOf(
+                        AssistantChip(
+                            id = skill.id + CHIP_RUN,
+                            label = UiText.StringResource(R.string.assistant_action_do),
+                            action = AssistantChipAction.RunSkill(skill.id)
+                        ),
+                        cancelChip()
+                    )
+                )
+            )
+            return
+        }
+
+        when (skill.ability) {
+            AssistantAbility.OPEN -> post(
+                AssistantMessage(
+                    id = nextId++,
+                    role = AssistantRole.BOT,
+                    text = UiText.StringResource(
+                        varied(OPEN_OFFER),
+                        UiText.StringResource(skill.titleRes)
+                    ),
+                    bullets = locationOf(skill),
+                    icon = skill.icon,
+                    chips = buildList {
+                        add(openChip(skill))
+                        // The second thing the sentence asked for stands next to the first, not
+                        // among the alternatives: it is not another reading of what was said, it
+                        // is the other half of it (see [AssistantUnderstanding.Act.also]).
+                        also?.let { add(skillChip(it)) }
+                        addAll(further.map { skillChip(it) })
+                        moduleHelpChip(skill)?.let(::add)
+                        addAll(alternatives.map { skillChip(it) })
+                    }
+                )
+            )
+
+            AssistantAbility.RUN -> {
+                val job = skill.job ?: return
+                _state.update { it.copy(topic = UiText.StringResource(skill.titleRes)) }
+                think(
+                    UiText.StringResource(
+                        R.string.assistant_working,
+                        UiText.StringResource(skill.titleRes)
+                    )
+                )
+                val result = Assistant.host().runJob(job, spokenText)
+                stopThinking()
+
+                // The action asked for a value it lacks - the reply that brings it comes back here
+                // (see AssistantContextResolver.supplied).
+                if (result.asks) context = context.asked()
+
+                // **The answer stays in the conversation; the rows wait behind a chip.** The sheet
+                // used to open by itself, and on the phone it covered the sentence that answered
+                // the question and the input line under it - "Und die Unterweisungen?" could not
+                // be asked without swiping it away first. The sentence and the highlight carry
+                // the answer; "Anzeigen" opens the arithmetic behind it.
+                post(
+                    AssistantMessage(
+                        id = nextId++,
+                        role = AssistantRole.BOT,
+                        text = result.text,
+                        highlight = result.detail?.highlight,
+                        tone = result.tone(writes = skill.writes),
+                        icon = skill.icon,
+                        chips = buildList {
+                            if (result.success) {
+                                // Only where the sheet has something in it. An answer that is
+                                // one value stands in the conversation already, and a chip that
+                                // opens an empty sheet is a promise the sheet cannot keep.
+                                result.detail
+                                    ?.takeIf { !it.isEmpty }
+                                    ?.let { add(showDetailChip(it)) }
+                                result.route?.let { add(openTargetChip(it)) }
+                                    ?: add(openChip(skill))
+                                also?.let { add(skillChip(it)) }
+                                addAll(further.map { skillChip(it) })
+                            } else {
+                                // A failed call is the most common case without reception - the
+                                // catalogue helps on from there, and it needs no network.
+                                add(retryChip(skill))
+                                add(helpCatalogChip())
+                            }
+                        }
+                    )
+                )
+            }
+
+            AssistantAbility.FLOW -> startFlow(skill, spokenText)
+        }
+    }
+
+    /** Begins a multi-step operation. */
+    private suspend fun startFlow(skill: AssistantSkill, spokenText: String) {
+        _state.update { it.copy(topic = UiText.StringResource(skill.titleRes)) }
+        val job = skill.job ?: return
+        val started = Assistant.host().flowFor(job) ?: return
+
+        think(UiText.StringResource(R.string.assistant_preparing))
+        val start = started.prepare()
+        stopThinking()
+
+        when (start) {
+            is AssistantFlowStart.Failed -> post(
+                AssistantMessage(
+                    id = nextId++,
+                    role = AssistantRole.BOT,
+                    text = start.text,
+                    tone = AssistantTone.ERROR,
+                    chips = listOf(openChip(skill), helpCatalogChip())
+                )
+            )
+
+            is AssistantFlowStart.Ready -> {
+                flow = started
+                values.clear()
+                answered.clear()
+                replaced.clear()
+                awaitingConfirm = false
+
+                post(
+                    AssistantMessage(
+                        id = nextId++,
+                        role = AssistantRole.BOT,
+                        text = start.intro,
+                        icon = skill.icon
+                    )
+                )
+
+                // Whatever the first sentence already said is not asked about again.
+                val prefilled = started.prefill(spokenText)
+                values.putAll(prefilled)
+                answered.addAll(prefilled.keys)
+                val next = started.next(values)
+
+                // **Only when a question follows.** Where the sentence brought everything, the
+                // summary comes next and shows the same values - "von 22.12., bis 31.12." stood
+                // twice, one card under the other.
+                if (prefilled.isNotEmpty() && next != null) {
+
+                    post(
+                        AssistantMessage(
+                            id = nextId++,
+                            role = AssistantRole.BOT,
+                            text = UiText.StringResource(R.string.assistant_prefilled),
+                            // **Without their slots, so they cannot be tapped.** This card is a
+                            // statement - "this is what I took from your sentence" - not a form.
+                            // With the slots left in, the same two dates carried a pencil twice in
+                            // one conversation: once here and once in the summary at the end. The
+                            // one here also acts at a distance - it re-asks a question far below,
+                            // while the card that was tapped stays exactly as it was, so it reads
+                            // as a button that does nothing.
+                            //
+                            // Correcting a prefilled value needs neither: saying so in the next
+                            // answer changes it (see `applyCorrection`), and the summary before
+                            // sending is editable line by line.
+                            summary = started.summary(values)
+                                .filter { it.slot in prefilled.keys }
+                                .map { it.copy(slot = null) }
+                        )
+                    )
+                }
+
+                if (next != null) ask(next) else askConfirmation()
+            }
+        }
+    }
+
+    /** Asks a question of the running operation. */
+    private fun ask(next: AssistantStep) {
+        step = next
+        // A question is standing: the input row answers it instead of starting something new.
+        _state.update { it.copy(isAnswering = true) }
+
+        val total = flow?.stepCount ?: 0
+
+        post(
+            AssistantMessage(
+                id = nextId++,
+                role = AssistantRole.BOT,
+                text = next.question,
+                chips = stepChips(next),
+                progress = if (total > 0) {
+                    AssistantProgress(current = values.size + 1, total = total)
+                } else {
+                    null
+                }
+            )
+        )
+    }
+
+    /** The suggestions under a question. */
+    private fun stepChips(current: AssistantStep): List<AssistantChip> = buildList {
+        if (current.searchable) {
+            add(
+                AssistantChip(
+                    id = current.slot + CHIP_PICK,
+                    label = UiText.StringResource(R.string.assistant_action_choose),
+                    action = AssistantChipAction.OpenPicker
+                )
+            )
+        } else {
+            addAll(
+                current.options.map { option ->
+                    AssistantChip(
+                        id = current.slot + option.value,
+                        label = option.label,
+                        action = AssistantChipAction.Answer(option.value, option.label)
+                    )
+                }
+            )
+        }
+
+        when (current.kind) {
+            AssistantSlotKind.DATE -> add(
+                AssistantChip(
+                    id = current.slot + CHIP_DATE,
+                    label = UiText.StringResource(R.string.assistant_action_pick_date),
+                    action = AssistantChipAction.OpenDatePicker
+                )
+            )
+
+            AssistantSlotKind.TIME -> add(
+                AssistantChip(
+                    id = current.slot + CHIP_TIME,
+                    label = UiText.StringResource(R.string.assistant_action_pick_time),
+                    action = AssistantChipAction.OpenTimePicker
+                )
+            )
+
+            else -> Unit
+        }
+
+        if (current.optional) {
+            add(
+                AssistantChip(
+                    id = current.slot + CHIP_SKIP,
+                    label = UiText.StringResource(R.string.assistant_action_skip),
+                    action = AssistantChipAction.Answer(
+                        value = "",
+                        label = UiText.StringResource(R.string.assistant_action_skip)
+                    )
+                )
+            )
+        }
+
+        // A way back only exists once there is something to take back.
+        if (answered.isNotEmpty()) {
+            add(
+                AssistantChip(
+                    id = CHIP_BACK,
+                    label = UiText.StringResource(R.string.assistant_action_back),
+                    action = AssistantChipAction.Back
+                )
+            )
+        }
+
+        add(cancelChip())
+    }
+
+    /** A typed or spoken answer to the open question. */
+    private fun applyInput(current: AssistantStep, text: String) {
+        val correction = AssistantReferences.correction(text)
+        if (correction != null && applyCorrection(current, correction)) return
+        // Explicit corrections must not silently become the answer to the next question.
+        if (correction == null) {
+            flow?.parse(current, text)?.let { parsed ->
+                applyAnswer(current, parsed)
+                return
+            }
+            if (current.kind == AssistantSlotKind.CHOICE) {
+                AssistantReferences.position(text, current.options.size)?.let {
+                    applyAnswer(current, current.options[it].value)
+                    return
+                }
+            }
+
+            if (applyCorrection(current, text)) return
+        }
+
+        post(
+            AssistantMessage(
+                id = nextId++,
+                role = AssistantRole.BOT,
+                text = UiText.StringResource(R.string.assistant_value_not_understood),
+                tone = AssistantTone.ERROR,
+                chips = stepChips(current)
+            )
+        )
+    }
+
+    /**
+     * Reads an explicit correction before the current slot, otherwise only after it rejected input.
+     * Previously answered slots are probed newest first without changing the draft. A correction
+     * during confirmation produces a fresh summary; it never submits. Negated values stay unresolved.
+     */
+    private fun applyCorrection(current: AssistantStep?, text: String): Boolean {
+        val running = flow ?: return false
+        if (AssistantSemantics.read(
+                text,
+                index
+            ).categories.contains(AssistantSemanticCategory.NEGATION)
+        ) return false
+
+        val correction = AssistantFlowCorrection.find(running, values, answered, current, text)
+            ?: return false
+
+        val (step, value) = correction
+        values[step.slot] = value
+
+        // The summary knows how a value is written for a reader - "10.09.2026", not "2026-09-10".
+        val row = running.summary(values).firstOrNull { it.slot == step.slot }
+
+        post(
+            AssistantMessage(
+                id = nextId++,
+                role = AssistantRole.BOT,
+                text = if (row != null) {
+                    UiText.StringResource(R.string.assistant_value_corrected, row.label, row.value)
+                } else {
+                    UiText.StringResource(R.string.assistant_value_corrected_plain, step.question)
+                },
+                tone = AssistantTone.SUCCESS
+            )
+        )
+
+        // The question that was open stays open - the correction answered a different one.
+        if (current != null) ask(current) else askConfirmation()
+        return true
+    }
+
+    /** Takes a value over and asks the next question - or the confirmation question. */
+    private fun applyAnswer(current: AssistantStep, value: String) {
+        values[current.slot] = value
+        if (current.slot !in answered) answered += current.slot
+        step = null
+
+        val running = flow ?: return
+        val next = running.next(values)
+
+        if (next != null) ask(next) else askConfirmation()
+    }
+
+    /** One question back: the last answer is discarded and asked again. */
+    private fun goBack() {
+        val running = flow ?: return
+        val last = answered.removeLastOrNull() ?: return
+
+        values.remove(last)?.let { replaced[last] = it }
+        awaitingConfirm = false
+        step = null
+
+        post(
+            AssistantMessage(
+                id = nextId++,
+                role = AssistantRole.BOT,
+                text = UiText.StringResource(R.string.assistant_step_back)
+            )
+        )
+
+        running.next(values)?.let { ask(it) }
+    }
+
+    /** Fetches the information and puts the summary up. */
+    private fun askConfirmation() {
+        val running = flow ?: return
+
+        viewModelScope.launch {
+            think(UiText.StringResource(R.string.assistant_checking))
+            running.beforeSummary(values)
+            stopThinking()
+
+            awaitingConfirm = true
+            // "Passt das so?" is a question too - the field says that a "ja" answers it.
+            _state.update { it.copy(isAnswering = true) }
+
+            // The summary becomes a card: what is about to be sent, by name, with its state and
+            // its own send button. The two buttons move **into** it - under the message they were
+            // two chips among others, and the one that sends looked like the one that asks
+            // something else.
+            val skill = catalog.byJob(running.job)
+
+            post(
+                AssistantMessage(
+                    id = nextId++,
+                    role = AssistantRole.BOT,
+                    text = UiText.StringResource(R.string.assistant_confirm_question),
+                    summary = running.summary(values),
+                    summaryTitle = skill?.let { UiText.StringResource(it.titleRes) },
+                    summaryBadge = UiText.StringResource(R.string.assistant_badge_draft),
+                    summaryIcon = skill?.icon,
+                    summaryFootnote = UiText.StringResource(R.string.assistant_confirm_footnote),
+                    summaryConfirm = AssistantChip(
+                        id = CHIP_CONFIRM,
+                        label = running.confirmLabel,
+                        action = AssistantChipAction.Confirm
+                    ),
+                    summaryCancel = cancelChip()
+                )
+            )
+        }
+    }
+
+    /** "Ja", "speichern", "passt" - or the opposite. */
+    private fun confirmFromText(text: String) {
+        AssistantReferences.correction(text)?.let {
+            if (applyCorrection(null, it)) return
+        }
+        when {
+            AssistantReferences.confirms(text) -> confirm()
+            AssistantReferences.cancels(text) -> cancel()
+
+            else -> post(
+                AssistantMessage(
+                    id = nextId++,
+                    role = AssistantRole.BOT,
+                    text = UiText.StringResource(R.string.assistant_confirm_question),
+                    chips = listOf(
+                        AssistantChip(
+                            id = CHIP_CONFIRM,
+                            label = flow?.confirmLabel
+                                ?: UiText.StringResource(R.string.assistant_action_create),
+                            action = AssistantChipAction.Confirm
+                        ),
+                        cancelChip()
+                    )
+                )
+            )
+        }
+    }
+
+    /** Sends the prepared operation. */
+    private fun confirm() {
+        val running = flow ?: return
+        awaitingConfirm = false
+
+        viewModelScope.launch {
+            think(UiText.StringResource(R.string.assistant_saving))
+            val result = running.submit(values.toMap())
+            stopThinking()
+
+            val skill = catalog.byJob(running.job)
+
+            post(
+                AssistantMessage(
+                    id = nextId++,
+                    role = AssistantRole.BOT,
+                    text = result.text,
+                    tone = result.tone(),
+                    icon = skill?.icon,
+                    chips = buildList {
+                        if (result.success) {
+                            // The operation knows what it created; the skill knows only its
+                            // module. So its target takes precedence.
+                            result.route?.let { add(openTargetChip(it)) }
+                                ?: skill?.let { add(openChip(it)) }
+                            skill?.let {
+                                add(
+                                    AssistantChip(
+                                        id = CHIP_AGAIN,
+                                        label = UiText.StringResource(
+                                            R.string.assistant_action_again
+                                        ),
+                                        action = AssistantChipAction.StartSkill(it.id)
+                                    )
+                                )
+                            }
+                        } else {
+                            // The attempt stays alive: whoever mistyped one digit should be able
+                            // to repeat it without answering everything again.
+                            add(
+                                AssistantChip(
+                                    id = CHIP_CONFIRM,
+                                    label = UiText.StringResource(R.string.assistant_action_retry),
+                                    action = AssistantChipAction.Confirm
+                                )
+                            )
+                            add(cancelChip())
+                        }
+                    }
+                )
+            )
+
+            if (result.success) reset()
+        }
+    }
+
+    /**
+     * Green for what was carried out, the plain answer for what was only looked up, the negative
+     * tone for what failed or found bad news.
+     */
+    private fun AssistantJobResult.tone(writes: Boolean = true): AssistantTone = when {
+        !success || isAlert -> AssistantTone.ERROR
+        writes -> AssistantTone.SUCCESS
+        else -> AssistantTone.ANSWER
+    }
+
+    /**
+     * Answers a greeting by name, with the first suggestions of the welcome pane and the way to
+     * everything else - as many as after "not understood", not the whole list.
+     *
+     * The context is left alone: a "Hallo" in the middle of an operation interrupts nothing.
+     */
+    private fun greet() {
+        val name = _state.value.userName
+        val (plain, named) = AssistantSmallTalkReply.greeting(clock())
+
+        post(
+            AssistantMessage(
+                id = nextId++,
+                role = AssistantRole.BOT,
+                text = if (name.isEmpty()) {
+                    UiText.StringResource(plain)
+                } else {
+                    UiText.StringResource(named, name)
+                },
+                icon = AssistantIcon.GREETING,
+                chips = catalog.starters
+                    .filter { it.isOffered(isDemo) }
+                    .take(MAX_GREETING_CHIPS)
+                    .map { skillChip(it) } + helpCatalogChip()
+            )
+        )
+    }
+
+    /**
+     * Answers a goodbye or a thank-you - with its own words, not a hello ("Gute Nacht"
+     * was once answered "Hallo Max!"). No chips: whoever says goodbye is done,
+     * and whoever thanks has just been helped.
+     */
+    private fun answerSmallTalk(kind: AssistantSmallTalk) {
+        val name = _state.value.userName
+        val text = if (kind == AssistantSmallTalk.THANKS) {
+            UiText.StringResource(varied(THANKS))
+        } else {
+            val (plain, named) = AssistantSmallTalkReply.farewell(clock())
+            if (name.isEmpty()) UiText.StringResource(plain) else UiText.StringResource(named, name)
+        }
+
+        post(
+            AssistantMessage(
+                id = nextId++,
+                role = AssistantRole.BOT,
+                text = text,
+                icon = AssistantIcon.GREETING
+            )
+        )
+    }
+
+    /** The wording of this turn - see [AssistantVariation]. */
+    private fun varied(wordings: List<Int>): Int = AssistantVariation.pick(nextId.toLong(), wordings)
+
+    /** The hour the replies are chosen by - the device's own. */
+    private fun clock(): LocalTime = LocalTime.now()
+
+    /**
+     * Cancels the running operation.
+     *
+     * The conversation goes on, but the operation does not: a line across it says what ended.
+     * The buttons it left behind are laid down by [post].
+     */
+    private fun cancel() {
+        val topic = _state.value.topic
+        reset()
+        context = context.forgotten()
+
+        post(
+            AssistantMessage(
+                id = nextId++,
+                role = AssistantRole.BOT,
+                divider = topic?.let {
+                    UiText.StringResource(
+                        R.string.assistant_cancelled_divider,
+                        it
+                    )
+                }
+                    ?: UiText.StringResource(R.string.assistant_cancelled_divider_plain),
+                text = UiText.StringResource(R.string.assistant_cancelled),
+                chips = catalog.starters
+                    .filter { it.isOffered(isDemo) }
+                    .map { skillChip(it) }
+            )
+        )
+    }
+
+    /** Shows an answer from the help catalogue. */
+    private fun showHelp(helpIndex: Int, echo: Boolean = true) {
+        val entry = index.help.getOrNull(helpIndex) ?: return
+        context = context.forgotten()
+
+        if (echo) addUser(UiText.DynamicString(entry.title))
+        val skill = entry.skillId?.let(catalog::byId)?.takeIf { it.isOffered(isDemo) }
+        explain(AssistantUnderstanding.Explain(entry = entry, skill = skill))
+    }
+
+    /**
+     * What is possible inside a module.
+     *
+     * For **every** module, not only the ones with an entry in the help catalogue: the bullet
+     * points are the catalogue's answers where there are any, otherwise the descriptions of what
+     * the assistant can do in that module. A module without help would be indistinguishable, to
+     * the user, from a module without a purpose.
+     */
+    private fun showModuleHelp(skillId: String, echo: Boolean = true) {
+        val skill = catalog.byId(skillId) ?: return
+        if (!skill.isOffered(isDemo)) return
+        context = context.forgotten()
+        val module = skill.module
+        val topics = AssistantEngine.moduleHelp(skill, index)
+
+        if (echo) addUser(UiText.StringResource(R.string.assistant_action_module_help))
+
+        val related = module?.let { catalog.byModule(it) }.orEmpty()
+            .filter { it.isOffered(isDemo) }
+
+        post(
+            AssistantMessage(
+                id = nextId++,
+                role = AssistantRole.BOT,
+                text = UiText.StringResource(skill.titleRes),
+                icon = skill.icon,
+                bullets = if (topics.isEmpty()) {
+                    related.map { UiText.StringResource(it.descriptionRes) }
+                } else {
+                    topics.map { UiText.DynamicString(it.title) }
+                },
+                chips = buildList {
+                    add(openChip(skill))
+                    related
+                        .filter { it.ability != AssistantAbility.OPEN }
+                        .forEach { add(skillChip(it)) }
+                    topics.take(MAX_TOPIC_CHIPS).forEach { entry ->
+                        val position = index.help.indexOf(entry)
+                        add(
+                            AssistantChip(
+                                id = CHIP_HELP + position,
+                                label = UiText.DynamicString(entry.title),
+                                action = AssistantChipAction.ShowHelp(position)
+                            )
+                        )
+                    }
+                }
+            )
+        )
+    }
+
+    /** An explanation from the help catalogue. */
+    private fun explain(result: AssistantUnderstanding.Explain) {
+        val skill = result.skill
+
+        post(
+            AssistantMessage(
+                id = nextId++,
+                role = AssistantRole.BOT,
+                text = UiText.DynamicString(result.entry.title),
+                bullets = result.entry.lines.map { UiText.DynamicString(it) } + locationOf(skill),
+                icon = skill?.icon,
+                chips = buildList {
+                    skill?.let { add(openChip(it)) }
+                    skill?.let { current ->
+                        catalog.skills
+                            .filter {
+                                it.module != null && it.module == current.module &&
+                                        it.ability != AssistantAbility.OPEN
+                            }
+                            .filter { it.isOffered(isDemo) }
+                            .forEach { add(skillChip(it)) }
+                    }
+                    addAll(
+                        result.more.map { entry ->
+                            AssistantChip(
+                                id = CHIP_HELP + index.help.indexOf(entry),
+                                label = UiText.DynamicString(entry.title),
+                                action = AssistantChipAction.ShowHelp(index.help.indexOf(entry))
+                            )
+                        }
+                    )
+                }
+            )
+        )
+    }
+
+    /** The display was closed. */
+    fun onDetailDismiss() = _state.update { it.copy(detail = null) }
+
+    /** Opens the screen of a skill. */
+    private fun open(skillId: String) {
+        val skill = catalog.byId(skillId)?.let(::offeredNow) ?: return
+        val route = skill.route ?: return
+        context = context.forgotten()
+        pendingRun = null
+        viewModelScope.launch { _events.emit(AssistantEvent.Open(route)) }
+    }
+
+    /**
+     * The skill a chip names - or its counterpart, if the session changed since the chip was drawn.
+     *
+     * **An earlier answer must not turn into a dead button**: "Portal"
+     * offered the module while signed in; after the portal sign-out the same chip did nothing,
+     * because the module is no longer offered and the sign-in stands in for it. The chip then leads
+     * where a new question would lead - to the sign-in, and after signing in the other way round
+     * (see [AssistantSkill.standsInFor]).
+     */
+    private fun offeredNow(skill: AssistantSkill): AssistantSkill? {
+        if (skill.isOffered(isDemo)) return skill
+
+        val counterpart = catalog.skills.firstOrNull { it.standsInFor == skill.id }
+            ?: skill.standsInFor?.let(catalog::byId)
+        return counterpart?.takeIf { it.isOffered(isDemo) }
+    }
+
+    // ------------------------------------------------------------------- building blocks
+
+    /**
+     * Everything the assistant can do, in three blocks.
+     *
+     * **Why by what it does to you and not by module.** Somebody opening this list is not asking
+     * "which screen is this in" - they are asking whether the assistant does the thing for them,
+     * tells them the answer, or only takes them there. Those three are genuinely different
+     * promises, and grouping by them is the only grouping that answers the question that was asked.
+     */
+    fun capabilityGroups(): List<AssistantCapabilityGroup> {
+        val available = catalog.skills.filter { it.isOffered(isDemo) }
+
+        val doers = available.filter { it.ability == AssistantAbility.FLOW || it.confirms }
+        val tellers = available.filter {
+            it.ability != AssistantAbility.OPEN && it !in doers
+        }
+        val openers = available.filter { it.ability == AssistantAbility.OPEN }
+
+        return listOf(
+            AssistantCapabilityGroup(
+                title = UiText.StringResource(R.string.assistant_capabilities_group_do),
+                hint = UiText.StringResource(R.string.assistant_capabilities_group_do_hint),
+                entries = doers.map(::suggestionOf)
+            ),
+            AssistantCapabilityGroup(
+                title = UiText.StringResource(R.string.assistant_capabilities_group_show),
+                hint = UiText.StringResource(R.string.assistant_capabilities_group_show_hint),
+                entries = tellers.map(::suggestionOf)
+            ),
+            AssistantCapabilityGroup(
+                title = UiText.StringResource(R.string.assistant_capabilities_group_open),
+                hint = UiText.StringResource(R.string.assistant_capabilities_group_open_hint),
+                entries = openers.map(::suggestionOf)
+            )
+        ).filter { it.entries.isNotEmpty() }
+    }
+
+    /** A skill as it appears on a card or in a row. */
+    private fun suggestionOf(skill: AssistantSkill) = AssistantSuggestion(
+        skillId = skill.id,
+        title = UiText.StringResource(skill.titleRes),
+        description = UiText.StringResource(skill.descriptionRes),
+        icon = skill.icon
+    )
+
+    private fun starterSuggestions(): List<AssistantSuggestion> =
+        catalog.starters
+            .filter { it.isOffered(isDemo) }
+            .map(::suggestionOf)
+
+    private fun skillChip(skill: AssistantSkill) = AssistantChip(
+        id = skill.id,
+        label = UiText.StringResource(skill.titleRes),
+        action = AssistantChipAction.StartSkill(skill.id),
+        icon = skill.icon
+    )
+
+    /** Answer a reference with the host's current route, never a path copied into the catalogue. */
+    private fun showLocation(skillId: String, origin: AssistantMessage?) {
+        val skill = catalog.byId(skillId)?.takeIf { it.isOffered(isDemo) }
+        context = origin?.conversationContext ?: context.forgotten()
+        post(
+            AssistantMessage(
+                id = nextId++,
+                role = AssistantRole.BOT,
+                text = locationOf(skill).firstOrNull()
+                    ?: UiText.StringResource(R.string.assistant_location_unavailable),
+                icon = skill?.icon,
+                chips = skill?.let { listOf(openChip(it)) }.orEmpty()
+            )
+        )
+        selectedResult = null
+    }
+
+    /**
+     * The line that says where a capability is drawn, or nothing.
+     *
+     * It stands under the answer and not in it: whoever wanted the screen has it already, and
+     * whoever wanted to know the way reads one line more (see
+     * [com.nmd.assistantkit.core.AssistantHost.locationOf]).
+     */
+    private fun locationOf(skill: AssistantSkill?): List<UiText> {
+        if (skill == null || !Assistant.isInstalled) return emptyList()
+        return listOfNotNull(Assistant.host().locationOf(skill))
+    }
+
+    private fun openChip(skill: AssistantSkill) = AssistantChip(
+        id = skill.id + CHIP_OPEN,
+        label = UiText.StringResource(R.string.assistant_action_open),
+        action = AssistantChipAction.OpenSkill(skill.id)
+    )
+
+    /** "Show" - open the same display once more. */
+    private fun showDetailChip(detail: AssistantDetail) = AssistantChip(
+        id = CHIP_SHOW_DETAIL,
+        label = UiText.StringResource(R.string.assistant_action_show),
+        action = AssistantChipAction.ShowDetail(detail)
+    )
+
+    /** "Open", but onto the place the operation just created. */
+    private fun openTargetChip(route: Any) = AssistantChip(
+        id = CHIP_OPEN_TARGET,
+        label = UiText.StringResource(R.string.assistant_action_open),
+        action = AssistantChipAction.OpenTarget(route)
+    )
+
+    private fun retryChip(skill: AssistantSkill) = AssistantChip(
+        id = skill.id + CHIP_RETRY,
+        label = UiText.StringResource(R.string.assistant_action_retry),
+        action = AssistantChipAction.StartSkill(skill.id),
+        leads = true
+    )
+
+    /** "What can I do there?" - the module help for a skill. */
+    private fun moduleHelpChip(skill: AssistantSkill): AssistantChip? {
+        if (skill.module == null) return null
+
+        return AssistantChip(
+            id = skill.id + CHIP_MODULE_HELP,
+            label = UiText.StringResource(R.string.assistant_action_module_help),
+            action = AssistantChipAction.ModuleHelp(skill.id)
+        )
+    }
+
+    private fun helpCatalogChip() = AssistantChip(
+        id = CHIP_CATALOG,
+        label = UiText.StringResource(R.string.assistant_action_all_topics),
+        action = AssistantChipAction.OpenSkill(ID_HELP_CATALOG)
+    )
+
+    /**
+     * "Contact" - the last link of the chain, after the catalogue. It never leads: beside a green
+     * "Alle Hilfethemen" two filled chips said nothing about which one is meant.
+     */
+    private fun contactChip() = AssistantChip(
+        id = CHIP_CONTACT,
+        label = UiText.StringResource(R.string.toolbar_title_contact),
+        action = AssistantChipAction.OpenSkill(ID_CONTACT),
+        leads = false
+    )
+
+    private fun cancelChip() = AssistantChip(
+        id = CHIP_CANCEL,
+        label = UiText.StringResource(R.string.action_cancel),
+        action = AssistantChipAction.Cancel
+    )
+
+    private fun addUser(text: UiText) = post(
+        AssistantMessage(id = nextId++, role = AssistantRole.USER, text = text)
+    )
+
+    private fun post(message: AssistantMessage) {
+        if (message.role == AssistantRole.BOT) {
+            selectedResult = null
+            pendingRun = pendingRun?.takeIf { pending ->
+                message.chips.any { (it.action as? AssistantChipAction.RunSkill)?.skillId == pending.first.id }
+            }
+        }
+        val stored = if (message.role == AssistantRole.BOT) {
+            message.copy(conversationContext = message.conversationContext ?: context)
+        } else message
+        // **A new answer lays the step buttons above it down.** They only ever count on the latest
+        // answer (see [isOnCurrentStep]) - yet "Morgen" under an answered or cancelled question
+        // stood there as alive as the suggestions under the new one, and tapping it only earned
+        // the stale-step hint. That hint itself is no new answer.
+        val settles = stored.role == AssistantRole.BOT &&
+                (stored.text as? UiText.StringResource)?.resId != R.string.assistant_stale_step
+        _state.update { state ->
+            val earlier = if (settles) state.messages.map { it.settled() } else state.messages
+            state.copy(messages = earlier + stored)
+        }
+    }
+
+    /**
+     * The summary of this message as one text - its title, then one "Label: value" line per row;
+     * `null` without a summary.
+     */
+    private fun AssistantMessage.summaryTranscript(): UiText? {
+        val rows = summary.map {
+            UiText.StringResource(
+                R.string.assistant_transcript_row,
+                it.label,
+                it.value
+            )
+        }
+        return (listOfNotNull(summaryTitle) + rows).reduceOrNull { above, line ->
+            UiText.StringResource(R.string.assistant_transcript_lines, above, line)
+        }?.takeIf { rows.isNotEmpty() }
+    }
+
+    /** This message with its step buttons laid down - unchanged when it has none. */
+    private fun AssistantMessage.settled(): AssistantMessage {
+        val isBound = summaryConfirm != null || summaryCancel != null ||
+                chips.any { it.action.isStepBound }
+        return if (isBound && !isSettled) copy(isSettled = true) else this
+    }
+
+    private fun think(text: UiText) = _state.update {
+        it.copy(isThinking = true, thinkingText = text, isInputEnabled = false)
+    }
+
+    private fun stopThinking() = _state.update {
+        it.copy(isThinking = false, thinkingText = null, isInputEnabled = true)
+    }
+
+    private fun reset() {
+        pendingRun = null
+        selectedResult = null
+        _state.update { it.copy(topic = null, isAnswering = false) }
+        flow = null
+        step = null
+        awaitingConfirm = false
+        values.clear()
+        answered.clear()
+        replaced.clear()
+    }
+
+    private companion object {
+
+        /** The hand-written wordings of the answers said most often - see [AssistantVariation]. */
+        val OPEN_OFFER = listOf(
+            R.string.assistant_open_offer, R.string.assistant_open_offer_2, R.string.assistant_open_offer_3
+        )
+        val DID_YOU_MEAN = listOf(
+            R.string.assistant_did_you_mean, R.string.assistant_did_you_mean_2,
+            R.string.assistant_did_you_mean_3
+        )
+        val NOT_UNDERSTOOD = listOf(
+            R.string.assistant_not_understood, R.string.assistant_not_understood_2,
+            R.string.assistant_not_understood_3
+        )
+        val THANKS = listOf(
+            R.string.assistant_thanks_reply, R.string.assistant_thanks_reply_2,
+            R.string.assistant_thanks_reply_3
+        )
+
+        /**
+         * How long a left conversation is taken up again. Long enough to look at the news it
+         * opened and come back; short enough that the next morning starts with a clean page.
+         */
+        const val RESUME_WINDOW_MILLIS = 30L * 60L * 1000L
+
+        /** The block everything without a category falls into. */
+        const val CATEGORY_OTHER = "other"
+
+        /** How many example sentences the welcome pane offers. */
+        const val EXAMPLE_COUNT = 2
+
+
+        /**
+         * A short pause before the answer.
+         *
+         * Not decoration: an answer appearing in the same frame as the question reads as a fault -
+         * the user never sees their own sentence being sent. A quarter of a second later the same
+         * text reads as an answer.
+         */
+        const val THINKING_MILLIS = 260L
+
+        /** After this many failed attempts the way leads into the catalogue. */
+        const val MISSES_BEFORE_FALLBACK = 2
+
+        /** This many help answers are offered under a module help. */
+        const val MAX_TOPIC_CHIPS = 3
+        const val MAX_GREETING_CHIPS = 4
+
+        const val CHIP_OPEN = "_open"
+        const val CHIP_OPEN_TARGET = "_open_target"
+        const val CHIP_SHOW_DETAIL = "_show_detail"
+        const val CHIP_RUN = "_run"
+        const val CHIP_RETRY = "_retry"
+        const val CHIP_PICK = "_pick"
+        const val CHIP_DATE = "_date"
+        const val CHIP_TIME = "_time"
+        const val CHIP_SKIP = "_skip"
+        const val CHIP_MODULE_HELP = "_module_help"
+        const val CHIP_HELP = "help_"
+
+        /** A tap is not a guess: what the user chose themselves is carried out as chosen. */
+        const val CERTAIN = 1f
+
+        const val CHIP_CONFIRM = "confirm"
+        const val CHIP_CANCEL = "cancel"
+        const val CHIP_BACK = "back"
+        const val CHIP_AGAIN = "again"
+        const val CHIP_CATALOG = "catalog"
+        const val CHIP_CONTACT = "contact"
+
+    }
+}

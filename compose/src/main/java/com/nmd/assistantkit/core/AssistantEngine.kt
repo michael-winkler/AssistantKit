@@ -1,0 +1,2203 @@
+package com.nmd.assistantkit.core
+
+import com.nmd.assistantkit.core.AssistantEngine.DATE_WEIGHT
+import com.nmd.assistantkit.core.AssistantEngine.HELP_TITLE_ANSWER
+import com.nmd.assistantkit.core.AssistantEngine.MIN_PREFIX_LENGTH
+import com.nmd.assistantkit.core.AssistantEngine.QUESTION_HELP_BONUS
+import com.nmd.assistantkit.core.AssistantEngine.SCORE_CERTAIN
+import com.nmd.assistantkit.core.AssistantEngine.SCORE_KEYWORD_PREFIX
+import com.nmd.assistantkit.core.AssistantEngine.SCORE_KEYWORD_TYPO
+import com.nmd.assistantkit.core.AssistantEngine.SCORE_TITLE
+import com.nmd.assistantkit.core.AssistantEngine.SKILL_THRESHOLD
+import com.nmd.assistantkit.core.AssistantEngine.hasStrongKeyword
+import com.nmd.assistantkit.core.AssistantEngine.isEnding
+import com.nmd.assistantkit.core.AssistantEngine.isSameStem
+import com.nmd.assistantkit.core.AssistantEngine.isTypo
+import com.nmd.assistantkit.core.AssistantEngine.preferAction
+import com.nmd.assistantkit.core.AssistantEngine.scoreWord
+import com.nmd.assistantkit.core.AssistantEngine.shared
+import com.nmd.assistantkit.core.AssistantEngine.shares
+import com.nmd.assistantkit.core.AssistantEngine.stem
+import java.text.Normalizer
+import java.time.LocalDate
+
+
+/**
+ * A skill with its texts already resolved.
+ *
+ * The catalogue knows only resource ids; the words matched against are known only to the screen
+ * with its Context. The lookup index is therefore built there once and passed on as plain data -
+ * the ViewModel stays free of a Context.
+ */
+data class AssistantSkillEntry(
+    val skill: AssistantSkill,
+    val title: String,
+    val description: String,
+    val keywords: List<String>,
+    /** Unexpanded, localized training phrases; descriptions deliberately remain display-only. */
+    val trainingPhrases: List<String> = keywords
+)
+
+/**
+ * An answer from the help catalogue with its texts already resolved.
+ *
+ * @property lines the bullet points of the answer, as they also stand in the catalogue.
+ * @property text the same bullet points as one text - for matching only.
+ * @property skillId the capability this answer is about, by its catalogue id. An answer that
+ * names one takes the person there afterwards, instead of leaving them to find the place the text
+ * has just described. It is a **reference**, never a second definition: an id the catalogue does
+ * not carry reaches nothing, and the entry is then a text like any other.
+ */
+data class AssistantHelpEntry(
+    val id: String,
+    val module: Any? = null,
+    val group: String,
+    val title: String,
+    val lines: List<String>,
+    val text: String = lines.joinToString(" "),
+    val skillId: String? = null
+)
+
+/**
+ * The assistant's lookup index.
+ *
+ * It holds **text only** - no resources, no Context, no references to the interface. That makes it
+ * usable inside the ViewModel and rebuildable in a test without Android.
+ *
+ * @property stopWords Words that say nothing on their own ("how", "I", "please"). They are skipped
+ * when matching, so that "How do I enter leave?" catches on "leave" and not on "I".
+ * @property commandWords Words that make a sentence an instruction - "erstellen", "zeig",
+ * "melden". They come from the module's own word groups, so they grow with them and need no
+ * second list (see `AssistantVocabulary.commandWords`).
+ * @property negationWords Words that take the instruction back - "kein", "nicht". A sentence
+ * carrying one must not start anything that writes; see `AssistantEngine.understand`.
+ * @property language The language its words were built for - the semantic layer needs it to read
+ * the same word groups the keywords were composed from (see [AssistantSemantics]). German is the
+ * default because that is what a hand-built index in a test is written in.
+ * @property greetingWords The words a sentence may consist of to count as a greeting - see
+ * [AssistantEngine.isGreeting]. Empty in a hand-built index: nothing is then read as a greeting.
+ * @property farewellWords The words of a goodbye ("tschüss", "nacht", "wochenende") and
+ * @property thanksWords those of a thank-you - see [AssistantEngine.smallTalk]. Empty in a
+ * hand-built index, like [greetingWords].
+ * @property outOfScopeExamples Questions nobody asks this app, one per entry - see
+ * [AssistantScopeModel]. Empty in a hand-built index: nothing is then out of scope.
+ * @property weights How much each word is worth, by how many capabilities claim it - see
+ * [AssistantWeights]. An empty map means every word counts the same, which is what a hand-built
+ * index in a test wants.
+ */
+data class AssistantIndex(
+    val skills: List<AssistantSkillEntry> = emptyList(),
+    val help: List<AssistantHelpEntry> = emptyList(),
+    val stopWords: Set<String> = emptySet(),
+    val commandWords: Set<String> = emptySet(),
+    val negationWords: Set<String> = emptySet(),
+    val language: String = "de",
+    val greetingWords: Set<String> = emptySet(),
+    val weights: Map<String, Float> = emptyMap(),
+    val farewellWords: Set<String> = emptySet(),
+    val thanksWords: Set<String> = emptySet(),
+    val outOfScopeExamples: List<String> = emptyList()
+) {
+
+    /**
+     * Whether a sentence is from outside the app - see [AssistantScopeModel]. Trained on the
+     * catalogue and the knowledge base against [outOfScopeExamples]; without examples it never
+     * says "outside".
+     */
+    internal val scopeModel: AssistantScopeModel by lazy {
+        AssistantScopeModel.train(
+            inScope = skills.flatMap { it.trainingPhrases + it.title } +
+                    help.flatMap { listOf(it.title, it.text) },
+            outOfScope = outOfScopeExamples,
+            ignored = (stopWords + commandWords).flatMap(AssistantEngine::tokenize).toSet()
+        )
+    }
+
+    /** Built once per index, including copies after a catalogue or language change. */
+    internal val intentModel: AssistantIntentModel by lazy {
+        AssistantIntentModel.train(skills, stopWords, commandWords)
+    }
+
+    /** The order among the answers - see [AssistantHelpRanker]. Built once, on first use. */
+    internal val helpRanker: AssistantHelpRanker by lazy { AssistantHelpRanker(help, stopWords) }
+
+    /** Without an index nothing can be matched - the screen is then still building it. */
+    val isReady: Boolean
+        get() = skills.isNotEmpty()
+}
+
+/**
+ * How much a word is worth, by how few capabilities claim it.
+ *
+ * **The idea is older than this app and it is the right one.** Search engines have weighted terms
+ * by their inverse document frequency since the seventies, and the reason is the same here as
+ * there: a word that nearly every capability carries separates nothing, and a word only one of them
+ * carries separates everything. "Urlaub" stands in the keywords of six capabilities of this
+ * catalogue - the module, the request, the balance, the next leave, the public holiday, the
+ * calculator - so matching it says which **subject** was meant and nothing at all about which
+ * capability. "Resturlaub" stands in exactly one.
+ *
+ * Before this, both were worth four points. The difference had to be made up by hand afterwards -
+ * by the action bonus, by [AssistantEngine.preferAction], by a rule forbidding a word to appear in
+ * two capabilities at all. Every one of those is a patch over the same missing number.
+ *
+ * **Why it only ever adds.** The classic formula weights a common word *down*, and that would push
+ * plain nouns under the threshold: "Urlaub" on its own has to keep opening the leave module. So the
+ * weight runs from 1 upwards - a distinctive word is worth more, a common one is worth what it
+ * always was. Nothing that used to be understood can stop being understood by this, which is what
+ * makes it safe to switch on in a catalogue with years of calibration behind it.
+ */
+object AssistantWeights {
+
+    /**
+     * How much a word may gain by being distinctive.
+     *
+     * Half a point of a four-point keyword, at most. Enough to settle a draw between two
+     * capabilities that share a noun, too little to overturn a sentence that names one of them
+     * outright - which is the balance the whole matcher is tuned to.
+     */
+    private const val BOOST = 0.5f
+
+    /**
+     * The weights of one catalogue.
+     *
+     * Counted over the **expanded** keywords, because those are what is matched: a word the
+     * composition puts on six capabilities is common, however few catalogue entries wrote it down.
+     */
+    fun of(skills: List<AssistantSkillEntry>): Map<String, Float> {
+        val total = skills.size
+        if (total == 0) return emptyMap()
+
+        val claims = mutableMapOf<String, Int>()
+
+        skills.forEach { entry ->
+            entry.keywords
+                .flatMap { it.split(SPACE) }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .forEach { word -> claims[word] = (claims[word] ?: 0) + 1 }
+        }
+
+        val unique = idf(1, total)
+        if (unique <= 0f) return emptyMap()
+
+        return claims.mapValues { (_, claimed) -> 1f + BOOST * idf(claimed, total) / unique }
+    }
+
+    /**
+     * The inverse document frequency of a word, in its usual shape.
+     *
+     * `ln(1 + (N - n + 0.5) / (n + 0.5))` - the same expression BM25 uses, for the same reason. The
+     * halves keep it finite when a word is in every capability or in none.
+     */
+    private fun idf(claimed: Int, total: Int): Float =
+        kotlin.math.ln(1f + (total - claimed + 0.5f) / (claimed + 0.5f))
+
+    private const val SPACE = " "
+}
+
+/**
+ * The words of one input: the ones that were said, and the ones German hid.
+ *
+ * It behaves as the plain list of all of them, because nearly everything that matches wants
+ * exactly that. What [spoken] adds is the one distinction that matters when a rule is about to
+ * guess: a reconstructed word ("fange" plus "an" makes "anfange") is the matcher's own work, and
+ * fuzzy rules must not be applied to it - see `AssistantEngine.match`.
+ */
+internal class AssistantWords(
+    private val all: List<String>,
+    val spoken: Set<String>
+) : AbstractList<String>() {
+    override val size: Int get() = all.size
+
+    override fun get(index: Int): String = all[index]
+}
+
+/**
+ * One capability with what it scored - the ranking behind an answer.
+ *
+ * Deliberately only the points. How sure the **answer** is belongs to the answer and is one number
+ * for the whole reading (see [AssistantUnderstanding.Act.confidence]); a second one per row would
+ * read like a probability per capability, which is not what any of this computes.
+ *
+ * @property points what the matcher counted, on its own scale (see [AssistantEngine]).
+ */
+data class AssistantScore(
+    val skill: AssistantSkill,
+    val points: Int
+)
+
+/**
+ * Why the assistant is asking back rather than acting.
+ *
+ * Three different sentences, and they are not interchangeable: one refused, one asked for two
+ * opposite things, one was simply not clear enough. The conversation words each of them
+ * differently, and the engine stays out of the wording (see `AssistantViewModel`).
+ */
+enum class AssistantDoubt {
+
+    /** The sentence took itself back: "Trag mir **keinen** Urlaub ein". */
+    NEGATED,
+
+    /** The sentence asked for a thing and cancelled it: "Urlaub beantragen und wieder loeschen". */
+    CONTRADICTION,
+
+    /** Close rule scores or learned evidence require the user to choose a capability. */
+    AMBIGUOUS,
+
+    /** The reply to an earlier choice could not be assigned to any offered capability. */
+    REPHRASE,
+
+    /** The sentence asked after a state, and no capability of this app reads that state. */
+    QUESTION
+}
+
+/**
+ * One reading, with what it cost.
+ *
+ * **Why the two travel together.** The counts are only true if they were taken while the reading
+ * happened - counted afterwards they are a second, slightly different run, and the duration would
+ * be of that run rather than of the answer anybody got. So the matcher hands both back at once and
+ * [AssistantEngine.understand] simply drops the half it does not need.
+ *
+ * @property unknownWords the words of the input the assistant has never heard of. **Not** part of
+ * the usage record and never written down with it: they are handed out here so that a host can keep
+ * a tally of them where that is wanted (see `AssistantUsageStore.addUnknown`), and they are the one
+ * thing that turns "nobody understood me" into a list somebody can act on.
+ */
+data class AssistantReading(
+    val result: AssistantUnderstanding,
+    val usage: AssistantTurnUsage,
+    val unknownWords: List<String> = emptyList()
+)
+
+/** What the assistant made of an input. */
+sealed interface AssistantUnderstanding {
+
+    /**
+     * A skill matches: open, run or ask.
+     *
+     * @property alternatives further matches, offered as chips - in case the first choice was not
+     * what was meant.
+     * @property confidence how sure the choice is, between 0 and 1 - see
+     * [AssistantEngine.confidenceOf]. It decides whether a skill runs or is asked about first
+     * ([AssistantPolicy]), and it is the one number worth reading when an answer was wrong.
+     * @property scores the whole ranking, best first. Nothing in the assistant decides by it; it
+     * is there for the diagnosis and for the tests.
+     * @property also the **second** thing the sentence asked for, where it asked for two - see
+     * [AssistantEngine.second]. It is offered, never carried out: two actions off one sentence is
+     * one more than anybody agreed to.
+     * @property further the third and later things, where it asked for more than two - offered
+     * like [also], never carried out.
+     */
+    data class Act(
+        val skill: AssistantSkill,
+        val alternatives: List<AssistantSkill> = emptyList(),
+        val confidence: Float = 1f,
+        val scores: List<AssistantScore> = emptyList(),
+        val also: AssistantSkill? = null,
+        val further: List<AssistantSkill> = emptyList()
+    ) : AssistantUnderstanding
+
+    /**
+     * A question of knowledge: the help catalogue has the answer.
+     *
+     * @property skill the module it belongs to, where recognisable - then the assistant can open
+     * the place straight away as well.
+     */
+    data class Explain(
+        val entry: AssistantHelpEntry,
+        val skill: AssistantSkill? = null,
+        val more: List<AssistantHelpEntry> = emptyList()
+    ) : AssistantUnderstanding
+
+    /**
+     * Something matched, and carrying it out would be a guess with a cost.
+     *
+     * **Why this is not [Unclear].** "Nothing understood" is an honest answer to nonsense and a
+     * useless one here: the assistant understood the sentence perfectly well, it is the
+     * **instruction** that is in doubt. What it knows goes into [candidates], so the user answers
+     * with a tap instead of typing the sentence again.
+     *
+     * @property candidates what was meant, best first - including the skill that would have won.
+     * @property doubt why the question is being asked; it decides the wording, nothing else.
+     * @property confidence how sure the best reading was - below [AssistantPolicy.SURE] by
+     * definition for [AssistantDoubt.AMBIGUOUS].
+     */
+    data class NeedsClarification(
+        val candidates: List<AssistantSkill>,
+        val doubt: AssistantDoubt,
+        val confidence: Float = 0f
+    ) : AssistantUnderstanding
+
+    /**
+     * Nothing matched; the assistant offers what it can do.
+     *
+     * @property nearMiss whether [suggestions] are readings the sentence came close to rather than
+     * the starting list. Close means: something scored, and every content word of the sentence is
+     * one the assistant knows. Then "Meintest du ...?" is the honest reply - the assistant has an
+     * idea and too little to act on - while a sentence about the weather still gets "nicht
+     * verstanden" and the list of what can be done.
+     */
+    data class Unclear(
+        val suggestions: List<AssistantSkill>,
+        val nearMiss: Boolean = false
+    ) : AssistantUnderstanding
+}
+
+/**
+ * Matches free input to the skills and help texts.
+ *
+ * **What this is - and what it is not.** It is a matcher, not a language model. It compares the
+ * input against the catalogue's keywords and against the texts of the help and takes the best
+ * match. That is deliberate: the matching runs without network, without waiting and without a
+ * single word of the user leaving the device - for people who partly work where there is no
+ * reception, that is the difference between "helps" and "helps sometimes". If the
+ * app ever gets a language model, it takes exactly this place; the rest of the assistant,
+ * including the host's multi-step operations, stays unchanged.
+ *
+ * **How it works.**
+ * 1. The input is normalised: lower case, umlauts spelled out, punctuation removed.
+ * 2. Every skill gets a score from its keywords and its title.
+ * 3. Every help answer gets a score from heading and text.
+ * 4. A question ("how", "why", "what") shifts the weight towards the help: whoever asks **how**
+ *    something works wants it explained and not to be shown the form straight away.
+ * 5. Otherwise unclear input may reach [AssistantIntentModel], which only proposes a clarification.
+ */
+object AssistantEngine {
+
+    /**
+     * From how many points a skill counts as recognised.
+     *
+     * A single keyword is enough (3 points). Less would be guessing: "thanks" would then open the
+     * security pass, because an "a" happens to appear in it.
+     */
+    private const val SKILL_THRESHOLD = 3
+
+    /** From how many points a help answer is good enough as an answer. */
+    private const val HELP_THRESHOLD = 4
+
+    /** Points for a keyword that stands in the input word for word. */
+    private const val SCORE_KEYWORD = 4
+
+    /** Points for a keyword the input carries in another form - see [INFLECTION_LENGTH]. */
+    private const val SCORE_KEYWORD_INFLECTED = 3
+
+    /** Points for a keyword that only matches as a word start ("worktime" in "worktimes"). */
+    private const val SCORE_KEYWORD_PREFIX = 2
+
+    /**
+     * Points for a keyword the input only **sounds** like - see [AssistantPhonetics].
+     *
+     * The weakest rung there is, and deliberately below a shared beginning: two words that start
+     * the same at least share letters, while two words that merely sound alike may have nothing in
+     * common on paper. It exists for the one thing nothing else covers - what a recogniser hears in
+     * a hall with a mixer running - and it is worth exactly as much as that: enough to reach a
+     * capability when a whole word was heard wrong, never enough to outrank a word somebody spelled.
+     */
+    private const val SCORE_KEYWORD_SOUND = 1
+
+    /**
+     * Points for a keyword the input **almost** spells - see [isTypo].
+     *
+     * Deliberately the same as an inflected form and deliberately below a word written out: a
+     * misspelling is the same word in a shape the writer did not intend, which is what an
+     * inflection is as well. What it must never do is beat a word somebody actually spelled
+     * correctly, and at three points against four it cannot.
+     */
+    private const val SCORE_KEYWORD_TYPO = 3
+
+    /**
+     * On top, when a multi-word keyword stands in the input **word for word**.
+     *
+     * Scattered is already strong - the words were all said - but next to each other is the
+     * wording the catalogue actually wrote down, and that should not end in a draw with a
+     * coincidence.
+     */
+    private const val SCORE_PHRASE = 2
+
+    /**
+     * Points for a word from the skill's title.
+     *
+     * The title counts, the **description does not**. A description says what is inside a module -
+     * "Deine Arbeitszeiten: Übersicht, Wochenansicht, Übernahme und Auswertung" - so the opener of
+     * a module matched every word belonging to every skill in it, and beat each of those skills at
+     * their own sentence. "Zeig mir die Wochenansicht der Arbeitszeiten" went to the module rather
+     * than to the week view for exactly that reason: the module's description contains the word
+     * "Wochenansicht", and the week view could only offer it once.
+     *
+     * So the description is what a user reads, and the keywords are what is matched. That puts the
+     * whole matching surface in one place a maintainer can see and extend - which is the point of
+     * having keywords at all.
+     */
+    private const val SCORE_TITLE = 2
+
+    /**
+     * Points for a word from a help answer's heading.
+     *
+     * The same as a keyword written out in full, and that is not a coincidence: a word in the
+     * heading of an answer says as much about it as a keyword says about a skill. The two have to
+     * be raised together - when the keywords went from three points to four on their own, every
+     * "how do I ..." question tipped over into starting the thing instead of explaining it.
+     */
+    private const val SCORE_HELP_TITLE = 4
+
+    /** Points for a word from its text. */
+    private const val SCORE_HELP_TEXT = 1
+
+    /** How far ahead the help has to be on a question to stand before the action. */
+    private const val QUESTION_HELP_BONUS = 4
+
+    /**
+     * How much of a help answer's **heading** a question has to name before the answer counts as
+     * being about that question.
+     *
+     * Two words, and that is the whole safeguard. One shared noun says only that the two are about
+     * the same module - every answer under "Arbeitszeit" shares a word with every question about
+     * working times, and explaining the statistics to somebody who asked how to enter an hour is
+     * worse than opening the form. Two words are a subject **and** what is being done with it:
+     * "Urlaub" plus "beantragen" is the heading of the answer, written out in the question.
+     */
+    private const val HELP_TITLE_ANSWER = 2
+
+    /**
+     * How far ahead an action counts when the sentence gives it an order.
+     *
+     * **The mirror of [QUESTION_HELP_BONUS], and it was missing.** Whoever asks *how* something
+     * works wants it explained - that has been handled since the first version. Whoever says
+     * "Schaden melden" or "Stundenkonto anzeigen" wants it **done**, and there was nothing on that
+     * side of the scale at all. A help answer is a paragraph, so it collects points from words
+     * nobody weighted; a skill has a handful of keywords somebody wrote down on purpose. The
+     * paragraph therefore won a whole class of plain instructions - "Unfall melden" was explained
+     * rather than opened - and every one of them looked like a different fault.
+     *
+     * Same size as the question bonus, because it is the same claim made in the other direction.
+     * It counts only against the help, never towards [SKILL_THRESHOLD]: "anzeigen" on its own is
+     * still not a skill, it is half a sentence.
+     */
+    private const val COMMAND_ACTION_BONUS = 4
+
+    /** How much two words have to have in common before the shared beginning counts at all. */
+    private const val MIN_PREFIX_LENGTH = 4
+
+    /** How long a keyword has to be before a longer word counts as a compound built on it. */
+    private const val MIN_COMPOUND_LENGTH = 6
+
+    /** And how much has to follow it, so that an ending is not mistaken for a second noun. */
+    private const val MIN_COMPOUND_REST = 4
+
+    /** How long a word has to be before one wrong letter still leaves it recognisable. */
+    private const val MIN_TYPO_LENGTH = 5
+
+    /** How long a keyword has to be before a word ending in it counts as that thing. */
+    private const val MIN_HEAD_LENGTH = 10
+
+    /** And how much has to stand in front of it - a modifier, not an ending or a prefix. */
+    private const val MIN_HEAD_MODIFIER = 3
+
+    /**
+     * How long a word has to be before its sound says anything.
+     *
+     * Longer than the typo rule asks for. A phonetic code throws away more than a spelling does -
+     * every vowel after the first, every doubled consonant - so a short word's code is shared by
+     * far too much of the language.
+     */
+    private const val MIN_SOUND_LENGTH = 7
+
+    /**
+     * From this length a shared beginning is taken to be the same word, only inflected.
+     *
+     * Eight characters is long enough that two words sharing them are hardly ever two words. It
+     * matters because a single keyword has to be able to carry a sentence on its own: with a
+     * prefix worth only two points, "Wo sind meine Lohnabrechnungen" reached nothing at all - the
+     * catalogue has "lohnabrechnung" and the user wrote the plural. That used to be papered over
+     * by the description scoring, which is gone for good reasons (see [SCORE_TITLE]); this is what
+     * the description was hiding.
+     *
+     * It stays **below** a word written out in full, though - see [scoreWord].
+     *
+     * Asked of the **shared** beginning, not of the keyword: two words are only the same word when
+     * what they have in common is that long (see [shares]).
+     */
+    internal const val INFLECTION_LENGTH = 8
+
+    /**
+     * How far behind an action may be and still be preferred to the module that contains it.
+     *
+     * Exactly what a title is worth, because that is the whole of the opener's unfair advantage:
+     * its title *is* the module's noun, and the noun is in every sentence about the module. Beyond
+     * that the opener is ahead for reasons that have nothing to do with the noun, and then it has
+     * simply won.
+     */
+    private const val PREFER_ACTION_MARGIN = SCORE_TITLE
+
+    /** At most this many fallback suggestions are offered. */
+    private const val MAX_ALTERNATIVES = 3
+
+    /**
+     * What a word is worth that turned out to be a **date**.
+     *
+     * **The case.** "Zeig mir die Arbeitszeiten der letzten Woche" landed on the week view. The
+     * word "Woche" stands in that capability's keywords, it is distinctive there, and once
+     * distinctiveness started counting it beat the evaluation - on a word that was not a subject at
+     * all but half of "letzte Woche". A period says **when**, never **what**: that separation is
+     * the whole architecture (concept, section 16), and it was leaking through the one door left
+     * open.
+     *
+     * **Why lower and not zero.** "Diese Woche anzeigen" is a wording the catalogue wrote down for
+     * the week view, and a rule that struck its date words out would make its own keyword
+     * unreachable. Halved, a date word still carries a sentence that has nothing else in it, and
+     * it can no longer outweigh a noun somebody actually named.
+     */
+    private const val DATE_WEIGHT = 0.5f
+
+    /**
+     * The score a match is fully believed at.
+     *
+     * Three keywords written out, or two plus a word of the title - at that point the sentence has
+     * said the same thing more than once and there is nothing left to be unsure about. Everything
+     * below it is scaled against this, which is what turns a number on the matcher's own scale
+     * into one a rule outside the matcher can read (see [confidenceOf]).
+     */
+    private const val SCORE_CERTAIN = 12f
+
+    /** How much of the confidence comes from how strongly the winner matched at all. */
+    private const val WEIGHT_STRENGTH = 0.6f
+
+    /** And how much from how far clear of the next reading it is. */
+    private const val WEIGHT_MARGIN = 0.4f
+
+    /** An alternative is shown when it scored more than this share of the winner - one half. */
+    private const val ALTERNATIVE_SHARE = 2
+
+    /**
+     * The words a sentence is chained at when it asks for two things.
+     *
+     * Only the plain "and". Everything adversative ("aber", "sondern") belongs to the scope of a
+     * refusal and is handled there (see `AssistantSemantics`); everything else is punctuation this
+     * matcher throws away before it ever gets here.
+     */
+    private val CHAINS = setOf("und", "and", "oraz", "i", "a")
+
+    /**
+     * How close the runner-up has to be before a writing action is asked about rather than started.
+     *
+     * One point: that is a single rung of the scoring ladder (see [SCORE_KEYWORD_PREFIX]), and two
+     * readings that far apart were separated by something no user said on purpose.
+     */
+    private const val AMBIGUOUS_MARGIN = 1
+
+    /** Words a question of knowledge can be recognised by. */
+    private val QUESTION_WORDS =
+        setOf("wie", "warum", "wieso", "weshalb", "erklaer", "erklare", "was")
+
+    /**
+     * How much longer than the question word the input's word may be.
+     *
+     * Enough for "erklaere" and "erklaer mir", not enough for "Erklaervideo". A word start was
+     * taken as a question word outright once, so asking for a *video* that explains something was
+     * read as asking for the explanation - and the video, which is what the sentence named, lost
+     * to a help text by exactly the bonus the misreading handed out.
+     */
+    private const val QUESTION_WORD_SLACK = 2
+
+    /**
+     * The ranking behind an answer - for tests and for looking into a wrong one.
+     *
+     * `understand` says which skill won; this says by how much and against what. That difference
+     * matters more than it sounds: nearly every wrong answer the assistant has given was a skill
+     * losing by one or two points to something that shared a noun with it, and from the outside
+     * those look exactly like a skill that was not understood at all. One shows the pattern, the
+     * other only the symptom.
+     *
+     * Deliberately public and deliberately not used by the assistant itself: nothing here decides
+     * anything, it only reports.
+     *
+     * @return every skill that scored at all, best first.
+     */
+    fun rank(
+        query: String,
+        index: AssistantIndex,
+        today: LocalDate = LocalDate.now(),
+        isOffered: (AssistantSkill) -> Boolean = { true }
+    ): List<AssistantScore> {
+        val allTokens = tokenize(query)
+        val tokens = words(allTokens, index.stopWords)
+        val normalized = normalize(query)
+        val weights = weightsFor(query, index, today)
+
+        return offered(index, isOffered)
+            .map { entry ->
+                entry to scoreSkill(entry, tokens, normalized, index.stopWords, weights)
+            }
+            .filter { it.second > 0 }
+            .sortedByDescending { it.second }
+            .distinctBy { it.first.skill.id }
+            .let(::scores)
+    }
+
+    /**
+     * The answers of the knowledge base in the order the assistant would pick them - for tests and
+     * for looking into a wrong explanation, like [rank] for the capabilities. Decides nothing.
+     */
+    /**
+     * What the learned model alone would offer, best first, as capability ids - for measuring it
+     * against the corpus. The assistant itself only ever asks with it (see [learnedClarification]).
+     */
+    fun learnedReading(query: String, index: AssistantIndex): List<String> =
+        index.intentModel.predict(query).map { it.skill.id }
+
+    fun rankHelp(query: String, index: AssistantIndex): List<AssistantHelpEntry> =
+        index.helpRanker.rank(words(tokenize(query), index.stopWords)).map { it.first }
+
+    /**
+     * How sure a match is, on a scale that means something outside the matcher.
+     *
+     * **Two signals, and both are needed.** How strongly the winner matched says whether the user
+     * named the thing at all; how far clear of the next reading it is says whether the matcher had
+     * a choice to get wrong. Either on its own is misleading: a sentence can score twenty points
+     * for two capabilities at once, and a sentence that scores four for exactly one is the
+     * clearest input there is.
+     *
+     * Nothing here is a guessed percentage (see the concept, section 14). The strength is the score
+     * against [SCORE_CERTAIN], the margin is the gap as a share of the winner, and the weights say
+     * which of the two counts for more.
+     *
+     * **Which runner-up.** The nearest reading of another **subject**, not simply the second row
+     * of the ranking. Inside one module the second row is the door to the room the action happens
+     * in, or the week view beside the month view; those are settled by what the user said (see
+     * [preferAction]) and they are offered beside the answer anyway. Counting them as rivals made
+     * one correct sentence in seven look like a coin flip - and a coin flip is queried, so the
+     * assistant would have interrupted itself on sentences it had understood perfectly.
+     *
+     * @param points what the winner scored.
+     * @param runnerUp what the nearest reading of another subject scored - `0` when there was none.
+     */
+    fun confidenceOf(points: Int, runnerUp: Int): Float {
+        if (points <= 0) return 0f
+
+        val strength = (points / SCORE_CERTAIN).coerceAtMost(1f)
+        val margin = ((points - runnerUp).toFloat() / points).coerceIn(0f, 1f)
+
+        return (strength * WEIGHT_STRENGTH + margin * WEIGHT_MARGIN).coerceIn(0f, 1f)
+    }
+
+    /**
+     * The weights for **this** input: the catalogue's own, with the date words turned down.
+     *
+     * Which words were a date is only knowable per sentence - "Woche" is a subject in "Wochenansicht
+     * anzeigen" and a parameter in "letzte Woche" - so it cannot be settled once in the index. See
+     * [DATE_WEIGHT].
+     */
+    private fun weightsFor(
+        query: String,
+        index: AssistantIndex,
+        today: LocalDate
+    ): Map<String, Float> {
+        if (index.weights.isEmpty()) return index.weights
+
+        val dates = AssistantPeriods.words(query, today)
+
+        return if (dates.isEmpty()) {
+            index.weights
+        } else {
+            index.weights + dates.associateWith { (index.weights[it] ?: 1f) * DATE_WEIGHT }
+        }
+    }
+
+    /** A scored ranking, best first. */
+    private fun scores(ranked: List<Pair<AssistantSkillEntry, Int>>): List<AssistantScore> =
+        ranked.map { (entry, points) -> AssistantScore(entry.skill, points) }
+
+    /**
+     * Whether two capabilities are about the same thing.
+     *
+     * The module is what says so, and only when both have one: a skill without a module hangs on
+     * nothing, and two of those are two subjects however alike their names look.
+     */
+    private fun sameSubject(one: AssistantSkill, other: AssistantSkill): Boolean =
+        one.module != null && one.module == other.module
+
+    /**
+     * Matches an input.
+     *
+     * @param query the user's input, raw.
+     * @param index the lookup index from the screen.
+     * @param isOffered which skills may be offered at all - see `AssistantSkill.isOffered`. A
+     * question rather than a flag, because there is more than one reason a skill falls away (the
+     * demo state, a module not released) and the matcher is to know none of them. The default
+     * offers everything, which is what the matcher tests want.
+     * @param today the day relative dates are counted from - the semantic layer reads them (see
+     * [AssistantSemantics]). A parameter so a test does not have to wait for tomorrow.
+     */
+    fun understand(
+        query: String,
+        index: AssistantIndex,
+        today: LocalDate = LocalDate.now(),
+        isOffered: (AssistantSkill) -> Boolean = { true }
+    ): AssistantUnderstanding = interpret(query, index, today, isOffered).result
+
+    /**
+     * The same reading, with the work it took counted.
+     *
+     * Every number comes from this one pass - what was tokenised, what it meant, how much of the
+     * catalogue was looked at, how long it ran. Nothing is estimated and nothing is repeated to be
+     * measured; see [AssistantTurnUsage].
+     *
+     * @param conversation which conversation the turn belongs to, for the log. `0` for a caller
+     * that keeps none.
+     */
+    fun interpret(
+        query: String,
+        index: AssistantIndex,
+        today: LocalDate = LocalDate.now(),
+        isOffered: (AssistantSkill) -> Boolean = { true },
+        conversation: Long = 0L
+    ): AssistantReading {
+        val started = System.nanoTime()
+        var counted = AssistantCount()
+
+        val result = withinScope(read(query, index, today, isOffered) { counted = it }, query, index, isOffered)
+        val micros = (System.nanoTime() - started) / NANOS_PER_MICRO
+
+        return AssistantReading(
+            unknownWords = AssistantSemantics.read(query, index, today).tokens
+                .filter { it.category == AssistantSemanticCategory.UNKNOWN }
+                .map { it.rawValue }
+                .distinct(),
+            result = result,
+            usage = AssistantTurnUsage(
+                at = System.currentTimeMillis(),
+                conversation = conversation,
+                inputTokens = counted.inputTokens,
+                semanticTokens = counted.semanticTokens,
+                comparedPhrases = counted.comparedPhrases,
+                comparedTexts = counted.comparedTexts,
+                microseconds = micros,
+                outcome = AssistantUsageOutcome.of(result),
+                skill = when (result) {
+                    is AssistantUnderstanding.Act -> result.skill.id
+                    is AssistantUnderstanding.Explain -> result.skill?.id
+                    is AssistantUnderstanding.NeedsClarification ->
+                        result.candidates.firstOrNull()?.id
+
+                    is AssistantUnderstanding.Unclear -> null
+                },
+                confidence = when (result) {
+                    is AssistantUnderstanding.Act -> result.confidence
+                    is AssistantUnderstanding.NeedsClarification -> result.confidence
+                    else -> 0f
+                }
+            )
+        )
+    }
+
+    /**
+     * What one reading looked at.
+     *
+     * A small carrier rather than four parameters handed back through a callback each: the reading
+     * fills it once, at the point where all four are known, and nothing else in the matcher has to
+     * be aware of it.
+     */
+    private data class AssistantCount(
+        val inputTokens: Int = 0,
+        val semanticTokens: Int = 0,
+        val comparedPhrases: Int = 0,
+        val comparedTexts: Int = 0
+    )
+
+    /** How many nanoseconds go into a microsecond. */
+    private const val NANOS_PER_MICRO = 1_000L
+
+    private fun read(
+        query: String,
+        index: AssistantIndex,
+        today: LocalDate,
+        isOffered: (AssistantSkill) -> Boolean,
+        count: (AssistantCount) -> Unit
+    ): AssistantUnderstanding {
+        val allTokens = tokenize(query)
+        val tokens = words(allTokens, index.stopWords)
+        val normalized = normalize(query)
+        val meaning = AssistantSemantics.read(query, index, today)
+
+        val available = offered(index, isOffered)
+
+        count(
+            AssistantCount(
+                inputTokens = allTokens.size,
+                semanticTokens = meaning.tokens.size,
+                comparedPhrases = available.sumOf { it.keywords.size },
+                comparedTexts = index.help.size
+            )
+        )
+
+        // A greeting asks for nothing. "Gute Nacht" is one, and the "nacht" in it begins
+        // "nachtragen" - the conversation answers a greeting before it gets here, and a reading
+        // that is asked anyway must not turn the good night into a time entry.
+        if (tokens.isEmpty() || available.isEmpty() || smallTalk(query, index) != null) {
+            return AssistantUnderstanding.Unclear(suggestions(available))
+        }
+
+        val skillScores = available
+            .map { entry ->
+                entry to scoreSkill(
+                    entry,
+                    tokens,
+                    normalized,
+                    index.stopWords,
+                    weightsFor(query, index, today)
+                )
+            }
+            .filter { it.second > 0 }
+            // Level on points, the module whose own name was said comes first: "Stunden" is a
+            // keyword of the working times, and a tie with two figures that merely contain the
+            // word used to be settled by the order of the catalogue.
+            .sortedWith(
+                compareByDescending<Pair<AssistantSkillEntry, Int>> { it.second }
+                    .thenByDescending { (entry, _) -> namesDoor(entry, tokens, index.stopWords) }
+            )
+            // A stand-in is scored twice - by its own words and by those of the capability it
+            // stands in for; the better of the two is its score.
+            .distinctBy { it.first.skill.id }
+
+        val helpScores = index.help
+            .filter { it.isOfferedWith(available) }
+            .map { entry -> entry to scoreHelp(entry, tokens, index.stopWords) }
+            .filter { it.second > 0 }
+            // **Which answer, by BM25F** (see [AssistantHelpRanker]): a rare word in a short
+            // heading says more than a common one in a long paragraph. The points stay what the
+            // answer is weighed against a capability with; only the order among answers changes.
+            // Level there, the one whose heading carries the word **as said**: "Wie funktioniert
+            // die Führerscheinkontrolle" tied "Ablauf der Führerscheinkontrolle" with "Besitz
+            // eines Führerscheins melden", and the order of the file decided.
+            .let { scored ->
+                val fit = index.helpRanker.rank(tokens).toMap()
+                scored.sortedWith(
+                    compareByDescending<Pair<AssistantHelpEntry, Int>> { (entry, _) ->
+                        fit[entry] ?: 0.0
+                    }
+                        .thenByDescending { it.second }
+                        .thenByDescending { (entry, _) ->
+                            exactTitleHits(entry, tokens, index.stopWords)
+                        }
+                )
+            }
+
+        // Does the sentence name something being **done**, or ask? Checked against the same words
+        // the matcher scores with, so that "faengt an" counts as "anfangen" here too.
+        val isQuestion = asksQuestion(query)
+        val hasAction = tokens.any { token ->
+            index.commandWords.any { it == token || (shares(it, token) && isEnding(it, token)) }
+        }
+
+        val bestSkill = skillScores.firstOrNull()
+            ?.let { best -> preferAction(best, skillScores, tokens, index.stopWords) }
+            ?.let { best -> preferReading(best, skillScores, meaning) }
+            ?.let { best -> implied(best, available, meaning, hasAction || isQuestion) }
+        val bestHelp = helpScores.firstOrNull()
+
+        // **Two requests in one sentence.** "Trag mir morgen Urlaub ein und zeig mir meine Stunden"
+        // is two things, and scoring it as one produced a third that was neither: the points of
+        // both halves landed on whichever capability happened to share words with both. Split at
+        // the "und", read each half on its own, and the sentence says what it says. The second one
+        // is **offered**, never carried out - see [requests].
+        val requests = requests(query, index, today, isOffered)
+        val chained = requests?.let { it[0] to it[1] }
+
+        // **A sentence that says "no" starts nothing, and one that says both starts even less.**
+        // "Ich will keinen Urlaub beantragen" carries every word the request is recognised by -
+        // the one place where being wrong costs more than an unhelpful answer. The winner used to
+        // be dropped in silence and the module behind it answered instead, which reads as the
+        // assistant having misheard. It is asked about now: what was understood is offered, and
+        // the tap is the consent.
+        if (bestSkill != null && bestSkill.first.skill.writes) {
+            val doubt = when {
+                meaning.contradicts -> AssistantDoubt.CONTRADICTION
+
+                // The refusal has to reach something. "Trag mir Urlaub ein, aber nicht fuer
+                // Montag" carries a "nicht" and is an instruction all the same - see
+                // [AssistantMeaning.refuses].
+                meaning.refuses -> AssistantDoubt.NEGATED
+
+                else -> null
+            }
+
+            if (doubt != null) {
+                return AssistantUnderstanding.NeedsClarification(
+                    candidates = harmless(bestSkill.first.skill, skillScores, available),
+                    doubt = doubt
+                )
+            }
+
+            // **A question that nothing in this app answers is still not an order.** "Muss ich
+            // noch etwas nachtragen" asks after a state; where a capability reads that state,
+            // [preferReading] has already handed the answer to it. Where none does, the choice is
+            // between writing something nobody asked for and saying so - and the writing skill is
+            // offered as a chip, so a tap is the consent the sentence never gave.
+            if (meaning.asksState) {
+                return AssistantUnderstanding.NeedsClarification(
+                    candidates = skillScores.take(MAX_ALTERNATIVES).map { it.first.skill },
+                    doubt = AssistantDoubt.QUESTION
+                )
+            }
+        }
+
+        // A question wants to be explained. "How do I request leave?" should bring the help text -
+        // and not start a request unasked.
+        // Checked against **all** words and not against the filtered ones: "how" and "what" are on
+        // the stop word list themselves - on their own they say nothing about the topic, but a
+        // great deal about this being a question rather than an instruction.
+        val helpBonus = if (isQuestion) QUESTION_HELP_BONUS else 0
+
+        // And the other way round from the question: an instruction wants to be carried out (see
+        // [COMMAND_ACTION_BONUS]).
+        val commandBonus = if (!isQuestion && hasAction) COMMAND_ACTION_BONUS else 0
+
+        // **"Wie beantrage ich Urlaub?" is not an instruction to file one.** A question that names
+        // an action is asking how the action is done - the one case where the help is not merely
+        // an alternative to carrying it out but the only right answer. The flat bonus could not
+        // settle it: the action scores on the very words the question is asked with ("urlaub" and
+        // "beantragen" are the request's own keywords), so question and answer came out level at
+        // fourteen points each and a tie went to the action.
+        //
+        // What decides instead is **what the help matched on**. An answer whose heading the
+        // question wrote out is the answer to that question; one that merely shares a noun with it
+        // is not - see [HELP_TITLE_ANSWER]. So "Wie beantrage ich Urlaub?" finds the topic called
+        // "Urlaub beantragen" and explains, while "Wie trage ich eine Arbeitszeit nach?" - which
+        // this catalogue has no answer for - still opens the form rather than explaining the
+        // statistics.
+        val explains = isQuestion && hasAction && bestHelp != null && helpScores.any {
+            helpTitleHits(it.first, tokens, index.stopWords) >= HELP_TITLE_ANSWER
+        }
+
+        val skillPoints = bestSkill?.second ?: 0
+        // How strongly the help side matched at all - the best points of any answer, whichever
+        // answer the ranking put first. The choice between explaining and acting stays exactly
+        // what it was; BM25F only chooses which explanation.
+        val helpPoints = (helpScores.maxOfOrNull { it.second } ?: 0) + helpBonus
+
+        // **A question whose answer is a figure gets the figure.** "Wie steht mein Urlaubskonto"
+        // named the leave balance outright - "urlaubskonto" is its own keyword - and was explained
+        // instead, because a question hands the help its bonus and a paragraph about accounts
+        // collected the rest. A capability that reads the number from the backend answers the
+        // question better than any text about where the number stands. Only when the help's
+        // heading was written out (`explains`) does the explanation stay the answer.
+        val readsFigure = isQuestion && !explains && bestSkill != null &&
+                skillPoints >= SKILL_THRESHOLD &&
+                bestSkill.first.skill.ability == AssistantAbility.RUN &&
+                !bestSkill.first.skill.writes &&
+                hasStrongKeyword(bestSkill.first, tokens, index.stopWords)
+
+        return when {
+            explains || !readsFigure && bestHelp != null && helpPoints >= HELP_THRESHOLD &&
+                    helpPoints > skillPoints + commandBonus ->
+                AssistantUnderstanding.Explain(
+                    entry = bestHelp.first,
+                    skill = offerFor(bestHelp.first, bestSkill?.first?.skill, available),
+                    more = related(bestHelp.first, helpScores)
+                )
+
+            // The halves said two different things and the whole sentence produced a third. Then
+            // the blend is the wrong answer however many points it scored, and the first half is
+            // what the person started the sentence with.
+            chained != null &&
+                    bestSkill?.first?.skill?.id !in listOf(chained.first.id, chained.second.id) ->
+                AssistantUnderstanding.Act(
+                    skill = chained.first,
+                    confidence = confidenceOf(skillPoints, 0),
+                    also = chained.second,
+                    further = requests.drop(2)
+                )
+
+            bestSkill != null && skillPoints >= SKILL_THRESHOLD -> {
+                val winner = bestSkill.first.skill
+                val runnerUp = skillScores.firstOrNull {
+                    it.first.skill.id != winner.id && !sameSubject(it.first.skill, winner)
+                }
+                val confidence = confidenceOf(skillPoints, runnerUp?.second ?: 0)
+
+                // **Two readings, one of which writes, and nothing to choose between them.** The
+                // matcher is allowed to guess - it has to be, nobody speaks in keywords - but not
+                // where the wrong guess leaves a booking behind that somebody has to delete by
+                // hand. A near miss inside one module is not this case: that is the door against
+                // the action, and [preferAction] settles it on the words the user really said.
+                val ambiguous = winner.writes &&
+                        runnerUp != null &&
+                        runnerUp.second >= skillPoints - AMBIGUOUS_MARGIN &&
+                        confidence < AssistantPolicy.SURE
+
+                // **A coin flip that writes nothing is still a coin flip.** "Zeit" scored five for
+                // the takeover and five for the time accounts; the first in the list was opened.
+                // Offered as "Meintest du ...?" instead - see [AssistantPolicy.DOUBT].
+                val doubtful = !winner.writes && runnerUp != null &&
+                        confidence < AssistantPolicy.DOUBT &&
+                        !namesDoor(bestSkill.first, tokens, index.stopWords)
+
+                if (doubtful) {
+                    AssistantUnderstanding.Unclear(
+                        suggestions = skillScores.take(MAX_ALTERNATIVES).map { it.first.skill },
+                        nearMiss = true
+                    )
+                } else if (ambiguous) {
+                    AssistantUnderstanding.NeedsClarification(
+                        candidates = skillScores.take(MAX_ALTERNATIVES).map { it.first.skill },
+                        doubt = AssistantDoubt.AMBIGUOUS,
+                        confidence = confidence
+                    )
+                } else {
+                    AssistantUnderstanding.Act(
+                        skill = winner,
+                        // Only readings that came near the winner: "Offene Stellen anzeigen" offered
+                        // the working times beside the job postings, on nothing but "anzeigen". A
+                        // button the sentence never meant is a guess the person has to read past.
+                        alternatives = skillScores
+                            .filter { it.first != bestSkill.first }
+                            .filter { it.second * ALTERNATIVE_SHARE > skillPoints }
+                            .take(MAX_ALTERNATIVES)
+                            .map { it.first.skill },
+                        confidence = confidence,
+                        scores = scores(skillScores),
+                        // The half the winner is **not** - where the sentence asked for two.
+                        also = chained
+                            ?.let { (first, next) -> if (winner.id == first.id) next else first }
+                            ?.takeIf { it.id != winner.id },
+                        further = requests.orEmpty().drop(2).filter { it.id != winner.id }
+                    )
+                }
+            }
+
+            // Even when it was not enough: whatever matched **something** is the better suggestion
+            // than the ever-same starting list. Whoever types "hours" should be offered the
+            // working times and not the leave.
+            else -> learnedClarification(query, index, available, meaning, today)
+                ?: skillScores
+                    .take(MAX_ALTERNATIVES)
+                    .map { it.first.skill }
+                    .filterNot { it.writes && refusesLearning(meaning) }
+                    .let { near ->
+                        val known = meaning.tokens.none {
+                            it.category == AssistantSemanticCategory.UNKNOWN
+                        }
+                        AssistantUnderstanding.Unclear(
+                            suggestions = near.ifEmpty {
+                                suggestions(available)
+                                    .filterNot { it.writes && refusesLearning(meaning) }
+                            },
+                            nearMiss = near.isNotEmpty() && known
+                        )
+                    }
+        }
+    }
+
+    /** Learned evidence may ask a question, but never grants permission to act. */
+    private fun learnedClarification(
+        query: String,
+        index: AssistantIndex,
+        available: List<AssistantSkillEntry>,
+        meaning: AssistantMeaning,
+        today: LocalDate
+    ): AssistantUnderstanding.NeedsClarification? {
+        val allowed = available.map { it.skill.id }.toSet()
+        // The fallback may recognize a subject unknown to the semantic reader. Any refusal is
+        // therefore enough to exclude writes here, even when its scope could not be established.
+        val refused = refusesLearning(meaning)
+        val parameters = AssistantPeriods.words(query, today) + index.negationWords
+        val candidates = index.intentModel.predict(query, parameters)
+            .filter { it.skill.id in allowed && (!refused || !it.skill.writes) }
+            .take(MAX_ALTERNATIVES + 1)
+            .map { it.skill }
+        if (candidates.isEmpty()) return null
+
+        return AssistantUnderstanding.NeedsClarification(
+            candidates = candidates,
+            doubt = when {
+                meaning.contradicts -> AssistantDoubt.CONTRADICTION
+                refused -> AssistantDoubt.NEGATED
+                else -> AssistantDoubt.AMBIGUOUS
+            }
+        )
+    }
+
+    private fun refusesLearning(meaning: AssistantMeaning): Boolean =
+        meaning.refuses || meaning.contradicts || meaning.tokens.any {
+            it.category == AssistantSemanticCategory.NEGATION ||
+                    it.category == AssistantSemanticCategory.CANCEL
+        }
+
+    /**
+     * A reading, unless the sentence is from outside the app - see [AssistantScopeModel].
+     *
+     * Only ever turns a reading into "not understood": nothing is started or chosen by it. Small
+     * talk and an already plain "not understood" pass untouched.
+     */
+    private fun withinScope(
+        result: AssistantUnderstanding,
+        query: String,
+        index: AssistantIndex,
+        isOffered: (AssistantSkill) -> Boolean
+    ): AssistantUnderstanding {
+        if (result is AssistantUnderstanding.Unclear && !result.nearMiss) return result
+        // A sure reading stands: the catalogue's own words outvote a class learned from a
+        // hundred sentences. The class is there for the weak readings a stray word produced.
+        if (result is AssistantUnderstanding.Act && result.confidence >= AssistantPolicy.SURE) return result
+        if (index.outOfScopeExamples.isEmpty()) return result
+        if (index.scopeModel.outside(query) < OUT_OF_SCOPE) return result
+        return AssistantUnderstanding.Unclear(suggestions(offered(index, isOffered)))
+    }
+
+    /**
+     * How sure the scope model has to be before a reading is dropped. High on purpose: a wrong
+     * "outside" costs a request that was meant, a wrong "inside" only a weak answer.
+     */
+    private const val OUT_OF_SCOPE = 0.9
+
+    /**
+     * Every thing a chained sentence asks for, in the order said - or `null` when it asks for one.
+     *
+     * **Commas and every "und" now.** "Zeig meine Stunden, meinen Urlaub und die Spesen" is three
+     * requests, and the old rule split only at the first "und". A sentence is cut at each comma and
+     * each chaining word; **every** piece has to reach a capability on its own, or the sentence is
+     * read whole - "Trag mir Urlaub ein, aber nicht für Montag" has a piece that reaches nothing
+     * and stays one sentence. Pieces that reach the same capability are one request said twice.
+     * The first piece is acted on as before; every other one is only offered.
+     */
+    private fun requests(
+        query: String,
+        index: AssistantIndex,
+        today: LocalDate,
+        isOffered: (AssistantSkill) -> Boolean
+    ): List<AssistantSkill>? {
+        val words = query.trim().split(WHITESPACE).filter { it.isNotBlank() }
+        val pieces = mutableListOf(mutableListOf<String>())
+        words.forEachIndexed { at, word ->
+            val chain = normalize(word) in CHAINS
+            if (chain && at > 0 && words[at - 1].endsWith(HYPHEN)) {
+                pieces.last().add(word)
+            } else if (chain) {
+                pieces.add(mutableListOf())
+            } else {
+                pieces.last().add(word.trimEnd(*SEPARATORS))
+                if (word.last() in SEPARATORS && at < words.size - 1) pieces.add(mutableListOf())
+            }
+        }
+        val said = pieces.filter { it.isNotEmpty() }
+        if (said.size < 2) return null
+
+        val skills = said.map { piece ->
+            rank(piece.joinToString(SPACE), index, today, isOffered).firstOrNull()
+                ?.takeIf { it.points >= SKILL_THRESHOLD }?.skill ?: return null
+        }.distinctBy { it.id }
+
+        return skills.takeIf { it.size >= 2 }
+    }
+
+    /** A comma or a semicolon ends a request as an "und" does. */
+    private val SEPARATORS = charArrayOf(',', ';')
+
+
+    /**
+     * The further answers offered under an explanation: only ones about the same part of the app.
+     *
+     * "Wie melde ich mich mit Fingerabdruck an" was followed by the reporting of a driving licence
+     * as "see also" - "melde" had scored for it. An answer about no module is followed only by
+     * others about no module.
+     */
+    private fun related(
+        best: AssistantHelpEntry,
+        scores: List<Pair<AssistantHelpEntry, Int>>
+    ): List<AssistantHelpEntry> = scores
+        .drop(1)
+        .map { it.first }
+        .filter { it.module == best.module }
+        .take(MAX_ALTERNATIVES)
+
+    /**
+     * The capabilities on offer, each absent one replaced by the one standing in for it.
+     *
+     * The absent one keeps its words and takes the stand-in's identity, so "Portal öffnen" reaches
+     * the portal's sign-in while the module itself is not offered (see [AssistantSkill.standsInFor]).
+     */
+    private fun offered(
+        index: AssistantIndex,
+        isOffered: (AssistantSkill) -> Boolean
+    ): List<AssistantSkillEntry> {
+        val standIns = index.skills
+            .filter { it.skill.standsInFor != null && isOffered(it.skill) }
+            .associateBy { it.skill.standsInFor }
+
+        return index.skills.mapNotNull { entry ->
+            if (isOffered(entry.skill)) entry
+            else standIns[entry.skill.id]?.let { entry.copy(skill = it.skill) }
+        }
+    }
+
+    /**
+     * What an answer offers to open.
+     *
+     * **What the answer itself names comes first.** An entry that carries a capability id was
+     * written about that capability. Without one, the matcher's best guess is offered only when it
+     * lies in the entry's own module, and the module's screen is the last resort.
+     *
+     * **An entry about no module offers nothing.** "Wie melde ich mich mit Fingerabdruck an" was
+     * answered correctly and then offered to open the reports - "melde" had scored for them. A
+     * guess from outside the subject of the answer is a button to the wrong place.
+     */
+    private fun offerFor(
+        entry: AssistantHelpEntry,
+        guess: AssistantSkill?,
+        available: List<AssistantSkillEntry>
+    ): AssistantSkill? {
+        entry.skillId?.let { named ->
+            available.firstOrNull { it.skill.answersFor(named) }?.let { return it.skill }
+        }
+        val module = entry.module ?: return null
+
+        return guess?.takeIf { it.module == module }
+            ?: available.firstOrNull {
+                it.skill.module == module && it.skill.ability == AssistantAbility.OPEN
+            }?.skill
+    }
+
+    private val WHITESPACE = Regex("""\s+""")
+
+    private const val HYPHEN = '-'
+
+    /**
+     * Everything belonging to one module - for the module help.
+     *
+     * With it the assistant answers "What can I do in the working times?": the actions from the
+     * catalogue and the answers of the help catalogue, both for the same module.
+     */
+    fun moduleHelp(
+        skill: AssistantSkill,
+        index: AssistantIndex
+    ): List<AssistantHelpEntry> {
+        val module = skill.module ?: return emptyList()
+        return index.help.filter { it.module == module }
+    }
+
+    /**
+     * What may still be offered once the writing skill has fallen away.
+     *
+     * The door to the module the refused action belongs to comes first - it is where the sentence
+     * was heading, minus the part that writes - followed by whatever else scored and changes
+     * nothing. A refusal must never be answered with a row of things that write.
+     */
+    private fun harmless(
+        best: AssistantSkill,
+        scores: List<Pair<AssistantSkillEntry, Int>>,
+        available: List<AssistantSkillEntry>
+    ): List<AssistantSkill> {
+        val opener = best.module?.let { module ->
+            available.firstOrNull {
+                it.skill.module == module && it.skill.ability == AssistantAbility.OPEN
+            }?.skill
+        }
+
+        return (listOfNotNull(opener) + scores.map { it.first.skill }.filterNot { it.writes })
+            .distinct()
+            .take(MAX_ALTERNATIVES + 1)
+    }
+
+    /** The suggestions when **nothing at all** matched: the starters first, then the rest. */
+    private fun suggestions(available: List<AssistantSkillEntry>): List<AssistantSkill> =
+        available.map { it.skill }
+            .sortedByDescending { it.isStarter }
+            .take(MAX_ALTERNATIVES + 1)
+
+    /** A skill's score. */
+    /**
+     * An action beats the door to the room it happens in.
+     *
+     * **The case this is for.** "Trage mir für heute Urlaub ein" used to answer "Urlaub kann ich
+     * dir öffnen." The opener for the leave module carries the plain noun as a keyword and its
+     * title *is* that noun, so it scored on "urlaub" twice over - while the request, whose whole
+     * point is that sentence, scored on nothing at all. Every module has this: the opener owns the
+     * subject word, and the subject word is in every sentence about the subject.
+     *
+     * **The rule.** When the best match only opens something, and a skill of the **same module**
+     * that actually does something was named **outright** - see [hasStrongKeyword] - that one
+     * wins. The condition is deliberately a keyword and not a score: a keyword is a word somebody
+     * wrote down for this skill, while a title bleeds the subject noun into every skill of the
+     * module - which is the very thing being corrected here.
+     *
+     * So "Urlaub" on its own still opens the module - nothing beyond the noun was said. "Urlaub
+     * eintragen" files a request, because "eintragen" was written down for it.
+     *
+     * **And only from close behind.** The correction is for a near miss, which is what the module
+     * noun causes; without a limit it reached arbitrarily far down the list. "Zeig mir die
+     * Wochenansicht der Arbeitszeiten" scored the week view 32 and the report 6, and the rule
+     * happily handed the answer to the 6 - because the report happened to carry a keyword the
+     * sentence contained. A skill that far behind lost on merit.
+     */
+    private fun preferAction(
+        best: Pair<AssistantSkillEntry, Int>,
+        scores: List<Pair<AssistantSkillEntry, Int>>,
+        tokens: List<String>,
+        stopWords: Set<String>
+    ): Pair<AssistantSkillEntry, Int> {
+        if (best.first.skill.ability != AssistantAbility.OPEN) return best
+
+        val module = best.first.skill.module ?: return best
+
+        return scores.firstOrNull { (entry, points) ->
+            entry.skill.ability != AssistantAbility.OPEN &&
+                    entry.skill.module == module &&
+                    points >= best.second - PREFER_ACTION_MARGIN &&
+                    hasStrongKeyword(entry, tokens, stopWords)
+        } ?: best
+    }
+
+    /**
+     * A bare subject with a value beside it means the action that value belongs to.
+     *
+     * **The case.** "Urlaub vom 12.10. bis 16.10." and "Arbeitszeit von 7 bis 16 Uhr auf 4711"
+     * name a subject, a value and no verb. They opened the module - never wrong, never what was
+     * meant: a reader takes leave on a stretch of days for a request and a span of hours for a
+     * booking. The catalogue says which action a value implies ([AssistantSkill.impliedBy]); this
+     * rule only reads it.
+     *
+     * **Narrow on purpose.** Only the module's own door is replaced - a reading capability that
+     * won on its words ("nächster Urlaub") has been named and keeps the sentence. Nothing happens
+     * when the sentence carries a verb of its own or asks, refuses, or looks at a state: those say
+     * what they want themselves. A time counts only as a **span** of two times; one time of day is
+     * as often a question about it as an order. The action is handed the score of the door, so
+     * the confirmation rule judges it on what was really said (see [AssistantPolicy]).
+     */
+    private fun implied(
+        best: Pair<AssistantSkillEntry, Int>,
+        available: List<AssistantSkillEntry>,
+        meaning: AssistantMeaning,
+        said: Boolean
+    ): Pair<AssistantSkillEntry, Int> {
+        val asks = meaning.asksYesNo || meaning.asksState
+        if (said || asks || meaning.refuses || meaning.contradicts) return best
+        if (best.first.skill.ability != AssistantAbility.OPEN) return best
+        val module = best.first.skill.module ?: return best
+
+        val carried = buildSet {
+            if (AssistantSemanticCategory.DATE in meaning) add(AssistantSemanticCategory.DATE)
+            if (meaning.tokens.count { it.category == AssistantSemanticCategory.TIME } >= 2) {
+                add(AssistantSemanticCategory.TIME)
+            }
+        }
+        if (carried.isEmpty()) return best
+
+        return available.firstOrNull { entry ->
+            entry.skill.module == module && entry.skill.impliedBy.any { it in carried }
+        }?.let { it to best.second } ?: best
+    }
+
+    /**
+     * A question about a stock beats the action that would spend it.
+     *
+     * **The case this is for.** "Kann ich noch zehn Tage Urlaub nehmen" opened the leave form. The
+     * sentence names the subject and carries a [AssistantWordGroup.TAKE] verb, so the request
+     * scored twenty against the calculator's five - and on the words alone it was right to. What
+     * it missed is the one word that changes what the sentence is: "noch" asks after what is
+     * there, and nobody asks after a thing in order to be handed a form for it.
+     *
+     * **The rule.** When the sentence asks after a state - see [AssistantMeaning.asksState] - and
+     * the best match **writes**, the best reading capability of the **same module** answers
+     * instead. Same module, because the question is about that subject and no other; reading,
+     * because the answer to a question is an answer.
+     *
+     * **How good that capability has to be depends on what the sentence gave away.** A counted
+     * amount names the calculation - "noch zehn Tage" is the leave calculator's own question - so
+     * whatever of that module reads may answer it. A bare yes-or-no question names nothing of the
+     * sort; it only says that something is being asked. Then the substitute has to be a real
+     * contender - at least [SKILL_THRESHOLD] and at least half of what the winner scored - or the
+     * assistant is guessing which of five readings was meant. Where it would be guessing, it asks
+     * instead (see `AssistantDoubt.QUESTION`).
+     *
+     * **And not the module's own door either.** "Habe ich noch zehn Tage Urlaub" reached the leave
+     * screen - safe, and just as useless: the number the question asks for is in the data, and a
+     * skill that fetches it is what this catalogue has capabilities for. Opening counts here for
+     * the same reason writing does. Only when the module offers no reading capability at all is
+     * the winner left as it stands.
+     *
+     * **And it keeps the score.** The points say how strongly the sentence named the **subject** -
+     * they were earned on "Urlaub", which every capability of the module shares. This rule does not
+     * doubt that; it only says which capability of that subject answers. Handing the reading skill
+     * its own smaller score instead let a help paragraph overtake it, and "Habe ich noch zehn Tage
+     * Urlaub" was explained rather than answered - the same wrong turn the flat bonuses exist to
+     * stop.
+     *
+     * The mirror of [preferAction], and it needs no margin: a sentence that asks after a stock is
+     * not to be carried out at any distance.
+     */
+    private fun preferReading(
+        best: Pair<AssistantSkillEntry, Int>,
+        scores: List<Pair<AssistantSkillEntry, Int>>,
+        meaning: AssistantMeaning
+    ): Pair<AssistantSkillEntry, Int> {
+        val answers = best.first.skill.writes ||
+                best.first.skill.ability == AssistantAbility.OPEN
+
+        if (!answers || !meaning.asksState) return best
+
+        val module = best.first.skill.module ?: return best
+        val named = AssistantSemanticCategory.NUMBER in meaning
+
+        return scores.firstOrNull { (entry, points) ->
+            entry.skill.module == module &&
+                    !entry.skill.writes &&
+                    entry.skill.ability != AssistantAbility.OPEN &&
+                    (named || (points >= SKILL_THRESHOLD && points * 2 >= best.second))
+        }?.let { (entry, _) -> entry to best.second } ?: best
+    }
+
+    /** Whether this is a module's door and the user said one of its own words outright. */
+    private fun namesDoor(
+        entry: AssistantSkillEntry,
+        tokens: List<String>,
+        stopWords: Set<String>
+    ): Boolean = entry.skill.ability == AssistantAbility.OPEN &&
+            hasStrongKeyword(entry, tokens, stopWords)
+
+    /**
+     * Whether the user said a keyword of this skill **outright**.
+     *
+     * Outright means the word itself, or every word of a keyword made of several. A shared
+     * beginning does not count here, however long: "urlaubsantrag" begins with "urlaub", so a bare
+     * "Urlaub" would otherwise look like naming the request - and every skill of the module carries
+     * some word starting with the module's noun. That is precisely the bleed [preferAction] exists
+     * to stop, so it must not walk back in through the prefix rule.
+     *
+     * Scoring is more generous on purpose (see [INFLECTION_LENGTH]): getting a plural onto the
+     * right skill is worth a near miss, while taking a module's door away from it is not.
+     */
+    private fun hasStrongKeyword(
+        entry: AssistantSkillEntry,
+        tokens: List<String>,
+        stopWords: Set<String>
+    ): Boolean = entry.keywords.any { keyword ->
+        val words = keyword.split(SPACE).filterNot { it.isBlank() || it in stopWords }
+
+        when {
+            words.isEmpty() -> false
+            words.size > 1 -> words.all { carriedBy(it, tokens) }
+
+            // The word that is left, not the keyword as written - the same slip that made six
+            // keywords unmatchable made "trag ein" invisible here, so "trag mir eine Arbeitszeit
+            // für heute ein" went on losing to the module it happens in.
+            //
+            // Inflections count, compounds and bare beginnings do not. "Auswertung" and
+            // "auswerten" are one word, and the catalogue writes nouns while people speak verbs -
+            // demanding the exact spelling here left "Arbeitszeiten auswerten" with the module.
+            // "Urlaubsantrag" against "Urlaub" stays excluded, which is the whole point of this
+            // check: a compound is not the word, and the module's noun bleeds into every skill
+            // it has (see [preferAction]).
+            else -> words.single().let { word ->
+                tokens.any { token -> word == token || sameWord(word, token) }
+            }
+        }
+    }
+
+    private fun scoreSkill(
+        entry: AssistantSkillEntry,
+        tokens: List<String>,
+        normalized: String,
+        stopWords: Set<String>,
+        weights: Map<String, Float> = emptyMap()
+    ): Int {
+        var score = scoreKeywords(entry, tokens, normalized, stopWords, weights)
+
+        score += matchWords(entry.title, tokens, stopWords) * SCORE_TITLE
+
+        return score
+    }
+
+    /**
+     * What one keyword word is worth against the input.
+     *
+     * Three tiers, and the order between them is the point:
+     *
+     * - **Written out** - the word itself is in the input. The strongest evidence there is.
+     * - **The same word in another shape** - "Lohnabrechnungen" against "lohnabrechnung",
+     *   "Anlagen" against "Anlage", "beginnt" against "beginnen". German puts an ending on nearly
+     *   everything, so this has to count: either the leftover is an ending ([isEnding]), or the
+     *   two share a stem ([isSameStem]), or what they have in common is simply long enough that
+     *   they are hardly ever two words ([INFLECTION_LENGTH]).
+     * - **A shared beginning and nothing more** - "woche" begins "wochenansicht" too, and those
+     *   really are two different things.
+     *
+     * The first tier stands **above** the second on purpose. Both were worth the same once, and
+     * then "Kontakt" opened the contact **points** rather than the contact screen: one skill has
+     * the word itself, the other merely begins with it, and a draw was decided by whichever stood
+     * first in the catalogue.
+     */
+    private fun scoreWord(word: String, tokens: List<String>): Int =
+        tokens.maxOfOrNull { match(word, it, spoken = spoken(tokens, it)) } ?: 0
+
+    /**
+     * What one word of a keyword is worth against one word of the input.
+     *
+     * **The whole ladder, in one place.** It used to be written out three times - once for
+     * scoring, once for finding which word answered, once for the words of a phrase - and the
+     * three drifted apart the moment a rung was added. The typo rule was in the first and not in
+     * the second, so a misspelling scored three points and was then thrown away again because
+     * nothing could say which word it had scored against. From here on a new rung reaches all
+     * three or none.
+     */
+    private fun match(
+        word: String,
+        token: String,
+        inPhrase: Boolean = false,
+        spoken: Boolean = true
+    ): Int = when {
+        word == token -> SCORE_KEYWORD
+
+        sameWord(word, token) -> SCORE_KEYWORD_INFLECTED
+
+        shares(word, token) && shared(word, token) >= INFLECTION_LENGTH -> SCORE_KEYWORD_INFLECTED
+
+        // **Only when the keyword stands alone.** A compound says what a sentence is about, which
+        // is the whole of the evidence when one word is all there is. It is not the word itself,
+        // though, and a phrase claims words: "Stundenkonto anzeigen" would otherwise satisfy the
+        // evaluation's "stunden anzeigen" and take a sentence that names the time accounts
+        // outright. The head of a German compound is at its end, and "Stundenkonto" is a Konto.
+        isCompound(word, token) -> if (inPhrase || !spoken) 0 else SCORE_KEYWORD_INFLECTED
+
+        // **The other end of a compound is its head**, and the head is what the word *is*: a
+        // "Jahresurlaubsantrag" is an Urlaubsantrag, a "Firmenmitarbeiterliste" a
+        // Mitarbeiterliste. That is why this one may stand inside a phrase where a front
+        // compound may not ("Sommerurlaubsantrag stellen" is "urlaubsantrag stellen"). Only long
+        // keywords, so that "konto" never turns an "Überstundenkonto" into the user account.
+        spoken && isHeadCompound(word, token) -> SCORE_KEYWORD_INFLECTED
+
+        // **Never a guess about a guess.** A reconstructed word is already the matcher's own work
+        // (see [words]), and letting the typo rule loose on one multiplies two uncertainties.
+        // It did: "lege an" became the word "anlege", which is one letter from "Anlage", and a
+        // bare verb with no subject in it opened a module. A word the matcher built itself is
+        // matched as itself or as an inflection of itself, and not by resemblance.
+        isTypo(word, token) -> if (spoken) SCORE_KEYWORD_TYPO else 0
+
+        shares(word, token) -> SCORE_KEYWORD_PREFIX
+
+        // **Last, and only for a word long enough to have a sound of its own.** Below six letters
+        // the phonetic code collapses half the language into the same number - "az" and "as" are
+        // one sound and two different things. The same two guards as the typo rule otherwise: never
+        // on a word the matcher built itself, and never as one of the words of a phrase, because a
+        // phrase claims that several things were **said**.
+        !inPhrase && spoken && word.length >= MIN_SOUND_LENGTH &&
+                token.length >= MIN_SOUND_LENGTH &&
+                AssistantPhonetics.sameSound(word, token) -> SCORE_KEYWORD_SOUND
+
+        else -> 0
+    }
+
+    /**
+     * Whether the input glued this keyword into a longer word.
+     *
+     * German builds nouns by sticking them together, and the result means the thing the keyword
+     * names: a "Stundennachweis" is about hours, a "Fuehrerscheinkontrolle" about the licence.
+     * The plain shared-beginning rule gives those two points, which is under the threshold, so a
+     * compound nobody thought to write down reached nothing at all.
+     *
+     * Two conditions keep it from swallowing the pairs [INFLECTION_LENGTH] exists to separate. The
+     * keyword has to be a **whole** noun of its own - six letters, so "woche" does not qualify and
+     * "wochenansicht" stays a different thing - and what follows has to be a word too, four
+     * letters at least, rather than an ending. It stays below a word written out in full: a
+     * compound is evidence about a subject, not proof that this exact thing was named.
+     */
+    private fun isCompound(word: String, token: String): Boolean =
+        word.length >= MIN_COMPOUND_LENGTH && token.startsWith(word) &&
+                token.length - word.length >= MIN_COMPOUND_REST
+
+    /** Whether the input ends in this keyword behind a modifier of its own - see [match]. */
+    private fun isHeadCompound(word: String, token: String): Boolean =
+        word.length >= MIN_HEAD_LENGTH && token.endsWith(word) &&
+                token.length - word.length >= MIN_HEAD_MODIFIER
+
+    /**
+     * Whether the two are the same word with one slip in it.
+     *
+     * **Where the slips come from.** Speech recognition hands over what it heard in a hall with a
+     * concrete mixer running, and a thumb on a phone on a building site is not a thumb at a desk.
+     * "Krankmledung", "Ueberstuden", "Fuehrerschien", "Resturlab" - every one of those is
+     * unmistakable to a reader and was worth nothing at all to the matcher, which is the kind of
+     * failure that makes people stop using a thing.
+     *
+     * **One slip, and only in a long word.** Exactly one letter inserted, dropped, changed, or two
+     * neighbours swapped - the four ways a hand and an ear go wrong. From five letters up, because
+     * below that one letter is most of the word: "az" and "ab" are not each other's typo, they are
+     * two words. Five and not six: "Urlab" is the commonest slip of the commonest
+     * word, and the 44 sentences that must reach nothing stayed unanswered with it. The first
+     * letter has to stand, which is both a real property of slips and what keeps this from
+     * comparing everything with everything.
+     *
+     * **Worth less than the word itself** (see [SCORE_KEYWORD_TYPO]). A guess about what was meant
+     * must not outrank something that was actually said.
+     */
+    private fun isTypo(word: String, token: String): Boolean = when {
+        word.length < MIN_TYPO_LENGTH || token.length < MIN_TYPO_LENGTH -> false
+
+        word.first() != token.first() -> false
+
+        word.length == token.length -> oneSubstitution(word, token)
+
+        word.length == token.length + 1 -> oneDeletion(word, token)
+
+        token.length == word.length + 1 -> oneDeletion(token, word)
+
+        else -> false
+    }
+
+    /** Same length: one letter changed, or two neighbours swapped. */
+    private fun oneSubstitution(word: String, token: String): Boolean {
+        val differing = word.indices.filter { word[it] != token[it] }
+
+        return when (differing.size) {
+            1 -> true
+
+            2 -> differing[1] == differing[0] + 1 &&
+                    word[differing[0]] == token[differing[1]] &&
+                    word[differing[1]] == token[differing[0]]
+
+            else -> false
+        }
+    }
+
+    /** One letter longer: the shorter one is the longer with a single letter taken out. */
+    private fun oneDeletion(longer: String, shorter: String): Boolean {
+        var skipped = false
+        var index = 0
+
+        shorter.forEach { character ->
+            if (index < longer.length && longer[index] != character) {
+                if (skipped) return false
+                skipped = true
+                index++
+            }
+            if (index >= longer.length || longer[index] != character) return false
+            index++
+        }
+
+        return true
+    }
+
+    /**
+     * Whether one of the two words begins the other, far enough in to mean anything.
+     *
+     * The length was asked of the **keyword** here for a long time, and only of the keyword. So
+     * "nachweis" counted as met by the word "nach", "auslagen" by "au", "nachrichten" by "nach" -
+     * a four-letter word walking into every long noun that happens to start with it. It cost
+     * nothing while keywords were nouns somebody typed; the moment whole phrases were composed
+     * from them, "Ich gehe jetzt nach Hause" was scoring twenty-seven points for the security pass.
+     *
+     * What the rule always meant is the **shared** part, which is the shorter of the two - see
+     * [shared].
+     */
+    private fun shares(word: String, token: String): Boolean =
+        shared(word, token) >= MIN_PREFIX_LENGTH &&
+                (token.startsWith(word) || word.startsWith(token))
+
+    /** How much of a beginning the two words have in common - the shorter one, at most. */
+    private fun shared(word: String, token: String): Int = minOf(word.length, token.length)
+
+    /**
+     * Whether the two are the same word - written out, or in another shape of itself.
+     *
+     * The one rung of the ladder the semantic layer needs (see [AssistantSemantics]): a word group
+     * writes "eintragen", a person says "trage ein" or "eingetragen", and a reading that demanded
+     * the exact spelling would be a second, worse matcher beside this one.
+     */
+    fun isSameWord(word: String, token: String): Boolean = word == token || sameWord(word, token)
+
+    /** Whether the two are one word in two shapes - by its ending, or by its stem. */
+    private fun sameWord(word: String, token: String): Boolean =
+        (shares(word, token) && isEnding(word, token)) || isSameStem(word, token)
+
+    /**
+     * Whether the two words are the same verb with two different endings.
+     *
+     * [isEnding] gets the pairs where one word simply continues the other - "Anlage", "Anlagen".
+     * A conjugated verb is not like that: "beginnen" and "beginnt" part company at the seventh
+     * letter and neither begins the other, so nothing that compares beginnings will ever put them
+     * together. "Meine Schicht **beginnt** jetzt" therefore reached nothing, while the catalogue
+     * had written down "schicht beginnen".
+     *
+     * Both words are cut back to their stem and the stems compared. The cut is one ending from a
+     * closed list and only when at least four letters are left, which is what keeps "Zeit" from
+     * becoming "Zei" and colliding with everything.
+     */
+    private fun isSameStem(word: String, token: String): Boolean =
+        word.length > MIN_PREFIX_LENGTH && token.length > MIN_PREFIX_LENGTH &&
+                (stem(word) == stem(token) || word.regionMatches(0, token, 0, MIN_SLAVIC_STEM) &&
+                        slavicStem(word) == slavicStem(token))
+
+    /**
+     * One Polish or Czech case ending off the end - a light stemmer in the spirit of the ones the
+     * research literature uses for these languages (Dolamic and Savoy for Czech): no dictionary,
+     * one ending from a closed list, longest first.
+     *
+     * **Why it is needed.** German inflects by adding to a word, which [isEnding] reads. Polish
+     * and Czech replace the ending: "koszty" and "kosztów", "přesčasy" and "přesčasů" share the
+     * stem and neither begins with the other. **Why it is safe for German.** It only cuts where at
+     * least [MIN_SLAVIC_STEM] letters stay - five, where German stems that differ in a vowel at
+     * the end are short words the other rules already handle - and the German corpus was measured
+     * with it switched on: not one sentence moved.
+     */
+    private fun slavicStem(word: String): String {
+        val ending = SLAVIC_ENDINGS.firstOrNull {
+            word.endsWith(it) && word.length - it.length >= MIN_SLAVIC_STEM
+        }
+        return if (ending == null) word else word.dropLast(ending.length)
+    }
+
+    /** One verb ending off the end, longest first, and never below [MIN_PREFIX_LENGTH]. */
+    private fun stem(word: String): String {
+        val ending = STEM_ENDINGS.firstOrNull {
+            word.endsWith(it) && word.length - it.length >= MIN_PREFIX_LENGTH
+        }
+
+        return if (ending == null) word else word.dropLast(ending.length)
+    }
+
+    /**
+     * Whether the two words differ by nothing but a German ending.
+     *
+     * **The length rule alone was too blunt.** [INFLECTION_LENGTH] says two words sharing eight
+     * characters are the same word - true, but it also said the opposite about every shorter one,
+     * and German inflects short words as eagerly as long ones. "Anlage" against "Anlagen", "Alarm"
+     * against "Alarme", "Kollege" against "Kollegen", "gehen" against "gehe": each of those is one
+     * word in two shapes, each was worth two points, and two points is under the threshold - so
+     * every one of them reached nothing at all.
+     *
+     * What separates those from the pairs the length rule exists to keep apart is not length but
+     * **what is left over**. "Woche" begins "Wochenansicht" and the leftover is a whole second
+     * noun; "Kontakt" begins "Kontaktstellen" the same way. An ending is at most two letters and
+     * comes from a list this language has had for centuries. So the leftover is what is asked
+     * about, and the length rule stays behind it for everything else.
+     */
+    private fun isEnding(word: String, token: String): Boolean {
+        val longer = if (token.length > word.length) token else word
+        val shorter = if (token.length > word.length) word else token
+
+        return longer.length > shorter.length && longer.substring(shorter.length) in ENDINGS
+    }
+
+    /**
+     * Only what the catalogue wrote down for this skill.
+     *
+     * Kept apart from title and description because the two answer different questions. Title and
+     * description tell how close a skill is to the subject; the keywords tell whether the user
+     * actually named **this** skill. Choosing between an action and the door to the room it happens
+     * in needs the second question, not the first - see [preferAction].
+     */
+    private fun scoreKeywords(
+        entry: AssistantSkillEntry,
+        tokens: List<String>,
+        normalized: String,
+        stopWords: Set<String>,
+        weights: Map<String, Float>
+    ): Int {
+        // **What each input word earned, at most once.** Not a running total, because a skill with
+        // "urlaubstage", "urlaubskonto" and "urlaubsanspruch" in its list would otherwise collect
+        // three payments for the single word "Urlaub" - and then the length of a keyword list is
+        // what decides the answer, not how well it fits. "Urlaub" went to the leave *balance* for
+        // exactly that reason, while the leave screen, which is what the word means, came second.
+        val earned = mutableMapOf<String, Int>()
+
+        entry.keywords.forEach { keyword ->
+            val words = keyword.split(SPACE).filterNot { it.isBlank() || it in stopWords }
+
+            when {
+                words.isEmpty() -> Unit
+
+                // A keyword of several words is worth more than a single one, because it is more
+                // specific: "arbeitszeit erfassen" names an action, "arbeitszeit" only a subject.
+                // Without that, the skill that merely *opens* the working times won every sentence
+                // about creating one - it carries the noun, and the noun was all that counted.
+                //
+                // These do add up: two different phrases matching is two different things the user
+                // said, not the same word paid for twice.
+                words.size > 1 -> {
+                    val consumed = words.map { carriedToken(it, tokens) }
+
+                    if (consumed.none { it == null }) {
+                        // Written exactly that way is the strongest form there is. Scattered still
+                        // counts - "arbeitszeit **fuer heute** erstellen" is how people talk, and
+                        // demanding the words side by side made the assistant miss its own main
+                        // operation - it is only worth a little less.
+                        val points = SCORE_KEYWORD * words.size +
+                                if (normalized.contains(keyword)) SCORE_PHRASE else 0
+
+                        // **Filed under the words it answered to, not added up.** Two phrases that
+                        // consumed the same input words are one piece of evidence written twice,
+                        // and a skill must not be paid twice for it. It matters far more since the
+                        // catalogue composes its wordings: "arbeitszeiten zeigen", "arbeitszeiten
+                        // anzeigen" and "zeige arbeitszeiten" are one sentence in three shapes, and
+                        // adding them up let the evaluation beat the week view on a sentence that
+                        // actually said "Wochenansicht" - on nothing but the number of ways there
+                        // are to say the other thing. Two phrases consuming **different** words do
+                        // still add up: that is two things the user said.
+                        val evidence = consumed.filterNotNull().distinct().sorted()
+                            .joinToString(SPACE)
+
+                        earned[evidence] =
+                            maxOf(earned[evidence] ?: 0, weigh(points, words, weights))
+                    }
+                }
+
+                // **The one word that is left**, not the keyword it was written as. A keyword made
+                // mostly of filler collapses to a single word here - "bin ich eingestempelt" is
+                // "eingestempelt", "wie gestern" is "gestern" - and comparing the *written* form
+                // against single input words could then never match at all. Six keywords in the
+                // catalogue were dead for that reason, among them the one the status question is
+                // usually asked with.
+                else -> {
+                    val word = words.single()
+                    val token = matchedToken(word, tokens)
+                    val points = scoreWord(word, tokens)
+
+                    if (token != null && points > 0) {
+                        earned[token] =
+                            maxOf(earned[token] ?: 0, weigh(points, listOf(word), weights))
+                    }
+                }
+            }
+        }
+
+        return earned.values.sum()
+    }
+
+    /**
+     * What a match is worth once the distinctiveness of its words is counted in.
+     *
+     * The weight of a wording is the weight of its **most distinctive** word, not the average: a
+     * phrase is as telling as the rarest thing in it, and averaging would let a filler word dilute
+     * the one word that settles the question. Without weights - a hand-built index in a test - it
+     * is the plain score (see [AssistantWeights]).
+     */
+    private fun weigh(points: Int, words: List<String>, weights: Map<String, Float>): Int {
+        if (weights.isEmpty() || points <= 0) return points
+
+        val weight = words.maxOfOrNull { weights[it] ?: 1f } ?: 1f
+
+        return kotlin.math.round(points * weight).toInt()
+    }
+
+    /**
+     * Which word of the input carried this keyword word **inside a phrase** - `null` when none did.
+     *
+     * Stricter than [scoreWord] on purpose: a phrase claims that several things were said, so each
+     * of them has to be the word itself in some shape - written out, inflected, glued into a
+     * compound or mistyped - and not merely something that starts the same way. A bare shared
+     * beginning is evidence enough to score two points on its own; it is not evidence enough to be
+     * counted as one of three words the user supposedly said. That line is the score itself: every
+     * rung above [SCORE_KEYWORD_PREFIX] counts, the last one does not.
+     */
+    private fun carriedToken(word: String, tokens: List<String>): String? = tokens.firstOrNull {
+        match(word, it, inPhrase = true, spoken = spoken(tokens, it)) >= SCORE_KEYWORD_TYPO
+    }
+
+    /**
+     * Whether the input carries [word] - written out, or inside a longer word.
+     *
+     * **German glues words together.** "Arbeitszeiteintrag" is one token and contains
+     * "arbeitszeit"; "erstelle" is "erstellen" with the ending eaten. A phrase like "arbeitszeit
+     * erstellen" demanded both words exactly, so a sentence that said the same thing in the way
+     * people actually write it matched nothing at all - and "Erstelle mir für morgen einen
+     * Arbeitszeiteintrag von 6 bis 14 Uhr" ended up starting the clock instead, because the word
+     * "Uhr" happened to be a keyword somewhere else.
+     *
+     * **Only long words are allowed to be found inside another.** From eight characters up, two
+     * words sharing a beginning are the same word; below that they are not - "woche" begins
+     * "wochenansicht", and a phrase would otherwise be satisfied by a word nobody said. That is the
+     * same line [scoreWord] draws, and for the same reason.
+     */
+    private fun carriedBy(word: String, tokens: List<String>): Boolean =
+        carriedToken(word, tokens) != null
+
+    /** Which word of the input a keyword word answered to best - `null` when none did. */
+    private fun matchedToken(word: String, tokens: List<String>): String? = tokens
+        .filter { match(word, it, spoken = spoken(tokens, it)) > 0 }
+        .maxByOrNull { match(word, it, spoken = spoken(tokens, it)) }
+
+    /**
+     * Whether this word was really said, or put together by [words].
+     *
+     * A plain list - a test that builds its own words, a caller from outside - is taken at its
+     * word: everything in it was said.
+     */
+    private fun spoken(tokens: List<String>, token: String): Boolean =
+        tokens !is AssistantWords || token in tokens.spoken
+
+    /** A help answer's score. */
+    private fun scoreHelp(
+        entry: AssistantHelpEntry,
+        tokens: List<String>,
+        stopWords: Set<String>
+    ): Int {
+        val title = helpTitleHits(entry, tokens, stopWords)
+        val text = matchWords(entry.text, tokens, stopWords)
+        return title * SCORE_HELP_TITLE + text * SCORE_HELP_TEXT
+    }
+
+    /** How many words of the input stand in a help answer's heading exactly as they were said. */
+    private fun exactTitleHits(
+        entry: AssistantHelpEntry,
+        tokens: List<String>,
+        stopWords: Set<String>
+    ): Int {
+        val words = tokenize(entry.title).toSet()
+        return tokens.count { it.length >= MIN_PREFIX_LENGTH && it !in stopWords && it in words }
+    }
+
+    /**
+     * How many words of the input stand in a help answer's **heading**.
+     *
+     * The heading and the path it hangs under ("Startseite > Urlaub > Neuerstellung"), not the
+     * answer's text: a paragraph collects words nobody weighted, and this number is asked precisely
+     * when it has to say whether the answer is **about** the question - see [HELP_TITLE_ANSWER].
+     */
+    private fun helpTitleHits(
+        entry: AssistantHelpEntry,
+        tokens: List<String>,
+        stopWords: Set<String>
+    ): Int = matchWords(entry.title + SPACE + entry.group, tokens, stopWords)
+
+    /**
+     * Whether an answer may be shown at all.
+     *
+     * **An answer about a module is as private as the module itself.** The safety passport and the
+     * trainee area hang on a release the backend grants per person, and whoever has none must not
+     * be told what stands in there either: explaining a module nobody can open says the same thing
+     * as offering it, only in more words. The capabilities were filtered this way from the start
+     * (`AssistantSkill.isOffered`); the answers were not, and both the built-in help and the
+     * knowledge base carry the same module marks.
+     *
+     * Read off what is on offer rather than asked of the host again: the module of an answer is
+     * released exactly when a capability of that module is. An answer that names a single
+     * capability hangs on that one - a released module can still keep an action to itself.
+     *
+     * Fail closed. An answer whose module no capability carries is dropped, because there is then
+     * nothing to read the release off, and a wrong guess here is the one that costs something.
+     */
+    private fun AssistantHelpEntry.isOfferedWith(available: List<AssistantSkillEntry>): Boolean =
+        (module == null || available.any { it.skill.module == module }) &&
+                (skillId == null || available.any { it.skill.answersFor(skillId) })
+
+    /**
+     * Whether this capability is the one an answer names, or stands in for it at the moment.
+     *
+     * The answers about a separate sign-in area name that area. Without its sign-in they are still worth reading - how the
+     * search works does not change with the session - and they then offer the way to the sign-in.
+     */
+    private fun AssistantSkill.answersFor(id: String): Boolean = this.id == id || standsInFor == id
+
+    /**
+     * How many of the input's words appear in this text.
+     *
+     * **Both sides have to be long enough.** The prefix is there for what German does to a word -
+     * "urlaub" inside "urlaubstage", "melde" inside "meldung" - and that only means something
+     * between words of some length. The length was asked of the input alone, and so a two-letter
+     * word standing anywhere in an answer swallowed every long word of a question that happened to
+     * begin with it: "Danke" matched a heading because "da" stood in it, and the assistant replied
+     * to a thank-you with the safety passport. [MIN_PREFIX_LENGTH] is asked of the answer's word
+     * too now, which leaves the compounds and drops the coincidences.
+     */
+    private fun matchWords(text: String, tokens: List<String>, stopWords: Set<String>): Int {
+        val words = tokenize(text)
+            .filterNot { it in stopWords || it.length < MIN_PREFIX_LENGTH }
+            .toSet()
+        if (words.isEmpty()) return 0
+
+        return tokens.count { token ->
+            token.length >= MIN_PREFIX_LENGTH &&
+                    words.any { it == token || it.startsWith(token) || token.startsWith(it) }
+        }
+    }
+
+    /**
+     * The words an input is compared with: its own, minus the ones that say nothing, plus the ones
+     * German hid.
+     *
+     * Two things are put back here, and both are the same fault seen twice: a word the user said is
+     * standing in the sentence in a shape no keyword list will ever contain.
+     *
+     * **The particle walked off.** German pulls a verb apart and puts its front at the end -
+     * "anfangen" becomes "ich fange jetzt an", "aufhoeren" becomes "ich hoere auf". The catalogue
+     * writes the infinitive, because that is what a word list contains, and so the commonest way
+     * anybody says "I am starting now" matched nothing at all. Every particle actually standing in
+     * the sentence is therefore glued back onto every other word: "fange" plus "an" gives
+     * "anfange", which is "anfangen" inflected and scores as such.
+     *
+     * **The particle swallowed a "zu".** "auszustempeln", "einzutragen" - the infinitive with "zu"
+     * wedged in behind the particle. Taking it out again gives the word the list has.
+     *
+     * Nothing is ever taken away by this, only added: a synthetic word can raise a score, never
+     * lower one, and it can only be built from words the user actually said.
+     */
+    internal fun words(allTokens: List<String>, stopWords: Set<String>): AssistantWords {
+        val spoken = allTokens.filterNot { it in stopWords }
+        val particles = allTokens.filter { it in PARTICLES }
+
+        val rejoined = allTokens.flatMap { token ->
+            when {
+                token in PARTICLES || token.length < MIN_STEM_LENGTH -> emptyList()
+                else -> particles.map { particle -> particle + token }
+            }
+        }
+
+        // "auszustempeln" -> "ausstempeln". The particle is its own beginning here, so this one
+        // needs nothing else from the sentence.
+        val unwedged = allTokens.mapNotNull { token ->
+            val particle = PARTICLES.firstOrNull { particle ->
+                token.length > particle.length + ZU.length + MIN_STEM_LENGTH &&
+                        token.startsWith(particle + ZU)
+            }
+            particle?.let { it + token.substring(it.length + ZU.length) }
+        }
+
+        return AssistantWords(spoken + rejoined + unwedged, spoken.toSet())
+    }
+
+    /**
+     * Whether the input is a question of knowledge rather than an instruction.
+     *
+     * Asked of the **raw** words and not of the filtered ones: "wie" and "was" are stop words
+     * themselves - on their own they say nothing about the topic, but a great deal about this
+     * being a question. Public because the semantic layer reads the same signal, and two readings
+     * of "is this a question" would drift apart on the first word added to either.
+     */
+    fun asksQuestion(query: String): Boolean =
+        tokenize(query).any { isQuestionWord(it) } || query.trimEnd().endsWith(QUESTION_MARK)
+
+    /** Whether this word of the input is one of the words a question is asked with. */
+    private fun isQuestionWord(token: String): Boolean = QUESTION_WORDS.any { word ->
+        token.startsWith(word) && token.length <= word.length + QUESTION_WORD_SLACK
+    }
+
+    /**
+     * Whether a sentence is nothing but a greeting - "Hallo", "Servus", "Guten Morgen".
+     *
+     * Every word has to be a greeting word or a filler: "Hallo, wie viel Urlaub habe ich noch?"
+     * carries a question and goes the normal way. A plain "Hallo" was answered with "Das habe ich
+     * nicht verstanden".
+     */
+    fun isGreeting(text: String, index: AssistantIndex): Boolean =
+        smallTalk(text, index) == AssistantSmallTalk.GREETING
+
+    /**
+     * Whether a sentence is nothing but a greeting, a goodbye or a thank-you - and which.
+     *
+     * Every word has to belong to one of the three lists or be a filler, so "Danke, und wie viel
+     * Urlaub habe ich?" goes the normal way. Where a sentence mixes them the thanks wins over the
+     * goodbye and the goodbye over the hello: "Danke, tschüss" is a thank-you that ends the talk,
+     * "Hallo und gute Nacht" a goodbye.
+     */
+    fun smallTalk(text: String, index: AssistantIndex): AssistantSmallTalk? {
+        val words = tokenize(text)
+        val social = index.greetingWords + index.farewellWords + index.thanksWords
+        if (words.isEmpty() || !words.all { it in social || it in index.stopWords }) return null
+
+        return when {
+            words.any { it in index.thanksWords } -> AssistantSmallTalk.THANKS
+            words.any { it in index.farewellWords } -> AssistantSmallTalk.FAREWELL
+            words.any { it in index.greetingWords } -> AssistantSmallTalk.GREETING
+            else -> null
+        }
+    }
+
+    /** Splits a text into comparable words. */
+    fun tokenize(text: String): List<String> =
+        normalize(text).split(SPACE).filter { it.isNotBlank() }
+
+    /**
+     * Normalises a text for matching.
+     *
+     * Umlauts are spelled out, because nobody on a building site switches the keyboard to type
+     * "Fuehrerschein" with a U-umlaut - "fuehrerschein" and "fuhrerschein" should both match.
+     */
+    fun normalize(text: String): String = buildString {
+        text.lowercase().forEach { character ->
+            when (character) {
+                'ä' -> append("ae")
+                'ö' -> append("oe")
+                'ü' -> append("ue")
+                'ß' -> append("ss")
+                // The Polish l with a stroke is no letter with an accent and does not decompose.
+                'ł' -> append('l')
+                else -> if (character.isLetterOrDigit()) append(withoutAccent(character)) else append(
+                    SPACE
+                )
+            }
+        }
+    }.trim()
+
+    /**
+     * A letter without its accent - "ý" is "y", "č" is "c", "ę" is "e".
+     *
+     * Czech and Polish are typed on telephones without them as often as with them, and the help
+     * texts carry them: "Kde je moje vyplatni paska" found nothing, while "výplatní páska" stood in
+     * the heading of the answer. German keeps its umlauts spelled out above, as it always has.
+     */
+    private fun withoutAccent(character: Char): String =
+        if (character.code < ASCII_LIMIT) {
+            character.toString()
+        } else {
+            Normalizer.normalize(character.toString(), Normalizer.Form.NFD).replace(MARKS_REGEX, "")
+        }
+
+    private const val ASCII_LIMIT = 128
+
+    // Lazy: the object's own initialisers may normalise a word before this line is reached.
+    private val MARKS_REGEX by lazy { Regex("""\p{M}+""") }
+
+    /**
+     * The endings German puts on a word without making it another word.
+     *
+     * At most two letters, and a closed list - that is the whole safeguard. Anything longer is a
+     * second morpheme and stays with the length rule (see [isEnding]).
+     */
+    private val ENDINGS = setOf("e", "n", "s", "en", "er", "es", "em", "ne", "te", "st", "et")
+
+    /**
+     * The endings a German verb takes, longest first - see [stem].
+     *
+     * "ung" is in there because German turns a verb into a noun with it, and the catalogue is
+     * written in nouns while people speak in verbs: "Auswertung" against "auswerten", "Meldung"
+     * against "melden", "Unterweisung" against "unterweisen", "Abrechnung" against "abrechnen".
+     * Neither word begins the other, so nothing that compares beginnings ever put them together -
+     * and every one of those pairs is a capability of this app against the sentence somebody uses
+     * to ask for it.
+     */
+    private val STEM_ENDINGS = listOf("ung", "en", "st", "et", "te", "t", "e", "n")
+
+    /**
+     * Polish and Czech case endings, as [tokenize] spells them (diacritics folded), longest first
+     * - see [slavicStem].
+     */
+    private val SLAVIC_ENDINGS = listOf(
+        "ach", "ami", "ich", "ych", "ymi", "ego", "emu", "ow", "om", "ej", "ie", "em", "ou", "um",
+        "a", "u", "y", "i", "e", "o"
+    )
+
+    /** The shortest stem [slavicStem] leaves. */
+    private const val MIN_SLAVIC_STEM = 5
+
+    /**
+     * The fronts German verbs walk off with.
+     *
+     * Every one of them is a stop word too, and that is the point: on its own it carries no
+     * subject and the matcher is right to drop it. Back in front of the verb it came from it
+     * carries the whole meaning - "machen" is anything, "mitmachen" is one thing.
+     */
+    private val PARTICLES = setOf(
+        "an", "auf", "aus", "ein", "nach", "mit", "ab", "vor", "bei", "zu", "um", "durch",
+        "ueber", "unter", "weg", "her", "hin", "los", "fest", "frei", "zurueck", "zusammen"
+    )
+
+    /** How short a word may be and still be glued back onto a particle. */
+    private const val MIN_STEM_LENGTH = 3
+
+    /** What an infinitive wedges in behind the particle. */
+    private const val ZU = "zu"
+
+    private const val SPACE = " "
+    private const val QUESTION_MARK = "?"
+}

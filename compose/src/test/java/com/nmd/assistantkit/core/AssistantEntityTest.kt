@@ -1,0 +1,230 @@
+package com.nmd.assistantkit.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+/**
+ * The values a sentence carries - read apart from what it asks for.
+ *
+ * **Why the day matters here and nowhere else.** Everything relative is counted from a date, and a
+ * test that counted from the real one would pass on a Tuesday and fail on a Sunday. The 18th of
+ * September 2026 is a Friday, which is the awkward case on purpose: a weekday said on a Friday is
+ * the one most likely to land in the wrong week.
+ */
+class AssistantEntityTest {
+
+    /** A Friday. */
+    private val today = LocalDate.of(2026, 9, 18)
+
+    // ------------------------------------------------------------------- days
+
+    @Test
+    fun `the relative days are counted from today`() {
+        assertEquals(today, AssistantDates.day("heute", today))
+        assertEquals(today.plusDays(1), AssistantDates.day("morgen", today))
+        assertEquals(today.plusDays(2), AssistantDates.day("uebermorgen", today))
+        assertEquals(today.minusDays(1), AssistantDates.day("gestern", today))
+        assertEquals(today.minusDays(2), AssistantDates.day("vorgestern", today))
+    }
+
+    /** "Am Montag" is the coming Monday - today included, when today is one. */
+    @Test
+    fun `a weekday is the coming one`() {
+        assertEquals(LocalDate.of(2026, 9, 21), AssistantDates.day("am Montag", today))
+        assertEquals(today, AssistantDates.day("am Freitag", today))
+    }
+
+    /** "Naechsten Montag" is the Monday of the week after this one, not seven days on. */
+    @Test
+    fun `next and last weekday count by the week`() {
+        assertEquals(LocalDate.of(2026, 9, 21), AssistantDates.day("naechsten Montag", today))
+        assertEquals(LocalDate.of(2026, 9, 24), AssistantDates.day("kommenden Donnerstag", today))
+        assertEquals(LocalDate.of(2026, 9, 14), AssistantDates.day("letzten Montag", today))
+    }
+
+    /** A word that merely begins with a weekday is not that weekday. */
+    @Test
+    fun `an assembly bonus is not a monday`() {
+        assertNull(AssistantDates.day("Montagezuschlag", today))
+    }
+
+    @Test
+    fun `a written date is read in both notations`() {
+        assertEquals(LocalDate.of(2026, 9, 21), AssistantDates.day("21.09.2026", today))
+        assertEquals(LocalDate.of(2026, 9, 21), AssistantDates.day("21.09.", today))
+        assertEquals(LocalDate.of(2026, 9, 21), AssistantDates.day("2026-09-21", today))
+    }
+
+    /** "Vom 21. bis 23. September" names the month once, for both ends. */
+    @Test
+    fun `a month named once counts for both days`() {
+        assertEquals(
+            listOf(LocalDate.of(2026, 9, 21), LocalDate.of(2026, 9, 23)),
+            AssistantDates.days("vom 21. bis 23. September", today)
+        )
+    }
+
+    // ------------------------------------------------------------------- periods
+
+    @Test
+    fun `a stretch of days is read from both of its ends`() {
+        val range = AssistantDates.range("Urlaub vom 12.10.2026 bis 16.10.2026", today)
+
+        assertEquals(LocalDate.of(2026, 10, 12), range?.start)
+        assertEquals(LocalDate.of(2026, 10, 16), range?.endInclusive)
+    }
+
+    @Test
+    fun `from monday to thursday is a stretch of days`() {
+        val range = AssistantDates.range("Urlaub von Montag bis Donnerstag", today)
+
+        assertEquals(LocalDate.of(2026, 9, 21), range?.start)
+        assertEquals(LocalDate.of(2026, 9, 24), range?.endInclusive)
+    }
+
+    /** A named week is trimmed to its working days - nobody requests leave for a Sunday. */
+    @Test
+    fun `a named week becomes its working days`() {
+        val range = AssistantDates.range("Urlaub fuer naechste Woche", today)
+
+        assertEquals(LocalDate.of(2026, 9, 21), range?.start)
+        assertEquals(LocalDate.of(2026, 9, 25), range?.endInclusive)
+    }
+
+    /** One end named and the other left open stays a question, never a guess. */
+    @Test
+    fun `an open end is not filled in`() {
+        assertNull(AssistantDates.range("Urlaub ab morgen", today))
+    }
+
+    /**
+     * "In zwei Wochen" and "KW 42" - the two wordings that have to be computed.
+     *
+     * A week named as "in two weeks" is **one day**, not a stretch: turning it into seven would
+     * book six days nobody asked for. A calendar week is the stretch, counted the ISO way like
+     * everything else in this app.
+     */
+    @Test
+    fun `a computed wording is read`() {
+        assertEquals(today.plusWeeks(2), AssistantDates.day("in zwei Wochen", today))
+        assertEquals(today.plusDays(3), AssistantDates.day("in 3 Tagen", today))
+        assertEquals(today.plusMonths(1), AssistantDates.day("in einem Monat", today))
+
+        val week = AssistantPeriods.read("Zeig mir KW 42", today)
+
+        assertEquals(LocalDate.of(2026, 10, 12), week?.from)
+        assertEquals(LocalDate.of(2026, 10, 18), week?.to)
+    }
+
+    /** Nonsense stays nonsense: a week number the calendar does not have is not a period. */
+    @Test
+    fun `an impossible week is no week`() {
+        assertNull(AssistantPeriods.read("KW 99", today))
+        assertNull(AssistantDates.day("in siebzehn Wochen", today))
+    }
+
+    // ------------------------------------------------------------------- which end is which
+
+    /**
+     * The preposition decides, not the order.
+     *
+     * "Von gestern auf morgen" and "auf morgen die Arbeitszeit von gestern" are the same
+     * instruction. Read by the order of appearance the second one comes out backwards, and a
+     * booking in the wrong week is noticed a month later by somebody else.
+     */
+    @Test
+    fun `the preposition says which day is the start`() {
+        val forwards = AssistantDates.roles(
+            "Kopiere die Arbeitszeit von gestern auf morgen", today
+        )
+        val backwards = AssistantDates.roles(
+            "Kopiere auf morgen die Arbeitszeit von gestern", today
+        )
+
+        assertEquals(today.minusDays(1), forwards.from)
+        assertEquals(today.plusDays(1), forwards.to)
+        assertEquals(forwards, backwards)
+    }
+
+    /** Without a preposition the order still decides - that is right whenever nobody said otherwise. */
+    @Test
+    fun `unmarked days keep their order`() {
+        val roles = AssistantDates.roles("12.10.2026 16.10.2026", today)
+
+        assertEquals(LocalDate.of(2026, 10, 12), roles.from)
+        assertEquals(LocalDate.of(2026, 10, 16), roles.to)
+        assertTrue(roles.isComplete)
+    }
+
+    /** One day named is one end; the other stays open. */
+    @Test
+    fun `a single day leaves the other end open`() {
+        val roles = AssistantDates.roles("Kopiere meine Arbeitszeit auf morgen", today)
+
+        assertEquals(today.plusDays(1), roles.to)
+        assertNull(roles.from)
+        assertTrue(!roles.isComplete)
+    }
+
+    // ------------------------------------------------------------------- times
+
+    @Test
+    fun `a time is read in every shape it is written`() {
+        assertEquals("07:00", AssistantTimes.time("7"))
+        assertEquals("07:30", AssistantTimes.time("7:30"))
+        assertEquals("07:30", AssistantTimes.time("730"))
+        assertEquals("16:00", AssistantTimes.time("16"))
+        assertNull(AssistantTimes.time("25"))
+        assertNull(AssistantTimes.time("kein"))
+    }
+
+    @Test
+    fun `an explicit range says which time is the start`() {
+        listOf(
+            "von 7 bis 16 Uhr" to ("07:00" to "16:00"),
+            "6 - 14:30" to ("06:00" to "14:30")
+        ).forEach { (words, expected) ->
+            assertEquals(words, expected, AssistantTimes.range(words))
+        }
+        assertNull(AssistantTimes.range("irgendwann"))
+    }
+
+    /** The middle of an ISO date is not a range. */
+    @Test
+    fun `a date is not a time range`() {
+        assertNull(AssistantTimes.range("2026-09-12"))
+    }
+
+    // ------------------------------------------------------------------- numbers
+
+    @Test
+    fun `a number is read and a date is not one`() {
+        val amounts = AssistantNumberExtractor.extract("Arbeitszeit auf 4711", today)
+            .filterIsInstance<AssistantEntity.Amount>()
+            .map { it.value }
+
+        assertEquals(listOf(4711), amounts)
+
+        val fromDate = AssistantNumberExtractor.extract("am 12.09.2026", today)
+
+        assertTrue(fromDate.isEmpty())
+    }
+
+    // ------------------------------------------------------------------- everything at once
+
+    /** One sentence, three kinds of value, each read by the reader it belongs to. */
+    @Test
+    fun `one sentence gives up every value it carries`() {
+        val found = AssistantEntities.read("Arbeitszeit fuer morgen von 7 bis 16 auf 4711", today)
+
+        assertTrue(found.any { it is AssistantEntity.Day && it.date == today.plusDays(1) })
+        assertEquals(
+            listOf("07:00", "16:00"),
+            found.filterIsInstance<AssistantEntity.Time>().map { it.value }
+        )
+        assertTrue(found.filterIsInstance<AssistantEntity.Amount>().any { it.value == 4711 })
+    }
+}

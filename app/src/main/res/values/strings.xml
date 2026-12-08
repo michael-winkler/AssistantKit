@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">AssistantKit</string>
+
+    <string name="home_title">AssistantKit Demo</string>
+    <string name="home_text">Eine kleine Notiz-App, die ihre Fähigkeiten dem Assistenten überlässt. Frag ihn zum Beispiel „Wie viele Notizen habe ich?“ oder „Erinnere mich morgen um 9“.</string>
+    <string name="home_open_assistant">Assistent öffnen</string>
+    <string name="back">Zurück</string>
+
+    <string name="screen_notes">Notizen</string>
+    <string name="screen_reminders">Erinnerungen</string>
+    <string name="screen_settings">Einstellungen</string>
+    <string name="screen_placeholder">Hier stünde der Bildschirm „%1$s“ der App. Der Assistent hat ihn geöffnet.</string>
+
+    <string name="category_notes">Notizen</string>
+    <string name="category_reminders">Erinnerungen</string>
+    <string name="category_app">App</string>
+
+    <string name="notes_desc">Zeigt alle deine Notizen.</string>
+    <string name="notes_keys">notizen,notiz,notizbuch,meine notizen,merkzettel,notizen oeffnen</string>
+    <string name="note_count_title">Notizen zählen</string>
+    <string name="note_count_desc">Sagt dir, wie viele Notizen du hast.</string>
+    <string name="note_count_example">Wie viele Notizen habe ich?</string>
+    <string name="note_count_keys">wie viele notizen,anzahl notizen,notizen zaehlen,wie viele notizen habe ich</string>
+    <plurals name="note_count_result">
+        <item quantity="one">Du hast %1$d Notiz.</item>
+        <item quantity="other">Du hast %1$d Notizen.</item>
+    </plurals>
+    <string name="note_create_title">Notiz anlegen</string>
+    <string name="note_create_desc">Legt eine neue Notiz an – ich frage nach dem Text.</string>
+    <string name="note_create_example">Neue Notiz anlegen</string>
+    <string name="note_create_keys">notiz anlegen,neue notiz,notiz schreiben,notiz erstellen,schreib auf,notier,aufschreiben</string>
+    <string name="note_create_intro">Gern, ich lege eine Notiz an.</string>
+    <string name="note_create_ask_text">Was soll in der Notiz stehen?</string>
+    <string name="note_create_label_text">Text</string>
+    <plurals name="note_create_done">
+        <item quantity="one">Notiz gespeichert. Du hast jetzt %1$d Notiz.</item>
+        <item quantity="other">Notiz gespeichert. Du hast jetzt %1$d Notizen.</item>
+    </plurals>
+
+    <string name="reminders_desc">Zeigt deine Erinnerungen.</string>
+    <string name="reminders_keys">erinnerungen,erinnerung,wecker,termine</string>
+    <string name="reminder_create_title">Erinnerung anlegen</string>
+    <string name="reminder_create_desc">Legt eine Erinnerung an – ich frage nach Tag, Uhrzeit und Text.</string>
+    <string name="reminder_create_example">Erinnere mich morgen um 9</string>
+    <string name="reminder_create_keys">erinnere mich,erinnerung anlegen,neue erinnerung,erinnerung erstellen,erinner mich,denk dran</string>
+    <string name="reminder_create_intro">Gern, ich lege eine Erinnerung an.</string>
+    <string name="reminder_ask_date">An welchem Tag?</string>
+    <string name="reminder_ask_time">Um wie viel Uhr?</string>
+    <string name="reminder_ask_text">Woran soll ich dich erinnern?</string>
+    <string name="reminder_label_date">Tag</string>
+    <string name="reminder_label_time">Uhrzeit</string>
+    <string name="reminder_label_text">Text</string>
+    <string name="reminder_done">Erinnerung für %1$s um %2$s gespeichert.</string>
+    <string name="reminder_clear_title">Erinnerungen löschen</string>
+    <string name="reminder_clear_desc">Löscht alle Erinnerungen.</string>
+    <string name="reminder_clear_keys">erinnerungen loeschen,alle erinnerungen loeschen,erinnerungen entfernen</string>
+    <string name="reminder_clear_done">Alle Erinnerungen sind gelöscht.</string>
+
+    <string name="settings_desc">Öffnet die Einstellungen der App.</string>
+    <string name="settings_keys">einstellungen,optionen,konfiguration,einstellung</string>
+
+    <string name="job_unknown">Das kann ich in dieser App nicht.</string>
+</resources>
