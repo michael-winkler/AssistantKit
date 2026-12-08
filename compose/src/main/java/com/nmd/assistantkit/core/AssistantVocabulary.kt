@@ -179,7 +179,7 @@ object AssistantVocabulary {
                         // it is the TAKE word "nimm". The matcher glues the particle back onto the
                         // verb it walked off from, so "nimm ... auf" is read as "aufnimm".
                         "setzen,setze,setz,aufnehmen,aufnimm,aufnehme,packen,packe,pack," +
-                        "planen,plane,einplanen,einplane"
+                        "planen,plane,einplanen,einplane,festlegen,festlege"
             ),
             // No "stellen": the Stellenausschreibungen own that word as a noun, and a verb group
             // is multiplied across every capability that names it - "Urlaubsantrag stellen" went
@@ -247,7 +247,7 @@ object AssistantVocabulary {
         ),
         "en" to mapOf(
             AssistantWordGroup.CREATE to family(
-                "create,add,enter,log,record,book,write down,make,put,set up"
+                "create,add,enter,log,record,book,write down,make,put,set up,schedule,arrange,plan,pencil in"
             ),
             AssistantWordGroup.REQUEST to family("request,apply for,submit,hand in,ask for,file"),
             AssistantWordGroup.REPORT to family("report,notify,tell,inform,let know,flag"),

@@ -541,6 +541,12 @@ object AssistantEngine {
     /** At most this many fallback suggestions are offered. */
     private const val MAX_ALTERNATIVES = 3
 
+    /** How sure the intent model has to be to take an action over the door (see [secondOpinion]). */
+    private const val SECOND_OPINION = 0.5
+
+    /** And how far clear of its next reading. */
+    private const val SECOND_OPINION_MARGIN = 0.2
+
     /**
      * What a word is worth that turned out to be a **date**.
      *
@@ -643,8 +649,11 @@ object AssistantEngine {
     ): List<AssistantScore> {
         val allTokens = tokenize(query)
         val tokens = dated(
-            lookedFor(
-                words(allTokens, index.stopWords, index.language, query), allTokens, index, offered(index, isOffered)
+            named(
+                lookedFor(
+                    words(allTokens, index.stopWords, index.language, query), allTokens, index, offered(index, isOffered)
+                ),
+                allTokens, query, index, offered(index, isOffered)
             ),
             query, today, index.language
         )
@@ -674,6 +683,52 @@ object AssistantEngine {
 
     fun rankHelp(query: String, index: AssistantIndex): List<AssistantHelpEntry> =
         index.helpRanker.rank(words(tokenize(query), index.stopWords, query = query)).map { it.first }
+
+    /**
+     * The learned model's say when the rules only found the door.
+     *
+     * The rules read "Welche Termine habe ich demnächst" as the calendar: the subject is named, the
+     * question after the coming ones is in words no keyword holds. The intent model was taught such
+     * sentences (a host's `trainingRes`) and reads the action. When it is sure of an action of the
+     * **same** subject that only reads, that action is taken, with the door offered beside it.
+     *
+     * Never a writing action - those stay with the rules and their confirmation - never another
+     * subject, and never when the sentence asked to open something: then the door is the answer.
+     */
+    private fun secondOpinion(
+        ruled: AssistantUnderstanding,
+        query: String,
+        index: AssistantIndex,
+        today: LocalDate,
+        isOffered: (AssistantSkill) -> Boolean
+    ): AssistantUnderstanding {
+        if (ruled !is AssistantUnderstanding.Act || ruled.skill.ability != AssistantAbility.OPEN) return ruled
+        if (ruled.also != null || opensExplicitly(query, index)) return ruled
+        val parameters = AssistantPeriods.words(query, today) + index.negationWords
+        val predictions = index.intentModel.predict(query, parameters).filter { isOffered(it.skill) }
+        val learned = predictions.firstOrNull() ?: return ruled
+        val runnerUp = predictions.getOrNull(1)?.support ?: 0.0
+        if (learned.skill.id == ruled.skill.id || learned.skill.writes ||
+            learned.skill.module != ruled.skill.module ||
+            learned.support < SECOND_OPINION || learned.support - runnerUp < SECOND_OPINION_MARGIN
+        ) {
+            return ruled
+        }
+        return ruled.copy(
+            skill = learned.skill,
+            alternatives = (listOf(ruled.skill) + ruled.alternatives).filterNot { it.id == learned.skill.id }
+                .take(MAX_ALTERNATIVES)
+        )
+    }
+
+    /** Whether the sentence carries a word of opening - "öffne", "open", "otwórz". */
+    private fun opensExplicitly(query: String, index: AssistantIndex): Boolean {
+        val openers = AssistantVocabulary.groups(index.language)[AssistantWordGroup.OPEN].orEmpty()
+            .map { AssistantEngine.tokenize(it) }
+        val tokens = tokenize(query)
+        return openers.any { opener -> opener.isNotEmpty() && tokens.windowed(opener.size).any { it == opener } } ||
+                tokens.any { token -> openers.any { it.size == 1 && token.length > 3 && sameWord(token, it[0]) } }
+    }
 
     /**
      * How sure a match is, on a scale that means something outside the matcher.
@@ -782,7 +837,10 @@ object AssistantEngine {
         val started = System.nanoTime()
         var counted = AssistantCount()
 
-        val result = withinScope(read(query, index, today, isOffered) { counted = it }, query, index, isOffered)
+        val result = secondOpinion(
+            withinScope(read(query, index, today, isOffered) { counted = it }, query, index, isOffered),
+            query, index, today, isOffered
+        )
         val micros = (System.nanoTime() - started) / NANOS_PER_MICRO
 
         return AssistantReading(
@@ -852,7 +910,10 @@ object AssistantEngine {
         val allTokens = tokenize(query)
         val available = offered(index, isOffered)
         val tokens = dated(
-            lookedFor(words(allTokens, index.stopWords, index.language, query), allTokens, index, available),
+            named(
+                lookedFor(words(allTokens, index.stopWords, index.language, query), allTokens, index, available),
+                allTokens, query, index, available
+            ),
             query, today, index.language
         )
         val normalized = normalize(query)
@@ -2534,6 +2595,90 @@ object AssistantEngine {
         }
         return if (door && !ownedElsewhere) AssistantWords(words + search, words.spoken, words.exact, words.dated) else words
     }
+
+    /**
+     * What a sentence does by naming the kind of thing, or by asking after something written.
+     *
+     * **Naming the kind is creating it.** "Ich muss den Müll rausbringen, als Aufgabe", "Speicher
+     * das als Notiz", "Neues To-do: Zaun streichen", "Keep this in a note": no verb of creating,
+     * and every reader hears one. When "als"/"as"/"in a" or a colon puts the subject of a door
+     * beside the content, the word of creating is added - an instruction only, never a question
+     * ("Was hab ich alles als Erinnerung gestellt" asks after what exists).
+     *
+     * **Asking whether something was written is searching.** "Hab ich mir irgendwo was zu Pizza
+     * notiert", "Where did I write down the measurements": a verb of writing in the past, in a
+     * question - the thing exists, and the person is looking for it. The verb becomes the word of
+     * searching.
+     */
+    private fun named(
+        words: AssistantWords,
+        allTokens: List<String>,
+        query: String,
+        index: AssistantIndex,
+        available: List<AssistantSkillEntry>
+    ): AssistantWords {
+        val (create, search) = NAMING_WORDS[index.language] ?: return words
+        val question = asksQuestion(query, index.language) || asksYesOrNo(query, index.language) ||
+                PAST_AUXILIARY in allTokens
+        if (question) {
+            val written = WRITTEN[index.language].orEmpty()
+            // "Wie viele Notizen sind gespeichert" counts what was written; it looks for nothing.
+            val past = (index.language != "en" || PAST_AUXILIARY in allTokens) && allTokens.none { it in HOW_MANY }
+            if (!past || words.none { it in written }) return words
+            return AssistantWords(words.map { if (it in written) search else it }, words.spoken, words.exact, words.dated)
+        }
+        val doors = available.filter { it.skill.ability == AssistantAbility.OPEN }
+        fun isSubject(token: String?) = token != null &&
+                doors.any { hasStrongKeyword(it, listOf(token), index.stopWords) }
+        val markers = NAMING_MARKERS[index.language].orEmpty()
+        val marked = allTokens.indices.any { at ->
+            allTokens[at] in markers &&
+                    isSubject(allTokens.getOrNull(at + 1)?.takeUnless { it in NAMING_ARTICLES } ?: allTokens.getOrNull(at + 2))
+        }
+        val head = query.substringBefore(':', "").takeIf { query.contains(':') }
+            ?.let(::tokenize)?.takeIf { it.size <= MAX_NAMING_HEAD }
+        val titled = head != null && head.any(::isSubject)
+        return if ((marked || titled) && create !in words) {
+            AssistantWords(words + create, words.spoken, words.exact, words.dated)
+        } else {
+            words
+        }
+    }
+
+    /** The word of creating and the word of searching each language's rules above add. */
+    private val NAMING_WORDS = mapOf(
+        "de" to ("erstellen" to "suchen"),
+        "en" to ("create" to "search"),
+        "pl" to ("utworz" to "szukaj"),
+        "cs" to ("vytvor" to "hledej")
+    )
+
+    /** "als Aufgabe", "as a task", "in a note", "jako zadanie", "jako úkol". */
+    private val NAMING_MARKERS = mapOf(
+        "de" to setOf("als"),
+        "en" to setOf("as", "in"),
+        "pl" to setOf("jako"),
+        "cs" to setOf("jako")
+    )
+
+    private val NAMING_ARTICLES = setOf("a", "an", "the", "ein", "eine", "einen", "einer", "einem", "die", "der", "den", "das")
+
+    /** The words in front of a colon that may still be a title - "Neues To-do: ...". */
+    private const val MAX_NAMING_HEAD = 3
+
+    /** The words a question after a number is asked with. */
+    private val HOW_MANY = setOf("viele", "wieviele", "wievielen", "many", "ile", "kolik")
+
+    /** The English question about the past is asked with "did". */
+    private const val PAST_AUXILIARY = "did"
+
+    /** Verbs of writing as a question about the past uses them. */
+    private val WRITTEN = mapOf(
+        "de" to setOf("notiert", "aufgeschrieben", "geschrieben", "gespeichert", "festgehalten", "eingetragen", "aufgenommen"),
+        "en" to setOf("write", "note", "jot", "save", "put", "record"),
+        "pl" to setOf("zapisalem", "zapisalam", "zanotowalem", "zanotowalam", "zapisal", "zapisala"),
+        "cs" to setOf("zapsal", "zapsala", "poznamenal", "poznamenala", "ulozil", "ulozila")
+    )
 
     /** The words with the words of the input's dates marked - see [AssistantWords.dated]. */
     private fun dated(words: AssistantWords, query: String, today: LocalDate, language: String): AssistantWords =
