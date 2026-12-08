@@ -48,5 +48,7 @@ only point here. **Read only what your task needs.**
 - [changelog](.agents/skills/changelog/SKILL.md) - "bump the version", "write the changelog".
 - [release](.agents/skills/release/SKILL.md) - "make a release", "release X.Y.Z", "ein Release
   machen"; calls the changelog skill.
+- [readme-screenshots](.agents/skills/readme-screenshots/SKILL.md) - "new screenshots", "update the
+  README images"; renders them on the JVM with a demo status bar, never from a device.
 - [host-integration](.agents/skills/host-integration/SKILL.md) - "add a skill to the sample",
   "integrate AssistantKit into an app", "write a flow".
