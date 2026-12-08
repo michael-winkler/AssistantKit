@@ -68,9 +68,12 @@ object AssistantVocabulary {
     fun groups(language: String): Map<AssistantWordGroup, List<String>> =
         families[language].orEmpty()
 
-    /** A comma-separated resource as single, normalised words. */
+    /**
+     * A comma-separated resource as single, normalised words - read the way an input is read
+     * ([AssistantEngine.tokenize]), so that "don't" in a list is the "dont" of a sentence.
+     */
     fun words(text: String): List<String> = text.split(",")
-        .map { AssistantEngine.normalize(it) }
+        .map { AssistantEngine.tokenize(it).joinToString(" ") }
         .filter { it.isNotBlank() }
 
     /**

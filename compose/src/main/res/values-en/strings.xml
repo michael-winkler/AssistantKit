@@ -66,7 +66,7 @@
     <string name="assistant_date_before_yesterday">The day before yesterday</string>
     <string name="assistant_date_tomorrow">Tomorrow</string>
     <!-- Woerter, die eine Anweisung zuruecknehmen: nichts Schreibendes laeuft dann ohne Rueckfrage. -->
-    <string name="assistant_negation_words">no,not,dont,do not,never,neither,cancel,cant,wont,doesnt,didnt,nobody,nothing</string>
+    <string name="assistant_negation_words">no,not,dont,do not,never,neither,cancel,can\'t,won\'t,doesn\'t,didn\'t,nobody,nothing</string>
     <string name="assistant_greeting_words">hello,hi,hey,good,morning,afternoon,evening,assistant</string>
     <string name="assistant_farewell_words">bye,goodbye,see,you,later,soon,night,have,nice,weekend,take,care</string>
     <string name="assistant_thanks_words">thanks,thank,cheers,great,perfect,awesome,much,lot</string>
