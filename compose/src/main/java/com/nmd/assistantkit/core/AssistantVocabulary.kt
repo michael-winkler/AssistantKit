@@ -215,7 +215,7 @@ object AssistantVocabulary {
             ),
             // Changing what is there: an address, a bank account, an entry.
             AssistantWordGroup.CHANGE to family(
-                "aendern,aendere,aender,bearbeiten,bearbeite,korrigieren,korrigiere,anpassen"
+                "aendern,aendere,aender,geaendert,korrigieren,korrigiere,anpassen"
             ),
             AssistantWordGroup.CANCEL to family(
                 "stornieren,storniere,storno,loeschen,loesche,entfernen,entferne,zuruecknehmen," +
@@ -255,7 +255,7 @@ object AssistantVocabulary {
             AssistantWordGroup.DESIRE to family("want,need,would like"),
             AssistantWordGroup.TAKE to family("take"),
             AssistantWordGroup.SEARCH to family("search,find,look for,look up"),
-            AssistantWordGroup.CHANGE to family("change,edit,update,correct"),
+            AssistantWordGroup.CHANGE to family("change,changed,edit,update,correct"),
             AssistantWordGroup.BALANCE to family("remaining,left,how much,how many"),
             AssistantWordGroup.REMAINDER to family("still,already"),
             AssistantWordGroup.CANCEL to family("cancel,delete,remove,withdraw,undo,revoke,clear,get rid of,wipe")
@@ -273,7 +273,7 @@ object AssistantVocabulary {
             AssistantWordGroup.TAKE to family("wez,weź"),
             AssistantWordGroup.SEARCH to family("szukaj,znajdz,znajdź,wyszukaj,poszukaj"),
             AssistantWordGroup.START to family("zacznij,rozpocznij,startuj,uruchom"),
-            AssistantWordGroup.CHANGE to family("zmien,zmień,edytuj,popraw,zaktualizuj"),
+            AssistantWordGroup.CHANGE to family("zmien,zmień,zmienil,zmienił,edytuj,popraw,zaktualizuj"),
             AssistantWordGroup.STOP to family("zakoncz,zakończ,zatrzymaj,skoncz,skończ"),
             AssistantWordGroup.BALANCE to family("pozostaly,pozostały,ile,zostalo,zostało"),
             AssistantWordGroup.REMAINDER to family("jeszcze,juz,już"),
@@ -292,7 +292,7 @@ object AssistantVocabulary {
             AssistantWordGroup.TAKE to family("vzit,vzít"),
             AssistantWordGroup.SEARCH to family("hledej,najdi,vyhledej,hledat,najit,najít"),
             AssistantWordGroup.START to family("zacni,začni,spust,spusť,zahaj"),
-            AssistantWordGroup.CHANGE to family("zmen,změň,uprav,oprav,aktualizuj"),
+            AssistantWordGroup.CHANGE to family("zmen,změň,zmenil,změnil,uprav,oprav,aktualizuj"),
             AssistantWordGroup.STOP to family("ukonci,ukonči,zastav,skonci,skonči"),
             AssistantWordGroup.BALANCE to family("zbyvajici,zbývající,kolik,zbyva,zbývá"),
             AssistantWordGroup.REMAINDER to family("jeste,ještě,uz,už"),

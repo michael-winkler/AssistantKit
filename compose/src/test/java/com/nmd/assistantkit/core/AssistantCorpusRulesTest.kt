@@ -229,4 +229,17 @@ class AssistantCorpusRulesTest {
         val stop = AssistantVocabulary.keywords("", "cs", listOf("cas"), setOf(AssistantWordGroup.STOP))
         assertTrue(stop.toString(), "cas ukonci" in stop)
     }
+
+    @Test
+    fun aVerbOfCreatingAgreesWithTheActionADayImplies() {
+        assertEquals(CorpusCatalog.APPOINTMENT_CREATE, actsOn("Trag mir Freitag was in den Kalender ein"))
+        // Another verb says something else and keeps the door.
+        assertEquals(CorpusCatalog.CALENDAR, actsOn("Zeig mir den Kalender für Freitag"))
+    }
+
+    @Test
+    fun aQuestionForANumberIsNotExplained() {
+        val index = withHelp("Notizen zählen lassen", "So siehst du, wie viele Notizen du hast.")
+        assertEquals(CorpusCatalog.NOTE_COUNT, actsOn("Wie viele Notizen habe ich?", index))
+    }
 }

@@ -19,7 +19,9 @@
    never for "my ..." questions, "wo/where" questions a door answers, or questions after one's
    own state ("schon", "noch nicht"); a statement whose skill keyword was said outright is acted
    on. "Was bedeutet ...", "Was ist das ..." and "Wie ... ich" questions are explained when the
-   heading is reached. Date words never count for help.
+   heading is reached. Date words never count for help; "wie viele" questions never get the
+   help bonus. A day beside a door, or a span of hours in a statement that reached a reader,
+   means the action the host declared with `impliedBy` - also when the verb is one of creating.
 6. **Decide**: a clear winner is answered; close candidates are offered as chips; writing skills
    are never carried out on a guess (`AssistantRisk`). A verb of creating with a day and no
    subject asks back among the actions that day implies (`impliedBy`).

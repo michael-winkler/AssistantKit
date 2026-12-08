@@ -924,7 +924,8 @@ object AssistantEngine {
             // die Führerscheinkontrolle" tied "Ablauf der Führerscheinkontrolle" with "Besitz
             // eines Führerscheins melden", and the order of the file decided.
             //
-            // **A heading the question reached comes first.** "Ist meine neue Bankverbindung schon
+            // **A heading the question reached comes first** - the one it reached with more of its
+            // words before the one it reached with fewer. "Ist meine neue Bankverbindung schon
             // durch?" reached "Adresse oder Bankverbindung ändern" in its heading; BM25F put the
             // settings first on the rare word "durch" in their text, and the answer shown was
             // not the one that had earned the points. Among answers on the same side of that line
@@ -933,7 +934,7 @@ object AssistantEngine {
                 val fit = index.helpRanker.rank(helpTokens).toMap()
                 scored.sortedWith(
                     compareByDescending<Pair<AssistantHelpEntry, Int>> { (entry, _) ->
-                        helpTitleHits(entry, helpTokens, index.stopWords) > 0
+                        helpTitleHits(entry, helpTokens, index.stopWords)
                     }
                         .thenByDescending { (entry, _) -> fit[entry] ?: 0.0 }
                         .thenByDescending { it.second }
@@ -953,7 +954,7 @@ object AssistantEngine {
         val bestSkill = skillScores.firstOrNull()
             ?.let { best -> preferAction(best, skillScores, tokens, index.stopWords) }
             ?.let { best -> preferReading(best, skillScores, meaning) }
-            ?.let { best -> implied(best, available, meaning, hasAction || isQuestion) }
+            ?.let { best -> implied(best, available, meaning, hasAction, isQuestion) }
         val bestHelp = helpScores.firstOrNull()
 
         // **Two requests in one sentence.** "Trag mir morgen Urlaub ein und zeig mir meine Stunden"
@@ -1036,8 +1037,10 @@ object AssistantEngine {
         // paragraph about where things are kept does not get the bonus over it.
         val asksWhereDoor = allTokens.any { it in WHERE } &&
                 skillScores.firstOrNull()?.let { namesDoor(it.first, tokens, index.stopWords) } == true
+        // A question for a number - "wie viele", "how many" - asks for a figure, never for a way.
+        val counts = AssistantSemanticCategory.BALANCE in meaning
         val helpBonus = if (
-            isQuestion && bestHelp != null && allTokens.none { it in OWN } && !asksWhereDoor &&
+            isQuestion && bestHelp != null && allTokens.none { it in OWN } && !asksWhereDoor && !counts &&
             helpTitleHits(bestHelp.first, helpTokens, index.stopWords) > 0 &&
             !(meaning.asksState && (skillScores.firstOrNull()?.second ?: 0) >= SKILL_THRESHOLD)
         ) QUESTION_HELP_BONUS else 0
@@ -1524,23 +1527,39 @@ object AssistantEngine {
         best: Pair<AssistantSkillEntry, Int>,
         available: List<AssistantSkillEntry>,
         meaning: AssistantMeaning,
-        said: Boolean
+        hasAction: Boolean,
+        isQuestion: Boolean
     ): Pair<AssistantSkillEntry, Int> {
-        val asks = meaning.asksYesNo || meaning.asksState
-        if (said || asks || meaning.refuses || meaning.contradicts) return best
-        if (best.first.skill.ability != AssistantAbility.OPEN) return best
+        val asks = isQuestion || meaning.asksYesNo || meaning.asksState
+        if (asks || meaning.refuses || meaning.contradicts) return best
+
+        // **A verb of creating is no verb of its own here.** "Trag mir für Freitag einen
+        // Urlaubstag ein" says "eintragen" and a day, and the action a day implies is exactly an
+        // entry - the verb agrees with it rather than saying something else. Any other verb does
+        // say something else, and keeps the sentence.
+        val creates = AssistantSemanticCategory.CREATE in meaning
+        if (hasAction && !creates) return best
+
         val module = best.first.skill.module ?: return best
+        val spansTime = meaning.tokens.count { it.category == AssistantSemanticCategory.TIME } >= 2
+
+        // **And a statement with a span of hours is an entry.** "Ich hab am Montag von 6 bis 15
+        // Uhr gearbeitet" reached the report on "gearbeitet"; nobody tells the app when they
+        // worked in order to be shown it. Only a reading capability gives way, only to a span of
+        // hours - one time of day or a day alone is as often asked about as written down.
+        val door = best.first.skill.ability == AssistantAbility.OPEN
+        val reader = !best.first.skill.writes && spansTime
+        if (!door && !reader) return best
 
         val carried = buildSet {
-            if (AssistantSemanticCategory.DATE in meaning) add(AssistantSemanticCategory.DATE)
-            if (meaning.tokens.count { it.category == AssistantSemanticCategory.TIME } >= 2) {
-                add(AssistantSemanticCategory.TIME)
-            }
+            if (door && AssistantSemanticCategory.DATE in meaning) add(AssistantSemanticCategory.DATE)
+            if (spansTime) add(AssistantSemanticCategory.TIME)
         }
         if (carried.isEmpty()) return best
 
         return available.firstOrNull { entry ->
-            entry.skill.module == module && entry.skill.impliedBy.any { it in carried }
+            entry.skill.module == module && entry.skill.impliedBy.any { it in carried } &&
+                    (!creates || entry.skill.writes)
         }?.let { it to best.second } ?: best
     }
 
