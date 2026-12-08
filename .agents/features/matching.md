@@ -17,7 +17,8 @@
    together ("wieviele") are split; "daran"/"dass" open a German clause like "to"; a refusal of
    forgetting ("vergiss nicht", "don't let me forget") adds the verb of reminding; non-verb
    synonyms ("nächster/kommender", "příští/další") are swapped into keywords like verb groups.
-   "Gibt es eine ...", "Is there a ..." search like "Wo ist ..."; a Polish or Czech infinitive
+   "Gibt es eine ...", "Is there a ..." search like "Wo ist ..." when the thing is a door's own
+   noun and no other capability's word; a Polish or Czech infinitive
    shares its stem with the imperative ("zanotować"/"zanotuj").
    "don't" is joined back into "dont"; a Czech verb with "ne" written on ("nemaž") refuses. A
    refusal followed by "sondern"/"but"/"ale"/"nur" (or at the start of the sentence, by a comma)

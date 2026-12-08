@@ -640,7 +640,9 @@ object AssistantEngine {
         isOffered: (AssistantSkill) -> Boolean = { true }
     ): List<AssistantScore> {
         val allTokens = tokenize(query)
-        val tokens = words(allTokens, index.stopWords, index.language, query)
+        val tokens = lookedFor(
+            words(allTokens, index.stopWords, index.language, query), allTokens, index, offered(index, isOffered)
+        )
         val normalized = normalize(query)
         val weights = weightsFor(query, index, today)
 
@@ -843,11 +845,12 @@ object AssistantEngine {
         count: (AssistantCount) -> Unit
     ): AssistantUnderstanding {
         val allTokens = tokenize(query)
-        val tokens = words(allTokens, index.stopWords, index.language, query)
+        val available = offered(index, isOffered)
+        val tokens = lookedFor(
+            words(allTokens, index.stopWords, index.language, query), allTokens, index, available
+        )
         val normalized = normalize(query)
         val meaning = AssistantSemantics.read(query, index, today)
-
-        val available = offered(index, isOffered)
 
         // **"Nicht die Notizen, sondern die Aufgaben" asks for the tasks.** The refusal took the
         // whole sentence with it and the notes were offered back - the one thing it said no to.
@@ -2397,15 +2400,6 @@ object AssistantEngine {
 
         val joined = hyphenJoins(query, stopWords)
 
-        // **"Gibt es eine Notiz zum Garten" looks for one.** Asked whether **a** thing exists, the
-        // thing is searched for, as with "Wo ist ..."; "Gibt es offene Aufgaben" names no single
-        // one and is left as it is.
-        val looked = EXISTS[language]
-            ?.takeIf { (shape, one, _) ->
-                allTokens.windowed(shape.size + 1).any { it.dropLast(1) == shape && it.last() in one }
-            }
-            ?.let { (_, _, word) -> listOf(word) }
-            .orEmpty()
 
         // **"Vergiss nicht ..." asks to be reminded.** The refusal of forgetting is read as no
         // refusal at all (see `AssistantSemantics`), but that alone left "Don't let me forget to
@@ -2417,7 +2411,7 @@ object AssistantEngine {
             .orEmpty()
 
         return AssistantWords(
-            spoken + rejoined + unwedged + searched + looked + joined + reminded,
+            spoken + rejoined + unwedged + searched + joined + reminded,
             spoken.toSet(),
             (joined.toSet() - spoken.toSet())
         )
@@ -2469,6 +2463,30 @@ object AssistantEngine {
     )
 
     private const val COMMA = ","
+
+    /**
+     * **"Gibt es eine Notiz zum Garten" looks for one.** Asked whether **a** thing exists, and the
+     * thing is a module's own noun, the thing is searched for in it - as with "Wo ist ...". Only
+     * then: "Gibt es eine Zugangsbeschränkung am Standort X" asks for a fact a capability of its
+     * own answers, and "Gibt es offene Aufgaben" names no single one.
+     */
+    private fun lookedFor(
+        words: AssistantWords,
+        allTokens: List<String>,
+        index: AssistantIndex,
+        available: List<AssistantSkillEntry>
+    ): AssistantWords {
+        val (shape, one, search) = EXISTS[index.language] ?: return words
+        val at = allTokens.windowed(shape.size + 1).indexOfFirst { it.dropLast(1) == shape && it.last() in one }
+        val thing = allTokens.getOrNull(at + shape.size + 1)?.takeIf { at >= 0 } ?: return words
+        val door = available.any {
+            it.skill.ability == AssistantAbility.OPEN && hasStrongKeyword(it, listOf(thing), index.stopWords)
+        }
+        val ownedElsewhere = available.any {
+            it.skill.ability != AssistantAbility.OPEN && hasStrongKeyword(it, listOf(thing), index.stopWords)
+        }
+        return if (door && !ownedElsewhere) AssistantWords(words + search, words.spoken, words.exact) else words
+    }
 
     /** "Is there a ...": the question, the article of one thing, and the word of searching. */
     private val EXISTS = mapOf(

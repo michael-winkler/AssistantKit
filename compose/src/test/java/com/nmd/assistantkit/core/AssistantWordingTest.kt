@@ -113,6 +113,30 @@ class AssistantWordingTest {
     }
 
     @Test
+    fun `asking whether a fact holds stays with the capability that answers it`() {
+        val places = AssistantIndex(
+            skills = listOf(
+                AssistantSkillEntry(
+                    skill = skill("places", AssistantAbility.OPEN, module = "places"),
+                    title = "Orte", description = "", keywords = listOf("orte", "ort")
+                ),
+                AssistantSkillEntry(
+                    skill = skill("place_search", module = "places"),
+                    title = "Ort suchen", description = "", keywords = listOf("ort suchen", "finde ort")
+                ),
+                AssistantSkillEntry(
+                    skill = skill("closure", module = "places"),
+                    title = "Sperrung", description = "", keywords = listOf("sperrung", "zufahrtssperrung")
+                )
+            ),
+            stopWords = setOf("es", "eine", "ein", "am", "gibt"),
+            language = "de"
+        )
+        assertEquals("closure", understood("Gibt es eine Sperrung am Ort Nordhafen", places))
+        assertEquals("place_search", understood("Gibt es einen Ort Nordhafen", places))
+    }
+
+    @Test
     fun `a Slavic infinitive is the same verb as its imperative`() {
         assertEquals("note_create", understood("Czy możesz zanotować coś dla mnie", polish))
         assertEquals("reminder_create", understood("Możesz mi przypomnieć", polish))
