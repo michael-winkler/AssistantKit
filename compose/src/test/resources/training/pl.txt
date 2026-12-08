@@ -143,3 +143,145 @@ Chcę {ciemny motyw|tryb nocny}
 Jest za jasno{, przyciemnij|}
 Przełącz na tryb {ciemny|jasny}
 Aplikacja powinna być ciemna
+
+# ---------------------------------------------------------------- Runda 2: mowa potoczna, dłuższe zdania, więcej treści
+
+## notes
+Hej, otwórz {mi |}notatki
+Czy mogę {zobaczyć|przejrzeć} {moje |}notatki
+Co {sobie |}{zapisałem|zanotowałem} {do tej pory|ostatnio|}
+Chcę przejrzeć {wszystkie |}{moje |}{notatki|zapiski}
+Jak dostać się do notatek
+{Pełna|Cała} lista notatek
+{Notatki|Moje notatki}{, proszę|, szybko|}
+
+## note_create
+Zapisz: {kupić pastę do zębów|kupić baterie|kupić żarówki|zamówić filtry do kawy}
+Mam {pomysł|myśl}{, zapisz to|, zanotuj to}
+Zanotuj{, że| o} {odbiorze paczki|muszę zapytać sąsiada|kapie kaloryfer}
+Szybka notatka{: |, }{numer do malarza|rozmiar okna|nazwa hotelu}
+Chcę to zapisać, zanim zapomnę
+{Zapisz|Wpisz} {przepis|składniki|wymiary} {do notatki|w notatkach}
+{Załóż|Utwórz} {nową |}notatkę {z zakupami|z pomysłami na weekend|z książkami}
+Możesz {mi |}{coś|to} zanotować
+Zapisz {tę informację|ten adres|tę myśl} w notatkach
+Podyktuję ci notatkę
+
+## note_count
+Ile notatek {już |}{zrobiłem|zapisałem|mam}
+Podaj {mi |}liczbę {moich |}notatek
+Czy mam {dużo|wiele} notatek
+Ile notatek jest w {notatniku|aplikacji}
+{Łączna|Całkowita} liczba notatek
+
+## note_search
+Przeszukaj notatki {pod kątem słowa|szukając słowa} {urlop|faktura|klucz|przepis}
+{Znajdź|Pokaż} {wszystkie |}notatki o {gotowaniu|ogrodzie|samochodzie|prezentach}
+Czy jest coś w notatkach o {pralce|routerze|rowerze}
+Które notatki {są o|dotyczą} {podróży|sportu|książek}
+W której notatce {jest|zapisałem} {adres|numer telefonu|rozmiar}
+Nie mogę znaleźć notatki o {wycieczce|przepisie}
+Czy {zapisałem|zanotowałem} coś o {hydrauliku|dentyście}
+
+## reminders
+Które przypomnienia są {aktywne|ustawione}
+{Pokaż|Otwórz} {wszystkie |}{aktywne|nadchodzące} przypomnienia
+{Przypomnienia|Moje przypomnienia}{, proszę|}
+Chcę przejrzeć {moje |}przypomnienia
+Czy są jakieś {aktywne|zaplanowane} przypomnienia
+Przegląd przypomnień
+
+## reminder_create
+Przypomnij mi {jutro|wieczorem|w weekend}, że muszę {wysłać list|zapłacić rachunek|zadzwonić do babci}
+{Jutro rano|Dziś o szóstej|Za dwie godziny|W przyszły wtorek} przypomnij mi {o wystawieniu śmieci|o lekach|o odbiorze auta}
+Ustaw przypomnienie na {jutro|wpół do ósmej|sobotę}
+Muszę iść na {pocztę|do piekarni|stację} {o czwartej|jutro|później}, przypomnij mi
+Możesz mi przypomnieć {za pół godziny|w południe|pojutrze}
+Nie pozwól mi zapomnieć o {urodzinach|terminie|wizycie}
+Utwórz przypomnienie, żeby {pić wodę|przestawić auto|się rozciągnąć}
+
+## reminder_clear
+Usuń {proszę |}wszystkie przypomnienia
+Chcę się pozbyć wszystkich przypomnień
+Wyczyść wszystkie {aktywne|zaplanowane} przypomnienia
+Koniec z przypomnieniami{, usuń wszystkie|}
+Anuluj wszystkie przypomnienia
+
+## calendar
+Otwórz {mi |}kalendarz
+{Kalendarz|Mój kalendarz}{, proszę|}
+Chcę zobaczyć {mój tydzień|ten miesiąc} w kalendarzu
+Pokaż {tydzień|miesiąc|dzień} w kalendarzu
+Przejdź do kalendarza
+Czy mogę zajrzeć do kalendarza
+
+## appointment_create
+Mam {dentystę|fryzjera|wywiadówkę} {w przyszły wtorek|pojutrze|trzeciego maja} {o drugiej|o wpół do dziesiątej|rano}{, wpisz to|, dodaj to|}
+Wpisz {wizytę|spotkanie|wizytę u lekarza} do kalendarza {na poniedziałek|na dwunastego|na weekend}
+{Utwórz|Dodaj} {nowe |}wydarzenie {na piątek|na jutro w południe|na przyszły tydzień}
+Zorganizuj spotkanie z {zespołem|sąsiadką|architektem} {w środę|o jedenastej|}
+Muszę jechać do {warsztatu|urzędu|fizjoterapeuty} {w czwartek|jutro|dwudziestego}{, umów wizytę|, wpisz do kalendarza|}
+Dodaj {wywiadówkę|kolację|grilla} do kalendarza {na sobotę|na piątek wieczorem}
+Umów {mi |}{bank|księgową|weterynarza} {na dziesiątą|na poniedziałek}
+
+## appointment_next
+Czy mam {jakieś|jeszcze} spotkania {dzisiaj|jutro|w tym tygodniu}
+Co {jeszcze |}mam {zaplanowane|w planie} na {dziś|jutro|piątek}
+Jakie jest moje {następne|najbliższe} {spotkanie|wydarzenie}
+O której jest moje następne spotkanie
+Co mnie czeka {dzisiaj|jutro}
+Czy jestem {wolny|wolna|zajęty|zajęta} {jutro|o trzeciej|w piątek}
+{Najbliższe|Nadchodzące} {spotkania|wydarzenia}
+
+## tasks
+Otwórz {mi |}{zadania|listę zadań}
+{Zadania|Moje zadania}{, proszę|}
+Chcę przejrzeć listę zadań
+Przejdź do zadań
+Pokaż {wszystkie zadania|całą listę zadań}
+
+## task_create
+Dodaj {zrobić pranie|umyć okna|złożyć zeznanie podatkowe|pomalować płot} do {listy|listy zadań}
+Nowe zadanie{: | }{opróżnić piwnicę|napompować opony|oddać książki}
+Mam dla ciebie zadanie{: |, }{zawieźć auto do serwisu|odebrać paczkę}
+Możesz dodać {to|wymianę oleju} jako zadanie
+Muszę {rozliczyć podatki|pojechać do punktu recyklingu} {w tym tygodniu|do piątku}{, dodaj to do listy|}
+Dodaj pozycję do listy zadań
+
+## task_open
+Co {zostało|jest do zrobienia} {dzisiaj|w tym tygodniu}
+Co {jeszcze |}mam na liście
+Pokaż {otwarte|niedokończone|pozostałe} zadania
+Co nie jest {jeszcze |}{zrobione|odhaczone|skończone}
+Których zadań {jeszcze |}nie zrobiłem
+Czy są {jakieś |}otwarte zadania
+
+## contacts
+Otwórz {mi |}{książkę adresową|kontakty}
+{Kontakty|Moje kontakty}{, proszę|}
+Chcę przejrzeć listę kontaktów
+Przejdź do kontaktów
+Pokaż {wszystkie|zapisane} kontakty
+
+## contact_call
+Zadzwoń {proszę |}do {mojej mamy|mojego taty|mojej żony|mojego męża|przychodni}
+Muszę {szybko |}zadzwonić do {babci|Leny|dozorcy|szkoły}
+Możesz {zadzwonić do|połączyć mnie z} {Feliksem|ciocią Ewą|pizzerią}
+Wybierz numer {Marii|Jonasza|warsztatu|taksówki}
+Rozpocznij połączenie z {mamą|tatą|dziadkiem|Karoliną}
+Chcę porozmawiać z {Anną|córką|synem} przez telefon
+
+## settings
+Otwórz {mi |}ustawienia
+{Ustawienia|Opcje}{, proszę|}
+Chcę coś {zmienić|dostosować} w aplikacji
+Przejdź do ustawień
+Gdzie {to zmienić|zmienić ustawienia}
+Ustawienia programu
+
+## dark_mode
+Przełącz {na|w} {tryb ciemny|tryb nocny|ciemny motyw}
+{Ciemny|Ciemniejszy|Czarny} {wygląd|motyw|schemat kolorów} {proszę|}
+Ekran jest {za jasny|zbyt jasny|oślepiający}
+Wróć do {jasnego motywu|trybu jasnego}
+Przyciemnij {ekran|aplikację}
