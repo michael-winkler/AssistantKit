@@ -594,12 +594,14 @@ object AssistantEngine {
     /**
      * The same words in the other languages. Without them an English, Polish or Czech question was
      * a question only when it ended in a question mark - which is typed by roughly nobody on a
-     * telephone - and "What do I still have to do" was taken as an order.
+     * telephone - and "What do I still have to do" was taken as an order. "Where" and "when" stay
+     * out, as "wo" and "wann" do in German: "Kde jsou moje dokumenty" wants the documents opened,
+     * not a paragraph about where they are kept.
      */
     private val QUESTION_WORDS_BY_LANGUAGE = mapOf(
-        "en" to setOf("what", "how", "why", "when", "where", "which", "explain"),
-        "pl" to setOf("jak", "dlaczego", "czemu", "co", "kiedy", "gdzie", "ile", "wyjasn"),
-        "cs" to setOf("jak", "proc", "co", "kdy", "kde", "kolik", "vysvetli")
+        "en" to setOf("what", "how", "why", "explain"),
+        "pl" to setOf("jak", "dlaczego", "czemu", "co", "ile", "wyjasn"),
+        "cs" to setOf("jak", "proc", "co", "kolik", "vysvetli")
     )
 
     /**
@@ -973,9 +975,12 @@ object AssistantEngine {
         // subject the door is named after, and asks for nothing and orders nothing. Opening the
         // notes answered a sentence nobody said; what was understood is offered instead, and the
         // tap is the consent - as for a refused action above. A question ("Warum habe ich keine
-        // ...") and an instruction carry their own intent and go the normal way.
+        // ...") and an instruction carry their own intent and go the normal way. And the "no" has
+        // to stand **before the door's own word**: in "Ich kann heute nicht kommen, weil ich krank
+        // bin" it belongs to the coming, and the sick note is exactly what was meant.
         if (bestSkill != null && bestSkill.first.skill.ability == AssistantAbility.OPEN &&
-            meaning.refuses && !meaning.isQuestion && !meaning.asksYesNo && !hasAction
+            meaning.refuses && !meaning.isQuestion && !meaning.asksYesNo && !hasAction &&
+            refusesDoor(allTokens, bestSkill.first, index)
         ) {
             return AssistantUnderstanding.NeedsClarification(
                 candidates = listOf(bestSkill.first.skill),
@@ -1495,6 +1500,21 @@ object AssistantEngine {
                     (named || (points >= SKILL_THRESHOLD && points * 2 >= best.second))
         }?.let { (entry, _) -> entry to best.second } ?: best
     }
+
+    /**
+     * Whether a negation of the input stands right before one of the door's own words - "keine
+     * Notizen", "kein Kalender". Up to two words after it, for "keine neuen Notizen".
+     */
+    private fun refusesDoor(words: List<String>, entry: AssistantSkillEntry, index: AssistantIndex): Boolean =
+        words.indices.any { at ->
+            words[at] in index.negationWords &&
+                    words.drop(at + 1).take(REFUSED_DOOR_REACH).any { word ->
+                        hasStrongKeyword(entry, listOf(word), index.stopWords)
+                    }
+        }
+
+    /** How many words after a negation may still carry the door's word it refuses. */
+    private const val REFUSED_DOOR_REACH = 2
 
     /** Whether this is a module's door and the user said one of its own words outright. */
     private fun namesDoor(

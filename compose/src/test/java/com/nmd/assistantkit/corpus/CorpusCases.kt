@@ -54,6 +54,7 @@ internal object CorpusCases {
             Category("de_typo", "de", "Tippfehler und ohne Umlaute", deTypo),
             Category("de_open", "de", "Nur öffnen", deOpen),
             Category("de_noise", "de", "Nichts tun: Rauschen und Fremdes", deNoise),
+            Category("de_negated_other", "de", "Verneint, aber etwas anderes", deNegatedOther),
             Category("en_phrasing", "en", "English", enPhrasing),
             Category("en_noise", "en", "English: do nothing", enNoise),
             Category("pl_phrasing", "pl", "Polski", plPhrasing),
@@ -175,6 +176,14 @@ internal object CorpusCases {
         "Erinnere mich nicht" to NO_ACTION
     )
 
+    // Found in a host: the "nicht" belonged to the coming, and the door was what was meant.
+    private val deNegatedOther = listOf(
+        "Ich kann heute nicht kommen, zeig mir den Kalender" to CALENDAR,
+        "Ich komme heute nicht dazu, zeig mir meine Aufgaben" to TASKS,
+        "Ich finde nichts, öffne die Einstellungen" to SETTINGS,
+        "Ich weiß es nicht mehr, zeig mir meine Notizen" to NOTES
+    )
+
     private val enPhrasing = listOf(
         "Write this down for me" to NOTE_CREATE,
         "I want to make a note" to NOTE_CREATE,
@@ -195,7 +204,8 @@ internal object CorpusCases {
         "Show my notes" to NOTES,
         "Open the calendar" to CALENDAR,
         "Open settings" to SETTINGS,
-        "Show me my contacts" to CONTACTS
+        "Show me my contacts" to CONTACTS,
+        "Where are my notes" to NOTES
     )
 
     private val enNoise = listOf(
@@ -220,7 +230,8 @@ internal object CorpusCases {
         "Włącz tryb ciemny" to DARK_MODE,
         "Pokaż moje notatki" to NOTES,
         "Otwórz kalendarz" to CALENDAR,
-        "Otwórz ustawienia" to SETTINGS
+        "Otwórz ustawienia" to SETTINGS,
+        "Gdzie są moje notatki" to NOTES
     )
 
     private val csPhrasing = listOf(
@@ -236,6 +247,8 @@ internal object CorpusCases {
         "Zapni tmavý režim" to DARK_MODE,
         "Ukaž moje poznámky" to NOTES,
         "Otevři kalendář" to CALENDAR,
-        "Otevři nastavení" to SETTINGS
+        "Otevři nastavení" to SETTINGS,
+        // Found in a host: "kde" (where) wants the thing opened, not explained.
+        "Kde jsou moje poznámky" to NOTES
     )
 }

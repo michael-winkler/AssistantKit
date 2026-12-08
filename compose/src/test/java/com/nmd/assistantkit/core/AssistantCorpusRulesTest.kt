@@ -54,7 +54,7 @@ class AssistantCorpusRulesTest {
     fun questionWordsCountInTheIndexLanguage() {
         assertTrue(AssistantEngine.asksQuestion("What do I still have to do", "en"))
         assertTrue(AssistantEngine.asksQuestion("Co jeszcze muszę zrobić", "pl"))
-        assertTrue(AssistantEngine.asksQuestion("Kdy mám schůzku", "cs"))
+        assertTrue(AssistantEngine.asksQuestion("Co ještě musím udělat", "cs"))
         // The short Polish "co" must not reach into another language.
         assertFalse(AssistantEngine.asksQuestion("copy my note", "en"))
         assertTrue(AssistantEngine.asksQuestion("Wie viele Notizen habe ich", "en"))
@@ -68,6 +68,20 @@ class AssistantCorpusRulesTest {
         // A question with a "keine" in it is still a question, not a refusal to ask back about.
         val asked = understand("Warum habe ich keine Notizen")
         assertFalse((asked as? AssistantUnderstanding.NeedsClarification)?.doubt == AssistantDoubt.NEGATED)
+    }
+
+    @Test
+    fun aNegatedVerbDoesNotRefuseTheDoorNamedLater() {
+        // Found in a host: the "nicht" belonged to the coming, so the door after it still opens.
+        assertEquals(CorpusCatalog.CALENDAR, actsOn("Ich kann heute nicht kommen, zeig mir den Kalender"))
+    }
+
+    @Test
+    fun whereAsksForTheThingNotForAnExplanation() {
+        // Found in a host: "kde" was read as a question word and the sentence went to help.
+        assertFalse(AssistantEngine.asksQuestion("Kde jsou moje poznámky", "cs"))
+        assertFalse(AssistantEngine.asksQuestion("Where are my notes", "en"))
+        assertEquals(CorpusCatalog.NOTES, actsOn("Kde jsou moje poznámky", CorpusCatalog.index("cs")))
     }
 
     @Test
