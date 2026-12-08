@@ -32,9 +32,12 @@ only point here. **Read only what your task needs.**
    maintainer (the configured git user). **No AI attribution** - never `Co-Authored-By`,
    "Generated with" or any other trailer, whatever a tool's default says. Follow the
    [commit skill](.agents/skills/commit/SKILL.md). Never push unless the maintainer asks.
-8. **Text files use CRLF** (`.gitattributes`); `gradlew` and `*.sh` stay LF.
-9. **Everything in the repo is English** - code, comments, commits, docs. The library's own
-   default language for the user-facing texts is German (`values/`), with `values-en`, `-pl`, `-cs`.
+8. **R8 rules ship with the library** (`compose/consumer-rules.pro`): no host writes a rule for
+   AssistantKit. Code that reaches anything by its name brings its keep rule in the same change
+   (`AssistantR8Test`); the sample's release runs R8 with no rule of its own.
+9. **Text files use CRLF** (`.gitattributes`); `gradlew` and `*.sh` stay LF.
+10. **Everything in the repo is English** - code, comments, commits, docs. The library's own
+    default language for the user-facing texts is German (`values/`), with `values-en`, `-pl`, `-cs`.
 
 ## Instructions
 - [Architecture & boundaries](.agents/core/architecture.md): modules, packages, the host seam.

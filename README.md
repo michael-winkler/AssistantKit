@@ -114,6 +114,11 @@ fun AssistantRoute(navController: NavController) {
 
 See the **[Compose documentation](./compose/README.md)** for writing a host, skills and flows.
 
+### 4) R8 / ProGuard: nothing to do
+
+The library ships its own consumer rules inside the AAR. Your release build shrinks and obfuscates
+it without a single line in your `proguard-rules.pro`; the sample app proves that in every release.
+
 ---
 
 ## 📱 Sample App

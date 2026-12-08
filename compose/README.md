@@ -262,6 +262,15 @@ accent. Keep these three surfaces apart and the assistant looks like one more sc
 
 ---
 
+## R8 / ProGuard
+
+Nothing to add in your app. The rules the library needs travel inside the AAR
+(`consumer-rules.pro`), and R8 picks them up on its own. Today they keep nothing, because the
+library reaches no class, member or resource by its name - `AssistantR8Test` holds it to that. The
+sample app builds its release with R8 and resource shrinking and no rule of its own.
+
+---
+
 ## Sample
 
 The `:app` module of this repository is a complete host: see `SampleAssistantHost.kt` and

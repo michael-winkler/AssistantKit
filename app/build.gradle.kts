@@ -25,7 +25,10 @@ android {
             // The sample is never published to a store; signing with the debug key lets the release
             // build be installed as it is.
             signingConfig = signingConfigs.getByName("debug")
-            isMinifyEnabled = false
+            // Shrunk and obfuscated as in any host's release: if the sample needs a rule of its own
+            // to work, the library is missing it in compose/consumer-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
