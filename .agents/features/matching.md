@@ -6,8 +6,12 @@
    verb groups (`AssistantWordGroup`), plus optional help entries.
 3. **Score**: exact keyword, inflection, typo and sound-alike (`AssistantPhonetics`) matches,
    weighted by how much a word separates one skill from the others (`AssistantWeights`).
+   German particles are glued back onto their verb, in the input and in keywords alike ("steht
+   ... an" = "ansteht"); only interchangeable groups are swapped into keywords (never
+   `REMAINDER`/`BALANCE`). Before an infinitive marker ("remind me *to* call") only the main
+   clause is scored when it names something by itself.
 4. **Semantics** (`AssistantSemantics`): negation scope, questions vs. instructions, two requests
-   in one sentence.
+   in one sentence - the first is carried out, the second offered.
 5. **Decide**: a clear winner is answered; close candidates are offered as chips; writing skills
    are never carried out on a guess (`AssistantRisk`).
 

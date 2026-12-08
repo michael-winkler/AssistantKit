@@ -94,4 +94,49 @@ class AssistantCorpusRulesTest {
     fun aDayBesideTheBareSubjectMeansTheActionTheHostDeclared() {
         assertEquals(CorpusCatalog.APPOINTMENT_CREATE, actsOn("Am 3. März habe ich einen Termin beim Arzt"))
     }
+
+    @Test
+    fun stillAndAlreadyAreNeverSwappedIntoAKeyword() {
+        // "was ist noch offen" became "was ist noch steht zu" and claimed every "steht".
+        assertEquals(CorpusCatalog.APPOINTMENT_NEXT, actsOn("Was steht heute noch an"))
+    }
+
+    @Test
+    fun aKeywordKeepsItsParticle() {
+        // "was steht an" is "ansteht", not "steht": a list is not an appointment.
+        assertFalse(actsOn("Was steht auf meiner Liste") == CorpusCatalog.APPOINTMENT_NEXT)
+        assertEquals(CorpusCatalog.REMINDER_CLEAR, actsOn("Weg mit den Erinnerungen"))
+    }
+
+    @Test
+    fun puttingAThingOnTheListCreatesIt() {
+        assertEquals(CorpusCatalog.TASK_CREATE, actsOn("Setz das auf meine Aufgabenliste"))
+        assertEquals(CorpusCatalog.TASK_CREATE, actsOn("Nimm das Einkaufen als Aufgabe auf"))
+    }
+
+    @Test
+    fun theMainClauseSaysWhatToDo() {
+        assertEquals(CorpusCatalog.REMINDER_CREATE, actsOn("Remind me to call the bank tomorrow", english))
+        assertEquals(
+            CorpusCatalog.REMINDER_CREATE,
+            actsOn("Připomeň mi, abych zavolal mámě", CorpusCatalog.index("cs"))
+        )
+        // No main clause of its own: read whole.
+        assertEquals(CorpusCatalog.CONTACT_CALL, actsOn("I want to call Anna", english))
+    }
+
+    @Test
+    fun whatWasAskedFirstIsDoneFirst() {
+        val result = understand("Trag mir morgen einen Termin ein und zeig mir meine Aufgaben")
+        assertEquals(CorpusCatalog.APPOINTMENT_CREATE, (result as AssistantUnderstanding.Act).skill.id)
+        assertEquals(CorpusCatalog.TASKS, result.also?.id)
+    }
+
+    @Test
+    fun howAStockStandsIsABalanceQuestion() {
+        val keywords = AssistantVocabulary.keywords(
+            "", "de", subjects = listOf("konto"), verbs = setOf(AssistantWordGroup.BALANCE)
+        )
+        assertTrue(keywords.toString(), "konto wie steht" in keywords)
+    }
 }

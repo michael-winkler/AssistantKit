@@ -867,11 +867,25 @@ object AssistantEngine {
             return AssistantUnderstanding.Unclear(suggestions(available))
         }
 
+        // **What follows "to" is what the request is about, not a second request.** "Remind me to
+        // call the bank" scored the reminder on "remind me" and the call on "call" alike, and asked
+        // which of the two was meant. The main clause says what to do; the rest is its content.
+        // Read on its own only when it names something by itself - "Add to my list" has no main
+        // clause worth the name, and is read whole.
+        val clause = mainClause(allTokens, index.language)
+            ?.let { words(it, index.stopWords) }
+            ?.takeIf { clauseTokens ->
+                available.any { entry ->
+                    scoreSkill(entry, clauseTokens, normalized, index.stopWords) >= SKILL_THRESHOLD
+                }
+            }
+        val scored = clause ?: tokens
+
         val skillScores = available
             .map { entry ->
                 entry to scoreSkill(
                     entry,
-                    tokens,
+                    scored,
                     normalized,
                     index.stopWords,
                     weightsFor(query, index, today)
@@ -1056,9 +1070,17 @@ object AssistantEngine {
                 )
 
             bestSkill != null && skillPoints >= SKILL_THRESHOLD -> {
-                val winner = bestSkill.first.skill
+                // **What was asked first is done first.** The whole sentence carries the words of
+                // both halves, and which of the two scored a point more on them is no reason to
+                // carry out the second and only offer the first. The other half is no rival
+                // either: it is the thing offered next to the answer, not a doubt about it.
+                val halves = chained?.toList().orEmpty().map { it.id }
+                val winner = chained?.first
+                    ?.takeIf { bestSkill.first.skill.id == chained.second.id }
+                    ?: bestSkill.first.skill
                 val runnerUp = skillScores.firstOrNull {
-                    it.first.skill.id != winner.id && !sameSubject(it.first.skill, winner)
+                    it.first.skill.id != winner.id && it.first.skill.id !in halves &&
+                            !sameSubject(it.first.skill, winner)
                 }
                 val confidence = confidenceOf(skillPoints, runnerUp?.second ?: 0)
 
@@ -1097,7 +1119,7 @@ object AssistantEngine {
                         // the working times beside the job postings, on nothing but "anzeigen". A
                         // button the sentence never meant is a guess the person has to read past.
                         alternatives = skillScores
-                            .filter { it.first != bestSkill.first }
+                            .filter { it.first.skill.id != winner.id }
                             .filter { it.second * ALTERNATIVE_SHARE > skillPoints }
                             .take(MAX_ALTERNATIVES)
                             .map { it.first.skill },
@@ -1541,7 +1563,7 @@ object AssistantEngine {
         tokens: List<String>,
         stopWords: Set<String>
     ): Boolean = entry.keywords.any { keyword ->
-        val words = keyword.split(SPACE).filterNot { it.isBlank() || it in stopWords }
+        val words = keywordWords(keyword, stopWords)
 
         when {
             words.isEmpty() -> false
@@ -1870,7 +1892,7 @@ object AssistantEngine {
         val earned = mutableMapOf<String, Int>()
 
         entry.keywords.forEach { keyword ->
-            val words = keyword.split(SPACE).filterNot { it.isBlank() || it in stopWords }
+            val words = keywordWords(keyword, stopWords)
 
             when {
                 words.isEmpty() -> Unit
@@ -1930,6 +1952,28 @@ object AssistantEngine {
         }
 
         return earned.values.sum()
+    }
+
+    /**
+     * The words of a keyword that carry evidence - with a trailing particle glued back on.
+     *
+     * **The particle is the meaning.** "was steht an" lost "was" and "an" as stop words and was
+     * left as "steht" - and then every sentence with a "steht" in it asked for the next
+     * appointment, "Was steht auf meiner Liste" included. The input has its particles put back in
+     * front of the verb (see [words]), so the keyword is read the same way: "ansteht" against
+     * "ansteht", and "aufsteht" is something else.
+     */
+    private fun keywordWords(keyword: String, stopWords: Set<String>): List<String> {
+        val all = keyword.split(SPACE).filterNot { it.isBlank() }
+        val words = all.filterNot { it in stopWords }
+        val particle = all.lastOrNull()
+            ?.takeIf { all.size > 1 && it in stopWords && it in PARTICLES }
+            ?: return words
+        val verb = all.dropLast(1)
+            .lastOrNull { it !in stopWords && it !in PARTICLES && it.length >= MIN_STEM_LENGTH }
+            ?: return words
+
+        return words.map { if (it == verb) particle + it else it }
     }
 
     /**
@@ -2123,6 +2167,37 @@ object AssistantEngine {
 
         return AssistantWords(spoken + rejoined + unwedged, spoken.toSet())
     }
+
+    /**
+     * The words before an infinitive that carries the content of the request - `null` when there
+     * is none.
+     *
+     * "Remind me **to** call the bank", "Przypomnij mi, **żeby** zadzwonić", "Připomeň mi, **abych**
+     * zavolal". The marker has to have something before it and a word after it that says
+     * something: "to my list" and "to 5 pm" are a place and a time, not a clause. German wedges
+     * its "zu" into the verb and is left alone here.
+     */
+    private fun mainClause(allTokens: List<String>, language: String): List<String>? {
+        val markers = CLAUSE_MARKERS[language] ?: return null
+        val at = allTokens.indexOfFirst { it in markers }
+        if (at <= 0 || at == allTokens.lastIndex) return null
+
+        val next = allTokens[at + 1]
+        if (next.any(Char::isDigit) || next in CLAUSE_NOT_A_VERB) return null
+
+        return allTokens.take(at)
+    }
+
+    private val CLAUSE_MARKERS = mapOf(
+        "en" to setOf("to"),
+        "pl" to setOf("zeby", "abym", "abys", "aby"),
+        "cs" to setOf("abych", "abys", "aby")
+    )
+
+    /** What follows "to" when it is a place or a person rather than a verb. */
+    private val CLAUSE_NOT_A_VERB = setOf(
+        "my", "the", "a", "an", "your", "our", "this", "that", "me", "him", "her", "them", "us"
+    )
 
     /**
      * Whether the input is a question of knowledge rather than an instruction.

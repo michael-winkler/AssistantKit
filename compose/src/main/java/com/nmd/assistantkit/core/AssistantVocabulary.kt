@@ -108,8 +108,14 @@ object AssistantVocabulary {
         stopWords: Set<String> = emptySet()
     ): List<String> {
         val groups = families[language].orEmpty()
+        // **Only words that can stand in for each other are swapped.** "noch" and "schon" share a
+        // group because both look at a state - and say the opposite about it; "offen" and "steht
+        // zu" both count what is left, in two different sentences. Swapped into "was ist noch
+        // offen" they wrote "was ist schon offen" and "was ist noch steht zu", and the second
+        // took "Was steht heute noch an" away from the appointments on the word "steht" alone.
+        val synonyms = groups.filterKeys { it !in NOT_INTERCHANGEABLE }
         val legacy = words(text).flatMap { keyword ->
-            groups.values.fold(listOf(keyword)) { variants, family ->
+            synonyms.values.fold(listOf(keyword)) { variants, family ->
                 variants.flatMap { variant ->
                     val padded = " $variant "
                     val verb = family.firstOrNull { " $it " in padded && it != variant }
@@ -145,6 +151,11 @@ object AssistantVocabulary {
         return legacy + composed
     }
 
+    /** The groups whose words belong together without meaning the same (see [keywords]). */
+    private val NOT_INTERCHANGEABLE = setOf(
+        AssistantWordGroup.REMAINDER, AssistantWordGroup.BALANCE, AssistantWordGroup.PLANNED
+    )
+
     /** Longest first, so that "trage ein" is replaced before "trag". */
     private fun family(variants: String): List<String> = words(variants)
         .sortedByDescending { it.length }
@@ -159,7 +170,12 @@ object AssistantVocabulary {
                 "erstellen,anlegen,eintragen,erfassen,eingeben,hinzufuegen,aufschreiben," +
                         "nachtragen,nachpflegen,nachbuchen," +
                         "trage ein,trag ein,lege an,leg an,fuege hinzu,schreibe auf,schreib auf," +
-                        "mach rein,mache rein,mache,mach"
+                        "mach rein,mache rein,mache,mach," +
+                        // "Setz das auf die Liste", "nimm das als Aufgabe auf": putting a thing
+                        // somewhere is creating it there. Not "nimm auf": without its particle
+                        // it is the TAKE word "nimm". The matcher glues the particle back onto the
+                        // verb it walked off from, so "nimm ... auf" is read as "aufnimm".
+                        "setzen,setze,setz,aufnehmen,aufnimm,aufnehme"
             ),
             // No "stellen": the Stellenausschreibungen own that word as a noun, and a verb group
             // is multiplied across every capability that names it - "Urlaubsantrag stellen" went
@@ -199,8 +215,11 @@ object AssistantVocabulary {
             ),
             AssistantWordGroup.PLANNED to family("geplanter,geplanten"),
             AssistantWordGroup.DESIRE to family("moechte,brauche,haette gern,haett gern,will"),
+            // "wie steht" asks how a stock stands ("Wie steht mein Konto"); "steht zu" is what one
+            // is entitled to and is read as "zusteht" - the particle is glued back on.
             AssistantWordGroup.BALANCE to family(
-                "uebrig,restlich,verbleibend,wie viel,wie viele,wieviel,steht zu,stehen zu,offen"
+                "uebrig,restlich,verbleibend,wie viel,wie viele,wieviel,steht zu,stehen zu,offen," +
+                        "wie steht"
             ),
             // The two words a sentence looks at a state with: what is **still** to be done and
             // what has **already** been done. Both turn a sentence about doing something into a

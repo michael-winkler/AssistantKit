@@ -88,8 +88,11 @@ internal object CorpusCases {
         "Was ist mein nächster Termin" to APPOINTMENT_NEXT,
         "Hab ich gleich einen Termin" to APPOINTMENT_NEXT,
         "Was steht heute noch an" to APPOINTMENT_NEXT,
+        "Was steht diese Woche noch an" to APPOINTMENT_NEXT,
         "Was kommt als Nächstes" to APPOINTMENT_NEXT,
         "Setz das auf meine Aufgabenliste" to TASK_CREATE,
+        "Setz Brot kaufen auf die Aufgabenliste" to TASK_CREATE,
+        "Nimm das Einkaufen als Aufgabe auf" to TASK_CREATE,
         "Neues Todo anlegen" to TASK_CREATE,
         "Ich muss noch das Auto waschen, nimm das als Aufgabe auf" to TASK_CREATE,
         "Erstelle eine Aufgabe" to TASK_CREATE,
@@ -190,6 +193,8 @@ internal object CorpusCases {
         "How many notes have I got" to NOTE_COUNT,
         "Find my note about the trip" to NOTE_SEARCH,
         "Remind me to call the bank tomorrow" to REMINDER_CREATE,
+        "Remind me to call Anna on Friday" to REMINDER_CREATE,
+        "Set a reminder to call the doctor" to REMINDER_CREATE,
         "Don't let me forget the meeting at 3" to REMINDER_CREATE,
         "Delete all my reminders" to REMINDER_CLEAR,
         "Put a dentist appointment on Monday" to APPOINTMENT_CREATE,
@@ -231,7 +236,8 @@ internal object CorpusCases {
         "Pokaż moje notatki" to NOTES,
         "Otwórz kalendarz" to CALENDAR,
         "Otwórz ustawienia" to SETTINGS,
-        "Gdzie są moje notatki" to NOTES
+        "Gdzie są moje notatki" to NOTES,
+        "Przypomnij mi, żeby zadzwonić do mamy" to REMINDER_CREATE
     )
 
     private val csPhrasing = listOf(
@@ -249,6 +255,7 @@ internal object CorpusCases {
         "Otevři kalendář" to CALENDAR,
         "Otevři nastavení" to SETTINGS,
         // Found in a host: "kde" (where) wants the thing opened, not explained.
-        "Kde jsou moje poznámky" to NOTES
+        "Kde jsou moje poznámky" to NOTES,
+        "Připomeň mi, abych zavolal mámě" to REMINDER_CREATE
     )
 }
