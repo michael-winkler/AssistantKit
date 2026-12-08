@@ -1763,7 +1763,7 @@ class AssistantViewModel : ViewModel() {
     }
 
     /** The wording of this turn - see [AssistantVariation]. */
-    private fun varied(wordings: List<Int>): Int = AssistantVariation.pick(nextId.toLong(), wordings)
+    private fun varied(wordings: List<Int>): Int = AssistantVariation.pick(nextId, wordings)
 
     /** The hour the replies are chosen by - the device's own. */
     private fun clock(): LocalTime = LocalTime.now()

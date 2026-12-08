@@ -333,7 +333,7 @@ private suspend fun SheetState.pullUp(heightPx: () -> Int): Boolean {
     var deadlineNanos = Long.MIN_VALUE
 
     while (currentValue == SheetValue.Hidden) {
-        runCatching { show() }
+        try { show() } catch (ignored: Exception) { }
         if (currentValue != SheetValue.Hidden) break
 
         val frameNanos = withFrameNanos { it }

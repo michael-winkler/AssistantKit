@@ -60,7 +60,7 @@ class AssistantSpeech private constructor(
     private val handler = Handler(Looper.getMainLooper())
 
     private val silenceGuard = Runnable {
-        runCatching { recognizer.cancel() }
+        try { recognizer.cancel() } catch (ignored: Exception) { }
         listener?.onLevel(0f)
         listener?.onFailure()
     }
@@ -160,21 +160,21 @@ class AssistantSpeech private constructor(
     /** Stops listening and takes what has been heard. */
     fun stop() {
         disarmSilenceGuard()
-        runCatching { recognizer.stopListening() }
+        try { recognizer.stopListening() } catch (ignored: Exception) { }
     }
 
     /** Stops listening and throws it away. */
     fun cancel() {
         heard = ""
         disarmSilenceGuard()
-        runCatching { recognizer.cancel() }
+        try { recognizer.cancel() } catch (ignored: Exception) { }
     }
 
     /** Gives the recogniser back. Nothing may be called afterwards. */
     fun release() {
         listener = null
         disarmSilenceGuard()
-        runCatching { recognizer.destroy() }
+        try { recognizer.destroy() } catch (ignored: Exception) { }
     }
 
     /**
