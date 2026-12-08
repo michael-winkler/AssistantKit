@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.outlined.Check
@@ -321,6 +322,15 @@ private val WideTitleSize = 24.sp
 private val WideTitleLine = 30.sp
 
 
+/** The rounding of a menu - the host app's, softer than a card's. */
+private val MenuShape = RoundedCornerShape(18.dp)
+
+/** The hairline around a menu - as thin as the line between two rows of a group. */
+private val MenuBorderWidth = 1.dp
+
+/** The glyph of a menu entry - the host app's size. */
+private val MenuIconSize = 20.dp
+
 /** The disc of the bar's buttons: Material's 40 dp, 44 dp in the slim bar of a wide window. */
 private val LocalBarButtonSize = staticCompositionLocalOf { 40.dp }
 
@@ -359,9 +369,10 @@ internal fun AssistantMoreActions(
             }
         }
 
-        // Colour and rounding come from the theme, not from Material's defaults: a menu that
-        // stands in a different white and with a different corner radius than every other menu of
-        // the host app reads as a foreign body - which is exactly what a module must not look like.
+        // **The host app's menu, not Material's.** The apps draw every menu alike: the white of
+        // a card, a rounding of 18 dp, a hairline in the colour of the dividers and no shadow or
+        // tonal lift. The module's menu stood in the dialog colour with Material's rounding and
+        // shadow - beside the app's own menus a foreign body, which a module must not be.
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = dismiss,
@@ -369,8 +380,12 @@ internal fun AssistantMoreActions(
             // page margin. Material mirrors the shift in right-to-left.
             offset = DpOffset(x = -ActionTouchInset, y = 0.dp),
             properties = PopupProperties(focusable = true),
-            containerColor = assistantDialogBackgroundColor,
-            shape = MaterialTheme.shapes.large
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = MenuShape,
+            // Neither of the two - the hairline alone sets the white menu off the white cards.
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            border = BorderStroke(MenuBorderWidth, MaterialTheme.colorScheme.outlineVariant)
         ) {
             content(dismiss)
         }
@@ -391,7 +406,12 @@ internal fun AssistantMoreActionsItem(
     DropdownMenuItem(
         text = {
             Column {
-                Text(text = text)
+                Text(
+                    text = text,
+                    fontSize = 16.sp,
+                    lineHeight = 20.sp,
+                    color = if (enabled) assistantIconTintColor else assistantTextSecondaryColor
+                )
                 if (!supporting.isNullOrBlank()) {
                     Text(
                         text = supporting,
@@ -407,11 +427,14 @@ internal fun AssistantMoreActionsItem(
                 Text(text = it, color = assistantTextSecondaryColor, fontSize = 14.sp)
             }
         },
+        // **The glyphs of a menu are quiet**, as in the host app: recognised in passing, not seen
+        // first - so the softer tone and 20 dp, not the writing's colour at 24 dp.
         leadingIcon = {
             Icon(
                 imageVector = imageVector,
                 contentDescription = null,
-                tint = if (enabled) assistantIconTintColor else assistantTextSecondaryColor
+                modifier = Modifier.size(MenuIconSize),
+                tint = assistantTextSecondaryColor
             )
         },
         enabled = enabled,

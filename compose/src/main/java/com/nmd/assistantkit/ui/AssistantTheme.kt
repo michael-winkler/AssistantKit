@@ -77,11 +77,12 @@ val assistantBackgroundColor: Color
     get() = MaterialTheme.colorScheme.background
 
 /**
- * The ground of a dialog and of the dropdown menu.
+ * The ground of a dialog.
  *
- * Deliberately **not** the sheet colour: a menu floats over the screen and needs to lift off it, a
- * sheet *is* the screen for as long as it is open. In dark mode the menu is therefore a step
- * lighter than everything under it.
+ * Deliberately **not** the sheet colour: a dialog floats over the screen and needs to lift off it,
+ * a sheet *is* the screen for as long as it is open. In dark mode the dialog is therefore a step
+ * lighter than everything under it. The three-dot menu does not take it: it is drawn as the host
+ * app draws its menus, white with a hairline (see `AssistantMoreActions`).
  */
 val assistantDialogBackgroundColor: Color
     @Composable
