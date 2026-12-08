@@ -15,7 +15,12 @@ import org.junit.Test
  */
 class AssistantItemNumberTest {
 
-    private fun skill(id: String, ability: AssistantAbility, confirms: Boolean = false) = AssistantSkill(
+    private fun skill(
+        id: String,
+        ability: AssistantAbility,
+        confirms: Boolean = false,
+        impliedBy: Set<AssistantSemanticCategory> = emptySet()
+    ) = AssistantSkill(
         id = id,
         titleRes = 0,
         descriptionRes = 0,
@@ -23,7 +28,8 @@ class AssistantItemNumberTest {
         ability = ability,
         icon = AssistantIcon("ORDER", Icons.Outlined.Star),
         module = "orders",
-        confirms = confirms
+        confirms = confirms,
+        impliedBy = impliedBy
     )
 
     private val index = AssistantIndex(
@@ -66,5 +72,61 @@ class AssistantItemNumberTest {
         assertEquals("orders", understood("Auftrag"))
         assertEquals("orders", understood("Zeig mir 3 Aufträge"))
         assertEquals("orders", understood("Aufträge 2027"))
+    }
+
+    /**
+     * Where the words decide nothing - the lookup's own words are not in the sentence and every
+     * reading of the module scored the same - the catalogue's declaration names the one.
+     */
+    private val declared = AssistantIndex(
+        skills = listOf(
+            AssistantSkillEntry(
+                skill = skill("orders", AssistantAbility.OPEN),
+                title = "Aufträge",
+                description = "",
+                keywords = listOf("auftraege", "auftrag", "auftragsliste")
+            ),
+            AssistantSkillEntry(
+                skill = skill("orders_due", AssistantAbility.RUN),
+                title = "Fällige Aufträge",
+                description = "",
+                keywords = listOf("auftraege heute", "faellige auftraege")
+            ),
+            AssistantSkillEntry(
+                skill = skill(
+                    "order_cancel", AssistantAbility.FLOW, confirms = true,
+                    impliedBy = setOf(AssistantSemanticCategory.NUMBER)
+                ),
+                title = "Auftrag stornieren",
+                description = "",
+                keywords = listOf("auftrag stornieren")
+            ),
+            AssistantSkillEntry(
+                skill = skill(
+                    "order_lookup", AssistantAbility.RUN,
+                    impliedBy = setOf(AssistantSemanticCategory.NUMBER)
+                ),
+                title = "Auftrag suchen",
+                description = "",
+                keywords = listOf("referenz suchen")
+            )
+        ),
+        help = emptyList()
+    )
+
+    private fun declaredReading(query: String): String? =
+        (AssistantEngine.understand(query, declared) as? AssistantUnderstanding.Act)?.skill?.id
+
+    @Test
+    fun `the capability a number implies takes the item, with a verb or a question too`() {
+        assertEquals("order_lookup", declaredReading("Auftrag 2027003"))
+        assertEquals("order_lookup", declaredReading("Zeig mir den Auftrag Z_AB123456"))
+        assertEquals("order_lookup", declaredReading("Wo ist Auftrag 2027003"))
+    }
+
+    @Test
+    fun `a declared number neither takes a short one nor reaches what writes`() {
+        assertEquals("orders", declaredReading("Auftrag 2027"))
+        assertEquals("orders", declaredReading("Aufträge"))
     }
 }

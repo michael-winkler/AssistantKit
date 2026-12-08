@@ -22,6 +22,8 @@
    heading is reached. Date words never count for help; "wie viele" questions never get the
    help bonus. A day beside a door, or a span of hours in a statement that reached a reader,
    means the action the host declared with `impliedBy` - also when the verb is one of creating.
+   A door's word with a number of five digits and more names one item: the reading the host
+   declared with `impliedBy` NUMBER takes it (else a reader that scored close), never a writer.
 6. **Decide**: a clear winner is answered; close candidates are offered as chips; writing skills
    are never carried out on a guess (`AssistantRisk`). A verb of creating with a day and no
    subject asks back among the actions that day implies (`impliedBy`).

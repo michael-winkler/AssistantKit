@@ -954,7 +954,7 @@ object AssistantEngine {
         val bestSkill = skillScores.firstOrNull()
             ?.let { best -> preferAction(best, skillScores, tokens, index.stopWords) }
             ?.let { best -> preferReading(best, skillScores, meaning) }
-            ?.let { best -> preferItem(best, skillScores, meaning) }
+            ?.let { best -> preferItem(best, skillScores, available, meaning) }
             ?.let { best -> implied(best, available, meaning, hasAction, isQuestion) }
         val bestHelp = helpScores.firstOrNull()
 
@@ -1634,9 +1634,14 @@ object AssistantEngine {
     /**
      * **A door's word with a long number names one item behind the door.** "<list> 2027003" said
      * the word of a module's list and a number nobody counts with: a list cannot open one of its
-     * entries, so the door was a reading that ignored half the sentence. The item is what a reading
-     * capability of the same module fetches, so that one takes the door's place - on the terms of
-     * [preferReading], a capability that writes is never chosen this way.
+     * entries, so the door was a reading that ignored half the sentence.
+     *
+     * **Which capability takes the item.** The one of the same module the catalogue says a number
+     * implies ([AssistantSkill.impliedBy] with [AssistantSemanticCategory.NUMBER]) - a lookup that
+     * takes an item by its reference. Without such a declaration, a reading capability of the
+     * module that scored close enough on its own words; with neither the door stays. A capability
+     * that writes is never chosen this way. Unlike [implied], a verb or a question does not stop
+     * it: "Zeig mir <list> 2027003" and "Wo ist <list> 2027003" want the item all the same.
      *
      * **Why only a long number.** "Zeig mir 3 Einträge" or "die letzten 10" count; an amount or a
      * year is no name of an item. Five digits and more in one word is a reference - an order, a case,
@@ -1645,11 +1650,19 @@ object AssistantEngine {
     private fun preferItem(
         best: Pair<AssistantSkillEntry, Int>,
         scores: List<Pair<AssistantSkillEntry, Int>>,
+        available: List<AssistantSkillEntry>,
         meaning: AssistantMeaning
     ): Pair<AssistantSkillEntry, Int> {
         if (best.first.skill.ability != AssistantAbility.OPEN || best.first.skill.writes) return best
-        if (meaning.tokens.none(::namesItem)) return best
+        if (meaning.refuses || meaning.tokens.none(::namesItem)) return best
         val module = best.first.skill.module ?: return best
+
+        val declared = available.firstOrNull { entry ->
+            entry.skill.module == module &&
+                    !entry.skill.writes &&
+                    AssistantSemanticCategory.NUMBER in entry.skill.impliedBy
+        }
+        if (declared != null) return declared to best.second
 
         return scores.firstOrNull { (entry, points) ->
             entry.skill.module == module &&

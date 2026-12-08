@@ -165,6 +165,11 @@ data class AssistantSkill(
      * a span of two times of day. Read only when the sentence carries no verb of its own and asks
      * nothing - see `AssistantEngine.implied`. It never relaxes a confirmation: an action that
      * writes still asks for every value and for consent.
+     *
+     * [AssistantSemanticCategory.NUMBER] marks the lookup of one item by its reference: the
+     * subject with a number of five digits and more ("<list> 2027003") reaches this capability
+     * instead of the list, with or without a verb or a question - see `AssistantEngine.preferItem`.
+     * Only a capability that reads is taken this way.
      */
     val impliedBy: Set<AssistantSemanticCategory> = emptySet()
 ) {
