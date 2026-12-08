@@ -1915,7 +1915,12 @@ object AssistantEngine {
         // switched the dark mode on because the night mode begins with the word for "to". Only
         // the keyword may be the shorter of the two then: a particle written as a keyword still
         // begins the words that continue it.
-        shares(word, token) && !(token in PARTICLES && token.length < word.length) ->
+        //
+        // **Nor is a short word the start of one a letter longer.** "time" is not "timer", "plan"
+        // is not "plane": at four letters one more letter makes another word as often as another
+        // form, and the forms of such words are matched as themselves.
+        shares(word, token) && !(token in PARTICLES && token.length < word.length) &&
+                !(token.length == MIN_PREFIX_LENGTH && word.length == token.length + 1) ->
             SCORE_KEYWORD_PREFIX
 
         // **Last, and only for a word long enough to have a sound of its own.** Below six letters
