@@ -598,3 +598,247 @@ Zatrzymaj minutnik{ proszę|}
 {Wyłącz|Anuluj} {minutnik|odliczanie}
 Nie potrzebuję już minutnika
 {Makaron|Ciasto} {gotowy|gotowe}{, zatrzymaj minutnik|}
+
+# ---------------------------------------------------------------- Runda 4: mowa codzienna dla wszystkich funkcji
+
+## notes
+Masz dla mnie jakieś notatki
+Zabierz mnie do notatek
+Pokaż wszystko, co zapisałem
+{Moje bazgroły|Moje zapiski|Moje memo} {proszę|}
+Otwórz sekcję notatek
+
+## note_create
+Zapamiętaj to: {kod do bramy to 1234|miejsce parkingowe na trzecim piętrze}
+Dodaj notatkę: {kupić prezent dla mamy|umówić serwis auta}
+Szybko zapisz {numer zamówienia|ten adres|numer referencyjny}
+Nowa notatka o {wyjeździe|ogrodzie|remoncie}
+Zapisz proszę następujące jako notatkę
+Chcę coś podyktować do zapisania
+
+## note_count
+Powiedz, ile jest notatek
+Ile rzeczy zapisałem
+Jaka jest łączna liczba notatek
+
+## note_search
+Znajdź notatkę o {piecu|ubezpieczeniu|wycieczce szkolnej}
+Pisałem coś o {hotelu|weterynarzu|przepisie}, znajdź to
+Gdzie jest notatka z {hasłem do wifi|kodem do kłódki}
+Pokaż notatkę, w której jest mowa o {hydrauliku|właścicielu}
+
+## reminders
+Pokaż ustawione przypomnienia
+O czym masz mi przypominać
+Czy są jakieś nadchodzące przypomnienia
+
+## reminder_create
+Przypomnij mi {o piątej|za godzinę|jutro}, żeby {się rozciągnąć|zadzwonić do banku|sprawdzić piekarnik}
+Przypomnij mi po powrocie do domu, żeby {podlać kwiaty|naładować auto}
+Potrzebuję przypomnienia o {dentyście|paczce|spotkaniu} {jutro|w poniedziałek}
+Przypominaj mi {w każdy poniedziałek|każdego ranka}, żeby {wystawić śmieci|ćwiczyć}
+Nie pozwól mi zapomnieć {kupić mleko|zapłacić czynsz} {dziś wieczorem|w piątek}
+
+## reminder_clear
+Skasuj wszystkie moje przypomnienia
+Usuń każde przypomnienie
+Pozbądź się przypomnień, wszystkich
+
+## calendar
+Pokaż, jak wygląda mój miesiąc
+Otwórz mój terminarz
+Pokaż kalendarz na przyszły tydzień
+
+## appointment_create
+Wpisz {obiad z Tomkiem|rozmowę z bankiem|kawę z Anną} na {czwartek|jutro w południe|przyszły tydzień}
+Mam {badanie|rozmowę kwalifikacyjną|zebranie} {w poniedziałek|o dziewiątej}{, wpisz do kalendarza|}
+Dodaj {przedstawienie szkolne|koncert|wesele} do kalendarza
+Umów wizytę u {okulisty|weterynarza} na {wtorek|drugą}
+Zaplanuj {wideorozmowę|spotkanie} z {zespołem|Samem} {w środę|o trzeciej}
+
+## appointment_next
+Co jest następne w kalendarzu
+Czy coś mnie czeka {wkrótce|dzisiaj|później}
+Kiedy muszę wyjść na następne spotkanie
+Czy jestem wolny {po obiedzie|dziś wieczorem}
+Co mam {jutro|dziś po południu}
+
+## appointment_cancel
+Muszę odwołać {dentystę|spotkanie|kolację} {jutro|w piątek}
+Usuń {obiad z Tomkiem|rozmowę z bankiem} z kalendarza
+Odwołaj wszystko z {Anną|bankiem} {jutro|w tym tygodniu}
+Spotkanie zostało odwołane, usuń je
+
+## tasks
+Pokaż moją listę rzeczy do zrobienia
+Co jest na mojej liście zadań
+Otwórz zadania
+
+## task_create
+Dodaj {kupić kartkę urodzinową|zadzwonić do hydraulika|zarezerwować loty} do listy zadań
+Muszę pamiętać, żeby {naprawić półkę|odnowić paszport}, dodaj to do zadań
+Nowa pozycja na liście{: | }{zwrócić paczkę|kupić znaczki}
+Dodaj zadanie {podlać ogród|zapłacić rachunki} {na jutro|na weekend}
+
+## task_open
+Co zostało na mojej liście
+Które zadania są jeszcze otwarte
+Czego jeszcze nie odhaczyłem
+Co jeszcze muszę zrobić {dzisiaj|w tym tygodniu}
+
+## task_done
+{Skończyłem|Zrobiłem} {pranie|zakupy|raport}{, odhacz to|}
+Odhacz {kupić mleko|zadzwonić do mamy|umyć okna}
+Oznacz {koszenie trawnika|zeznanie podatkowe} jako {zrobione|skończone}
+Gotowe: {naprawić rower|posortować pocztę}
+
+## contacts
+Otwórz listę kontaktów
+Pokaż wszystkich w kontaktach
+Otwórz książkę adresową
+
+## contact_call
+Zadzwoń do {mamy|biura|Dawida|lekarza}{ proszę| teraz|}
+Połącz mnie z {siostrą|hydraulikiem|Tomkiem}
+Muszę porozmawiać z {Anną|bankiem|tatą}, zadzwoń
+Wybierz {babcię|dom|warsztat}
+
+## contact_add
+Dodaj nowy kontakt{: | }{Sam Taylor|dentysta|opiekunka}
+Zapisz numer {Michała|weterynarza|budowlańca}
+Zapisz ten numer jako {Tomek|Hydraulik|Praca}
+Dodaj {Jankę|firmę taksówkową} do książki adresowej
+
+## contact_search
+Jaki jest {numer|adres|email} {Anny|Tomka|babci}
+Znajdź {hydraulika|szkołę|pana Webera} w kontaktach
+Czy mam {numer|email} {Sama|właściciela}
+Gdzie mieszka {Paweł|ciocia}
+
+## settings
+Zabierz mnie do ustawień
+Otwórz ustawienia aplikacji
+Chcę zmienić ustawienia
+
+## dark_mode
+Włącz tryb nocny
+Możesz zrobić ciemniej
+Przełącz na ciemny motyw
+Użyj jasnego motywu
+
+## silent_mode
+Wycisz {aplikację|wszystkie dźwięki}
+Wyłącz {dźwięki|piknięcia}
+Ustaw aplikację na cicho
+Włącz z powrotem dźwięk
+
+## language
+Zmień język aplikacji na {niemiecki|angielski|czeski}
+Chcę aplikację po {polsku|czesku|niemiecku}
+Ustaw język na {angielski|polski}
+
+## shopping
+Co muszę kupić
+Pokaż listę zakupów
+Co jest na liście do sklepu
+
+## shopping_add
+Dodaj {jabłka|kawę|worki na śmieci|mydło} do listy zakupów
+Potrzebuję {więcej mleka|chleba|jajek}, dodaj do zakupów
+Lista zakupów{: | }{ser|pomidory|baterie}
+
+## shopping_clear
+Wyczyść listę zakupów
+Zrobiłem zakupy, opróżnij listę
+Usuń wszystko z listy zakupów
+
+## alarms
+Pokaż moje budziki
+Jakie mam budziki
+Na którą jest ustawiony budzik
+
+## alarm_create
+Ustaw budzik na {szóstą trzydzieści|siódmą|piątą} {jutro|w poniedziałek|}
+Obudź mnie {o szóstej|wcześnie jutro}
+Muszę wstać o {piątej|szóstej}, nastaw budzik
+
+## alarm_off
+Wyłącz budzik {na jutro|na weekend|}
+Bez budzików {jutro|w niedzielę}
+Wyłącz wszystkie budziki
+Śpię dłużej, wyłącz budzik
+
+## timer
+Pokaż minutnik
+Ile czasu zostało
+Czy minutnik jeszcze odlicza
+
+## timer_start
+Ustaw minutnik na {pięć|dziesięć|dwadzieścia} minut
+Minutnik do {jajek|makaronu|piekarnika}: {osiem|dziesięć} minut
+Odliczaj {dziesięć|pięć} minut
+Włącz minutnik na {godzinę|trzydzieści minut}
+
+## timer_stop
+Zatrzymaj minutnik
+Anuluj odliczanie
+Wyłącz minutnik
+Jedzenie gotowe, zatrzymaj minutnik
+
+## messages
+Otwórz wiadomości
+Pokaż skrzynkę odbiorczą
+Co napisał {Tomek|tata}
+Otwórz czat z {Anną|grupą}
+
+## message_send
+Napisz do {Tomka|mamy|grupy}, że {się spóźnię|zaraz będę|dziękuję}
+Wyślij {Annie|tacie} wiadomość: {do zobaczenia|zadzwoń}
+Napisz {Lisie|siostrze}, że {kolacja o siódmej|jestem w domu}
+Powiedz {grupie|Samowi}, że nie dam rady
+
+## message_unread
+Są nowe wiadomości
+Czy mam nieprzeczytane wiadomości
+Kto do mnie napisał
+Przeczytaj nowe wiadomości
+
+## photos
+Otwórz zdjęcia
+Pokaż moje zdjęcia
+Otwórz galerię
+
+## photo_last
+Pokaż ostatnie zdjęcie, które zrobiłem
+Jakie było moje ostatnie zdjęcie
+Otwórz najnowsze zdjęcie
+
+## photo_share
+Wyślij {to zdjęcie|zdjęcie} do {Anny|mamy}
+Udostępnij zdjęcia z {wakacji|urodzin} {rodzinie|Tomkowi}
+Udostępnij moje ostatnie zdjęcie
+
+## documents
+Otwórz moje pliki
+Pokaż moje dokumenty
+Gdzie są moje pliki
+
+## document_search
+Znajdź {umowę|fakturę|list} {z banku|na mieszkanie}
+Przeszukaj pliki w poszukiwaniu {umowy najmu|ubezpieczenia}
+Gdzie jest PDF o {samochodzie|szkole}
+
+## document_recent
+Jakie dokumenty ostatnio otwierałem
+Pokaż ostatnie pliki
+Który plik ostatnio edytowałem
+
+## profile
+Otwórz mój profil
+Pokaż moje konto
+Przejdź do ustawień konta
+
+## sign_out
+Wyloguj mnie
+Wyloguj się z aplikacji
+Chcę się wylogować

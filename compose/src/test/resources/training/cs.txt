@@ -598,3 +598,247 @@ Zastav minutku{ prosím|}
 {Vypni|Zruš} {minutku|odpočet}
 Minutku už nepotřebuju
 {Těstoviny jsou hotové|Koláč je hotový}{, zastav minutku|}
+
+# ---------------------------------------------------------------- Kolo 4: každodenní řeč pro všechny funkce
+
+## notes
+Máš pro mě nějaké poznámky
+Vezmi mě do poznámek
+Ukaž všechno, co jsem si zapsal
+{Moje čmáranice|Moje zápisky|Moje memo} {prosím|}
+Otevři sekci poznámek
+
+## note_create
+Zapamatuj si: {kód k bráně je 1234|parkovací místo ve třetím patře}
+Přidej poznámku: {koupit dárek pro mámu|objednat servis auta}
+Rychle zapiš {číslo objednávky|tuhle adresu|referenční číslo}
+Nová poznámka o {výletu|zahradě|rekonstrukci}
+Ulož prosím následující jako poznámku
+Chci něco nadiktovat k uložení
+
+## note_count
+Řekni, kolik je poznámek
+Kolik věcí jsem si zapsal
+Jaký je celkový počet poznámek
+
+## note_search
+Najdi poznámku o {kotli|pojištění|školním výletu}
+Psal jsem něco o {hotelu|veterináři|receptu}, najdi to
+Kde je poznámka s {heslem k wifi|kódem k zámku}
+Ukaž poznámku, kde se píše o {instalatérovi|pronajímateli}
+
+## reminders
+Ukaž nastavené připomínky
+Co mi máš připomenout
+Jsou nějaké nadcházející připomínky
+
+## reminder_create
+Připomeň mi {v pět|za hodinu|zítra}, abych {se protáhl|zavolal do banky|zkontroloval troubu}
+Připomeň mi, až přijdu domů, abych {zalil květiny|nabil auto}
+Potřebuju připomínku na {zubaře|balík|schůzku} {zítra|v pondělí}
+Připomínej mi {každé pondělí|každé ráno}, abych {vynesl popelnici|cvičil}
+Nenech mě zapomenout {koupit mléko|zaplatit nájem} {dnes večer|v pátek}
+
+## reminder_clear
+Smaž všechny moje připomínky
+Odstraň každou připomínku
+Zbav se připomínek, všech
+
+## calendar
+Ukaž, jak vypadá můj měsíc
+Otevři můj diář
+Ukaž kalendář na příští týden
+
+## appointment_create
+Zapiš {oběd s Tondou|hovor s bankou|kávu s Annou} na {čtvrtek|zítra v poledne|příští týden}
+Mám {prohlídku|pohovor|poradu} {v pondělí|v devět}{, zapiš to do kalendáře|}
+Přidej {školní představení|koncert|svatbu} do kalendáře
+Domluv návštěvu u {očaře|veterináře} na {úterý|druhou}
+Naplánuj {videohovor|schůzku} s {týmem|Samem} {ve středu|ve tři}
+
+## appointment_next
+Co je další v kalendáři
+Čeká mě něco {brzy|dnes|později}
+Kdy musím vyrazit na další schůzku
+Jsem volný {po obědě|dnes večer}
+Co mám {zítra|dnes odpoledne}
+
+## appointment_cancel
+Musím zrušit {zubaře|schůzku|večeři} {zítra|v pátek}
+Odstraň {oběd s Tondou|hovor s bankou} z kalendáře
+Zruš všechno s {Annou|bankou} {zítra|tento týden}
+Schůzka byla zrušena, smaž ji
+
+## tasks
+Ukaž můj seznam úkolů
+Co je na mém seznamu úkolů
+Otevři úkoly
+
+## task_create
+Přidej {koupit přání k narozeninám|zavolat instalatérovi|zarezervovat lety} na seznam úkolů
+Musím nezapomenout {opravit poličku|obnovit pas}, přidej to do úkolů
+Nová položka na seznamu{: | }{vrátit balík|koupit známky}
+Přidej úkol {zalít zahradu|zaplatit účty} {na zítra|na víkend}
+
+## task_open
+Co zbývá na mém seznamu
+Které úkoly jsou ještě otevřené
+Co jsem ještě neodškrtl
+Co ještě musím udělat {dnes|tento týden}
+
+## task_done
+{Dokončil jsem|Udělal jsem} {praní|nákup|zprávu}{, odškrtni to|}
+Odškrtni {koupit mléko|zavolat mámě|umýt okna}
+Označ {sekání trávníku|daňové přiznání} jako {hotové|dokončené}
+Hotovo: {opravit kolo|roztřídit poštu}
+
+## contacts
+Otevři seznam kontaktů
+Ukaž všechny v kontaktech
+Otevři adresář
+
+## contact_call
+Zavolej {mámě|do kanceláře|Davidovi|doktorovi}{ prosím| teď|}
+Spoj mě se {sestrou|instalatérem|Tondou}
+Musím mluvit s {Annou|bankou|tátou}, zavolej
+Vytoč {babičku|domů|servis}
+
+## contact_add
+Přidej nový kontakt{: | }{Sam Taylor|zubař|chůva}
+Ulož číslo {Michala|veterináře|stavaře}
+Ulož tohle číslo jako {Tonda|Instalatér|Práce}
+Přidej {Janu|taxislužbu} do adresáře
+
+## contact_search
+Jaké je {číslo|adresa|email} {Anny|Tondy|babičky}
+Najdi {instalatéra|školu|pana Webera} v kontaktech
+Mám {číslo|email} na {Sama|pronajímatele}
+Kde bydlí {Pavel|teta}
+
+## settings
+Vezmi mě do nastavení
+Otevři nastavení aplikace
+Chci změnit nastavení
+
+## dark_mode
+Zapni noční režim
+Můžeš to ztmavit
+Přepni na tmavý vzhled
+Použij světlý vzhled
+
+## silent_mode
+Ztlum {aplikaci|všechny zvuky}
+Vypni {zvuky|pípání}
+Dej aplikaci na tichý režim
+Zapni zase zvuk
+
+## language
+Změň jazyk aplikace na {němčinu|angličtinu|polštinu}
+Chci aplikaci v {češtině|polštině|němčině}
+Nastav jazyk na {angličtinu|češtinu}
+
+## shopping
+Co musím koupit
+Ukaž nákupní seznam
+Co je na seznamu do obchodu
+
+## shopping_add
+Přidej {jablka|kávu|pytle na odpadky|mýdlo} na nákupní seznam
+Potřebuju {další mléko|chleba|vejce}, přidej to na nákup
+Nákupní seznam{: | }{sýr|rajčata|baterie}
+
+## shopping_clear
+Vymaž nákupní seznam
+Nakoupil jsem, vyprázdni seznam
+Smaž všechno z nákupního seznamu
+
+## alarms
+Ukaž moje budíky
+Jaké mám budíky
+Na kolik je nastavený budík
+
+## alarm_create
+Nastav budík na {šest třicet|sedm|pět} {zítra|v pondělí|}
+Vzbuď mě {v šest|brzy zítra}
+Musím vstávat v {pět|šest}, nastav budík
+
+## alarm_off
+Vypni budík {na zítra|na víkend|}
+Bez budíků {zítra|v neděli}
+Vypni všechny budíky
+Budu spát déle, vypni budík
+
+## timer
+Ukaž minutku
+Kolik času zbývá
+Odpočítává ještě minutka
+
+## timer_start
+Nastav minutku na {pět|deset|dvacet} minut
+Minutka na {vajíčka|těstoviny|troubu}: {osm|deset} minut
+Odpočítej {deset|pět} minut
+Spusť minutku na {hodinu|třicet minut}
+
+## timer_stop
+Zastav minutku
+Zruš odpočet
+Vypni minutku
+Jídlo je hotové, zastav minutku
+
+## messages
+Otevři zprávy
+Ukaž doručenou poštu
+Co napsal {Tonda|táta}
+Otevři chat s {Annou|skupinou}
+
+## message_send
+Napiš {Tondovi|mámě|skupině}, že {přijdu pozdě|hned jsem tam|děkuju}
+Pošli {Anně|tátovi} zprávu: {uvidíme se|zavolej mi}
+Napiš {Lucii|sestře}, že {večeře je v sedm|jsem doma}
+Řekni {skupině|Samovi}, že to nestihnu
+
+## message_unread
+Jsou nové zprávy
+Mám nepřečtené zprávy
+Kdo mi napsal
+Přečti nové zprávy
+
+## photos
+Otevři fotky
+Ukaž moje fotky
+Otevři galerii
+
+## photo_last
+Ukaž poslední fotku, kterou jsem vyfotil
+Jaká byla moje poslední fotka
+Otevři nejnovější fotku
+
+## photo_share
+Pošli {tuhle fotku|fotku} {Anně|mámě}
+Sdílej fotky z {dovolené|narozenin} s {rodinou|Tondou}
+Sdílej moji poslední fotku
+
+## documents
+Otevři moje soubory
+Ukaž moje dokumenty
+Kde jsou moje soubory
+
+## document_search
+Najdi {smlouvu|fakturu|dopis} {z banky|k bytu}
+Prohledej soubory a najdi {nájemní smlouvu|pojištění}
+Kde je PDF o {autě|škole}
+
+## document_recent
+Jaké dokumenty jsem nedávno otevřel
+Ukaž nedávné soubory
+Který soubor jsem naposledy upravoval
+
+## profile
+Otevři můj profil
+Ukaž můj účet
+Přejdi do nastavení účtu
+
+## sign_out
+Odhlas mě
+Odhlas se z aplikace
+Chci se odhlásit

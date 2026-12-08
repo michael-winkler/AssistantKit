@@ -745,3 +745,272 @@ Stop the timer{ please| now|}
 I don't need the timer anymore
 Cancel the {timer|countdown}
 {The pasta|The cake|The pizza} is done{, stop the timer|, timer off|}
+
+# ---------------------------------------------------------------- Round 4: everyday speech across all skills
+
+## notes
+Got any notes for me
+Take me to the notes section
+I keep my ideas in the notes, open them
+{Display|Bring up} {everything|all} I've {written|noted}
+My {scribbles|jottings|memos} please
+
+## note_create
+{Remember|Keep} this {for me|for later}: {the gate code is 1234|the parking spot is level three}
+Let me dictate something to save
+{Add|Make} a note saying {buy a present for mum|book the car service}
+{Quickly|Real quick} write down {the order number|the reference|this address}
+New memo about {the trip|the garden|the renovation}
+Please save the following as a note
+
+## note_count
+Tell me how many notes there are
+How many things have I written down
+What's the total number of my notes
+Count up my memos
+
+## note_search
+Look up {my|the} note {on|about} {the boiler|the insurance|the school trip}
+I wrote something about {the hotel|the vet|the recipe}, find it
+Where's that note {about|with} {the wifi password|the bike lock code}
+Search through my memos for {paint colours|gift ideas}
+Pull up the note that mentions {the plumber|the landlord}
+
+## reminders
+List the reminders I have set
+What am I being reminded of
+Any reminders coming up
+Pull up my alerts
+
+## reminder_create
+{Ping|Nudge} me {at five|in an hour|tomorrow} to {stretch|call the bank|check the oven}
+Remind me when I get home to {water the plants|charge the car}
+I need a reminder {for the dentist|about the parcel|for the meeting} {tomorrow|on Monday}
+Remind me {every Monday|each morning|daily} to {take out the bins|exercise}
+Set me a reminder {to call back|for the bill} {at four|later today}
+Don't let me forget to {buy milk|pay rent} {tonight|on Friday}
+
+## reminder_clear
+Wipe all my reminders
+Clear out every reminder I have
+Get rid of the reminders, all of them
+Remove all reminders please
+
+## calendar
+Show me what my month looks like
+Open my schedule
+Let me see the calendar for next week
+Bring up the calendar view
+
+## appointment_create
+{Pencil in|Book in|Put down} {lunch with Tom|a call with the bank|coffee with Anna} {for Thursday|tomorrow at noon|next week}
+I've got {a check-up|an interview|a meeting} {on Monday|at nine|next Friday}{, put it in my calendar|, add it|}
+Add {the school play|the concert|the wedding} {to my calendar|on Saturday}
+Make an appointment with {the optician|the vet|the bank} {for Tuesday|at two}
+Schedule {a video call|a catch-up} {with the team|with Sam} {on Wednesday|at three}
+Create a calendar event {for dinner|for the barbecue} {on Friday|at seven}
+
+## appointment_next
+What's next on my calendar
+Anything coming up {soon|today|later}
+When do I have to leave for my next appointment
+What's the next thing on my schedule
+Am I free {after lunch|tonight|this evening}
+What have I got on {tomorrow|this afternoon}
+
+## appointment_cancel
+I need to cancel {my|the} {dentist|meeting|dinner} {tomorrow|on Friday}
+{Scrap|Drop} {the|my} {meeting|appointment} {at two|on Monday}
+Remove {lunch with Tom|the call with the bank} from my calendar
+Cancel everything with {Anna|the bank} {tomorrow|this week}
+{The meeting|My appointment} {got|has been} cancelled, take it out
+
+## tasks
+Show me my to-do list
+What's on my list of tasks
+Open the task app
+Let me see my jobs
+
+## task_create
+{Add|Put} {buy a birthday card|call the plumber|book flights} {to|on} my to-do list
+I need to remember to {fix the shelf|renew my passport}, add it to my tasks
+Make a to-do {for|to} {clean the oven|sort the photos}
+New item on my list{: | }{return the parcel|buy stamps}
+Add a task {to|for} {water the garden|pay the bills} {tomorrow|this weekend}
+
+## task_open
+What's left on my to-do list
+Which of my tasks are still open
+What haven't I ticked off
+Anything left to do
+What do I still need to do {today|this week}
+Show me my unfinished jobs
+
+## task_done
+I've {finished|done|completed} {the laundry|the shopping|the report}{, tick it off|}
+{Check|Tick|Cross} off {buy milk|call mum|clean the windows}
+Mark {mow the lawn|the tax return} as {done|complete|finished}
+That task is done: {fix the bike|sort the mail}
+Done with {the dishes|the ironing}, mark it
+
+## contacts
+Open my contact list
+Show me everyone in my contacts
+Bring up my address book
+Let me see my contacts
+
+## contact_call
+{Phone|Ring|Call} {my mum|the office|Dave|the doctor} {please|now|}
+Get {my sister|the plumber|Tom} on the line
+I need to speak to {Anna|the bank|my dad}, call {her|them|him}
+Dial {grandma|home|the garage} for me
+Make a phone call to {Lisa|the school}
+
+## contact_add
+Add {a new|this} {contact|number}: {Sam Taylor|the dentist|the babysitter}
+Save {Mike's|the vet's|the builder's} number
+Store {this|that} {number|contact} under {Tom|Plumber|Work}
+Put {Jenny|the taxi company} in my address book
+Create a contact {for|called} {Uncle Bob|the gym}
+
+## contact_search
+What's {Anna's|Tom's|grandma's} {number|address|email}
+Look up {the plumber|the school|Mr Weber} in my contacts
+Find {Lisa's|the dentist's} {phone number|contact details}
+Do I have {Sam's|the landlord's} {number|email}
+Where does {Paul|my aunt} live
+
+## settings
+Take me to the settings
+Open the app settings
+I want to change some settings
+Show me the options
+
+## dark_mode
+{Turn|Switch} on night mode
+Can you make it darker
+Go dark mode
+{Switch|Turn} the dark theme {on|off}
+Use the light theme
+
+## silent_mode
+{Mute|Silence} {the app|all sounds|notifications sounds}
+Turn off the {sounds|beeps|noises}
+Put the app on silent
+No sound please
+{Unmute|Turn the sound back on}
+
+## language
+Change the app language to {German|English|Polish|Czech}
+I'd like the app in {Polish|Czech|German}
+Switch the language {please|to English}
+Set the language to {English|German}
+
+## shopping
+What do I need to buy
+Show me my grocery list
+Open the shopping list
+What's on the list for the shop
+
+## shopping_add
+{Add|Put} {apples|coffee|bin bags|soap} on the shopping list
+{We need|I need} {more milk|bread|eggs}{, add it to the shopping list|}
+Shopping list: {cheese|tomatoes|batteries}
+Add {orange juice|cereal|dog food} to the grocery list
+
+## shopping_clear
+Clear the shopping list
+I've done the shopping, empty the list
+Delete everything on the grocery list
+
+## alarms
+Show me my alarms
+What alarms have I got
+When is my alarm set for
+
+## alarm_create
+{Set|Put} an alarm for {six thirty|seven|five am} {tomorrow|on Monday|}
+Wake me up {at six|at half past seven|early tomorrow}
+I need to be up at {five|six}, set an alarm
+New alarm {at seven|for eight o'clock}
+
+## alarm_off
+Turn off my alarm {for tomorrow|for the weekend|}
+No alarms {tomorrow|on Sunday}
+Disable all alarms
+I'm sleeping in, turn the alarm off
+
+## timer
+Show the timer
+How much time is left
+Is the timer still going
+
+## timer_start
+{Set|Start} a {five|ten|twenty} minute timer
+Timer for {the eggs|the pasta|the oven}: {eight|ten|twelve} minutes
+Count down from {ten|five} minutes
+Start a timer for {an hour|thirty minutes}
+
+## timer_stop
+Stop the timer
+Cancel the countdown
+Turn the timer off
+The food is ready, stop the timer
+
+## messages
+Open my messages
+Show me my inbox
+What did {Tom|mum} say
+Open the chat with {Anna|the group}
+
+## message_send
+{Text|Message} {Tom|mum|the group} {that I'm running late|I'll be there soon|thanks}
+Send {Anna|dad} a message saying {see you soon|call me}
+Write to {Lisa|my sister} that {dinner is at seven|I'm home}
+Tell {the group|Sam} I can't make it
+
+## message_unread
+Any new messages
+Do I have unread messages
+Who has messaged me
+Read my new messages
+
+## photos
+Open my photos
+Show me my pictures
+Open the gallery
+
+## photo_last
+Show me the last picture I took
+What was my latest photo
+Open the most recent photo
+
+## photo_share
+Send {this photo|the picture} to {Anna|mum}
+Share the {holiday|birthday} pictures with {the family|Tom}
+Share my latest photo
+
+## documents
+Open my files
+Show me my documents
+Where are my files
+
+## document_search
+Find the {contract|invoice|letter} {from the bank|for the flat}
+Search my files for {the lease|the insurance}
+Where is the PDF {about|from} {the car|the school}
+
+## document_recent
+What documents did I open recently
+Show my recent files
+Which file did I edit last
+
+## profile
+Open my profile
+Show my account
+Go to my account settings
+
+## sign_out
+Log me out
+Sign out of the app
+I want to log out
