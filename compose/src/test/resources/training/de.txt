@@ -809,3 +809,274 @@ Ich {brauche|suche} {die Nummer|die E-Mail-Adresse} von {Ben|der Nachbarin}
 {Brich|Brech} den {Timer|Countdown} ab
 {Hör|Hört} {mit dem Timer|auf zu zählen} auf
 {Die Nudeln|Der Kuchen|Die Pizza} {ist|sind} {schon |}fertig{, Timer aus|, stopp den Timer|}
+
+# ---------------------------------------------------------------- Runde 4: Alltagssprache über alle Funktionen
+
+## notes
+Hast du Notizen für mich
+Bring mich zu den Notizen
+Ich hab meine Ideen in den Notizen, mach sie auf
+{Zeig|Hol} mir alles, was ich {aufgeschrieben|notiert} habe
+Meine {Zettel|Stichpunkte|Merkzettel} bitte
+Wo sind meine Gedankenstützen
+
+## note_create
+{Merk|Behalt} dir das{ für später|}: {der Torcode ist 1234|der Parkplatz ist auf Ebene drei}
+Ich will was diktieren, das du speicherst
+{Schreib|Mach} eine Notiz: {Geschenk für Mama kaufen|Inspektion fürs Auto buchen}
+Schreib {schnell|kurz} {die Bestellnummer|das Aktenzeichen|diese Adresse} auf
+Neuer Merkzettel {zur Reise|zum Garten|zur Renovierung}
+Speicher bitte Folgendes als Notiz
+Halt {das|folgendes} {kurz |}fest: {Zählerstand 4711|WLAN Gast heißt Sonne}
+
+## note_count
+Sag mir, wie viele Notizen es gibt
+Wie viel hab ich schon aufgeschrieben
+Wie hoch ist die Zahl meiner Notizen
+Zähl meine Merkzettel
+
+## note_search
+{Schlag|Such} {meine|die} Notiz {zur Heizung|zur Versicherung|zum Schulausflug} nach
+Ich hab was über {das Hotel|den Tierarzt|das Rezept} geschrieben, finde es
+Wo ist die Notiz {mit dem WLAN-Passwort|mit dem Code fürs Fahrradschloss}
+Durchsuch meine Merkzettel nach {Wandfarben|Geschenkideen}
+Hol die Notiz, in der {der Klempner|der Vermieter} vorkommt
+
+## reminders
+Liste die Erinnerungen auf, die ich gestellt habe
+Woran erinnerst du mich
+Kommen bald Erinnerungen
+Zeig meine Hinweise
+
+## reminder_create
+{Gib mir Bescheid|Schubs mich an} {um fünf|in einer Stunde|morgen}, {damit ich mich dehne|dass ich die Bank anrufe|wegen dem Ofen}
+Erinnere mich, wenn ich zu Hause bin, an {die Blumen|das Auto laden}
+Ich brauche eine Erinnerung {an den Zahnarzt|wegen dem Paket|für das Meeting} {morgen|am Montag}
+Erinnere mich {jeden Montag|jeden Morgen|täglich} {an die Mülltonnen|ans Training}
+Stell mir eine Erinnerung {zum Rückruf|für die Rechnung} {um vier|später am Tag}
+Lass mich nicht vergessen, {Milch zu kaufen|die Miete zu zahlen} {heute Abend|am Freitag}
+
+## reminder_clear
+Lösch alle meine Erinnerungen
+Räum alle Erinnerungen weg
+Weg mit den Erinnerungen, und zwar allen
+Entferne bitte sämtliche Erinnerungen
+
+## calendar
+Zeig mir, wie mein Monat aussieht
+Öffne meinen Terminplaner
+Lass mich den Kalender für nächste Woche sehen
+Kalenderansicht bitte
+
+## appointment_create
+{Trag|Merk} {Mittagessen mit Tom|ein Telefonat mit der Bank|Kaffee mit Anna} {für Donnerstag|morgen Mittag|nächste Woche} ein
+Ich hab {eine Vorsorge|ein Vorstellungsgespräch|eine Besprechung} {am Montag|um neun|nächsten Freitag}{, trag es ein|, in den Kalender damit|}
+Pack {die Schulaufführung|das Konzert|die Hochzeit} {in den Kalender|auf Samstag}
+Mach einen Termin beim {Optiker|Tierarzt|Bankberater} {für Dienstag|um zwei}
+Plan {einen Videocall|ein Treffen} {mit dem Team|mit Sam} {am Mittwoch|um drei}
+Leg einen Kalendereintrag {fürs Abendessen|fürs Grillen} {am Freitag|um sieben} an
+
+## appointment_next
+Was steht als Nächstes im Kalender
+Steht {bald|heute|später} was an
+Wann muss ich zum nächsten Termin los
+Was ist das Nächste auf meinem Plan
+Bin ich {nach dem Mittag|heute Abend} frei
+Was hab ich {morgen|heute Nachmittag} vor
+
+## appointment_cancel
+Ich muss {den Zahnarzt|das Meeting|das Abendessen} {morgen|am Freitag} absagen
+{Streich|Kipp} {das Meeting|den Termin} {um zwei|am Montag}
+Nimm {das Mittagessen mit Tom|den Anruf mit der Bank} aus dem Kalender
+Sag alles mit {Anna|der Bank} {morgen|diese Woche} ab
+{Das Meeting|Mein Termin} wurde abgesagt, nimm es raus
+
+## tasks
+Zeig mir meine To-do-Liste
+Was steht auf meiner Aufgabenliste
+Öffne die Aufgaben
+Meine Erledigungen bitte
+
+## task_create
+{Setz|Pack} {Geburtstagskarte kaufen|Klempner anrufen|Flüge buchen} auf meine To-do-Liste
+Ich muss {das Regal reparieren|den Pass verlängern}, nimm das in die Aufgaben auf
+Mach ein To-do {zum Ofen putzen|für die Fotos sortieren}
+Neuer Punkt auf der Liste{: | }{Paket zurückschicken|Briefmarken kaufen}
+Neue Aufgabe {Garten gießen|Rechnungen zahlen} {für morgen|fürs Wochenende}
+
+## task_open
+Was ist noch auf meiner Liste offen
+Welche Aufgaben sind noch nicht erledigt
+Was hab ich noch nicht abgehakt
+Gibt es noch was zu tun
+Was muss ich {heute|diese Woche} noch machen
+Zeig mir meine unerledigten Sachen
+
+## task_done
+Ich bin mit {der Wäsche|dem Einkauf|dem Bericht} fertig{, abhaken|}
+{Streich|Hak} {Milch kaufen|Mama anrufen|Fenster putzen} {ab|durch}
+{Rasen mähen|Steuererklärung} ist {durch|geschafft|erledigt}
+Erledigt: {Fahrrad reparieren|Post sortieren}
+Fertig mit {dem Abwasch|dem Bügeln}, markier es
+
+## contacts
+Öffne meine Kontaktliste
+Zeig alle in meinen Kontakten
+Mach das Adressbuch auf
+Lass mich meine Kontakte sehen
+
+## contact_call
+{Ruf|Klingel} {meine Mama|das Büro|Dave|den Arzt} an{ bitte| jetzt|}
+Verbinde mich mit {meiner Schwester|dem Klempner|Tom}
+Ich muss mit {Anna|der Bank|Papa} sprechen, ruf {sie|ihn} an
+Wähl {Oma|daheim|die Werkstatt} für mich
+Telefonier mit {Lisa|der Schule}
+
+## contact_add
+Neuer Kontakt{: | }{Sam Taylor|der Zahnarzt|die Babysitterin}
+Speicher {Mikes|die Nummer vom Tierarzt|die Nummer vom Bauleiter}
+Leg {diese Nummer|den Kontakt} unter {Tom|Klempner|Arbeit} ab
+Pack {Jenny|das Taxiunternehmen} ins Adressbuch
+Mach einen Kontakt {für|namens} {Onkel Bernd|das Fitnessstudio}
+
+## contact_search
+Wie lautet {Annas|Toms|Omas} {Nummer|Adresse|E-Mail}
+{Schlag|Such} {den Klempner|die Schule|Herrn Weber} in meinen Kontakten nach
+Finde {Lisas|die} {Telefonnummer|Kontaktdaten}{ vom Zahnarzt|}
+Hab ich {Sams|die} {Nummer|E-Mail}{ vom Vermieter|}
+Wo wohnt {Paul|meine Tante}
+
+## settings
+Bring mich zu den Einstellungen
+Öffne die App-Einstellungen
+Ich will ein paar Einstellungen ändern
+Zeig mir die Optionen
+
+## dark_mode
+Schalt den Nachtmodus ein
+Kannst du es dunkler machen
+Dunkles Design {an|bitte}
+{Schalt|Mach} das dunkle Design {an|aus}
+Nimm das helle Design
+
+## silent_mode
+Stell {die App|alle Töne} {stumm|leise}
+Mach die {Töne|Pieptöne|Geräusche} aus
+Schalt die App auf lautlos
+Kein Ton bitte
+Ton wieder {an|einschalten}
+
+## language
+Stell die App-Sprache auf {Deutsch|Englisch|Polnisch|Tschechisch}
+Ich hätte die App gern auf {Polnisch|Tschechisch|Englisch}
+{Wechsel|Ändere} bitte die Sprache{ auf Englisch|}
+Sprache auf {Englisch|Deutsch} stellen
+
+## shopping
+Was muss ich kaufen
+Zeig mir meine Einkaufsliste
+Mach die Einkaufsliste auf
+Was steht auf dem Zettel für den Laden
+
+## shopping_add
+{Setz|Schreib} {Äpfel|Kaffee|Müllbeutel|Seife} auf die Einkaufsliste
+{Wir brauchen|Ich brauche} {mehr Milch|Brot|Eier}{, auf die Einkaufsliste damit|}
+Einkaufsliste{: | }{Käse|Tomaten|Batterien}
+{Orangensaft|Müsli|Hundefutter} auf die Einkaufsliste
+
+## shopping_clear
+Leere die Einkaufsliste
+Ich war einkaufen, mach die Liste leer
+Lösch alles auf der Einkaufsliste
+
+## alarms
+Zeig mir meine Wecker
+Welche Wecker hab ich
+Wann klingelt mein Wecker
+
+## alarm_create
+Stell einen Wecker {auf halb sieben|auf sieben|auf fünf Uhr} {morgen|am Montag|}
+Weck mich {um sechs|um halb acht|morgen früh}
+Ich muss um {fünf|sechs} raus, stell einen Wecker
+Neuer Wecker {um sieben|für acht Uhr}
+
+## alarm_off
+Schalt meinen Wecker {für morgen|fürs Wochenende|} aus
+Kein Wecker {morgen|am Sonntag}
+Deaktivier alle Wecker
+Ich schlafe aus, mach den Wecker aus
+
+## timer
+Zeig den Timer
+Wie viel Zeit ist noch übrig
+Läuft der Timer noch
+
+## timer_start
+{Stell|Starte} einen Timer {auf fünf|auf zehn|auf zwanzig} Minuten
+Timer für {die Eier|die Nudeln|den Ofen}: {acht|zehn|zwölf} Minuten
+Zähl {zehn|fünf} Minuten runter
+Starte einen Timer für {eine Stunde|dreißig Minuten}
+
+## timer_stop
+Stopp den Timer
+Brich den Countdown ab
+Mach den Timer aus
+Das Essen ist fertig, Timer stoppen
+
+## messages
+Öffne meine Nachrichten
+Zeig mir den Posteingang
+Was hat {Tom|Mama} geschrieben
+Öffne den Chat mit {Anna|der Gruppe}
+
+## message_send
+Schreib {Tom|Mama|der Gruppe}, {dass ich später komme|dass ich gleich da bin|danke}
+Schick {Anna|Papa} eine Nachricht: {bis gleich|ruf mich an}
+Schreib {Lisa|meiner Schwester}, dass {es um sieben Essen gibt|ich zu Hause bin}
+Sag {der Gruppe|Sam}, dass ich es nicht schaffe
+
+## message_unread
+Gibt es neue Nachrichten
+Hab ich ungelesene Nachrichten
+Wer hat mir geschrieben
+Lies mir die neuen Nachrichten vor
+
+## photos
+Öffne meine Fotos
+Zeig mir meine Bilder
+Mach die Galerie auf
+
+## photo_last
+Zeig mir das letzte Bild, das ich gemacht habe
+Was war mein neuestes Foto
+Öffne das jüngste Foto
+
+## photo_share
+Schick {dieses Foto|das Bild} an {Anna|Mama}
+Teil die {Urlaubsbilder|Geburtstagsfotos} mit {der Familie|Tom}
+Teil mein letztes Foto
+
+## documents
+Öffne meine Dateien
+Zeig mir meine Dokumente
+Wo sind meine Dateien
+
+## document_search
+Finde den {Vertrag|die Rechnung|den Brief} {von der Bank|für die Wohnung}
+Durchsuch meine Dateien nach {dem Mietvertrag|der Versicherung}
+Wo ist das PDF {zum Auto|von der Schule}
+
+## document_recent
+Welche Dokumente hab ich kürzlich geöffnet
+Zeig meine letzten Dateien
+Welche Datei hab ich zuletzt bearbeitet
+
+## profile
+Öffne mein Profil
+Zeig mein Konto
+Geh zu den Kontoeinstellungen
+
+## sign_out
+Log mich aus
+Melde mich von der App ab
+Ich will mich abmelden
