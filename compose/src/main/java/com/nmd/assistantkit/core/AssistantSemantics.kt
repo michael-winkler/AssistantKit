@@ -38,6 +38,9 @@ enum class AssistantSemanticCategory {
     /** "noch", "schon" - the sentence looks at where a thing stands, not at doing it. */
     REMAINDER,
 
+    /** Looks for one thing: "suchen", "finden" - and "wo ist ...". Reads, writes nothing. */
+    SEARCH,
+
     /** A word the catalogue wrote down for a capability - "urlaub", "arbeitszeit". */
     SUBJECT,
 
@@ -74,7 +77,7 @@ enum class AssistantSemanticCategory {
             entries.first { it.name == group.name }
 
         private val ACTIONS = setOf(
-            CREATE, REQUEST, TAKE, COPY, SHOW, OPEN, START, STOP, REPORT, CANCEL
+            CREATE, REQUEST, TAKE, COPY, SHOW, OPEN, START, STOP, REPORT, CANCEL, SEARCH
         )
 
         /**

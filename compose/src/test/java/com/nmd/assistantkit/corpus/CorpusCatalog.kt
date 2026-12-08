@@ -12,6 +12,7 @@ import com.nmd.assistantkit.core.AssistantIndexBuilder
 import com.nmd.assistantkit.core.AssistantSemanticCategory
 import com.nmd.assistantkit.core.AssistantWordGroup.CANCEL
 import com.nmd.assistantkit.core.AssistantWordGroup.CREATE
+import com.nmd.assistantkit.core.AssistantWordGroup.SEARCH
 import com.nmd.assistantkit.core.assistantCatalog
 import java.io.File
 
@@ -120,7 +121,8 @@ internal object CorpusCatalog {
                     "szukaj notatki,znajdź notatkę,przeszukaj notatki",
                     "hledat poznámku,najdi poznámku,prohledat poznámky"
                 ),
-                execution = Flow(NOTE_SEARCH, noFlow)
+                execution = Flow(NOTE_SEARCH, noFlow),
+                verbs = setOf(SEARCH)
             )
         }
         feature(

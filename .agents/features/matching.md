@@ -9,11 +9,13 @@
    German particles are glued back onto their verb, in the input and in keywords alike ("steht
    ... an" = "ansteht"); only interchangeable groups are swapped into keywords (never
    `REMAINDER`/`BALANCE`). Before an infinitive marker ("remind me *to* call") only the main
-   clause is scored when it names something by itself.
+   clause is scored when it names something by itself. "Wo ist meine ..." (one thing) is read
+   as the `SEARCH` group; "Wo sind meine ..." (the list) still opens it.
 4. **Semantics** (`AssistantSemantics`): negation scope, questions vs. instructions, two requests
    in one sentence - the first is carried out, the second offered.
 5. **Decide**: a clear winner is answered; close candidates are offered as chips; writing skills
-   are never carried out on a guess (`AssistantRisk`).
+   are never carried out on a guess (`AssistantRisk`). A verb of creating with a day and no
+   subject asks back among the actions that day implies (`impliedBy`).
 
 ## Context
 - `AssistantContext` keeps one turn: follow-ups ("und danach?", "den zweiten") refer to the last

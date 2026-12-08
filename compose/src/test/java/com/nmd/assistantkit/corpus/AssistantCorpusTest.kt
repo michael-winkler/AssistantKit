@@ -33,6 +33,15 @@ class AssistantCorpusTest {
         val understood: Boolean
             get() = if (case.expected == CorpusCases.NO_ACTION) got !is AssistantUnderstanding.Act
             else (got as? AssistantUnderstanding.Act)?.skill?.id == case.expected
+
+        /**
+         * Not understood, but asked back with the meant skill among the choices: one tap away
+         * rather than lost. Shown in the report, never counted as understood.
+         */
+        val offered: Boolean
+            get() = !understood &&
+                    (got as? AssistantUnderstanding.NeedsClarification)?.candidates
+                        ?.any { it.id == case.expected } == true
     }
 
     @Test
@@ -68,6 +77,9 @@ class AssistantCorpusTest {
             appendLine("# AssistantKit corpus")
             appendLine()
             appendLine("Understood: **$hits of $total** (" + percent(hits, total) + ")")
+            val offered = results.values.sumOf { list -> list.count { it.offered } }
+            appendLine()
+            appendLine("Asked back with the meant one among the choices: $offered")
             appendLine()
             appendLine("| Category | Language | Understood | Floor | |")
             appendLine("|---|---|---|---|---|")

@@ -73,6 +73,8 @@ internal object CorpusCases {
         "Wie viele Einträge sind in meinen Notizen" to NOTE_COUNT,
         "Such in meinen Notizen nach Einkauf" to NOTE_SEARCH,
         "Wo ist meine Notiz zum Urlaub" to NOTE_SEARCH,
+        "Wo ist die Notiz mit dem Rezept" to NOTE_SEARCH,
+        "Finde meine Notiz über das Auto" to NOTE_SEARCH,
         "Finde die Notiz mit dem Passwort für das WLAN" to NOTE_SEARCH,
         "Erinnere mich ans Bezahlen der Rechnung" to REMINDER_CREATE,
         "Vergiss nicht, mich an den Müll zu erinnern" to REMINDER_CREATE,
@@ -117,6 +119,8 @@ internal object CorpusCases {
         "Erinnerung für heute Abend um acht" to REMINDER_CREATE,
         "Termin am Montag um 10 Uhr eintragen" to APPOINTMENT_CREATE,
         "Nächste Woche Dienstag Friseur eintragen" to APPOINTMENT_CREATE,
+        "Morgen Zahnarzt eintragen" to APPOINTMENT_CREATE,
+        "Am Montag Elternabend eintragen" to APPOINTMENT_CREATE,
         "Am 3. März habe ich einen Termin beim Arzt" to APPOINTMENT_CREATE,
         "Was habe ich morgen für Termine" to APPOINTMENT_NEXT,
         "Hab ich heute Nachmittag was vor" to APPOINTMENT_NEXT,
@@ -210,7 +214,8 @@ internal object CorpusCases {
         "Open the calendar" to CALENDAR,
         "Open settings" to SETTINGS,
         "Show me my contacts" to CONTACTS,
-        "Where are my notes" to NOTES
+        "Where are my notes" to NOTES,
+        "Where is my note about the trip" to NOTE_SEARCH
     )
 
     private val enNoise = listOf(
@@ -237,6 +242,7 @@ internal object CorpusCases {
         "Otwórz kalendarz" to CALENDAR,
         "Otwórz ustawienia" to SETTINGS,
         "Gdzie są moje notatki" to NOTES,
+        "Gdzie jest moja notatka o urlopie" to NOTE_SEARCH,
         "Przypomnij mi, żeby zadzwonić do mamy" to REMINDER_CREATE
     )
 
@@ -256,6 +262,7 @@ internal object CorpusCases {
         "Otevři nastavení" to SETTINGS,
         // Found in a host: "kde" (where) wants the thing opened, not explained.
         "Kde jsou moje poznámky" to NOTES,
+        "Kde je moje poznámka o dovolené" to NOTE_SEARCH,
         "Připomeň mi, abych zavolal mámě" to REMINDER_CREATE
     )
 }

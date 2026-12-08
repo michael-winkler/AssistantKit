@@ -11,7 +11,7 @@ package com.nmd.assistantkit.core
  */
 enum class AssistantWordGroup {
     CREATE, REQUEST, TAKE, COPY, SHOW, OPEN, START, STOP, REPORT, PLANNED, DESIRE, BALANCE,
-    CANCEL, REMAINDER;
+    CANCEL, REMAINDER, SEARCH;
 
     companion object {
 
@@ -27,7 +27,7 @@ enum class AssistantWordGroup {
          * as one would hand the bonus to the very sentences the help is right about.
          */
         val COMMANDS: Set<AssistantWordGroup> =
-            setOf(CREATE, REQUEST, TAKE, COPY, SHOW, OPEN, START, STOP, REPORT)
+            setOf(CREATE, REQUEST, TAKE, COPY, SHOW, OPEN, START, STOP, REPORT, SEARCH)
     }
 }
 
@@ -213,6 +213,11 @@ object AssistantVocabulary {
                         "zurueckziehen,abbrechen,brich ab,rueckgaengig,widerrufen,absagen,absage," +
                         "weg mit,mach weg,wegmachen,loswerden"
             ),
+            // Looking for one thing in a list. "Wo ist ..." is read as "suchen" by the matcher
+            // (see `AssistantEngine.words`), so the first word stays the infinitive.
+            AssistantWordGroup.SEARCH to family(
+                "suchen,suche,such,finden,finde,durchsuchen,durchsuche"
+            ),
             AssistantWordGroup.PLANNED to family("geplanter,geplanten"),
             AssistantWordGroup.DESIRE to family("moechte,brauche,haette gern,haett gern,will"),
             // "wie steht" asks how a stock stands ("Wie steht mein Konto"); "steht zu" is what one
@@ -240,6 +245,7 @@ object AssistantVocabulary {
             AssistantWordGroup.STOP to family("stop,end,finish"),
             AssistantWordGroup.DESIRE to family("want,need,would like"),
             AssistantWordGroup.TAKE to family("take"),
+            AssistantWordGroup.SEARCH to family("search,find,look for,look up"),
             AssistantWordGroup.BALANCE to family("remaining,left,how much,how many"),
             AssistantWordGroup.REMAINDER to family("still,already"),
             AssistantWordGroup.CANCEL to family("cancel,delete,remove,withdraw,undo,revoke,clear,get rid of,wipe")
@@ -255,6 +261,7 @@ object AssistantVocabulary {
             AssistantWordGroup.DESIRE to family("chce,chcę,potrzebuje,potrzebuję"),
             AssistantWordGroup.REQUEST to family("wnioskuj,zloz wniosek,złóż wniosek"),
             AssistantWordGroup.TAKE to family("wez,weź"),
+            AssistantWordGroup.SEARCH to family("szukaj,znajdz,znajdź,wyszukaj,poszukaj"),
             AssistantWordGroup.BALANCE to family("pozostaly,pozostały,ile,zostalo,zostało"),
             AssistantWordGroup.REMAINDER to family("jeszcze,juz,już"),
             AssistantWordGroup.CANCEL to family("anuluj,usun,usuń,wycofaj,skasuj,odwolaj,odwołaj,wyczysc,wyczyść")
@@ -270,6 +277,7 @@ object AssistantVocabulary {
             AssistantWordGroup.DESIRE to family("chci,potrebuji,potřebuji"),
             AssistantWordGroup.REQUEST to family("zazadat,zažádat,podat zadost,podat žádost"),
             AssistantWordGroup.TAKE to family("vzit,vzít"),
+            AssistantWordGroup.SEARCH to family("hledej,najdi,vyhledej,hledat,najit,najít"),
             AssistantWordGroup.BALANCE to family("zbyvajici,zbývající,kolik,zbyva,zbývá"),
             AssistantWordGroup.REMAINDER to family("jeste,ještě,uz,už"),
             AssistantWordGroup.CANCEL to family("zrus,zruš,smaz,smaž,odstran,odstraň,stornovat,vymaz,vymaž")

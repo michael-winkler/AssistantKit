@@ -635,7 +635,7 @@ object AssistantEngine {
         isOffered: (AssistantSkill) -> Boolean = { true }
     ): List<AssistantScore> {
         val allTokens = tokenize(query)
-        val tokens = words(allTokens, index.stopWords)
+        val tokens = words(allTokens, index.stopWords, index.language)
         val normalized = normalize(query)
         val weights = weightsFor(query, index, today)
 
@@ -661,7 +661,7 @@ object AssistantEngine {
         index.intentModel.predict(query).map { it.skill.id }
 
     fun rankHelp(query: String, index: AssistantIndex): List<AssistantHelpEntry> =
-        index.helpRanker.rank(words(tokenize(query), index.stopWords)).map { it.first }
+        index.helpRanker.rank(words(tokenize(query), index.stopWords, index.language)).map { it.first }
 
     /**
      * How sure a match is, on a scale that means something outside the matcher.
@@ -838,7 +838,7 @@ object AssistantEngine {
         count: (AssistantCount) -> Unit
     ): AssistantUnderstanding {
         val allTokens = tokenize(query)
-        val tokens = words(allTokens, index.stopWords)
+        val tokens = words(allTokens, index.stopWords, index.language)
         val normalized = normalize(query)
         val meaning = AssistantSemantics.read(query, index, today)
 
@@ -873,7 +873,7 @@ object AssistantEngine {
         // Read on its own only when it names something by itself - "Add to my list" has no main
         // clause worth the name, and is read whole.
         val clause = mainClause(allTokens, index.language)
-            ?.let { words(it, index.stopWords) }
+            ?.let { words(it, index.stopWords, index.language) }
             ?.takeIf { clauseTokens ->
                 available.any { entry ->
                     scoreSkill(entry, clauseTokens, normalized, index.stopWords) >= SKILL_THRESHOLD
@@ -1137,7 +1137,8 @@ object AssistantEngine {
             // Even when it was not enough: whatever matched **something** is the better suggestion
             // than the ever-same starting list. Whoever types "hours" should be offered the
             // working times and not the leave.
-            else -> learnedClarification(query, index, available, meaning, today)
+            else -> undirectedCreate(available, meaning, isQuestion)
+                ?: learnedClarification(query, index, available, meaning, today)
                 ?: skillScores
                     .take(MAX_ALTERNATIVES)
                     .map { it.first.skill }
@@ -1154,6 +1155,37 @@ object AssistantEngine {
                             nearMiss = near.isNotEmpty() && known
                         )
                     }
+        }
+    }
+
+    /**
+     * Something is to be put down for a day, and the sentence does not say where.
+     *
+     * "Nächste Woche Dienstag Friseur eintragen" carries a verb of creating and a day and names no
+     * subject the app knows - "Friseur" is what the entry is about, not where it goes. Nothing
+     * reached the threshold, and "not understood" threw away the two things that were plain. The
+     * actions a day implies (see [AssistantSkill.impliedBy]) are offered instead; the tap is the
+     * choice and the consent. Never for a question, a refusal or a sentence that named a subject:
+     * those said something else, or said too much for this guess.
+     */
+    private fun undirectedCreate(
+        available: List<AssistantSkillEntry>,
+        meaning: AssistantMeaning,
+        isQuestion: Boolean
+    ): AssistantUnderstanding.NeedsClarification? {
+        if (AssistantSemanticCategory.CREATE !in meaning || AssistantSemanticCategory.DATE !in meaning) {
+            return null
+        }
+        if (isQuestion || meaning.asksYesNo || meaning.refuses || meaning.contradicts) return null
+        if (AssistantSemanticCategory.SUBJECT in meaning) return null
+
+        val candidates = available
+            .filter { AssistantSemanticCategory.DATE in it.skill.impliedBy }
+            .map { it.skill }
+            .take(MAX_ALTERNATIVES)
+
+        return candidates.takeIf { it.isNotEmpty() }?.let {
+            AssistantUnderstanding.NeedsClarification(candidates = it, doubt = AssistantDoubt.AMBIGUOUS)
         }
     }
 
@@ -2144,7 +2176,11 @@ object AssistantEngine {
      * Nothing is ever taken away by this, only added: a synthetic word can raise a score, never
      * lower one, and it can only be built from words the user actually said.
      */
-    internal fun words(allTokens: List<String>, stopWords: Set<String>): AssistantWords {
+    internal fun words(
+        allTokens: List<String>,
+        stopWords: Set<String>,
+        language: String = ""
+    ): AssistantWords {
         val spoken = allTokens.filterNot { it in stopWords }
         val particles = allTokens.filter { it in PARTICLES }
 
@@ -2165,8 +2201,30 @@ object AssistantEngine {
             particle?.let { it + token.substring(it.length + ZU.length) }
         }
 
-        return AssistantWords(spoken + rejoined + unwedged, spoken.toSet())
+        // **"Wo ist meine Notiz" is a search.** Both words are stop words and leave nothing
+        // behind, so the sentence named the notes and nothing else, and opened the list. Asked
+        // after **one** thing, the place of it is what is searched for; "Wo sind meine Notizen"
+        // asks after the whole list and still opens it.
+        val searched = WHERE_ONE[language]
+            ?.takeIf { (where, one) ->
+                allTokens.zipWithNext().any { (first, second) -> first == where && second in one }
+            }
+            ?.let { (_, _, word) -> listOf(word) }
+            .orEmpty()
+
+        return AssistantWords(spoken + rejoined + unwedged + searched, spoken.toSet())
     }
+
+    /**
+     * "Where" and the singular "is" in each language, and the [AssistantWordGroup.SEARCH] word
+     * the pair stands for (see [words]).
+     */
+    private val WHERE_ONE = mapOf(
+        "de" to Triple("wo", setOf("ist"), "suchen"),
+        "en" to Triple("where", setOf("is", "s"), "search"),
+        "pl" to Triple("gdzie", setOf("jest"), "szukaj"),
+        "cs" to Triple("kde", setOf("je"), "hledej")
+    )
 
     /**
      * The words before an infinitive that carries the content of the request - `null` when there

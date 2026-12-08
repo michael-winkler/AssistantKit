@@ -139,4 +139,22 @@ class AssistantCorpusRulesTest {
         )
         assertTrue(keywords.toString(), "konto wie steht" in keywords)
     }
+
+    @Test
+    fun whereIsOneThingSearchesForIt() {
+        assertEquals(CorpusCatalog.NOTE_SEARCH, actsOn("Wo ist meine Notiz zum Urlaub"))
+        assertEquals(CorpusCatalog.NOTE_SEARCH, actsOn("Where is my note about the trip", english))
+        // The whole list is opened, not searched.
+        assertEquals(CorpusCatalog.NOTES, actsOn("Wo sind meine Notizen"))
+    }
+
+    @Test
+    fun somethingToPutDownForADayIsAskedWhere() {
+        val result = understand("Morgen Zahnarzt eintragen")
+        assertTrue(result is AssistantUnderstanding.NeedsClarification)
+        val ids = (result as AssistantUnderstanding.NeedsClarification).candidates.map { it.id }
+        assertTrue(ids.toString(), CorpusCatalog.APPOINTMENT_CREATE in ids)
+        // A question with a day is not asked back about.
+        assertFalse(understand("Was habe ich morgen eingetragen") is AssistantUnderstanding.NeedsClarification)
+    }
 }
