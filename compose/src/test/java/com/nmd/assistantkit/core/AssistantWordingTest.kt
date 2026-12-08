@@ -220,6 +220,55 @@ class AssistantWordingTest {
     }
 
     @Test
+    fun `a keyword that is itself a period still carries`() {
+        val week = AssistantIndex(
+            skills = listOf(
+                AssistantSkillEntry(
+                    skill = skill("week_view", AssistantAbility.OPEN, module = "times"),
+                    title = "Wochenansicht", description = "", keywords = listOf("diese woche", "wochenansicht")
+                ),
+                entry("report", "Bericht", "bericht", "auswertung")
+            ),
+            stopWords = setOf("anzeigen"),
+            language = "de"
+        )
+        assertEquals("week_view", understood("diese woche anzeigen", week))
+    }
+
+    @Test
+    fun `the learned model knows a word only by its concept`() {
+        val learned = AssistantIndex(
+            skills = listOf(
+                entry("appointment_move", "Termin verschieben", "termin verschieben", "termin verlegen"),
+                entry("note_edit", "Notiz bearbeiten", "notiz bearbeiten", "notiz aendern")
+            ),
+            language = "de"
+        )
+        assertEquals("appointment_move", AssistantEngine.learnedReading("Verabredung verschieben", learned).firstOrNull())
+    }
+
+    @Test
+    fun `training sentences teach the learned model what the keywords do not say`() {
+        fun learned(training: List<String>) = AssistantIndex(
+            skills = listOf(
+                AssistantSkillEntry(
+                    skill = skill("tasks_open"), title = "Offene Aufgaben", description = "",
+                    keywords = listOf("offene aufgaben"),
+                    trainingPhrases = listOf("offene aufgaben") + training
+                ),
+                entry("note_edit", "Notiz bearbeiten", "notiz bearbeiten", "notiz aendern")
+            ),
+            stopWords = setOf("was", "muss", "ich", "noch"),
+            language = "de"
+        )
+        assertTrue(AssistantEngine.learnedReading("Was muss ich heute noch abarbeiten", learned(emptyList())).isEmpty())
+        assertEquals(
+            "tasks_open",
+            AssistantEngine.learnedReading("Was muss ich heute noch abarbeiten", learned(listOf("was muss ich heute abarbeiten"))).firstOrNull()
+        )
+    }
+
+    @Test
     fun `words that share a concept count as one`() {
         assertTrue(AssistantConcepts.related("termin", "verabredungen"))
         assertTrue(AssistantConcepts.related("naechster", "kommende"))

@@ -171,7 +171,18 @@ data class AssistantSkill(
      * instead of the list, with or without a verb or a question - see `AssistantEngine.preferItem`.
      * Only a capability that reads is taken this way.
      */
-    val impliedBy: Set<AssistantSemanticCategory> = emptySet()
+    val impliedBy: Set<AssistantSemanticCategory> = emptySet(),
+
+    /**
+     * More sentences people say for this capability, separated by `|`, to learn from.
+     *
+     * They teach the intent model and the scope model only - never the keywords: a keyword is
+     * what the app calls the thing, a training sentence is how somebody might ask for it, and the
+     * matcher must not take one for the other. The more there are, in every language the app
+     * ships, the better the assistant offers the right capability for a sentence its keywords do
+     * not cover ("Welche Aufträge muss ich heute noch abarbeiten|Was liegt heute an").
+     */
+    @param:StringRes val trainingRes: Int? = null
 ) {
 
     /**

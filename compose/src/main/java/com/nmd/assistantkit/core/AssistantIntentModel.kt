@@ -6,7 +6,7 @@ import kotlin.math.exp
 import kotlin.math.ln
 
 /**
- * A local multinomial Naive Bayes classifier with word and character-trigram features.
+ * A local multinomial Naive Bayes classifier with word, concept and character-trigram features.
  *
  * Training uses catalogue phrases, never conversation history. Each distinct phrase contributes
  * one unit of evidence and each class has an equal prior. Generated synonym combinations are
@@ -37,8 +37,17 @@ internal class AssistantIntentModel private constructor(
         val unseen: Double
     ) {
 
+        /** The concepts of the words this class was taught - see [AssistantConcepts]. */
+        val concepts: Set<Int> = words.flatMap(AssistantConcepts::conceptsOf).toSet()
+
+        /** A word of this class that means the same as the token, if there is one. */
+        fun synonymOf(token: String): String? = AssistantConcepts.conceptsOf(token)
+            .takeIf { found -> found.any { it in concepts } }
+            ?.let { words.firstOrNull { word -> AssistantConcepts.related(word, token) } }
+
         /** Whether the word is one this class was taught at all - see [MIN_FAMILIARITY]. */
         fun knows(token: String, parts: Set<String>): Boolean = token in words ||
+                AssistantConcepts.conceptsOf(token).any { it in concepts } ||
                 grams.values.any { similarity(parts, it) >= MIN_FAMILIARITY }
     }
 
@@ -77,6 +86,10 @@ internal class AssistantIntentModel private constructor(
             val support = exp(score - maximum) / denominator
             val evidence = tokens.filter { it in intent.words }.toMutableSet()
             tokens.filterNot { it in intent.words }.forEach { token ->
+                intent.synonymOf(token)?.takeIf { it !in evidence }?.let {
+                    evidence.add(it)
+                    return@forEach
+                }
                 val parts = queryGrams.getValue(token)
                 val word = intent.grams.keys
                     .filterNot { it in evidence }
@@ -175,11 +188,18 @@ internal class AssistantIntentModel private constructor(
                 it.length in 3..MAX_WORD_LENGTH && it.all(Char::isLetter) && it !in ignored
             }.distinct()
 
-        /** One word feature and one unit distributed over its subword features. */
+        /**
+         * One word feature, one per concept of the word, and one unit distributed over its
+         * subword features.
+         *
+         * The concept is what an embedding gives a large model: "Verabredung" and "Termin" land on
+         * the same feature, so a class taught one of them recognises the other ([AssistantConcepts]).
+         */
         private fun features(tokens: List<String>): Map<String, Double> {
             val result = mutableMapOf<String, Double>()
             tokens.forEach { token ->
                 result["w:$token"] = 1.0
+                AssistantConcepts.conceptsOf(token).forEach { result["c:$it"] = 1.0 }
                 val grams = grams(token)
                 grams.forEach { gram ->
                     val key = "g:$gram"

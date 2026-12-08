@@ -137,6 +137,7 @@ class AssistantFeature<R : Any> internal constructor(
         @StringRes exampleRes: Int? = null,
         verbs: Set<AssistantWordGroup> = emptySet(),
         route: R = defaultRoute,
+        @StringRes trainingRes: Int? = null,
         icon: AssistantIcon = opener.icon,
         isStarter: Boolean = false,
         refinedBy: Set<String> = emptySet(),
@@ -147,6 +148,7 @@ class AssistantFeature<R : Any> internal constructor(
             skill = opener.copy(
                 id = id, titleRes = titleRes, descriptionRes = descriptionRes,
                 keywordsRes = keywordsRes, exampleRes = exampleRes, route = route, icon = icon,
+                trainingRes = trainingRes,
                 refinedBy = refinedBy, continues = continues, impliedBy = impliedBy,
                 ability = if (execution is AssistantExecution.Flow) AssistantAbility.FLOW else AssistantAbility.RUN,
                 job = execution.job,
@@ -186,6 +188,7 @@ class AssistantCatalogBuilder<R : Any, M : Any> internal constructor() {
         isStarter: Boolean = false,
         requiresBackend: Boolean = true,
         verbs: Set<AssistantWordGroup> = emptySet(),
+        @StringRes trainingRes: Int? = null,
         commands: AssistantFeature<R>.() -> Unit = {}
     ) {
         features += AssistantFeature(
@@ -200,7 +203,8 @@ class AssistantCatalogBuilder<R : Any, M : Any> internal constructor() {
                 module = module,
                 categoryRes = categoryRes,
                 isStarter = isStarter,
-                requiresBackend = requiresBackend
+                requiresBackend = requiresBackend,
+                trainingRes = trainingRes
             ), route, verbs
         ).apply(commands)
     }

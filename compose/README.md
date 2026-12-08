@@ -134,6 +134,11 @@ val commands = assistantCatalog<Route, Nothing> {
   `SEARCH` also answers "Where is my note about ...".
 - `impliedBy = setOf(AssistantSemanticCategory.DATE)` says a day beside the bare subject means this
   action; a day with a verb of creating and no subject is asked back among these actions.
+  `NUMBER` marks the lookup of one item by a reference of five digits and more.
+- `trainingRes` (on `feature` and `action`) names a string of more sentences people say for the
+  skill, separated by `|`. They train the on-device intent model only - never the keywords - so
+  the assistant offers the right skill for wordings the keywords do not cover. Give them in every
+  language the app ships.
 
 ### 2) Implement the host
 

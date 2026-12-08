@@ -55,7 +55,9 @@ object AssistantIndexBuilder {
                 title = string(skill.titleRes),
                 description = string(skill.descriptionRes),
                 trainingPhrases = AssistantVocabulary.words(string(skill.keywordsRes)) +
-                        listOfNotNull(skill.exampleRes?.let(string)),
+                        listOfNotNull(skill.exampleRes?.let(string)) +
+                        skill.trainingRes?.let(string).orEmpty().split(TRAINING_SEPARATOR)
+                            .map { it.trim() }.filter { it.isNotEmpty() },
                 keywords = AssistantVocabulary.keywords(
                     text = string(skill.keywordsRes),
                     language = language,
@@ -93,6 +95,9 @@ object AssistantIndexBuilder {
     fun languageOf(tag: String): String = tag.takeIf { it in LANGUAGES } ?: DEFAULT_LANGUAGE
 
     private const val DEFAULT_LANGUAGE = "de"
+
+    /** What separates the sentences of [AssistantSkill.trainingRes]. */
+    private const val TRAINING_SEPARATOR = '|'
 
     /** What `resourceConfigurations` of this module ships, minus the default. */
     private val LANGUAGES = setOf("en", "pl", "cs")
