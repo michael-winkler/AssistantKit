@@ -1,0 +1,145 @@
+# Zdania treningowe katalogu referencyjnego, polski. Format: zobacz CorpusTraining.kt.
+
+## notes
+{Otwórz|Pokaż mi|Przejdź do} {moje |}notatki
+Gdzie {są|znajdę} moje notatki
+Chcę {zobaczyć|przejrzeć} {swoje|moje} notatki
+{Mój notes|Notatnik} {proszę|}
+Co {zapisałem|zapisałam} w notatkach
+{Wszystkie|Lista} {moich |}notatek
+Pokaż wszystkie notatki
+Potrzebuję moich notatek
+
+## note_create
+{Utwórz|Dodaj|Zrób|Napisz|Załóż} {nową |}notatkę
+{Zapisz|Zanotuj} {to|tę myśl} {dla mnie|}
+Zanotuj{: | że }{kupić mleko|zadzwonić do hydraulika|kod do bramy to cztery cztery jeden}
+Chcę {coś|szybko coś} {zapisać|zanotować}
+Możesz {zrobić|dodać|napisać} {krótką |}notatkę
+Dodaj {to|tę rzecz} do notatek
+Zapisz {to|ten pomysł} jako notatkę
+Nowa notatka{: |, }{pomysły na prezent|przepis na zupę|rozmiar opon}
+Zrób {mi |}listę zakupów w notatkach
+
+## note_count
+Ile {mam|jest} notatek
+{Liczba|Ilość} {moich |}notatek
+Ile wpisów {jest|mam} w notatniku
+Policz {moje|wszystkie} notatki
+Powiedz mi, ile mam notatek
+Czy mam dużo notatek
+
+## note_search
+{Szukaj|Wyszukaj|Znajdź} w notatkach {przepis|hasło|ogród|opony}
+{Znajdź|Poszukaj} notatkę {o|z} {samochodzie|ogrzewaniu|urodzinach}
+Czy jest notatka {o|na temat} {piwnicy|mieszkania|prezentów}
+Gdzie {zapisałem|zanotowałem} {wymiary|hasło do wifi}
+Która notatka {mówi o|ma} {pizzy|dentyście}
+Przeszukaj notatki {pod kątem|w poszukiwaniu} {pracy|zakupów}
+
+## reminders
+{Otwórz|Pokaż mi|Przejdź do} {moje |}przypomnienia
+{Wszystkie|Lista} {moich |}przypomnień
+Jakie {mam|są ustawione} przypomnienia
+O czym {mi |}{przypomnisz|masz mi przypomnieć}
+Chcę zobaczyć przypomnienia
+
+## reminder_create
+Przypomnij mi {jutro|wieczorem|za godzinę|w piątek} {o|żeby} {śmieciach|praniu|podlać kwiaty|paczce}
+{Ustaw|Dodaj|Utwórz} {nowe |}przypomnienie {na|o} {jutro rano|ósmej|przyszły poniedziałek}
+Chcę, żebyś mi {o czymś|o tym|później} przypomniał
+Możesz mi {później|wieczorem|po południu} przypomnieć
+Daj mi znać {za dziesięć minut|o dziewiątej|jutro}, że mam {zadzwonić|zatankować}
+Nie daj mi zapomnieć o {lekarzu|rachunku|treningu}
+Przypomnienie {na|o} {środę|dwudziestej}: {wziąć leki|zamknąć okna}
+
+## reminder_clear
+{Usuń|Skasuj|Wyczyść} {wszystkie|moje} przypomnienia
+{Wyczyść|Opróżnij} {listę |}przypomnień
+Pozbądź się {wszystkich|moich} przypomnień
+Nie chcę już żadnych przypomnień
+Zresetuj przypomnienia
+
+## calendar
+{Otwórz|Pokaż mi|Przejdź do} {mój |}kalendarz
+Chcę {zobaczyć|sprawdzić} {mój |}kalendarz
+Widok {tygodnia|miesiąca|dnia} w kalendarzu
+Jak wygląda mój {kalendarz|tydzień}
+Co mam w kalendarzu
+
+## appointment_create
+{Dodaj|Utwórz|Zapisz|Umów} {nowe |}spotkanie {na jutro|w poniedziałek|o trzeciej|}
+{Wpisz|Dodaj} {wizytę|spotkanie} do {mojego |}kalendarza
+Mam {wizytę u lekarza|spotkanie|randkę} {jutro|w czwartek|w przyszłym tygodniu}{, dodaj to|, zapisz to|}
+{Umów|Zaplanuj} {mi |}{fryzjera|dentystę|serwis samochodu} {na piątek|o dziesiątej|rano}
+Możesz dodać {to spotkanie|tę wizytę} do kalendarza
+Zablokuj {popołudnie|piątek rano} w kalendarzu
+Nowe wydarzenie w kalendarzu {na zebranie|na urodziny}
+
+## appointment_next
+Kiedy {mam|jest} {moje |}następne {spotkanie|wizytę}
+Co mam {dzisiaj|jutro|w tym tygodniu} {w planie|zaplanowane}
+Czy mam {dziś|jutro|później} {jakieś |}{spotkania|wizyty|coś}
+Gdzie muszę być {następnie|dzisiaj}
+Powiedz mi, jakie jest moje następne spotkanie
+Czy jestem {zajęty|wolny} {dziś po południu|jutro rano}
+Nadchodzące {spotkania|wydarzenia}
+Jak wygląda mój dzień
+
+## tasks
+{Otwórz|Pokaż mi|Przejdź do} {moje |}zadania
+{Lista zadań|Lista rzeczy do zrobienia} {proszę|}
+{Wszystkie|Lista} {moich |}zadań
+Chcę zobaczyć {moje|swoje} zadania
+Gdzie są moje zadania
+
+## task_create
+{Dodaj|Utwórz|Zrób|Załóż} {nowe |}zadanie
+Dodaj {skosić trawnik|rozliczyć podatki|posprzątać garaż} do {zadań|listy}
+Muszę {wynieść śmieci|posprzątać piwnicę|kupić prezenty}{, dodaj to do listy|, jako zadanie|}
+Możesz {dodać|utworzyć} zadanie {na jutro|do piątku|}
+Wpisz {to|tę rzecz} na listę zadań
+Nowe zadanie{: |, }{pomalować płot|naprawić drukarkę}
+Zrób z tego zadanie
+
+## task_open
+Co {jeszcze |}muszę {zrobić|załatwić}
+Jakie zadania są {jeszcze |}{otwarte|niezrobione|niezałatwione}
+{Otwarte|Zaległe|Niedokończone} zadania
+Co {zostało|jest jeszcze} do zrobienia
+Czy mam {coś|jakieś zadania} do {zrobienia|skończenia}
+Ile {jeszcze |}zostało do zrobienia
+
+## contacts
+{Otwórz|Pokaż mi|Przejdź do} {moje |}kontakty
+{Książka adresowa|Książka telefoniczna|Lista kontaktów} {proszę|}
+{Wszystkie|Lista} {moich |}kontaktów
+Chcę zobaczyć kontakty
+Gdzie są moje kontakty
+
+## contact_call
+{Zadzwoń|Dzwoń} do {mamy|taty|Anny|mojego brata|właściciela mieszkania}
+{Połącz mnie|Połącz} z {Julią|biurem|moją mamą}
+Chcę zadzwonić do {Tomasza|mojej siostry|hydraulika}
+Możesz zadzwonić do {Lisy|mojego szefa|sąsiadki}
+{Wybierz numer|Wykręć numer} {do|} {Piotra|dziadka|lekarza}
+Zrób połączenie do {babci|Tomka|warsztatu}
+Chciałbym porozmawiać przez telefon z {Klarą|wujkiem}
+
+## settings
+{Otwórz|Pokaż mi|Przejdź do} ustawienia
+{Ustawienia|Opcje|Konfiguracja} {proszę|}
+Gdzie {są|znajdę} ustawienia
+Chcę {coś zmienić|zmienić coś} w ustawieniach
+Ustawienia aplikacji
+Gdzie mogę {skonfigurować|dostosować} aplikację
+
+## dark_mode
+{Włącz|Wyłącz} {tryb ciemny|tryb nocny|ciemny motyw}
+{Aktywuj|Dezaktywuj} tryb ciemny
+{Zrób|Ustaw} {aplikację|ekran|wszystko} {ciemną|ciemny|ciemne|ciemniejszą|ciemniejszy}
+{Ciemny|Jasny} {motyw|tryb} {proszę|}
+Chcę {ciemny motyw|tryb nocny}
+Jest za jasno{, przyciemnij|}
+Przełącz na tryb {ciemny|jasny}
+Aplikacja powinna być ciemna

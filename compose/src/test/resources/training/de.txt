@@ -1,0 +1,203 @@
+# Trainingssätze des Referenzkatalogs, Deutsch. Format: siehe CorpusTraining.kt.
+
+## notes
+{Öffne|Zeig mir|Geh zu} {meine|die} Notizen
+Wo finde ich {meine|die} Notizen
+Ich will {mal |}in {meine|die} Notizen {schauen|reinschauen|gucken}
+Bring mich zu den Notizen
+{Notizbuch|Merkzettel} {öffnen|aufmachen|anzeigen}
+Was steht {alles |}in meinem Notizbuch
+{Alle|Sämtliche} Notizen {bitte|anzeigen|auflisten}
+Liste {meiner|aller} Notizen
+Zeig {doch |}mal {her, |}was ich {mir |}aufgeschrieben habe
+Meine Aufzeichnungen {bitte|ansehen|öffnen}
+Ich brauche meine Notizen
+Notizen-Übersicht
+
+## note_create
+{Neue|Eine} Notiz {anlegen|erstellen|schreiben|hinzufügen}
+Schreib {dir |}{bitte |}auf, dass {ich Milch brauche|der Keller nass ist|das Paket morgen kommt}
+Notier {dir |}{bitte |}{das|folgendes|eine Idee}
+Halte {bitte |}fest: {Fenster putzen|Reifen wechseln|Buch zurückgeben}
+Merk dir {bitte |}{als Notiz|in den Notizen}: {Pin vom Fahrradschloss|Größe der Gardine}
+Ich {will|möchte|muss} {mir |}{schnell |}was {aufschreiben|notieren}
+Kannst du {mir |}eine {kurze |}Notiz {machen|anlegen|schreiben}
+Füg {eine|noch eine} Notiz hinzu
+Nimm {das|folgendes} in {meine|die} Notizen auf
+Speicher {das|diesen Gedanken} als Notiz
+Erstell {mir |}{bitte |}einen Merkzettel {für den Baumarkt|zum Einkaufen|}
+Leg {mal |}eine Notiz an {zu den Gartenmöbeln|für das Wochenende|}
+Pack das {bitte |}in eine Notiz
+Notiz: {Schlüssel liegt beim Nachbarn|Code für das Tor ist vier vier eins}
+Schreib eine Notiz {mit dem Titel|über} {Urlaubsideen|Geschenkideen|Rezept}
+
+## note_count
+Wie viele Notizen {habe ich|sind gespeichert|gibt es}
+{Anzahl|Zahl} {meiner|der} Notizen
+Wieviele Einträge {hat|stehen in} {mein Notizbuch|meinem Notizbuch}
+Zähl {bitte |}{die|alle} Notizen
+Wie {groß|lang} ist meine Notizliste
+Sag mir, wie viele Notizen {ich habe|da sind}
+Wie viele Merkzettel {habe ich|hab ich angelegt}
+Hab ich viele Notizen
+Wie viel steht in meinen Notizen
+
+## note_search
+{Suche|Such|Finde|Find} {in den|in meinen} Notizen {nach |}{Rezept|Passwort|Telefonnummer|Garten}
+Gibt es eine Notiz {zu|über|mit} {dem Auto|der Heizung|Geburtstag}
+Wo {hab|habe} ich {mir |}{das mit|die Notiz zu} {dem Keller|den Reifen} aufgeschrieben
+Durchsuche {meine|die} Notizen {nach|auf} {Kino|Termine|Schlüssel}
+{Find|Such} die Notiz {mit|über} {dem Rezept|der Wohnung|den Maßen}
+{Welche|In welcher} Notiz {steht|stand} {was|etwas} {über|zu} {Bücher|Pflanzen}
+Ich suche {eine|meine} Notiz {zu|über} {Geschenke|dem Fahrrad}
+Notizen {durchsuchen|filtern} nach {Arbeit|Einkauf}
+Hab ich {mir |}{irgendwo |}{was|etwas} {zu|über} {Pizza|Zahnarzt} notiert
+
+## reminders
+{Öffne|Zeig mir|Geh zu} {meine|die} Erinnerungen
+{Alle|Meine} Erinnerungen {anzeigen|auflisten|ansehen}
+Welche Erinnerungen {habe ich|sind eingestellt|stehen an}
+Woran {wirst du|willst du} mich {noch |}erinnern
+Liste {der|meiner} Erinnerungen
+Was hab ich {mir |}{alles |}als Erinnerung {gestellt|eingestellt}
+Erinnerungs{übersicht|liste}
+Bring mich zu den Erinnerungen
+
+## reminder_create
+Erinnere mich {morgen|heute Abend|in einer Stunde|am Freitag} {an|ans} {den Müll|die Wäsche|das Paket|Blumen gießen}
+{Stell|Setz} {mir |}eine Erinnerung {für|auf} {morgen früh|acht Uhr|nächsten Montag}
+{Neue|Eine} Erinnerung {anlegen|erstellen|einrichten|hinzufügen}
+Ich {will|möchte} {an etwas|daran} erinnert werden
+Sag mir {morgen|um fünf|nachher} Bescheid, dass ich {anrufen|einkaufen|tanken} {muss|soll}
+Kannst du mich {nachher|später|am Abend} {daran |}erinnern
+Vergiss nicht, mich {an|wegen} {den Arzt|die Rechnung|das Training} zu erinnern
+Gib mir {in zehn Minuten|morgen um neun} {Bescheid|ein Zeichen}
+Erinnerung {für|um} {Mittwoch|zwanzig Uhr}: {Medikamente nehmen|Fenster zu}
+Weck mich {gedanklich |}{morgen|später} {wegen|an} {der Steuer|dem Brief}
+Merk {dir |}{für mich |}{den|die} {Geburtstag|Abholung} {vor|als Erinnerung}
+
+## reminder_clear
+{Lösche|Lösch|Entferne} {alle|meine} Erinnerungen
+{Alle|Sämtliche} Erinnerungen {löschen|entfernen|weg}
+Mach {alle|die} Erinnerungen weg
+Ich {brauche|will} keine Erinnerungen mehr
+Erinnerungen {leeren|aufräumen|zurücksetzen}
+Räum {meine|die} Erinnerungen {auf|leer}
+Wirf {alle|die} Erinnerungen raus
+Schmeiß {alle|die} Erinnerungen weg
+Weg mit {allen|den} Erinnerungen
+
+## calendar
+{Öffne|Zeig mir|Geh zu} {meinen|den} Kalender
+Kalender {öffnen|aufmachen|anzeigen}
+Ich {will|möchte} {in |}{meinen|den} Kalender {sehen|schauen}
+{Wochenansicht|Monatsansicht|Tagesansicht} {des|im} Kalender{s|}
+Wie sieht mein Kalender {aus|diese Woche aus}
+{Bring|Führ} mich {zum|in den} Kalender
+Mein {Terminkalender|Kalender} {bitte|}
+Was ist {alles |}in meinem Kalender {eingetragen|drin}
+
+## appointment_create
+{Trag|Trage} {mir |}{einen|nen} Termin {ein|in den Kalender ein} {für morgen|am Montag|um drei|}
+{Neuer|Neuen} Termin {anlegen|erstellen|hinzufügen|eintragen}
+{Mach|Vereinbar|Plan} {mir |}einen Termin {beim Friseur|mit dem Vermieter|für die Werkstatt}
+Ich {hab|habe} {morgen|am Donnerstag|nächste Woche} {einen Termin|eine Verabredung} {beim Arzt|mit Anna|}{, trag das ein|}
+Leg {mir |}einen Termin {an|fest} {für Freitag|um zehn Uhr|am Vormittag}
+Setz {ein|ein neues} Treffen {in den Kalender|für morgen} an
+{Plane|Plan} {ein|das} Meeting {für|am} {Dienstag|morgen Nachmittag} ein
+Kannst du {mir |}{einen|den} Termin {eintragen|in den Kalender schreiben}
+Notier {mir |}{im Kalender|als Termin}: {Elternabend|Zahnreinigung|Grillabend} {am Samstag|um sieben}
+Füge {einen|meinen} {Termin|Arzttermin} {zum|in den} Kalender hinzu
+Blockier {mir |}{den Nachmittag|Freitag Vormittag} {im Kalender|für ein Treffen}
+Kalendereintrag {erstellen|anlegen} {für die Besprechung|zum Geburtstag}
+Ich muss {am|zum} {Mittwoch|15.} {zum Optiker|zur Bank}{, mach einen Termin|, trag es ein}
+
+## appointment_next
+Wann ist {mein|der} nächste{r|} Termin
+{Was|Welcher Termin} {steht|kommt} {als nächstes|demnächst} {an|}
+{Hab|Habe} ich {heute|morgen|gleich} {noch |}{einen Termin|Termine|was vor}
+Was steht {heute|morgen|diese Woche} {so |}an
+Was ist mein nächstes {Meeting|Treffen}
+{Wann|Wo} muss ich {als nächstes|heute} {hin|sein}
+Sag mir {meinen|den} nächsten Termin
+Bin ich {heute Nachmittag|morgen früh} {verplant|frei}
+Kommende Termine
+{Welche|Was für} Termine {habe ich|stehen} {bald|als nächstes|demnächst} {an|}
+Wie {sieht|schaut} {mein Tag|der Tag morgen} aus
+
+## tasks
+{Öffne|Zeig mir|Geh zu} {meine|die} Aufgaben
+{Aufgabenliste|To-do-Liste|Todo-Liste} {öffnen|anzeigen|bitte}
+{Alle|Meine} Aufgaben {anzeigen|auflisten|ansehen}
+Ich {will|möchte} {meine|die} {Aufgaben|To-dos} sehen
+{Bring|Führ} mich zu den Aufgaben
+Wo sind {meine|die} {Aufgaben|To-dos}
+Liste {meiner|aller} Aufgaben
+
+## task_create
+{Neue|Eine} Aufgabe {anlegen|erstellen|hinzufügen|eintragen}
+{Füg|Setz} {Rasen mähen|Steuer machen|Keller aufräumen} {auf|zu} {meine|die} {Aufgaben|To-do-Liste} {hinzu|}
+Ich muss {noch |}{den Müll rausbringen|die Garage aufräumen|Geschenke kaufen}{, schreib das auf die Liste|, als Aufgabe}
+{Mach|Leg} {mir |}{eine|ne} Aufgabe {an|}{: Auto waschen|: Rechnung bezahlen|}
+Kannst du {mir |}{eine Aufgabe|ein To-do} {anlegen|eintragen|erstellen}
+{Pack|Setz} {das|es} auf {meine|die} {To-do-Liste|Aufgabenliste}
+Erstell {mir |}{ein To-do|eine Aufgabe} {für morgen|bis Freitag|}
+Neues To-do{: |, }{Fenster streichen|Drucker reparieren}
+Trag {mir |}{als Aufgabe|in die Aufgaben} ein: {Bewerbung schreiben|Vase kleben}
+Nimm {das|es} in {meine|die} Aufgaben auf
+Ich {will|möchte} {mir |}eine Aufgabe {setzen|vornehmen}
+
+## task_open
+Was {muss ich|habe ich} {noch |}{erledigen|zu tun|machen}
+{Welche|Was für} Aufgaben sind {noch |}{offen|unerledigt|nicht erledigt}
+{Offene|Unerledigte|Ausstehende} {Aufgaben|To-dos} {anzeigen|bitte|}
+Was ist {noch |}{offen|liegen geblieben|übrig}
+Was steht {auf meiner Liste|bei den Aufgaben} {noch |}aus
+Hab ich {noch |}{was|etwas|Aufgaben} {offen|zu erledigen}
+Wie viel {ist noch zu tun|hab ich noch vor mir}
+Was fehlt {noch|mir noch} auf der To-do-Liste
+Welche To-dos {stehen noch aus|sind übrig}
+
+## contacts
+{Öffne|Zeig mir|Geh zu} {meine|die} Kontakte
+{Adressbuch|Telefonbuch|Kontaktliste} {öffnen|anzeigen|bitte}
+{Alle|Meine} Kontakte {anzeigen|auflisten|ansehen}
+Ich {will|möchte} {meine|die} Kontakte sehen
+{Bring|Führ} mich {zu den Kontakten|ins Adressbuch}
+Wo {sind|finde ich} {meine|die} Kontakte
+{Liste|Übersicht} {meiner|aller} Kontakte
+
+## contact_call
+{Ruf|Rufe} {Mama|Papa|Anna|meinen Bruder|den Vermieter} an
+{Anruf|Anrufen} {bei|} {Oma|Tom|der Werkstatt}
+Ich {will|möchte|muss} {Thomas|meine Schwester|den Klempner} anrufen
+Kannst du {Lisa|meinen Chef|die Nachbarin} anrufen
+{Wähl|Wähle} {die Nummer von|} {Peter|Opa|dem Hausarzt}
+{Verbind|Verbinde} mich mit {Julia|dem Büro|meiner Mutter}
+Telefonier{e|} {mit|} {Sabine|dem Kundendienst}
+Klingel {mal |}bei {Max|Oma} durch
+Starte einen Anruf {an|zu} {Jan|Mama}
+{Mach|Stell} {mir |}eine Verbindung zu {Paul|meinem Vater} her
+Ich {würde|möchte} gern mit {Klara|meinem Onkel} telefonieren
+
+## settings
+{Öffne|Zeig mir|Geh zu} {die|meine} Einstellungen
+Einstellungen {öffnen|aufmachen|anzeigen}
+{Optionen|Konfiguration} {öffnen|bitte|anzeigen}
+Wo {sind|finde ich} {die|meine} Einstellungen
+Ich {will|möchte} {etwas|was} {einstellen|in den Einstellungen ändern}
+{Bring|Führ} mich {zu den|in die} Einstellungen
+App{-|}Einstellungen
+Wo kann ich {das|die App} {einstellen|konfigurieren|anpassen}
+
+## dark_mode
+{Schalte|Schalt|Mach} den {Dunkelmodus|Nachtmodus|dunklen Modus} {an|ein|aus}
+{Dunkelmodus|Nachtmodus|Dark Mode} {an|ein|aus|aktivieren|deaktivieren|einschalten|ausschalten}
+{Mach|Stell} {die App|den Bildschirm|alles} {dunkel|dunkler|schwarz}
+{Dunkles|Helles} {Design|Thema|Aussehen} {bitte|einschalten|aktivieren}
+Ich {will|möchte} {das dunkle Design|den Nachtmodus|es dunkel}
+Das ist {mir |}zu hell
+Zu hell{, mach dunkler|, bitte dunkel|}
+{Wechsel|Wechsle} {zum|auf den} {Dunkelmodus|hellen Modus}
+Kannst du {den Nachtmodus|das dunkle Thema} {einschalten|anmachen}
+Die App {soll|sollte} dunkel sein

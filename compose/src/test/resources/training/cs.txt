@@ -1,0 +1,145 @@
+# Trénovací věty referenčního katalogu, čeština. Formát: viz CorpusTraining.kt.
+
+## notes
+{Otevři|Ukaž mi|Přejdi na} {moje |}poznámky
+Kde {jsou|najdu} moje poznámky
+Chci {vidět|projít} {svoje|moje} poznámky
+{Můj zápisník|Zápisník} {prosím|}
+Co jsem si zapsal do poznámek
+{Všechny|Seznam} {mých |}poznámek
+Ukaž všechny poznámky
+Potřebuju svoje poznámky
+
+## note_create
+{Vytvoř|Přidej|Udělej|Napiš|Založ} {novou |}poznámku
+{Zapiš|Poznamenej} {si |}{to|tuhle myšlenku}
+Poznamenej si{: | že }{koupit mléko|zavolat instalatérovi|kód k bráně je čtyři čtyři jedna}
+Chci si {něco|rychle něco} {zapsat|poznamenat}
+Můžeš {udělat|přidat|napsat} {krátkou |}poznámku
+Přidej {to|tuhle věc} do poznámek
+Ulož {to|ten nápad} jako poznámku
+Nová poznámka{: |, }{nápady na dárky|recept na polévku|rozměr pneumatik}
+Udělej mi nákupní seznam v poznámkách
+
+## note_count
+Kolik {mám|je} poznámek
+{Počet|Množství} {mých |}poznámek
+Kolik záznamů {je|mám} v zápisníku
+Spočítej {moje|všechny} poznámky
+Řekni mi, kolik mám poznámek
+Mám hodně poznámek
+
+## note_search
+{Hledej|Vyhledej|Najdi} v poznámkách {recept|heslo|zahradu|pneumatiky}
+{Najdi|Vyhledej} poznámku {o|s} {autě|topení|narozeninách}
+Je tam poznámka {o|k} {sklepu|bytu|dárkům}
+Kde jsem si zapsal {rozměry|heslo k wifi}
+Která poznámka {mluví o|obsahuje} {pizzu|zubaře}
+Prohledej poznámky {kvůli|na} {práci|nákupy}
+
+## reminders
+{Otevři|Ukaž mi|Přejdi na} {moje |}připomínky
+{Všechny|Seznam} {mých |}připomínek
+Jaké {mám|jsou nastavené} připomínky
+Na co mi {připomeneš|máš připomenout}
+Chci vidět připomínky
+
+## reminder_create
+Připomeň mi {zítra|večer|za hodinu|v pátek} {odpadky|prádlo|zalít květiny|balík}
+{Nastav|Přidej|Vytvoř} {novou |}připomínku {na|v} {zítra ráno|osm hodin|příští pondělí}
+Chci, abys mi {něco|to|později} připomněl
+Můžeš mi to {později|večer|odpoledne} připomenout
+Dej mi vědět {za deset minut|v devět|zítra}, že mám {zavolat|natankovat}
+Nenech mě zapomenout na {doktora|fakturu|trénink}
+Připomínka {na|v} {středu|osm večer}: {vzít léky|zavřít okna}
+
+## reminder_clear
+{Smaž|Vymaž|Odstraň} {všechny|moje} připomínky
+{Vyčisti|Vyprázdni} {seznam |}připomínek
+Zbav se {všech|mých} připomínek
+Už nechci žádné připomínky
+Resetuj připomínky
+
+## calendar
+{Otevři|Ukaž mi|Přejdi na} {můj |}kalendář
+Chci {vidět|zkontrolovat} {můj |}kalendář
+{Týdenní|Měsíční|Denní} pohled v kalendáři
+Jak vypadá můj {kalendář|týden}
+Co mám v kalendáři
+
+## appointment_create
+{Přidej|Vytvoř|Zapiš|Domluv} {novou |}schůzku {na zítra|v pondělí|ve tři|}
+{Zapiš|Dej} {návštěvu|schůzku} do {mého |}kalendáře
+Mám {u doktora|schůzku|rande} {zítra|ve čtvrtek|příští týden}{, přidej to|, zapiš to|}
+{Domluv|Naplánuj} {mi |}{kadeřníka|zubaře|servis auta} {na pátek|v deset|ráno}
+Můžeš přidat {tuhle schůzku|tu návštěvu} do kalendáře
+Zablokuj {odpoledne|pátek dopoledne} v kalendáři
+Nová událost v kalendáři {na poradu|na narozeniny}
+
+## appointment_next
+Kdy {mám|je} {moje |}další {schůzka|schůzku}
+Co mám {dnes|zítra|tento týden} {v plánu|naplánováno}
+Mám {dnes|zítra|později} {nějaké |}{schůzky|něco}
+Kam musím {jít|být} {jako další|dnes}
+Řekni mi moji další schůzku
+Jsem {dnes odpoledne|zítra ráno} {obsazený|volný}
+Nadcházející {schůzky|události}
+Jak vypadá můj den
+
+## tasks
+{Otevři|Ukaž mi|Přejdi na} {moje |}úkoly
+{Seznam úkolů|Úkolníček} {prosím|}
+{Všechny|Seznam} {mých |}úkolů
+Chci vidět {moje|svoje} úkoly
+Kde jsou moje úkoly
+
+## task_create
+{Přidej|Vytvoř|Udělej|Založ} {nový |}úkol
+Přidej {posekat trávník|udělat daně|uklidit garáž} do {úkolů|seznamu}
+Musím {vynést odpadky|uklidit sklep|koupit dárky}{, přidej to na seznam|, jako úkol|}
+Můžeš {přidat|vytvořit} úkol {na zítra|do pátku|}
+Zapiš {to|tu věc} na seznam úkolů
+Nový úkol{: |, }{natřít plot|opravit tiskárnu}
+Udělej z toho úkol
+
+## task_open
+Co ještě musím {udělat|vyřídit}
+Jaké úkoly jsou {ještě |}{otevřené|nesplněné|nedodělané}
+{Otevřené|Nevyřízené|Nedokončené} úkoly
+Co {zbývá|je ještě} udělat
+Mám {něco|nějaké úkoly} k {udělání|dokončení}
+Kolik {toho |}ještě zbývá
+
+## contacts
+{Otevři|Ukaž mi|Přejdi na} {moje |}kontakty
+{Adresář|Telefonní seznam|Seznam kontaktů} {prosím|}
+{Všechny|Seznam} {mých |}kontaktů
+Chci vidět kontakty
+Kde jsou moje kontakty
+
+## contact_call
+Zavolej {mámě|tátovi|Anně|mému bratrovi|pronajímateli}
+{Spoj mě|Propoj mě} s {Julií|kanceláří|mojí mámou}
+Chci zavolat {Tomášovi|své sestře|instalatérovi}
+Můžeš zavolat {Lucii|mému šéfovi|sousedce}
+Vytoč {číslo |}{Petra|dědy|doktora}
+Udělej hovor {babičce|Tondovi|do dílny}
+Rád bych si zavolal s {Klárou|strýcem}
+
+## settings
+{Otevři|Ukaž mi|Přejdi na} nastavení
+{Nastavení|Možnosti|Konfigurace} {prosím|}
+Kde {je|najdu} nastavení
+Chci {něco změnit|změnit něco} v nastavení
+Nastavení aplikace
+Kde můžu {nakonfigurovat|upravit} aplikaci
+
+## dark_mode
+{Zapni|Vypni} {tmavý režim|noční režim|tmavý vzhled}
+{Aktivuj|Deaktivuj} tmavý režim
+{Udělej|Nastav} {aplikaci|obrazovku|všechno} {tmavou|tmavší|tmavé}
+{Tmavý|Světlý} {vzhled|režim} {prosím|}
+Chci {tmavý vzhled|noční režim}
+Je to moc světlé{, ztmav to|}
+Přepni na {tmavý|světlý} režim
+Aplikace by měla být tmavá

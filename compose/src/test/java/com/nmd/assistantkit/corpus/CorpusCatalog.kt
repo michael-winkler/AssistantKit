@@ -63,6 +63,16 @@ internal object CorpusCatalog {
         return id
     }
 
+    /** Skill ids by the id of their training text - read from [CorpusTraining] per language. */
+    private val trainingTexts = mutableMapOf<Int, String>()
+
+    /** The training sentences of [skill], as a host's `trainingRes` string. */
+    private fun training(skill: String): Int {
+        val id = TRAINING_IDS - trainingTexts.size
+        trainingTexts[id] = skill
+        return id
+    }
+
     private val icon = AssistantIcon("CORPUS", Icons.Outlined.Star)
 
     /** Never started here: the corpus measures which skill a sentence reaches, not the flow. */
@@ -71,6 +81,7 @@ internal object CorpusCatalog {
     val commands: List<AssistantCommand> = assistantCatalog<String, String> {
         feature(
             id = NOTES,
+            trainingRes = training(NOTES),
             titleRes = t("Notizen", "Notes", "Notatki", "Poznámky"),
             descriptionRes = t("Zeigt alle deine Notizen.", "Shows all your notes.", "Pokazuje wszystkie notatki.", "Ukáže všechny poznámky."),
             keywordsRes = t(
@@ -86,6 +97,7 @@ internal object CorpusCatalog {
         ) {
             action(
                 id = NOTE_CREATE,
+                trainingRes = training(NOTE_CREATE),
                 titleRes = t("Notiz anlegen", "Create a note", "Utwórz notatkę", "Vytvořit poznámku"),
                 descriptionRes = t("Legt eine neue Notiz an.", "Creates a new note.", "Tworzy nową notatkę.", "Vytvoří novou poznámku."),
                 keywordsRes = t(
@@ -100,6 +112,7 @@ internal object CorpusCatalog {
             )
             action(
                 id = NOTE_COUNT,
+                trainingRes = training(NOTE_COUNT),
                 titleRes = t("Notizen zählen", "Count notes", "Policz notatki", "Spočítat poznámky"),
                 descriptionRes = t("Sagt dir, wie viele Notizen du hast.", "Tells you how many notes you have.", "Mówi, ile masz notatek.", "Řekne, kolik máš poznámek."),
                 keywordsRes = t(
@@ -113,6 +126,7 @@ internal object CorpusCatalog {
             )
             action(
                 id = NOTE_SEARCH,
+                trainingRes = training(NOTE_SEARCH),
                 titleRes = t("Notiz suchen", "Search notes", "Szukaj notatki", "Hledat poznámku"),
                 descriptionRes = t("Findet eine Notiz nach ihrem Text.", "Finds a note by its text.", "Znajduje notatkę po treści.", "Najde poznámku podle textu."),
                 keywordsRes = t(
@@ -127,6 +141,7 @@ internal object CorpusCatalog {
         }
         feature(
             id = REMINDERS,
+            trainingRes = training(REMINDERS),
             titleRes = t("Erinnerungen", "Reminders", "Przypomnienia", "Připomínky"),
             descriptionRes = t("Zeigt deine Erinnerungen.", "Shows your reminders.", "Pokazuje przypomnienia.", "Ukáže připomínky."),
             keywordsRes = t(
@@ -142,6 +157,7 @@ internal object CorpusCatalog {
         ) {
             action(
                 id = REMINDER_CREATE,
+                trainingRes = training(REMINDER_CREATE),
                 titleRes = t("Erinnerung anlegen", "Create a reminder", "Utwórz przypomnienie", "Vytvořit připomínku"),
                 descriptionRes = t("Legt eine Erinnerung an.", "Creates a reminder.", "Tworzy przypomnienie.", "Vytvoří připomínku."),
                 keywordsRes = t(
@@ -158,6 +174,7 @@ internal object CorpusCatalog {
             )
             action(
                 id = REMINDER_CLEAR,
+                trainingRes = training(REMINDER_CLEAR),
                 titleRes = t("Erinnerungen löschen", "Delete reminders", "Usuń przypomnienia", "Smazat připomínky"),
                 descriptionRes = t("Löscht alle Erinnerungen.", "Deletes all reminders.", "Usuwa wszystkie przypomnienia.", "Smaže všechny připomínky."),
                 keywordsRes = t(
@@ -172,6 +189,7 @@ internal object CorpusCatalog {
         }
         feature(
             id = CALENDAR,
+            trainingRes = training(CALENDAR),
             titleRes = t("Kalender", "Calendar", "Kalendarz", "Kalendář"),
             descriptionRes = t("Zeigt deine Termine.", "Shows your appointments.", "Pokazuje twoje spotkania.", "Ukáže tvoje schůzky."),
             keywordsRes = t(
@@ -187,6 +205,7 @@ internal object CorpusCatalog {
         ) {
             action(
                 id = APPOINTMENT_CREATE,
+                trainingRes = training(APPOINTMENT_CREATE),
                 titleRes = t("Termin anlegen", "Create an appointment", "Dodaj spotkanie", "Přidat schůzku"),
                 descriptionRes = t("Trägt einen Termin in den Kalender ein.", "Puts an appointment into the calendar.", "Wpisuje spotkanie do kalendarza.", "Zapíše schůzku do kalendáře."),
                 keywordsRes = t(
@@ -203,6 +222,7 @@ internal object CorpusCatalog {
             )
             action(
                 id = APPOINTMENT_NEXT,
+                trainingRes = training(APPOINTMENT_NEXT),
                 titleRes = t("Nächster Termin", "Next appointment", "Następne spotkanie", "Příští schůzka"),
                 descriptionRes = t("Sagt dir, was als Nächstes ansteht.", "Tells you what is coming up next.", "Mówi, co jest następne.", "Řekne, co tě čeká."),
                 keywordsRes = t(
@@ -217,6 +237,7 @@ internal object CorpusCatalog {
         }
         feature(
             id = TASKS,
+            trainingRes = training(TASKS),
             titleRes = t("Aufgaben", "Tasks", "Zadania", "Úkoly"),
             descriptionRes = t("Zeigt deine Aufgaben.", "Shows your tasks.", "Pokazuje zadania.", "Ukáže úkoly."),
             keywordsRes = t(
@@ -232,6 +253,7 @@ internal object CorpusCatalog {
         ) {
             action(
                 id = TASK_CREATE,
+                trainingRes = training(TASK_CREATE),
                 titleRes = t("Aufgabe anlegen", "Create a task", "Dodaj zadanie", "Přidat úkol"),
                 descriptionRes = t("Setzt eine neue Aufgabe auf die Liste.", "Puts a new task on the list.", "Dodaje nowe zadanie do listy.", "Přidá nový úkol na seznam."),
                 keywordsRes = t(
@@ -248,6 +270,7 @@ internal object CorpusCatalog {
             )
             action(
                 id = TASK_OPEN,
+                trainingRes = training(TASK_OPEN),
                 titleRes = t("Offene Aufgaben", "Open tasks", "Otwarte zadania", "Otevřené úkoly"),
                 descriptionRes = t("Sagt dir, was noch zu erledigen ist.", "Tells you what is still to do.", "Mówi, co jeszcze zostało do zrobienia.", "Řekne, co ještě zbývá udělat."),
                 keywordsRes = t(
@@ -262,6 +285,7 @@ internal object CorpusCatalog {
         }
         feature(
             id = CONTACTS,
+            trainingRes = training(CONTACTS),
             titleRes = t("Kontakte", "Contacts", "Kontakty", "Kontakty"),
             descriptionRes = t("Zeigt deine Kontakte.", "Shows your contacts.", "Pokazuje kontakty.", "Ukáže kontakty."),
             keywordsRes = t(
@@ -277,6 +301,7 @@ internal object CorpusCatalog {
         ) {
             action(
                 id = CONTACT_CALL,
+                trainingRes = training(CONTACT_CALL),
                 titleRes = t("Jemanden anrufen", "Call someone", "Zadzwoń do kogoś", "Zavolat někomu"),
                 descriptionRes = t("Ruft einen Kontakt an.", "Calls a contact.", "Dzwoni do kontaktu.", "Zavolá kontaktu."),
                 keywordsRes = t(
@@ -291,6 +316,7 @@ internal object CorpusCatalog {
         }
         feature(
             id = SETTINGS,
+            trainingRes = training(SETTINGS),
             titleRes = t("Einstellungen", "Settings", "Ustawienia", "Nastavení"),
             descriptionRes = t("Öffnet die Einstellungen.", "Opens the settings.", "Otwiera ustawienia.", "Otevře nastavení."),
             keywordsRes = t(
@@ -306,6 +332,7 @@ internal object CorpusCatalog {
         ) {
             action(
                 id = DARK_MODE,
+                trainingRes = training(DARK_MODE),
                 titleRes = t("Dunkelmodus", "Dark mode", "Tryb ciemny", "Tmavý režim"),
                 descriptionRes = t("Schaltet das dunkle Design ein oder aus.", "Turns the dark theme on or off.", "Włącza lub wyłącza ciemny motyw.", "Zapne nebo vypne tmavý vzhled."),
                 keywordsRes = t(
@@ -323,13 +350,19 @@ internal object CorpusCatalog {
     fun index(language: String): AssistantIndex = indexes.getOrPut(language) {
         val library = LibraryStrings.of(language)
         AssistantIndexBuilder.build(
-            string = { id -> if (id < 0) texts.getValue(id).getValue(language) else library.getValue(id) },
+            string = { id ->
+                trainingTexts[id]?.let { skill -> CorpusTraining.of(language, skill).joinToString("|") { it.text } }
+                    ?: if (id < 0) texts.getValue(id).getValue(language) else library.getValue(id)
+            },
             language = language,
             commands = commands
         )
     }
 
     private val indexes = mutableMapOf<String, AssistantIndex>()
+
+    /** Far below the ids of [t], so the two never meet. */
+    private const val TRAINING_IDS = -1_000_000
 
     /** The library's own strings, resolved per language with the default resources as fallback. */
     private object LibraryStrings {

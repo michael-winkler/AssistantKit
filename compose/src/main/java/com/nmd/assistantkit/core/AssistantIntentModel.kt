@@ -62,6 +62,20 @@ internal class AssistantIntentModel private constructor(
      * how a classifier ends up offering a leave forecast for a cup of coffee, so a word that
      * reaches nothing anywhere ends the reading instead of being outvoted by its neighbours.
      */
+    /**
+     * Why [predict] declines a sentence - for the trainer's report, never for a decision.
+     *
+     * `short` - fewer than two content words; `unknown: <word>` - a word no class knows;
+     * `weak` - no class with enough support and coverage; `null` - it does not decline.
+     */
+    internal fun abstention(query: String, parameterWords: Set<String> = emptySet()): String? {
+        val tokens = tokens(query, ignored + parameterWords)
+        if (tokens.size < MIN_EVIDENCE) return "short"
+        tokens.firstOrNull { token -> classes.none { it.knows(token, grams(token)) } }
+            ?.let { return "unknown: $it" }
+        return if (predict(query, parameterWords).isEmpty()) "weak" else null
+    }
+
     fun predict(query: String, parameterWords: Set<String> = emptySet()): List<Prediction> {
         if (query.length > MAX_QUERY_LENGTH || classes.isEmpty()) return emptyList()
         val tokens = tokens(query, ignored + parameterWords)
