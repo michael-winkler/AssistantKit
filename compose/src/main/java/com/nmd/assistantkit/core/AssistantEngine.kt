@@ -2393,7 +2393,9 @@ object AssistantEngine {
         // asks after the whole list and still opens it.
         val searched = WHERE_ONE[language]
             ?.takeIf { (where, one) ->
-                allTokens.zipWithNext().any { (first, second) -> first == where && second in one }
+                // Czech puts its "se" in between: "Kde se nachází ...".
+                allTokens.filterNot { it in REFLEXIVE }.zipWithNext()
+                    .any { (first, second) -> first == where && second in one }
             }
             ?.let { (_, _, word) -> listOf(word) }
             .orEmpty()
@@ -2488,6 +2490,9 @@ object AssistantEngine {
         return if (door && !ownedElsewhere) AssistantWords(words + search, words.spoken, words.exact) else words
     }
 
+    /** The reflexive pronouns that stand between "where" and its verb. */
+    private val REFLEXIVE = setOf("se", "sie", "sich")
+
     /** "Is there a ...": the question, the article of one thing, and the word of searching. */
     private val EXISTS = mapOf(
         "de" to Triple(listOf("gibt", "es"), setOf("ein", "eine", "einen"), "suchen"),
@@ -2503,10 +2508,11 @@ object AssistantEngine {
     )
 
     private val WHERE_ONE = mapOf(
-        "de" to Triple("wo", setOf("ist"), "suchen"),
+        // "Wo liegt", "wo befindet sich": the place of one thing, asked another way.
+        "de" to Triple("wo", setOf("ist", "liegt", "befindet"), "suchen"),
         "en" to Triple("where", setOf("is", "s"), "search"),
-        "pl" to Triple("gdzie", setOf("jest"), "szukaj"),
-        "cs" to Triple("kde", setOf("je"), "hledej")
+        "pl" to Triple("gdzie", setOf("jest", "lezy", "znajduje"), "szukaj"),
+        "cs" to Triple("kde", setOf("je", "lezi", "nachazi"), "hledej")
     )
 
     /**

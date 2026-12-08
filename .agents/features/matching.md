@@ -9,7 +9,7 @@
    German particles are glued back onto their verb, in the input and in keywords alike ("steht
    ... an" = "ansteht"); only interchangeable groups are swapped into keywords (never
    `REMAINDER`/`BALANCE`). Before an infinitive marker ("remind me *to* call") only the main
-   clause is scored when it names something by itself. "Wo ist meine ..." (one thing) is read
+   clause is scored when it names something by itself. "Wo ist/liegt/befindet sich meine ..." (one thing) is read
    as the `SEARCH` group; "Wo sind meine ..." (the list) still opens it. Each word of a phrase
    must be carried by its own input word; hyphenated words are also read joined ("E-Mail" ->
    "email"), counted only as themselves.

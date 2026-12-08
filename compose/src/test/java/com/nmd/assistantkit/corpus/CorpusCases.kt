@@ -206,7 +206,9 @@ internal object CorpusCases {
         "Schalte auf Nachtmodus" to DARK_MODE,
         "Einstellungen bitte" to SETTINGS,
         "Zu den Einstellungen" to SETTINGS,
-        "Optionen öffnen" to SETTINGS
+        "Optionen öffnen" to SETTINGS,
+        "Wo liegt meine Notiz zum Urlaub" to NOTE_SEARCH,
+        "Wo befindet sich die Notiz mit dem Rezept" to NOTE_SEARCH
     )
 
     private val deTime = listOf(
@@ -579,7 +581,9 @@ internal object CorpusCases {
         "Nie notatki, tylko zadania" to TASKS,
         "Nie usuwaj przypomnień" to NO_ACTION,
         "Ile notatek mam w sumie" to NOTE_COUNT,
-        "Gdzie są ustawienia" to SETTINGS
+        "Gdzie są ustawienia" to SETTINGS,
+        "Gdzie leży notatka o urlopie" to NOTE_SEARCH,
+        "Gdzie znajduje się notatka z przepisem" to NOTE_SEARCH
     )
 
     private val csPhrasing = listOf(
@@ -645,6 +649,8 @@ internal object CorpusCases {
         "Ne poznámky, ale úkoly" to TASKS,
         "Nemaž připomínky" to NO_ACTION,
         "Kolik poznámek mám celkem" to NOTE_COUNT,
-        "Kde je nastavení" to SETTINGS
+        "Kde je nastavení" to SETTINGS,
+        "Kde leží poznámka o dovolené" to NOTE_SEARCH,
+        "Kde se nachází poznámka s receptem" to NOTE_SEARCH
     )
 }

@@ -113,6 +113,12 @@ class AssistantWordingTest {
     }
 
     @Test
+    fun `where one thing lies is searched for, as where it is`() {
+        assertEquals("note_search", understood("Wo liegt die Notiz zum Garten", notes))
+        assertEquals("note_search", understood("Wo befindet sich die Notiz zum Garten", notes))
+    }
+
+    @Test
     fun `asking whether a fact holds stays with the capability that answers it`() {
         val places = AssistantIndex(
             skills = listOf(
