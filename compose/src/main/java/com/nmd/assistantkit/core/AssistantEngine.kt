@@ -541,6 +541,9 @@ object AssistantEngine {
     /** At most this many fallback suggestions are offered. */
     private const val MAX_ALTERNATIVES = 3
 
+    /** The least share left once a question rules the writers out - see [secondOpinion]. */
+    private const val MIN_REMAINING_SUPPORT = 0.25
+
     /** How sure the intent model has to be to take an action over the door (see [secondOpinion]). */
     private const val SECOND_OPINION = 0.5
 
@@ -707,8 +710,11 @@ object AssistantEngine {
         val parameters = AssistantPeriods.words(query, today) + index.negationWords
         // A question writes nothing: a writing action is no rival to the one that reads.
         val asks = asksQuestion(query, index.language) || asksYesOrNo(query, index.language)
-        val predictions = index.intentModel.predict(query, parameters)
-            .filter { isOffered(it.skill) && !(asks && it.skill.writes) }
+        val all = index.intentModel.predict(query, parameters).filter { isOffered(it.skill) }
+        // What the writers held is shared out among the rest: in a question they were never an option.
+        val ruledOut = if (asks) all.filter { it.skill.writes }.sumOf { it.support } else 0.0
+        val predictions = all.filterNot { asks && it.skill.writes }
+            .map { it.copy(support = it.support / (1.0 - ruledOut).coerceAtLeast(MIN_REMAINING_SUPPORT)) }
         val learned = predictions.firstOrNull() ?: return ruled
         val runnerUp = predictions.getOrNull(1)?.support ?: 0.0
         if (learned.skill.id == ruled.skill.id || learned.skill.writes ||
