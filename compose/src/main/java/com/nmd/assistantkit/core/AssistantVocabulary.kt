@@ -127,7 +127,7 @@ object AssistantVocabulary {
                     }
                 }
             }
-        }.distinct()
+        }.distinctBy { signature(it, stopWords) }
 
         // The engine already recognises long word prefixes. Expanding both "arbeitszeit" and
         // "arbeitszeiten" would reward the same evidence twice and distort the ranking.
@@ -139,20 +139,24 @@ object AssistantVocabulary {
             }
         }
 
-        fun signature(phrase: String): List<String> = AssistantEngine.tokenize(phrase)
-            .filterNot { it in stopWords }.distinct().sorted()
-
         // Preserve historical scores, but never add a second ordering or filler-word variation
         // of an existing condition. More synonyms must not mean more votes for one input.
-        val known = legacy.map(::signature).toMutableSet()
+        val known = legacy.map { signature(it, stopWords) }.toMutableSet()
         val composed = distinctSubjects.flatMap { subject ->
             verbs.flatMap { group -> groups[group].orEmpty().map { "$subject $it" } }
         }.filter { phrase ->
-            val signature = signature(phrase)
+            val signature = signature(phrase, stopWords)
             signature.size >= 2 && known.add(signature)
         }
         return legacy + composed
     }
+
+    /**
+     * A condition without its order and filler words. "trag urlaub ein" and "trage urlaub ein" with
+     * "trag" swapped in say the same thing twice - one vote is all a condition gets.
+     */
+    private fun signature(phrase: String, stopWords: Set<String>): List<String> = AssistantEngine.tokenize(phrase)
+        .filterNot { it in stopWords }.distinct().sorted()
 
     /** The groups whose words belong together without meaning the same (see [keywords]). */
     private val NOT_INTERCHANGEABLE = setOf(
