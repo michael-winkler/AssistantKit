@@ -2744,6 +2744,10 @@ object AssistantEngine {
             allTokens[at] in topics && allTokens.getOrNull(at + 1) != null && subjectBefore(at) != null
         } ?: return null
         val subject = subjectBefore(at) ?: return null
+        // "Lagerplatz von" written as a keyword of its own says what the app means by the pair -
+        // where a thing lies, not the places looked through for it.
+        val pair = listOf(subject, allTokens[at])
+        if (available.any { entry -> entry.keywords.any { tokenize(it) == pair } }) return null
         val door = doors.first { hasStrongKeyword(it, listOf(subject), index.stopWords) }
         val searches = available.any { entry ->
             entry.skill.ability != AssistantAbility.OPEN && entry.skill.module == door.skill.module &&
