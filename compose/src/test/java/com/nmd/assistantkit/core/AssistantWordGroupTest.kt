@@ -130,6 +130,20 @@ class AssistantWordGroupTest {
         return ENTRY.find(text)?.groupValues?.get(1) ?: error("No stop words for $language")
     }
 
+    @Test
+    fun `synonym variants repeat no condition, and keywords of stop words alone all stay`() {
+        val variants = AssistantVocabulary.keywords(
+            text = "trage urlaub ein", language = "de", subjects = listOf("urlaub"),
+            verbs = setOf(AssistantWordGroup.CREATE), stopWords = setOf("ein")
+        ).map { AssistantEngine.tokenize(it).filterNot { word -> word == "ein" }.sorted() }
+        assertTrue("a condition repeats", variants.distinct() == variants)
+
+        val verbs = AssistantVocabulary.keywords(
+            text = "kopieren,duplizieren", language = "de", stopWords = setOf("kopieren", "duplizieren")
+        )
+        assertTrue("$verbs", "kopieren" in verbs && "duplizieren" in verbs)
+    }
+
     private companion object {
 
         val LANGUAGES = listOf("de", "en", "pl", "cs")

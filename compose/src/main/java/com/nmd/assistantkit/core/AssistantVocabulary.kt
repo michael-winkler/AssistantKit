@@ -154,9 +154,14 @@ object AssistantVocabulary {
     /**
      * A condition without its order and filler words. "trag urlaub ein" and "trage urlaub ein" with
      * "trag" swapped in say the same thing twice - one vote is all a condition gets.
+     *
+     * A keyword made only of such words keeps them: "kopieren" and "duplizieren" are two keywords,
+     * not two empty conditions of which the second would go.
      */
-    private fun signature(phrase: String, stopWords: Set<String>): List<String> = AssistantEngine.tokenize(phrase)
-        .filterNot { it in stopWords }.distinct().sorted()
+    private fun signature(phrase: String, stopWords: Set<String>): List<String> {
+        val tokens = AssistantEngine.tokenize(phrase)
+        return tokens.filterNot { it in stopWords }.ifEmpty { tokens }.distinct().sorted()
+    }
 
     /** The groups whose words belong together without meaning the same (see [keywords]). */
     private val NOT_INTERCHANGEABLE = setOf(
