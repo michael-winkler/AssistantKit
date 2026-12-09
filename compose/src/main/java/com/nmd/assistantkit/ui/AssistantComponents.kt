@@ -216,7 +216,11 @@ private fun AssistantSlimBar(
                 )
             }
         }
-        Row { actions() }
+        // The page's margin between two buttons as well - they stood touching.
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(BarMargin),
+            verticalAlignment = Alignment.CenterVertically
+        ) { actions() }
     }
 }
 
@@ -288,11 +292,16 @@ private fun AssistantTopBarRow(
                 }
             }
         },
-        // **The right edge mirrors the left.** Material's slot pads 4 dp and each button centres
-        // its 40 dp disc in a 48 dp target - the last disc stood 8 dp from the edge, the chevron's
-        // at 16. The row makes up the difference.
+        // **The right edge mirrors the left, and two buttons keep the page's margin between them.**
+        // The discs are as big as they are drawn - 44 dp, the host app's - and only Material's
+        // 4 dp slot stands before the edge. They used to be 40 dp, stood 12 dp from the edge and
+        // touched each other, where every page of the app keeps 16 dp to the edge and between two.
         actions = {
-            Row(modifier = Modifier.padding(end = BarMargin - BarSlotPadding - ActionTouchInset)) {
+            Row(
+                modifier = Modifier.padding(end = BarMargin - BarSlotPadding),
+                horizontalArrangement = Arrangement.spacedBy(BarMargin),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 actions()
             }
         }
@@ -309,9 +318,6 @@ private val BackIconSize = 24.dp
 /** The margin of a page, and what Material already puts in front of its navigation slot. */
 private val BarMargin = 16.dp
 private val BarSlotPadding = 4.dp
-
-/** What a 48 dp touch target leaves on each side of a 40 dp tonal disc. */
-private val ActionTouchInset = 4.dp
 
 /** From this width the bar takes the measurements of the host app's slim bar. */
 private val WideBarMinWidth = 600.dp
@@ -331,8 +337,8 @@ private val MenuBorderWidth = 1.dp
 /** The glyph of a menu entry - the host app's size. */
 private val MenuIconSize = 20.dp
 
-/** The disc of the bar's buttons: Material's 40 dp, 44 dp in the slim bar of a wide window. */
-private val LocalBarButtonSize = staticCompositionLocalOf { 40.dp }
+/** The disc of the bar's buttons - the host app's 44 dp, on a phone as on a wide window. */
+private val LocalBarButtonSize = staticCompositionLocalOf { 44.dp }
 
 /**
  * The three-dot menu.
@@ -376,9 +382,8 @@ internal fun AssistantMoreActions(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = dismiss,
-            // The menu aligns with the 48 dp target, not with the disc - it stood 4 dp past the
-            // page margin. Material mirrors the shift in right-to-left.
-            offset = DpOffset(x = -ActionTouchInset, y = 0.dp),
+            // The disc is the whole button, so the menu's edge is the disc's - on the page margin.
+            offset = DpOffset(x = 0.dp, y = 0.dp),
             properties = PopupProperties(focusable = true),
             containerColor = MaterialTheme.colorScheme.surface,
             shape = MenuShape,
