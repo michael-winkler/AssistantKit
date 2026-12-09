@@ -1438,3 +1438,55 @@ Wo ist {die Rechnung|der Beleg|die Quittung} {vom Fernseher|vom Handwerker|vom Z
 
 ## trip_create
 {Leg|Lege} eine Reise {nach Usedom|in den Schwarzwald|nach Südtirol|an den Bodensee|nach Sylt|in die Toskana|nach Krakau|nach Budapest|in die Bretagne|nach Rügen} an
+
+# ---------------------------------------------------------------- Runde 6: Wortschatz für die übrigen Funktionen
+
+## contact_call
+{Ruf|Klingel} {den Hausmeister|die Kita|den Schlüsseldienst|meinen Schwager|die Tierärztin|den Pizzabäcker|die Hausverwaltung|meine Patentante|den Busfahrer vom Verein|die Apotheke|meinen Trauzeugen|die Werkstatt Müller} an
+{Verbinde mich mit|Anruf bei} {Onkel Herbert|der Zahnarztpraxis|dem Pfarramt|der Bürgerberatung|meinem Nachhilfelehrer|der Reinigung|dem Gemeindebüro|Cousine Steffi}
+
+## photo_share
+{Schick|Teil} die {Fotos|Bilder} {vom Kindergeburtstag|von der Einschulung|vom Sommerfest|von der Taufe|vom Zelturlaub|vom Weihnachtsmarkt|vom Fußballturnier|vom Hochzeitstag|vom Laternenumzug|vom Strand} {an Oma|mit der Familie|an den Elternchat|mit Tante Petra|an meinen Bruder}
+
+## parcel_track
+Wo ist {das Paket|die Lieferung|die Bestellung} {mit dem Staubsauger|mit den Winterjacken|mit dem Kinderwagen|mit der Kaffeemaschine|mit den Druckerpatronen|mit dem Lattenrost|mit den Wanderschuhen|mit dem Akkuschrauber|mit dem Gartenschlauch|mit den Legosteinen}
+Wann kommt {die Lieferung|das Paket} {vom Elektromarkt|vom Möbelhaus|vom Versandhändler|von der Apotheke|vom Onlineshop|von Oma}
+
+## medication_add
+{Füg|Nimm} {Ramipril|Pantoprazol|L-Thyroxin|Metformin|Cetirizin|Vitamin B12|Folsäure|Nasenspray|Augentropfen|Hustensaft|Zink|Eisentabletten} {zu meinen Medikamenten|in den Plan} {hinzu|auf}
+Der Arzt hat mir {eine Salbe gegen Ausschlag|Tabletten gegen Bluthochdruck|ein Mittel gegen Allergie|Tropfen für die Ohren|ein Antibiotikum für zehn Tage} verschrieben{, trag es ein|}
+
+## medication_taken
+Ich {hab|habe} {Ramipril|die Schilddrüsentablette|das Nasenspray|die Augentropfen|den Hustensaft|die Eisentablette|die Pille|das Insulin} {genommen|eingenommen|benutzt}
+
+## habit_log
+Ich {hab|habe} heute {Klavier geübt|zehn Minuten Yoga gemacht|ohne Zucker gegessen|früh das Handy weggelegt|Spanisch gelernt|meinen Schreibtisch aufgeräumt|einen Spaziergang gemacht|Tagebuch geschrieben|Liegestütze gemacht|acht Stunden geschlafen}{, abhaken|}
+{Hak|Trag} {Klavier|Seilspringen|Atemübungen|Zahnseide|Dankbarkeitsliste|Kaltduschen} für heute {ab|ein}
+
+## plant_watered
+Ich {hab|habe} {die Geranien|den Lavendel|die Aloe Vera|den Gummibaum|die Efeutute|das Einblatt|die Bonsais|die Erdbeeren|den Zitronenbaum|die Sukkulenten} gegossen
+
+## plant_due
+{Braucht|Brauchen} {der Lavendel|die Geranien|die Aloe Vera|der Gummibaum|die Efeutute|das Einblatt|der Zitronenbaum|die Sukkulenten} {Wasser|schon wieder Wasser}
+
+## card_show
+{Zeig|Öffne} {die Karte|die Kundenkarte|den Barcode} {vom Drogeriemarkt|vom Gartencenter|von der Buchhandlung|vom Elektromarkt|vom Sportgeschäft|von der Tankstelle|vom Zoohandel|vom Schuhladen|vom Bioladen|vom Getränkemarkt}
+
+## subscription_cancel
+{Kündige|Kündig} {das Abo|die Mitgliedschaft} {für die Fernsehzeitschrift|beim Kochbox-Dienst|für das Hörbuch-Portal|beim Sportverein|für die Tageszeitung|für den Cloudspeicher|beim Weinclub|für die Lern-App|für das Rätselheft|beim Carsharing}
+
+## study_start
+{Frag|Frage} mich {Latein|die Periodentabelle|Englische Verben|die Bundesländer|Erste-Hilfe-Fragen|die Theorieprüfung|Geschichtszahlen|die Einmaleins-Reihen|Chemie-Formeln|Gitarrenakkorde} ab
+
+## appointment_next
+{Wann|Um wie viel Uhr} ist {mein nächster|der nächste} {Friseurtermin|Arzttermin|Elternabend|Werkstatttermin|Termin beim Steuerberater|Zahnarzttermin|Tanzkurs|Termin in der Bank}
+Was steht {morgen früh|am Wochenende|übermorgen|am Donnerstag} {in meinem Kalender|bei mir an}
+
+## trip_next
+Wann {fahren|fliegen} wir {nach Usedom|in den Schwarzwald|nach Südtirol|an den Bodensee|nach Sylt|in die Toskana}
+
+## birthday_next
+Wann hat {Tante Gisela|mein Patenkind|Onkel Herbert|die Nachbarin|mein Schwager|Cousine Steffi|der Trauzeuge|Oma Ilse} Geburtstag
+
+## expense_month
+Wie viel {hab|habe} ich {diesen Monat|im Februar|seit Januar} {für Lebensmittel|fürs Tanken|für Restaurants|für Kleidung|für Freizeit|fürs Auto|für die Kinder|für Geschenke} ausgegeben

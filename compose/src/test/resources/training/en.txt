@@ -1370,3 +1370,56 @@ Dear diary{: |, }{Mia lost her first tooth today|we dug over the garden|I went t
 
 ## trip_create
 Create a trip to {Cornwall|the Black Forest|South Tyrol|Lake Constance|the Highlands|Tuscany|Krakow|Budapest|Brittany|the Lake District}
+
+# ---------------------------------------------------------------- Round 6: vocabulary for the remaining skills
+
+## contact_call
+Call {the caretaker|the nursery|the locksmith|my brother-in-law|the vet|the takeaway|the property manager|my godmother|the club bus driver|the pharmacy|my best man|Miller's garage}
+{Get me|Ring} {Uncle Herbert|the dental surgery|the parish office|the council helpline|my tutor|the dry cleaner|the town hall|cousin Steph}
+
+## photo_share
+Share the {photos|pictures} from {the kids' party|the first school day|the summer fete|the christening|the camping trip|the Christmas market|the football tournament|our anniversary|the lantern parade|the beach} with {grandma|the family|the parents' chat|Aunt Petra|my brother}
+
+## parcel_track
+Where is {the parcel|the delivery|my order} with {the vacuum cleaner|the winter coats|the pushchair|the coffee machine|the printer ink|the bed slats|the hiking boots|the cordless drill|the garden hose|the Lego}
+When is {the delivery|the parcel} from {the electronics shop|the furniture store|the online shop|the pharmacy|grandma} coming
+
+## medication_add
+Add {ramipril|omeprazole|levothyroxine|metformin|cetirizine|vitamin B12|folic acid|nasal spray|eye drops|cough syrup|zinc|iron tablets} to my {medication|plan}
+The doctor prescribed {a cream for the rash|blood pressure tablets|an allergy medicine|ear drops|antibiotics for ten days}{, add it|}
+
+## medication_taken
+I {took|have taken|used} {ramipril|my thyroid tablet|the nasal spray|the eye drops|the cough syrup|my iron tablet|the pill|my insulin}
+
+## habit_log
+Today I {practised piano|did ten minutes of yoga|ate no sugar|put my phone away early|studied Spanish|tidied my desk|went for a walk|wrote my journal|did press-ups|slept eight hours}{, log it|}
+Log {piano|skipping|breathing exercises|flossing|gratitude list|cold shower} for today
+
+## plant_watered
+I watered {the geraniums|the lavender|the aloe vera|the rubber plant|the pothos|the peace lily|the bonsais|the strawberries|the lemon tree|the succulents}
+
+## plant_due
+Does {the lavender|the aloe vera|the rubber plant|the pothos|the peace lily|the lemon tree} need water
+Do {the geraniums|the succulents|the strawberries} need watering
+
+## card_show
+Show {the card|the loyalty card|the barcode} for {the drugstore|the garden centre|the bookshop|the electronics store|the sports shop|the petrol station|the pet shop|the shoe shop|the organic shop|the off-licence}
+
+## subscription_cancel
+Cancel {the subscription|my membership} {to the TV guide|with the meal kit service|for the audiobook app|at the sports club|for the daily paper|for cloud storage|with the wine club|for the learning app|for the puzzle magazine|for car sharing}
+
+## study_start
+Quiz me on {Latin|the periodic table|English irregular verbs|the US states|first aid questions|the theory test|history dates|times tables|chemistry formulas|guitar chords}
+
+## appointment_next
+When is my next {haircut|doctor's appointment|parents' evening|garage appointment|meeting with the accountant|dentist appointment|dance class|bank appointment}
+What's in my calendar {tomorrow morning|at the weekend|the day after tomorrow|on Thursday}
+
+## trip_next
+When do we {go|fly} to {Cornwall|the Black Forest|South Tyrol|Lake Constance|the Highlands|Tuscany}
+
+## birthday_next
+When is {Aunt Gisela's|my godchild's|Uncle Herbert's|the neighbour's|my brother-in-law's|cousin Steph's|grandma Ilse's} birthday
+
+## expense_month
+How much have I spent {this month|in February|since January} on {groceries|petrol|restaurants|clothes|leisure|the car|the kids|presents}

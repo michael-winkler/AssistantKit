@@ -1114,3 +1114,44 @@ Zapiš {350 korun|120 korun|890 korun|75 korun|2100 korun} {za elektrikáře|za 
 
 ## trip_create
 Vytvoř cestu {na Šumavu|do Krkonoš|do Jižních Tyrol|na Lipno|do Toskánska|do Krakova|do Budapešti|do Bretaně|k Baltu|do Vídně}
+
+# ---------------------------------------------------------------- Kolo 6: slovní zásoba pro ostatní funkce
+
+## contact_call
+Zavolej {správci domu|do školky|zámečníkovi|švagrovi|veterinářce|do pizzerie|správě nemovitosti|kmotře|do lékárny|svědkovi|do servisu Novák}
+
+## photo_share
+Pošli fotky z {dětské oslavy|prvního školního dne|slavnosti|křtin|stanování|vánočních trhů|turnaje|výročí|pláže} {babičce|rodině|do chatu rodičů|tetě|bratrovi}
+
+## parcel_track
+Kde je balík s {vysavačem|bundami|kočárkem|kávovarem|náplněmi do tiskárny|trekovými botami|akuvrtačkou|zahradní hadicí|stavebnicí}
+
+## medication_add
+Přidej {ramipril|pantoprazol|euthyrox|metformin|cetirizin|vitamín B12|kyselinu listovou|nosní sprej|oční kapky|sirup proti kašli|zinek} do {mých léků|plánu}
+
+## medication_taken
+{Vzal jsem|Užil jsem} {ramipril|prášek na štítnou žlázu|nosní sprej|oční kapky|sirup|železo|inzulín}
+
+## habit_log
+Dnes jsem {cvičil na klavír|dělal jógu|nejedl cukr|učil se španělsky|uklidil stůl|šel na procházku|dělal kliky|spal osm hodin}{, zaznamenej|}
+
+## plant_watered
+Zalil jsem {muškáty|levanduli|aloe|fíkus|potos|lopatkovec|bonsaje|jahody|citroník|sukulenty}
+
+## card_show
+Ukaž kartu {z drogerie|ze zahradnictví|z knihkupectví|z elektra|ze sportovního obchodu|z benzínky|ze zverimexu|z obuvi}
+
+## subscription_cancel
+Zruš {předplatné|členství} {novin|krabičkové diety|audioknih|sportovního klubu|cloudu|vinného klubu|aplikace na učení|sdílení aut}
+
+## study_start
+Vyzkoušej mě z {latiny|periodické tabulky|nepravidelných sloves|krajů|první pomoci|testů v autoškole|dějepisných dat|násobilky|kytarových akordů}
+
+## appointment_next
+Kdy mám další {kadeřníka|návštěvu u lékaře|třídní schůzky|servis auta|zubaře|taneční}
+
+## birthday_next
+Kdy má narozeniny {teta Gábina|můj kmotřenec|strýc Jindra|sousedka|švagr|sestřenice Olga}
+
+## expense_month
+Kolik jsem utratil {tento měsíc|v únoru|od ledna} za {jídlo|benzín|restaurace|oblečení|zábavu|auto|děti|dárky}

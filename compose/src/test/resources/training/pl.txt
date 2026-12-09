@@ -1114,3 +1114,44 @@ Zapisz {35 złotych|12 złotych|89 złotych|7,50|210 złotych} {za elektryka|za 
 
 ## trip_create
 Utwórz podróż {na Hel|w Bieszczady|do Zakopanego|na Mazury|do Toskanii|do Krakowa|do Budapesztu|do Bretanii|nad Bałtyk|do Wrocławia}
+
+# ---------------------------------------------------------------- Runda 6: słownictwo dla pozostałych funkcji
+
+## contact_call
+Zadzwoń do {dozorcy|przedszkola|ślusarza|szwagra|weterynarza|pizzerii|administracji|matki chrzestnej|apteki|świadka|warsztatu Nowaka}
+
+## photo_share
+Wyślij zdjęcia z {urodzin dziecka|pierwszego dnia szkoły|festynu|chrzcin|biwaku|jarmarku|turnieju|rocznicy|plaży} {babci|rodzinie|na czat rodziców|cioci|bratu}
+
+## parcel_track
+Gdzie jest paczka z {odkurzaczem|kurtkami|wózkiem|ekspresem do kawy|tuszem do drukarki|butami trekkingowymi|wkrętarką|wężem ogrodowym|klockami}
+
+## medication_add
+Dodaj {ramipryl|pantoprazol|euthyrox|metforminę|cetyryzynę|witaminę B12|kwas foliowy|spray do nosa|krople do oczu|syrop na kaszel|cynk} do {moich leków|planu}
+
+## medication_taken
+{Wziąłem|Przyjąłem} {ramipryl|tabletkę na tarczycę|spray do nosa|krople do oczu|syrop|tabletkę z żelazem|insulinę}
+
+## habit_log
+Dzisiaj {ćwiczyłem na pianinie|zrobiłem jogę|nie jadłem cukru|uczyłem się hiszpańskiego|posprzątałem biurko|poszedłem na spacer|robiłem pompki|spałem osiem godzin}{, zaznacz|}
+
+## plant_watered
+Podlałem {pelargonie|lawendę|aloes|fikusa|epipremnum|skrzydłokwiat|bonsai|truskawki|drzewko cytrynowe|sukulenty}
+
+## card_show
+Pokaż kartę {z drogerii|z centrum ogrodniczego|z księgarni|z elektromarketu|ze sklepu sportowego|ze stacji benzynowej|ze sklepu zoologicznego|z obuwniczego}
+
+## subscription_cancel
+Anuluj {subskrypcję|członkostwo} {gazety|boksu z posiłkami|audiobooków|klubu sportowego|chmury|klubu winiarskiego|aplikacji do nauki|car sharingu}
+
+## study_start
+Przepytaj mnie z {łaciny|układu okresowego|czasowników nieregularnych|województw|pierwszej pomocy|testu na prawo jazdy|dat historycznych|tabliczki mnożenia|akordów gitarowych}
+
+## appointment_next
+Kiedy jest moja następna {wizyta u fryzjera|wizyta u lekarza|wywiadówka|wizyta w warsztacie|wizyta u dentysty|lekcja tańca}
+
+## birthday_next
+Kiedy {ciocia Gosia|mój chrześniak|wujek Heniek|sąsiadka|szwagier|kuzynka Ola} ma urodziny
+
+## expense_month
+Ile wydałem {w tym miesiącu|w lutym|od stycznia} na {jedzenie|paliwo|restauracje|ubrania|rozrywkę|samochód|dzieci|prezenty}
