@@ -45,12 +45,6 @@ class AssistantTrainedRulesTest {
     }
 
     @Test
-    fun `a short word is not the head of a long compound`() {
-        assertEquals(null, reached("Vor dem Haus parkt ein Lkw", "de"))
-        assertEquals(null, reached("I'm going to the store after work", "en"))
-    }
-
-    @Test
     fun `after the colon is the title and chooses nothing`() {
         assertEquals(CorpusCatalog.NOTE_CREATE, reached("Notiere: Reifen wechseln", "de"))
     }

@@ -760,7 +760,7 @@ internal object CorpusCatalog {
             titleRes = t("Ausgaben", "Expenses", "Wydatki", "Výdaje"),
             descriptionRes = t("Zeigt deine Ausgaben.", "Shows your expenses.", "Pokazuje wydatki.", "Ukáže výdaje."),
             keywordsRes = t(
-                "ausgaben,haushaltsbuch,budget,meine ausgaben",
+                "ausgaben,budget,meine ausgaben,ausgabenbuch",
                 "expenses,spending,budget,my expenses",
                 "wydatki,budżet,moje wydatki",
                 "výdaje,rozpočet,moje výdaje"
@@ -1112,7 +1112,7 @@ internal object CorpusCatalog {
             descriptionRes = t("Zeigt deine Aktivität.", "Shows your activity.", "Pokazuje aktywność.", "Ukáže aktivitu."),
             keywordsRes = t(
                 "fitness,aktivitaet,training,bewegung",
-                "fitness,activity,workouts,exercise",
+                "fitness,activity,exercise,training sessions",
                 "fitness,aktywność,trening,ruch",
                 "fitness,aktivita,trénink,pohyb"
             ),
