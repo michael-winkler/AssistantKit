@@ -117,7 +117,12 @@ object AssistantVocabulary {
         // offen" they wrote "was ist schon offen" and "was ist noch steht zu", and the second
         // took "Was steht heute noch an" away from the appointments on the word "steht" alone.
         val synonyms = groups.filterKeys { it !in NOT_INTERCHANGEABLE }
-        val legacy = words(text).flatMap { keyword ->
+        val written = words(text)
+        // What the app wrote stays as written - "was liegt auf" and "was liegt im" are two phrases
+        // to it, even if they share every word but the stop words. Only the swapped-in variants
+        // are dropped where they repeat a condition already there.
+        val seen = written.map { signature(it, stopWords) }.toMutableSet()
+        val legacy = (written + written.flatMap { keyword ->
             synonyms.values.fold(listOf(keyword)) { variants, family ->
                 variants.flatMap { variant ->
                     val padded = " $variant "
@@ -126,8 +131,8 @@ object AssistantVocabulary {
                         padded.replace(" $verb ", " $synonym ").trim()
                     }
                 }
-            }
-        }.distinctBy { signature(it, stopWords) }
+            }.filter { it !in written && seen.add(signature(it, stopWords)) }
+        }).distinct()
 
         // The engine already recognises long word prefixes. Expanding both "arbeitszeit" and
         // "arbeitszeiten" would reward the same evidence twice and distort the ranking.
