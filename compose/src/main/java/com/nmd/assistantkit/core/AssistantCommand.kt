@@ -101,7 +101,7 @@ class AssistantFeature<R : Any> internal constructor(
             opener.copy(
                 id = id, titleRes = titleRes, descriptionRes = descriptionRes,
                 keywordsRes = keywordsRes, route = route, isStarter = false,
-                standsInFor = standsInFor
+                standsInFor = standsInFor, within = opener.id
             ),
             subjectRes = subjectRes,
             // Borrowed nouns are opened by their own screen - "Unfallmeldungen oeffnen" is the

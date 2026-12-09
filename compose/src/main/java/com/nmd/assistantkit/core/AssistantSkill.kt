@@ -182,7 +182,16 @@ data class AssistantSkill(
      * ships, the better the assistant offers the right capability for a sentence its keywords do
      * not cover ("Welche Aufträge muss ich heute noch abarbeiten|Was liegt heute an").
      */
-    @param:StringRes val trainingRes: Int? = null
+    @param:StringRes val trainingRes: Int? = null,
+
+    /**
+     * The capability whose screen leads to this one, when this is a screen of its own inside it -
+     * a form, a check, a list beside the main one. `null` for the main screen and for actions.
+     *
+     * Such a screen is reached by its own words, and the intent model is not asked to swap it for
+     * something else of the same capability (see `AssistantEngine.secondOpinion`).
+     */
+    val within: String? = null
 ) {
 
     /**

@@ -707,6 +707,9 @@ object AssistantEngine {
     ): AssistantUnderstanding {
         if (ruled !is AssistantUnderstanding.Act || ruled.skill.ability != AssistantAbility.OPEN) return ruled
         if (ruled.also != null || opensExplicitly(query, index)) return ruled
+        // A screen inside a capability was named by its own words: the model reads the capability
+        // as a whole and has no better pick within it.
+        if (ruled.skill.within != null) return ruled
         val parameters = AssistantPeriods.words(query, today) + index.negationWords
         // A question writes nothing: a writing action is no rival to the one that reads.
         val asks = asksQuestion(query, index.language) || asksYesOrNo(query, index.language)
