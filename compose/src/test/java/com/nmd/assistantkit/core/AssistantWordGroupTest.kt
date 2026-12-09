@@ -144,9 +144,9 @@ class AssistantWordGroupTest {
         assertTrue("$verbs", "kopieren" in verbs && "duplizieren" in verbs)
 
         val written = AssistantVocabulary.keywords(
-            text = "was liegt auf,was liegt im", language = "de", stopWords = setOf("was", "auf", "im")
+            text = "was steht auf,was steht in", language = "de", stopWords = setOf("was", "auf", "in")
         )
-        assertTrue("$written", "was liegt auf" in written && "was liegt im" in written)
+        assertTrue("$written", "was steht auf" in written && "was steht in" in written)
     }
 
     private companion object {

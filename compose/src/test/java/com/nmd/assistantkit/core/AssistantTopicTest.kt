@@ -7,35 +7,35 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 /**
- * The topic rule: a subject, then what the things are about ("Lagerplatz mit Bohrern") looks
- * through them - unless the app wrote the subject and its marker as a phrase of its own.
+ * The topic rule: a subject, then what the things are about ("Notizen mit Kochen") looks through
+ * them - unless the app wrote the subject and its marker as a phrase of its own.
  */
 class AssistantTopicTest {
 
     private fun skill(id: String, ability: AssistantAbility, module: String) = AssistantSkill(
         id = id, titleRes = 0, descriptionRes = 0, keywordsRes = 0, ability = ability,
-        icon = AssistantIcon("PLACE", Icons.Outlined.Star), module = module
+        icon = AssistantIcon("NOTE", Icons.Outlined.Star), module = module
     )
 
     private val index = AssistantIndex(
         skills = listOf(
             AssistantSkillEntry(
-                skill = skill("places", AssistantAbility.OPEN, "places"),
-                title = "Lagerplätze", description = "Alle Lagerplätze.",
-                keywords = listOf("lagerplaetze", "lagerplatz")
+                skill = skill("notes", AssistantAbility.OPEN, "notes"),
+                title = "Notizen", description = "Alle Notizen.",
+                keywords = listOf("notizen", "notiz")
             ),
             AssistantSkillEntry(
-                skill = skill("place_content", AssistantAbility.RUN, "places"),
-                title = "Was liegt auf einem Lagerplatz", description = "Die Paletten eines Lagerplatzes.",
-                keywords = listOf("was liegt auf", "lagerplatz suchen", "lagerplatz durchsuchen")
+                skill = skill("notes_search", AssistantAbility.RUN, "notes"),
+                title = "Notizen durchsuchen", description = "Sucht in den Notizen.",
+                keywords = listOf("notiz suchen", "notizen durchsuchen")
             ),
             AssistantSkillEntry(
-                skill = skill("item_lookup", AssistantAbility.RUN, "search"),
-                title = "Wo liegt ein Artikel", description = "Der Lagerplatz eines Artikels.",
-                keywords = listOf("wo liegt", "lagerplatz von", "lagerplatz der")
+                skill = skill("note_sender", AssistantAbility.RUN, "people"),
+                title = "Von wem ist eine Notiz", description = "Wer eine Notiz geschickt hat.",
+                keywords = listOf("von wem", "notiz von")
             )
         ),
-        stopWords = setOf("was", "auf", "von", "der", "die", "mit", "wo")
+        stopWords = setOf("was", "von", "der", "die", "mit", "wem")
     )
 
     private fun matched(query: String): String? =
@@ -43,12 +43,11 @@ class AssistantTopicTest {
 
     @Test
     fun `a subject with its marker written as a keyword keeps the app's meaning`() {
-        // Where a thing lies is asked, not what lies on the places.
-        assertNotEquals("place_content", matched("Lagerplatz von der Kernbohrmaschine"))
+        assertNotEquals("notes_search", matched("Notiz von der Nachbarin"))
     }
 
     @Test
     fun `a subject and a topic still look through the things`() {
-        assertEquals("place_content", matched("Lagerplatz mit Bohrern"))
+        assertEquals("notes_search", matched("Notizen mit Kochen"))
     }
 }

@@ -118,7 +118,7 @@ object AssistantVocabulary {
         // took "Was steht heute noch an" away from the appointments on the word "steht" alone.
         val synonyms = groups.filterKeys { it !in NOT_INTERCHANGEABLE }
         val written = words(text)
-        // What the app wrote stays as written - "was liegt auf" and "was liegt im" are two phrases
+        // What the app wrote stays as written - "was steht auf" and "was steht in" are two phrases
         // to it, even if they share every word but the stop words. Only the swapped-in variants
         // are dropped where they repeat a condition already there.
         val seen = written.map { signature(it, stopWords) }.toMutableSet()
