@@ -1964,13 +1964,8 @@ object AssistantEngine {
         // **Nor is a short word the start of one a letter longer.** "time" is not "timer", "plan"
         // is not "plane": at four letters one more letter makes another word as often as another
         // form, and the forms of such words are matched as themselves.
-        //
-        // **And a short word said is not the head of a compound.** "Haus" begins "Haushaltsbuch",
-        // and "Vor dem Haus parkt ein Lkw" opened the expenses; "work" begins "workout". A word of
-        // four letters matches only its own forms - itself plus an ending (see [isShortForm]).
         shares(word, token) && !(token in PARTICLES && token.length < word.length) &&
-                !(token.length == MIN_PREFIX_LENGTH && word.length == token.length + 1) &&
-                !(token.length == MIN_PREFIX_LENGTH && !isShortForm(token, word)) ->
+                !(token.length == MIN_PREFIX_LENGTH && word.length == token.length + 1) ->
             SCORE_KEYWORD_PREFIX
 
         // **Last, and only for a word long enough to have a sound of its own.** Below six letters
@@ -2108,10 +2103,6 @@ object AssistantEngine {
     private fun shares(word: String, token: String): Boolean =
         shared(word, token) >= MIN_PREFIX_LENGTH &&
                 (token.startsWith(word) || word.startsWith(token))
-
-    /** Whether the longer word is the short one plus an ending - a form, not a compound. */
-    private fun isShortForm(token: String, word: String): Boolean =
-        word.length <= token.length || word.substring(token.length) in ENDINGS + SHORT_FORM_ENDINGS
 
     /** How much of a beginning the two words have in common - the shorter one, at most. */
     private fun shared(word: String, token: String): Int = minOf(word.length, token.length)
@@ -3088,9 +3079,6 @@ object AssistantEngine {
      * At most two letters, and a closed list - that is the whole safeguard. Anything longer is a
      * second morpheme and stays with the length rule (see [isEnding]).
      */
-    /** English forms of a short word beyond [ENDINGS] - "plan", "planned", "book", "booking". */
-    private val SHORT_FORM_ENDINGS = setOf("ed", "ing", "ings", "ned", "ning", "ted", "ting", "red", "ring")
-
     private val ENDINGS = setOf("e", "n", "s", "en", "er", "es", "em", "ne", "te", "st", "et")
 
     /**
