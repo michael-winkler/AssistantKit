@@ -77,7 +77,7 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
 
 No neural network and no server - the knowledge lives in the library, counted on every test run
 against a neutral reference catalogue of 81 skills in 23 areas (notes, reminders, calendar, tasks,
-contacts, messages, documents, settings and more), about 25,000 training sentences and a corpus of
+contacts, messages, documents, settings and more), about 33,000 training sentences and a corpus of
 real sentences.
 
 Concepts: **27 families, 194 words** in four languages - "appointment", "meeting" and "Termin"
@@ -85,17 +85,17 @@ stand for one another.
 
 | Language | Verb words | Keywords (expanded) | Model parameters |
 |---|---|---|---|
-| German | 160 | 4132 | 19230 |
-| English | 94 | 2145 | 14954 |
-| Polish | 153 | 2335 | 13998 |
-| Czech | 130 | 2078 | 13356 |
+| German | 160 | 4016 | 20668 |
+| English | 94 | 2082 | 16319 |
+| Polish | 153 | 2319 | 15011 |
+| Czech | 130 | 2064 | 14289 |
 
 - **Verb words** - the words of the action groups (create, show, open, search, cancel, ...) the
   library reads a sentence with; your keywords only name the subject.
 - **Keywords (expanded)** - what the reference catalogue's keywords grow to once subjects and verb
   groups are combined.
 - **Model parameters** - the probabilities the on-device intent model learnt from them. Your own
-  catalogue and its `trainingRes` sentences add to it. 61,538 in all across the four languages.
+  catalogue and its `trainingRes` sentences add to it. 66,287 in all across the four languages.
 - **Corpus** - 530 of 560 everyday sentences reach the meant skill; no category may ever drop.
 
 ---
