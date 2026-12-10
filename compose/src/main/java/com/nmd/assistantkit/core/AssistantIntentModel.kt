@@ -71,7 +71,7 @@ internal class AssistantIntentModel private constructor(
      */
     internal fun abstention(query: String, parameterWords: Set<String> = emptySet()): String? {
         val tokens = tokens(query, ignored + parameterWords)
-        if (tokens.size < MIN_EVIDENCE) return "short"
+        if (tokens.isEmpty()) return "short"
         tokens.firstOrNull { token -> classes.none { it.knows(token, grams(token)) } }
             ?.let { return "unknown: $it" }
         return if (predict(query, parameterWords).isEmpty()) "weak" else null
@@ -80,7 +80,13 @@ internal class AssistantIntentModel private constructor(
     fun predict(query: String, parameterWords: Set<String> = emptySet()): List<Prediction> {
         if (query.length > MAX_QUERY_LENGTH || classes.isEmpty()) return emptyList()
         val tokens = tokens(query, ignored + parameterWords)
-        if (tokens.size < MIN_EVIDENCE) return emptyList()
+        if (tokens.isEmpty()) return emptyList()
+        // One content word is a reading too, but only one the model is clearly sure of and that
+        // belongs to a single class: a single word has no neighbours to correct it, and a word
+        // several classes share says nothing about which one is meant.
+        if (tokens.size == 1 && classes.count { tokens.first() in it.words } != 1) return emptyList()
+        val needed = if (tokens.size == 1) 1 else MIN_EVIDENCE
+        val least = if (tokens.size == 1) MIN_SINGLE_WORD_SUPPORT else MIN_SUPPORT
         val features = features(tokens).filterKeys { it in vocabulary }
         if (features.isEmpty()) return emptyList()
 
@@ -113,7 +119,7 @@ internal class AssistantIntentModel private constructor(
                 if (word != null) evidence.add(word)
             }
             val covered = evidence.size
-            if (support < MIN_SUPPORT || covered < MIN_EVIDENCE ||
+            if (support < least || covered < needed ||
                 covered.toDouble() / tokens.size < MIN_COVERAGE
             ) {
                 null
@@ -145,6 +151,9 @@ internal class AssistantIntentModel private constructor(
          */
         private const val MIN_FAMILIARITY = 0.4
         private const val MIN_SUPPORT = 0.15
+
+        /** The support a sentence of a single content word needs - see [predict]. */
+        private const val MIN_SINGLE_WORD_SUPPORT = 0.65
 
         fun train(
             entries: List<AssistantSkillEntry>,

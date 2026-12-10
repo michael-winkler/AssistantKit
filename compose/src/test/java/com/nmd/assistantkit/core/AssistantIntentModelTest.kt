@@ -74,7 +74,7 @@ class AssistantIntentModelTest {
             index.intentModel.predict("freie tage"),
             index.intentModel.predict("freie freie freie tage tage")
         )
-        assertTrue(index.intentModel.predict("erholung erholung erholung").isEmpty())
+        assertEquals(index.intentModel.predict("erholung"), index.intentModel.predict("erholung erholung erholung"))
         assertTrue(index.intentModel.predict("erholung erholungen").isEmpty())
     }
 
