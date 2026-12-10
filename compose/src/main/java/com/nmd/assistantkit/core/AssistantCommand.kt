@@ -85,7 +85,10 @@ class AssistantFeature<R : Any> internal constructor(
      * @param verbs what else can be asked of the screen beside opening it - a form that files a
      * report answers to "melden" as well, because filling it in is the only thing done there.
      * @param subjectRes the nouns those verbs attach to; a form usually shares them with the list
-     * it belongs to ("Unfallmeldung" + "erstellen"), and then names the list's keywords here.
+     * it belongs to ("note" + "create"), and then names the list's keywords here.
+     * @param trainingRes whole sentences that mean this screen, separated by `|` - see
+     * [AssistantSkill.trainingRes]. Never inherited from the feature: its sentences mean the
+     * feature, not this screen.
      */
     fun open(
         id: String,
@@ -95,16 +98,17 @@ class AssistantFeature<R : Any> internal constructor(
         route: R,
         verbs: Set<AssistantWordGroup> = emptySet(),
         @StringRes subjectRes: Int = keywordsRes,
-        standsInFor: String? = null
+        standsInFor: String? = null,
+        @StringRes trainingRes: Int? = null
     ) {
         commands += AssistantCommand(
             opener.copy(
                 id = id, titleRes = titleRes, descriptionRes = descriptionRes,
                 keywordsRes = keywordsRes, route = route, isStarter = false,
-                standsInFor = standsInFor, within = opener.id
+                standsInFor = standsInFor, within = opener.id, trainingRes = trainingRes
             ),
             subjectRes = subjectRes,
-            // Borrowed nouns are opened by their own screen - "Unfallmeldungen oeffnen" is the
+            // Borrowed nouns are opened by their own screen - "open the notes" is the
             // list, and the form must not answer to the same phrase.
             verbs = if (subjectRes == keywordsRes) OPENER_VERBS + verbs else verbs
         )
