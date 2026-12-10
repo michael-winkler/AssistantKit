@@ -545,10 +545,10 @@ object AssistantEngine {
     private const val MIN_REMAINING_SUPPORT = 0.25
 
     /** How sure the intent model has to be to take an action over the door (see [secondOpinion]). */
-    private const val SECOND_OPINION = 0.5
+    private const val SECOND_OPINION = 0.35
 
     /** And how far clear of its next reading. */
-    private const val SECOND_OPINION_MARGIN = 0.2
+    private const val SECOND_OPINION_MARGIN = 0.1
 
     /**
      * What a word is worth that turned out to be a **date**.

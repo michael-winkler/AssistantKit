@@ -2,11 +2,14 @@ package com.nmd.assistantkit.core
 
 import com.nmd.assistantkit.core.AssistantIntentModel.Companion.MIN_FAMILIARITY
 import com.nmd.assistantkit.core.AssistantIntentModel.Companion.MIN_SIMILARITY
-import kotlin.math.exp
-import kotlin.math.ln
 
 /**
- * A local multinomial Naive Bayes classifier with word, concept and character-trigram features.
+ * The local intent model: which capability a sentence most likely means, or none.
+ *
+ * Two parts. The classes are ordered by [AssistantSubwordModel], a small classifier over the pieces
+ * of words learnt on the device. Whether there is a reading at all is decided here, by what the
+ * classes were taught: every content word must be known to some class (by itself, its concept or
+ * its shape), and the winner must hold enough of the sentence's words.
  *
  * Training uses catalogue phrases, never conversation history. Each distinct phrase contributes
  * one unit of evidence and each class has an equal prior. Generated synonym combinations are
@@ -16,15 +19,15 @@ import kotlin.math.ln
 internal class AssistantIntentModel private constructor(
     private val classes: List<IntentClass>,
     private val ignored: Set<String>,
-    private val vocabulary: Set<String>
+    private val vocabulary: Set<String>,
+    private val ranking: AssistantSubwordModel
 ) {
 
     /**
-     * How many numbers the model learnt: one likelihood per feature and class, and one for the
-     * features a class has not seen - what "parameters" means for a model of any size.
+     * How many numbers the model learnt: the weights of its ranking network.
      */
     val parameters: Int
-        get() = classes.sumOf { it.likelihoods.size + 1 }
+        get() = ranking.parameters
 
     /** Relative model support, not a calibrated probability of understanding or permission. */
     data class Prediction(val skill: AssistantSkill, val support: Double)
@@ -32,9 +35,7 @@ internal class AssistantIntentModel private constructor(
     private data class IntentClass(
         val skill: AssistantSkill,
         val words: Set<String>,
-        val grams: Map<String, Set<String>>,
-        val likelihoods: Map<String, Double>,
-        val unseen: Double
+        val grams: Map<String, Set<String>>
     ) {
 
         /** The concepts of the words this class was taught - see [AssistantConcepts]. */
@@ -88,16 +89,14 @@ internal class AssistantIntentModel private constructor(
             return emptyList()
         }
 
-        val scores = classes.map { intent ->
-            intent to features.entries.sumOf { (feature, weight) ->
-                weight * (intent.likelihoods[feature] ?: intent.unseen)
-            }
-        }
-        val maximum = scores.maxOf { it.second }
-        val denominator = scores.sumOf { exp(it.second - maximum) }
+        // The order of the classes comes from the pieces of the whole sentence, its small words
+        // and pairs included - see [AssistantSubwordModel]; the checks above and below decide
+        // whether there is a reading at all.
+        val shares = ranking.probabilities(AssistantEngine.tokenize(query).filterNot { it in parameterWords })
+        if (shares.size != classes.size) return emptyList()
 
-        return scores.mapNotNull { (intent, score) ->
-            val support = exp(score - maximum) / denominator
+        return classes.mapIndexedNotNull { k, intent ->
+            val support = shares[k]
             val evidence = tokens.filter { it in intent.words }.toMutableSet()
             tokens.filterNot { it in intent.words }.forEach { token ->
                 intent.synonymOf(token)?.takeIf { it !in evidence }?.let {
@@ -146,7 +145,6 @@ internal class AssistantIntentModel private constructor(
          */
         private const val MIN_FAMILIARITY = 0.4
         private const val MIN_SUPPORT = 0.15
-        private const val SMOOTHING = 0.001
 
         fun train(
             entries: List<AssistantSkillEntry>,
@@ -181,20 +179,18 @@ internal class AssistantIntentModel private constructor(
                 entry.skill.id to accumulated
             }
             val vocabulary = counts.values.flatMap { it.keys }.toSet()
-            val classes = entries.mapNotNull { entry ->
-                val frequencies = counts.getValue(entry.skill.id)
-                if (frequencies.isEmpty()) return@mapNotNull null
-                val total = frequencies.values.sum() + SMOOTHING * vocabulary.size
+            val taught = entries.filter { counts.getValue(it.skill.id).isNotEmpty() }
+            val classes = taught.map { entry ->
                 val words = documents.getValue(entry.skill.id).flatten().toSet() - shared
-                IntentClass(
-                    skill = entry.skill,
-                    words = words,
-                    grams = words.associateWith(::grams),
-                    likelihoods = frequencies.mapValues { (_, count) -> ln((count + SMOOTHING) / total) },
-                    unseen = ln(SMOOTHING / total)
-                )
+                IntentClass(skill = entry.skill, words = words, grams = words.associateWith(::grams))
             }
-            return AssistantIntentModel(classes, excluded, vocabulary)
+            // The whole sentences, small words included: "wie viele" is evidence a single word is not.
+            val ranking = AssistantSubwordModel.train(
+                taught.map { entry ->
+                    (entry.trainingPhrases + entry.title).map(AssistantEngine::tokenize).filter { it.isNotEmpty() }.distinct()
+                }
+            )
+            return AssistantIntentModel(classes, excluded, vocabulary, ranking)
         }
 
         private fun tokens(text: String, ignored: Set<String>): List<String> =

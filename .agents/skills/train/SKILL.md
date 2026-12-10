@@ -9,9 +9,10 @@ description: >-
 
 # Train the intent model
 
-The intent model (`AssistantIntentModel`) is a Naive Bayes classifier over words, concepts and
-character trigrams. Its parameters are what it learnt; they grow with **new** words and phrasings,
-not with copies. A host trains it with `trainingRes`; this skill trains it on the reference
+The intent model (`AssistantIntentModel`) ranks skills with `AssistantSubwordModel`: hashed word,
+character 3-5-gram and word-pair pieces, one gated layer, trained deterministically when the index
+is built. Its parameter count is fixed by its size; what improves it are **new** words and
+phrasings, not copies - the held-out figures show it. A host trains it with `trainingRes`; this skill trains it on the reference
 catalogue (`CorpusCatalog`), whose figures the README shows.
 
 ## The tool

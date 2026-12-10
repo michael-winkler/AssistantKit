@@ -85,18 +85,19 @@ stand for one another.
 
 | Language | Verb words | Keywords (expanded) | Model parameters |
 |---|---|---|---|
-| German | 160 | 4016 | 20668 |
-| English | 94 | 2082 | 16319 |
-| Polish | 153 | 2319 | 15011 |
-| Czech | 130 | 2064 | 14289 |
+| German | 160 | 4016 | 269520 |
+| English | 94 | 2082 | 269520 |
+| Polish | 153 | 2319 | 269520 |
+| Czech | 130 | 2064 | 269520 |
 
 - **Verb words** - the words of the action groups (create, show, open, search, cancel, ...) the
   library reads a sentence with; your keywords only name the subject.
 - **Keywords (expanded)** - what the reference catalogue's keywords grow to once subjects and verb
   groups are combined.
-- **Model parameters** - the probabilities the on-device intent model learnt from them. Your own
-  catalogue and its `trainingRes` sentences add to it. 66,287 in all across the four languages.
-- **Corpus** - 530 of 560 everyday sentences reach the meant skill; no category may ever drop.
+- **Model parameters** - the weights of the on-device intent model, a small network over word,
+  character and word-pair pieces with one gated layer, trained when the index is built. Its size is
+  fixed; your own catalogue and its `trainingRes` sentences are what it learns from.
+- **Corpus** - 531 of 560 everyday sentences reach the meant skill; no category may ever drop.
 
 ---
 
