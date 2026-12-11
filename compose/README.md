@@ -182,6 +182,7 @@ Optional hooks with sensible defaults:
 | `isRestricted()` | A demo state: skills with `requiresBackend` are hidden. |
 | `isModuleReleased(module)` / `isSkillAvailable(skill)` | Hide skills the signed-in person may not use. |
 | `locationOf(skill)` | "Where do I find this?" — the path in your own menus. |
+| `clock` | The clock "today" and "now" are counted by. Defaults to the device's zone; a host whose data lives in one zone sets it, e.g. `Clock.system(ZoneId.of("Europe/Berlin"))`. |
 | `answerUnmatched(query)` | Your own answer to a sentence no skill was reached with — a bare article name in a warehouse, say. Return `null` when the lookup found nothing, so a foreign question is still declined. |
 
 ### 3) Register it and show the screen
