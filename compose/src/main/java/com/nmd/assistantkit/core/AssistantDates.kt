@@ -42,7 +42,7 @@ object AssistantDates {
      * in it names two days, and picking one of them because a period reader happened to match would
      * be a guess dressed up as a reading.
      */
-    fun day(text: String, today: LocalDate = LocalDate.now()): LocalDate? {
+    fun day(text: String, today: LocalDate = Assistant.today()): LocalDate? {
         val written = days(text, today)
 
         if (written.isNotEmpty()) return written.singleOrNull()
@@ -53,7 +53,7 @@ object AssistantDates {
     }
 
     /** Every day [text] names, in the order they appear. */
-    fun days(text: String, today: LocalDate = LocalDate.now()): List<LocalDate> =
+    fun days(text: String, today: LocalDate = Assistant.today()): List<LocalDate> =
         AssistantPeriods.days(normalize(text), today)
 
     /**
@@ -73,7 +73,7 @@ object AssistantDates {
      *
      * @return the start and the end; either can be `null` when the text names only one day.
      */
-    fun roles(text: String, today: LocalDate = LocalDate.now()): AssistantDayRoles {
+    fun roles(text: String, today: LocalDate = Assistant.today()): AssistantDayRoles {
         val normalized = normalize(text)
         val words = normalized.split(WHITESPACE).filter { it.isNotBlank() }
 
@@ -143,7 +143,7 @@ object AssistantDates {
      */
     fun range(
         text: String,
-        today: LocalDate = LocalDate.now(),
+        today: LocalDate = Assistant.today(),
         ahead: Boolean = false
     ): ClosedRange<LocalDate>? {
         // "Ab Montag für drei Tage": one day and a length are a span as well as two days are.

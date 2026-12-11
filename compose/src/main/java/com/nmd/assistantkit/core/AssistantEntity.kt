@@ -298,6 +298,6 @@ object AssistantEntities {
     )
 
     /** Everything [extractors] find in one text. */
-    fun read(text: String, today: LocalDate = LocalDate.now()): List<AssistantEntity> =
+    fun read(text: String, today: LocalDate = Assistant.today()): List<AssistantEntity> =
         extractors.flatMap { it.extract(text, today) }
 }

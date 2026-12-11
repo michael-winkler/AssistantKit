@@ -234,6 +234,18 @@ interface AssistantHost {
      * to speak of - the line is then simply left out.
      */
     fun locationOf(skill: AssistantSkill): com.nmd.assistantkit.text.UiText? = null
+
+    /**
+     * The clock the assistant reads "today" and "now" from.
+     *
+     * **Why the host decides.** Which day "heute" is depends on a time zone, and the zone of the
+     * device is not always the one the host's data lives in: a host whose server keeps every date
+     * in one fixed zone wants "today" counted there, or a sentence spoken shortly after midnight on
+     * a device in another zone lands on a different day than the data it asks about. The default is
+     * the zone of the device, so a host that has decided nothing behaves as before.
+     */
+    val clock: java.time.Clock
+        get() = java.time.Clock.systemDefaultZone()
 }
 
 /**
@@ -294,6 +306,15 @@ object Assistant {
     /** The icon of this key: one of the module's own, or one the host brings ([AssistantHost.icons]). */
     fun icon(key: String): AssistantIcon? =
         AssistantIcon.entries.firstOrNull { it.key == key } ?: host?.icons?.firstOrNull { it.key == key }
+
+    /**
+     * The clock of the registered host ([AssistantHost.clock]), or the device's own while none is
+     * registered - previews and tests.
+     */
+    fun clock(): java.time.Clock = host?.clock ?: java.time.Clock.systemDefaultZone()
+
+    /** The day it is on [clock] - the default of every `today` parameter in the module. */
+    fun today(): java.time.LocalDate = java.time.LocalDate.now(clock())
 
     /** Whether a host is registered. Previews and tests run without one. */
     val isInstalled: Boolean

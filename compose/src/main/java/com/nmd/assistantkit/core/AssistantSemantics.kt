@@ -248,7 +248,7 @@ object AssistantSemantics {
     fun read(
         query: String,
         index: AssistantIndex,
-        today: LocalDate = LocalDate.now()
+        today: LocalDate = Assistant.today()
     ): AssistantMeaning {
         val words = AssistantEngine.tokenize(query)
         if (words.isEmpty()) return AssistantMeaning()

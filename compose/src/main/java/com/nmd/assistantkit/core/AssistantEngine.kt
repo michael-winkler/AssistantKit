@@ -647,7 +647,7 @@ object AssistantEngine {
     fun rank(
         query: String,
         index: AssistantIndex,
-        today: LocalDate = LocalDate.now(),
+        today: LocalDate = Assistant.today(),
         isOffered: (AssistantSkill) -> Boolean = { true }
     ): List<AssistantScore> {
         val allTokens = tokenize(query)
@@ -825,7 +825,7 @@ object AssistantEngine {
     fun understand(
         query: String,
         index: AssistantIndex,
-        today: LocalDate = LocalDate.now(),
+        today: LocalDate = Assistant.today(),
         isOffered: (AssistantSkill) -> Boolean = { true }
     ): AssistantUnderstanding = interpret(query, index, today, isOffered).result
 
@@ -842,7 +842,7 @@ object AssistantEngine {
     fun interpret(
         query: String,
         index: AssistantIndex,
-        today: LocalDate = LocalDate.now(),
+        today: LocalDate = Assistant.today(),
         isOffered: (AssistantSkill) -> Boolean = { true },
         conversation: Long = 0L
     ): AssistantReading {

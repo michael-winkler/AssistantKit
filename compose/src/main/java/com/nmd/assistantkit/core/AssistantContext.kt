@@ -98,7 +98,7 @@ object AssistantContextResolver {
     fun needsTopic(
         query: String,
         index: AssistantIndex,
-        today: LocalDate = LocalDate.now()
+        today: LocalDate = Assistant.today()
     ): Boolean {
         val meaning = AssistantSemantics.read(query, index, today)
         return !meaning.refuses && !meaning.contradicts &&
@@ -116,7 +116,7 @@ object AssistantContextResolver {
         reply: String,
         skill: AssistantSkill,
         index: AssistantIndex,
-        today: LocalDate = LocalDate.now(),
+        today: LocalDate = Assistant.today(),
         isOffered: (AssistantSkill) -> Boolean = { true }
     ): String? {
         if (!context.isRepairing || !needsTopic(context.unresolved, index, today)) return null
@@ -139,7 +139,7 @@ object AssistantContextResolver {
         context: AssistantContext,
         query: String,
         index: AssistantIndex,
-        today: LocalDate = LocalDate.now()
+        today: LocalDate = Assistant.today()
     ): AssistantUnderstanding? {
         if (query.isBlank() || !context.isWaiting) return null
 
@@ -215,7 +215,7 @@ object AssistantContextResolver {
         context: AssistantContext,
         query: String,
         index: AssistantIndex,
-        today: LocalDate = LocalDate.now()
+        today: LocalDate = Assistant.today()
     ): AssistantUnderstanding.Act? {
         val topic = context.topic ?: return null
         if (!context.asking || context.isWaiting || query.isBlank()) return null
@@ -279,7 +279,7 @@ object AssistantContextResolver {
         context: AssistantContext,
         query: String,
         index: AssistantIndex,
-        today: LocalDate = LocalDate.now()
+        today: LocalDate = Assistant.today()
     ): AssistantUnderstanding.Act? {
         val topic = context.topic ?: return null
         if (query.isBlank() || context.isWaiting) return null
@@ -353,7 +353,7 @@ object AssistantContextResolver {
         query: String,
         result: AssistantUnderstanding,
         index: AssistantIndex,
-        today: LocalDate = LocalDate.now(),
+        today: LocalDate = Assistant.today(),
         isOffered: (AssistantSkill) -> Boolean = { true }
     ): Pair<AssistantUnderstanding.Act, String>? {
         val topic = context.topic ?: return null
@@ -442,7 +442,7 @@ object AssistantContextResolver {
     fun followUpQuery(
         context: AssistantContext,
         query: String,
-        today: LocalDate = LocalDate.now()
+        today: LocalDate = Assistant.today()
     ): String {
         val replacement = AssistantReferences.correction(query) ?: query
         val changesDate = AssistantPeriods.words(replacement, today).isNotEmpty() ||

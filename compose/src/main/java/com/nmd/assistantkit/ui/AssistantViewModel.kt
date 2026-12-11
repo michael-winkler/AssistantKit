@@ -1800,8 +1800,8 @@ class AssistantViewModel : ViewModel() {
     /** The wording of this turn - see [AssistantVariation]. */
     private fun varied(wordings: List<Int>): Int = AssistantVariation.pick(nextId, wordings)
 
-    /** The hour the replies are chosen by - the device's own. */
-    private fun clock(): LocalTime = LocalTime.now()
+    /** The hour the replies are chosen by - on the clock of the host ([Assistant.clock]). */
+    private fun clock(): LocalTime = LocalTime.now(Assistant.clock())
 
     /**
      * Cancels the running operation.

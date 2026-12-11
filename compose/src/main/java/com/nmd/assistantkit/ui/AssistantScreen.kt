@@ -99,7 +99,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
-import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -331,7 +330,7 @@ fun AssistantScreen(
 
     if (state.datePicker) {
         val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = LocalDate.now()
+            initialSelectedDateMillis = Assistant.today()
                 .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         )
 
@@ -351,7 +350,7 @@ fun AssistantScreen(
     }
 
     if (state.timePicker) {
-        val now = LocalTime.now()
+        val now = LocalTime.now(Assistant.clock())
         val timePickerState = rememberTimePickerState(
             initialHour = now.hour,
             initialMinute = 0,

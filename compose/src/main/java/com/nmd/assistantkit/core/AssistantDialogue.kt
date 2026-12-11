@@ -26,7 +26,7 @@ object AssistantDialogue {
         context: AssistantContext,
         query: String,
         index: AssistantIndex,
-        today: LocalDate = LocalDate.now(),
+        today: LocalDate = Assistant.today(),
         conversation: Long = 0L,
         isOffered: (AssistantSkill) -> Boolean = { true }
     ): AssistantDialogueTurn {

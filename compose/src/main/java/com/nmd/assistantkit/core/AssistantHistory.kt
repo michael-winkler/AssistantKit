@@ -96,10 +96,16 @@ enum class AssistantDayBucket {
  *
  * @param at The point in time, in milliseconds.
  * @param now The day to count from; a parameter so a test does not have to wait for tomorrow.
+ * @param zone The zone the days are counted in - the host's ([Assistant.clock]), so "today" here
+ * is the same day as everywhere else in the assistant.
  */
-fun assistantDayBucket(at: Long, now: Long = System.currentTimeMillis()): AssistantDayBucket {
-    val today = java.util.Calendar.getInstance().apply { timeInMillis = now }
-    val then = java.util.Calendar.getInstance().apply { timeInMillis = at }
+fun assistantDayBucket(
+    at: Long,
+    now: Long = System.currentTimeMillis(),
+    zone: java.util.TimeZone = java.util.TimeZone.getTimeZone(Assistant.clock().zone)
+): AssistantDayBucket {
+    val today = java.util.Calendar.getInstance(zone).apply { timeInMillis = now }
+    val then = java.util.Calendar.getInstance(zone).apply { timeInMillis = at }
 
     fun day(calendar: java.util.Calendar) =
         calendar.get(java.util.Calendar.YEAR) to calendar.get(java.util.Calendar.DAY_OF_YEAR)

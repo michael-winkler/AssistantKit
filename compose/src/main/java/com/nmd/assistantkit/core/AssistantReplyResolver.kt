@@ -64,7 +64,7 @@ object AssistantReplyResolver {
         text: String,
         message: AssistantMessage,
         selection: Reply.Row? = null,
-        today: LocalDate = LocalDate.now()
+        today: LocalDate = Assistant.today()
     ): Reply? {
         if (AssistantReferences.repeats(text)) return Reply.Repeat(message)
         val openOffers = message.chips.filter { it.action is AssistantChipAction.OpenSkill }

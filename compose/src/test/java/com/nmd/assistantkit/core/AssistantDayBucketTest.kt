@@ -88,4 +88,20 @@ class AssistantDayBucketTest {
             assistantDayBucket(at(2026, Calendar.DECEMBER, 28, 9, 0), newYear)
         )
     }
+
+    /**
+     * The day is counted in the zone the host's clock names, not in the device's: 23:30 UTC is
+     * already the next day in a zone two hours ahead. A history that counted in the device's zone
+     * would put the entry on another day than the rest of the assistant.
+     */
+    @Test
+    fun `the day is counted in the zone it is given`() {
+        val utc = java.util.TimeZone.getTimeZone("UTC")
+        val ahead = java.util.TimeZone.getTimeZone("GMT+02:00")
+        val lateEvening = java.time.Instant.parse("2026-06-09T23:30:00Z").toEpochMilli()
+        val noon = java.time.Instant.parse("2026-06-10T12:00:00Z").toEpochMilli()
+
+        assertEquals(AssistantDayBucket.YESTERDAY, assistantDayBucket(lateEvening, noon, utc))
+        assertEquals(AssistantDayBucket.TODAY, assistantDayBucket(lateEvening, noon, ahead))
+    }
 }

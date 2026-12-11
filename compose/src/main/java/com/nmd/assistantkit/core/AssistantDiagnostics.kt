@@ -29,7 +29,7 @@ object AssistantDiagnostics {
     fun trace(
         query: String,
         index: AssistantIndex,
-        today: LocalDate = LocalDate.now()
+        today: LocalDate = Assistant.today()
     ): String {
         val meaning = AssistantSemantics.read(query, index, today)
         val scores = AssistantEngine.rank(query, index)

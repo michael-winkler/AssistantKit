@@ -96,7 +96,7 @@ object AssistantPeriods {
      * @param today The day everything is counted from; a parameter so a test does not have to
      * wait for tomorrow.
      */
-    fun read(text: String, today: LocalDate = LocalDate.now()): AssistantPeriod? {
+    fun read(text: String, today: LocalDate = Assistant.today()): AssistantPeriod? {
         val lower = text.lowercase()
 
         val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
@@ -218,7 +218,7 @@ object AssistantPeriods {
      * words with `contains`, which is right for a period inside a sentence and far too loose for a
      * single day: "morgens" is a time of day and contains "morgen".
      */
-    fun computed(text: String, today: LocalDate = LocalDate.now()): AssistantPeriod? {
+    fun computed(text: String, today: LocalDate = Assistant.today()): AssistantPeriod? {
         val lower = text.lowercase()
 
         return calendarWeek(lower, today) ?: ahead(lower, today) ?: lastDays(lower, today)
@@ -408,7 +408,7 @@ object AssistantPeriods {
      * depends on the question, and only a reading of a whole span can tell (see
      * [AssistantDates.range]).
      */
-    fun days(text: String, today: LocalDate = LocalDate.now()): List<LocalDate> =
+    fun days(text: String, today: LocalDate = Assistant.today()): List<LocalDate> =
         writtenDays(text, today).map { it.date }
 
     /**
@@ -419,7 +419,7 @@ object AssistantPeriods {
      */
     internal fun writtenDays(
         text: String,
-        today: LocalDate = LocalDate.now()
+        today: LocalDate = Assistant.today()
     ): List<AssistantWrittenDay> {
         val tokens = text.lowercase()
             // ISO first, into the notation with dots. The tokeniser keeps the dot and drops every
@@ -478,7 +478,7 @@ object AssistantPeriods {
      * Returned normalised the way [AssistantEngine.tokenize] writes words, so that a caller can
      * compare them with the input's own words without normalising twice.
      */
-    fun words(text: String, today: LocalDate = LocalDate.now()): Set<String> {
+    fun words(text: String, today: LocalDate = Assistant.today()): Set<String> {
         val normalized = AssistantEngine.normalize(text)
         val tokens = normalized.split(TOKEN_SEPARATORS).filter { it.isNotBlank() }
         val found = mutableSetOf<String>()
