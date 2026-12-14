@@ -28,7 +28,7 @@
     <string name="assistant_reference_none">Tomu, co popisuješ, neodpovídá žádný řádek seznamu.</string>
     <string name="assistant_reference_several">To odpovídá více řádkům. Který myslíš?</string>
     <string name="assistant_open_offer">Můžu ti otevřít „%1$s“.</string>
-    <string name="assistant_open_offer_2">Otevírám ti „%1$s“.</string>
+    <string name="assistant_open_offer_2">Mám ti otevřít „%1$s“?</string>
     <string name="assistant_open_offer_3">Tady je „%1$s“.</string>
     <string name="assistant_picker_date">Datum</string>
     <string name="assistant_picker_time">Čas</string>
@@ -53,7 +53,7 @@
     <string name="assistant_action_again">Zadat další</string>
     <string name="assistant_action_speak">Mluvit</string>
     <string name="assistant_action_all_topics">Všechna témata nápovědy</string>
-    <string name="assistant_action_module_help">Co tam mohu dělat?</string>
+    <string name="assistant_action_module_help">Co mohu dělat v „%1$s“?</string>
     <string name="assistant_weekday_monday">Pondělí</string>
     <string name="assistant_weekday_tuesday">Úterý</string>
     <string name="assistant_weekday_wednesday">Středa</string>

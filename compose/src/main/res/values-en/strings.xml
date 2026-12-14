@@ -28,7 +28,7 @@
     <string name="assistant_reference_none">No row of the list fits what you describe.</string>
     <string name="assistant_reference_several">That fits several. Which one do you mean?</string>
     <string name="assistant_open_offer">I can open “%1$s” for you.</string>
-    <string name="assistant_open_offer_2">Opening “%1$s” for you.</string>
+    <string name="assistant_open_offer_2">Shall I open “%1$s” for you?</string>
     <string name="assistant_open_offer_3">Here is “%1$s”.</string>
     <string name="assistant_picker_date">Date</string>
     <string name="assistant_picker_time">Time</string>
@@ -53,7 +53,7 @@
     <string name="assistant_action_again">Add another</string>
     <string name="assistant_action_speak">Speak</string>
     <string name="assistant_action_all_topics">All help topics</string>
-    <string name="assistant_action_module_help">What can I do there?</string>
+    <string name="assistant_action_module_help">What can I do in “%1$s”?</string>
     <string name="assistant_weekday_monday">Monday</string>
     <string name="assistant_weekday_tuesday">Tuesday</string>
     <string name="assistant_weekday_wednesday">Wednesday</string>

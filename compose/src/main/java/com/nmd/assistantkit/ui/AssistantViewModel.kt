@@ -1864,7 +1864,7 @@ class AssistantViewModel : ViewModel() {
         val module = skill.module
         val topics = AssistantEngine.moduleHelp(skill, index)
 
-        if (echo) addUser(UiText.StringResource(R.string.assistant_action_module_help))
+        if (echo) addUser(moduleHelpLabel(skill))
 
         val related = module?.let { catalog.byModule(it) }.orEmpty()
             .filter { it.isOffered(isDemo) }
@@ -2105,16 +2105,24 @@ class AssistantViewModel : ViewModel() {
         leads = true
     )
 
-    /** "What can I do there?" - the module help for a skill. */
+    /**
+     * "Was kann ich in „Notizen“ machen?" - the module help for a skill. It names the page: under
+     * an offer that already shows entries, a bare "there" reads as a question about those.
+     */
     private fun moduleHelpChip(skill: AssistantSkill): AssistantChip? {
         if (skill.module == null) return null
 
         return AssistantChip(
             id = skill.id + CHIP_MODULE_HELP,
-            label = UiText.StringResource(R.string.assistant_action_module_help),
+            label = moduleHelpLabel(skill),
             action = AssistantChipAction.ModuleHelp(skill.id)
         )
     }
+
+    private fun moduleHelpLabel(skill: AssistantSkill) = UiText.StringResource(
+        R.string.assistant_action_module_help,
+        UiText.StringResource(skill.titleRes)
+    )
 
     /**
      * "Alle Hilfethemen" - only where the host has a help catalogue to open. A host without one

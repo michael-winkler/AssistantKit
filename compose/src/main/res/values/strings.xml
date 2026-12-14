@@ -28,7 +28,7 @@
     <string name="assistant_reference_none">Zu dem, was du beschreibst, passt keine Zeile der Liste.</string>
     <string name="assistant_reference_several">Das passt auf mehrere. Welche meinst du?</string>
     <string name="assistant_open_offer">„%1$s“ kann ich dir öffnen.</string>
-    <string name="assistant_open_offer_2">Das öffne ich dir: „%1$s“.</string>
+    <string name="assistant_open_offer_2">Soll ich dir „%1$s“ öffnen?</string>
     <string name="assistant_open_offer_3">Hier geht es zu „%1$s“.</string>
     <string name="assistant_picker_date">Datum</string>
     <string name="assistant_picker_time">Uhrzeit</string>
@@ -53,7 +53,7 @@
     <string name="assistant_action_again">Noch eine erfassen</string>
     <string name="assistant_action_speak">Sprechen</string>
     <string name="assistant_action_all_topics">Alle Hilfethemen</string>
-    <string name="assistant_action_module_help">Was kann ich dort?</string>
+    <string name="assistant_action_module_help">Was kann ich in „%1$s“ machen?</string>
     <string name="assistant_weekday_monday">Montag</string>
     <string name="assistant_weekday_tuesday">Dienstag</string>
     <string name="assistant_weekday_wednesday">Mittwoch</string>

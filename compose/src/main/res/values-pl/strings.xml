@@ -28,7 +28,7 @@
     <string name="assistant_reference_none">Żaden wiersz listy nie pasuje do tego opisu.</string>
     <string name="assistant_reference_several">To pasuje do kilku. Który masz na myśli?</string>
     <string name="assistant_open_offer">Mogę otworzyć „%1$s”.</string>
-    <string name="assistant_open_offer_2">Otwieram „%1$s”.</string>
+    <string name="assistant_open_offer_2">Czy otworzyć „%1$s”?</string>
     <string name="assistant_open_offer_3">Oto „%1$s”.</string>
     <string name="assistant_picker_date">Data</string>
     <string name="assistant_picker_time">Godzina</string>
@@ -53,7 +53,7 @@
     <string name="assistant_action_again">Dodaj kolejny</string>
     <string name="assistant_action_speak">Mów</string>
     <string name="assistant_action_all_topics">Wszystkie tematy pomocy</string>
-    <string name="assistant_action_module_help">Co mogę tam zrobić?</string>
+    <string name="assistant_action_module_help">Co mogę zrobić w „%1$s”?</string>
     <string name="assistant_weekday_monday">Poniedziałek</string>
     <string name="assistant_weekday_tuesday">Wtorek</string>
     <string name="assistant_weekday_wednesday">Środa</string>
