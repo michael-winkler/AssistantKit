@@ -2,6 +2,8 @@ package com.nmd.assistantkit.ui.items
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,9 +15,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import com.nmd.assistantkit.ui.AssistantItemPreviews
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,9 +75,26 @@ internal fun AssistantPreviewCard(
     if (rows.isEmpty()) return
 
     AssistantGroup(modifier = modifier) {
-        rows.forEachIndexed { index, row ->
-            if (index > 0) AssistantGroupDivider(indent = DetailCompactIndent)
-            DetailRow(row = row, onOpenRoute = onOpenRoute, compact = true)
+        // One layout for the whole card: a value beside its label in one row and under it in the
+        // next made the card look uneven. When one row has to put its value underneath, all do.
+        val texts = rows.map { Triple(it.label.asString(), it.value.asString(), it.note?.asString()) }
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val width = constraints.maxWidth - with(density) { (DetailCompactIndent * 2).roundToPx() }
+            val stack = rows.indices.any { index ->
+                val (label, value, note) = texts[index]
+                val leads = rows[index].route != null || !rows[index].link.isNullOrBlank()
+                val reserved = with(density) { reservedWidth(leads).roundToPx() }
+                needsStack(measurer, label, value, note, width, reserved)
+            }
+
+            Column {
+                rows.forEachIndexed { index, row ->
+                    if (index > 0) AssistantGroupDivider(indent = DetailCompactIndent)
+                    DetailRow(row = row, onOpenRoute = onOpenRoute, compact = true, stack = stack)
+                }
+            }
         }
 
         // Only when the card does not already hold everything: "Alle 2 anzeigen" under two rows

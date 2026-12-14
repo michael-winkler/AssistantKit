@@ -1,5 +1,11 @@
 package com.nmd.assistantkit.ui.items
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Directions
+import androidx.compose.material.icons.outlined.Email
 import com.nmd.assistantkit.core.AssistantDetail
 import com.nmd.assistantkit.core.AssistantDetailGroup
 import com.nmd.assistantkit.core.AssistantDetailRow
@@ -24,6 +30,15 @@ class AssistantPreviewCardTest {
 
         assertEquals(1, previewRows(detail).size)
         assertEquals(1, rowCount(detail))
+    }
+
+    @Test
+    fun `a row's sign says what a tap hands over`() {
+        assertEquals(Icons.Outlined.Call, linkIcon("tel:0911123"))
+        assertEquals(Icons.Outlined.Email, linkIcon("mailto:a@example.org"))
+        assertEquals(Icons.Outlined.Directions, linkIcon("geo:49.4,11.0"))
+        assertEquals(Icons.AutoMirrored.Outlined.KeyboardArrowRight, linkIcon(null))
+        assertEquals(Icons.AutoMirrored.Outlined.OpenInNew, linkIcon("https://example.org"))
     }
 
     private fun detail(vararg groups: List<String>) = AssistantDetail(

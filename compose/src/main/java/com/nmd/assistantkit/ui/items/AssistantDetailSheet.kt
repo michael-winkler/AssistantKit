@@ -18,6 +18,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Directions
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
@@ -25,10 +28,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -55,6 +60,7 @@ import com.nmd.assistantkit.ui.AssistantSheetHeader
 import com.nmd.assistantkit.ui.AssistantSheetInset
 import com.nmd.assistantkit.ui.AssistantTheme
 import com.nmd.assistantkit.ui.Text
+import com.nmd.assistantkit.ui.assistantBrandColor
 import com.nmd.assistantkit.ui.assistantChevronColor
 import com.nmd.assistantkit.ui.assistantTextSecondaryColor
 
@@ -194,7 +200,8 @@ private fun AssistantDetailContent(
 internal fun DetailRow(
     row: AssistantDetailRow,
     onOpenRoute: (Any) -> Unit,
-    compact: Boolean = false
+    compact: Boolean = false,
+    stack: Boolean? = null
 ) {
     val route = row.route
     val link = row.link?.takeIf { route == null && it.isNotBlank() }
@@ -204,9 +211,9 @@ internal fun DetailRow(
     val value = row.value.asString()
     val note = row.note?.asString()
 
-    val labelStyle = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
-    val valueStyle = TextStyle(fontSize = 16.sp, lineHeight = 20.sp)
-    val noteStyle = TextStyle(fontSize = 14.sp, lineHeight = 20.sp)
+    val labelStyle = DetailLabelStyle
+    val valueStyle = DetailValueStyle
+    val noteStyle = DetailNoteStyle
     val measurer = rememberTextMeasurer()
 
     BoxWithConstraints(
@@ -232,16 +239,9 @@ internal fun DetailRow(
             ),
         contentAlignment = Alignment.CenterStart
     ) {
-        val reserved = with(LocalDensity.current) {
-            (DetailGap + if (leads) DetailGap + DetailChevronSize else 0.dp).roundToPx()
-        }
-        val stacked = remember(label, value, note, constraints.maxWidth, reserved) {
-            val labelWidth = maxOf(
-                measurer.measure(label, labelStyle, maxLines = 1).size.width,
-                note?.let { measurer.measure(it, noteStyle, maxLines = 1).size.width } ?: 0
-            )
-            val valueWidth = measurer.measure(value, valueStyle, maxLines = 1).size.width
-            labelWidth + valueWidth + reserved > constraints.maxWidth
+        val reserved = with(LocalDensity.current) { reservedWidth(leads).roundToPx() }
+        val stacked = stack ?: remember(label, value, note, constraints.maxWidth, reserved) {
+            needsStack(measurer, label, value, note, constraints.maxWidth, reserved)
         }
 
         Row(
@@ -290,15 +290,57 @@ internal fun DetailRow(
 
             if (leads) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                    // The row's own text is the label; the chevron only says it can be opened.
+                    imageVector = linkIcon(link),
+                    // The row's own text is the label; the sign only says what a tap does.
                     contentDescription = null,
-                    tint = assistantChevronColor,
+                    tint = if (link != null) assistantBrandColor else assistantChevronColor,
                     modifier = Modifier.size(DetailChevronSize)
                 )
             }
         }
     }
+}
+
+/**
+ * What stands at the end of a row that leads somewhere: a handset for a number, a letter for an
+ * address, a pin for a place - the system app it hands over to. A chevron only for a page of the
+ * app; on a number it promised another screen and then rang the dialler.
+ */
+internal fun linkIcon(link: String?): ImageVector = when (link?.substringBefore(':')?.lowercase()) {
+    null -> Icons.AutoMirrored.Outlined.KeyboardArrowRight
+    "tel" -> Icons.Outlined.Call
+    "mailto" -> Icons.Outlined.Email
+    "geo" -> Icons.Outlined.Directions
+    else -> Icons.AutoMirrored.Outlined.OpenInNew
+}
+
+/** The texts of a row: the label, the value beside or under it, the note under the label. */
+internal val DetailLabelStyle = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
+internal val DetailValueStyle = TextStyle(fontSize = 16.sp, lineHeight = 20.sp)
+internal val DetailNoteStyle = TextStyle(fontSize = 14.sp, lineHeight = 20.sp)
+
+/** What a row keeps free beside its texts: the gap, and the chevron of a row that leads on. */
+internal fun reservedWidth(leads: Boolean) = DetailGap + if (leads) DetailGap + DetailChevronSize else 0.dp
+
+/**
+ * Whether the value of a row has to go under its label: label (or note) and value side by side
+ * do not fit into [maxWidth] beside the [reserved] space.
+ */
+internal fun needsStack(
+    measurer: TextMeasurer,
+    label: String,
+    value: String,
+    note: String?,
+    maxWidth: Int,
+    reserved: Int
+): Boolean {
+    val labelWidth = maxOf(
+        measurer.measure(label, DetailLabelStyle, maxLines = 1).size.width,
+        note?.let { measurer.measure(it, DetailNoteStyle, maxLines = 1).size.width } ?: 0
+    )
+    val valueWidth = measurer.measure(value, DetailValueStyle, maxLines = 1).size.width
+
+    return labelWidth + valueWidth + reserved > maxWidth
 }
 
 /** The gap between the texts of a row and between them and the chevron. */

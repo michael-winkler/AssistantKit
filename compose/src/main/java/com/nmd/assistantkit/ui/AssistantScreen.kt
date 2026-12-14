@@ -403,8 +403,10 @@ private fun AssistantContent(
     val scope = rememberCoroutineScope()
 
     // The list stays at the end: a new message appearing below the edge would look as if nothing
-    // had happened.
-    LaunchedEffect(state.messages.size, state.isThinking) {
+    // had happened. A preview arrives after its offer and makes the last answer taller - that is
+    // new below the edge as well, so it moves the list too.
+    val lastHasPreview = state.messages.lastOrNull { it.role == AssistantRole.BOT }?.preview != null
+    LaunchedEffect(state.messages.size, state.isThinking, lastHasPreview) {
         if (state.messages.isNotEmpty()) listState.animateScrollToEnd()
     }
 
