@@ -30,7 +30,8 @@ import kotlin.math.sqrt
  * [AssistantIntentModel].
  *
  * Training is deterministic: one seed, one order of the sentences, so a test and a phone learn
- * the same numbers from the same catalogue.
+ * the same numbers from the same catalogue. The order hangs on each sentence itself (see
+ * [Companion.train]), so adding a sentence does not reshuffle all the others.
  */
 internal class AssistantSubwordModel private constructor(
     private val vectors: FloatArray,
@@ -38,19 +39,33 @@ internal class AssistantSubwordModel private constructor(
     private val gate: FloatArray,
     private val value: FloatArray,
     private val weights: FloatArray,
-    private val classes: Int
+    private val classes: Int,
+    private val others: List<AssistantSubwordModel> = emptyList()
 ) {
 
-    /** The numbers it learnt: the piece vectors, the norm's gain, the layer and the class weights. */
+    /**
+     * The numbers it learnt: the piece vectors, the norm's gain, the layer and the class weights -
+     * of every member of the ensemble.
+     */
     val parameters: Int
-        get() = vectors.size + gain.size + gate.size + value.size + weights.size
+        get() = vectors.size + gain.size + gate.size + value.size + weights.size + others.sumOf { it.parameters }
 
-    /** The share of every class for these words, summing to one; empty without any word. */
+    /**
+     * The share of every class for these words, summing to one; empty without any word. The mean
+     * of the members' shares (see [Companion.train]).
+     */
     fun probabilities(words: List<String>): DoubleArray {
         if (words.isEmpty() || classes == 0) return DoubleArray(0)
+        val features = features(words)
         val pass = Pass(classes)
-        forward(features(words), pass)
-        return DoubleArray(classes) { pass.shares[it].toDouble() }
+        val result = DoubleArray(classes)
+        (listOf(this) + others).forEach { member ->
+            member.forward(features, pass)
+            for (k in 0 until classes) result[k] += pass.shares[k].toDouble()
+        }
+        val members = 1 + others.size
+        for (k in 0 until classes) result[k] /= members
+        return result
     }
 
     /** Everything one sentence computes on its way through, kept for the way back. */
@@ -196,15 +211,36 @@ internal class AssistantSubwordModel private constructor(
         private const val MIN_GRAM = 3
         private const val MAX_GRAM = 5
         private const val SEED = 7L
+        private const val EPOCH_SALT = -0x61c8864680b583ebL
+        private const val CLASS_SALT = 1_000_003L
+
+        /** How many networks the ensemble averages. */
+        private const val MEMBERS = 3
+        private const val MEMBER_SALT = 7_919L
 
         /**
          * Learns from the sentences of every class.
          *
+         * **An ensemble.** [MEMBERS] networks learn the same sentences from other seeds and in
+         * other orders; a sentence is read by the mean of their shares. One network's reading
+         * of a sentence near the border between two classes hung on the accidents of its
+         * starting numbers, so a change anywhere could tip it; those accidents differ between
+         * the members and largely cancel out in the mean.
+         *
          * @param documents For each class, in order, its sentences as words.
          */
         fun train(documents: List<List<List<String>>>): AssistantSubwordModel {
+            val members = AssistantParallel.map(MEMBERS) { trainOne(documents, SEED + it * MEMBER_SALT) }
+            val first = members.first()
+            return AssistantSubwordModel(
+                first.vectors, first.gain, first.gate, first.value, first.weights, first.classes,
+                members.drop(1)
+            )
+        }
+
+        private fun trainOne(documents: List<List<List<String>>>, seed: Long): AssistantSubwordModel {
             val classes = documents.size
-            val random = Random(SEED)
+            val random = Random(seed)
             val scale = 1f / sqrt(DIMENSIONS.toFloat())
             val model = AssistantSubwordModel(
                 vectors = FloatArray(BUCKETS * DIMENSIONS) { (random.nextFloat() - 0.5f) / DIMENSIONS },
@@ -215,8 +251,8 @@ internal class AssistantSubwordModel private constructor(
                 classes = classes
             )
             val samples = documents.flatMapIndexed { k, sentences ->
-                sentences.filter { it.isNotEmpty() }.map { features(it) to k }
-            }.toMutableList()
+                sentences.filter { it.isNotEmpty() }.map { Sample(features(it), k, key(it, k, seed)) }
+            }
             if (samples.isEmpty() || classes == 0) return model
 
             val total = EPOCHS * samples.size
@@ -224,14 +260,37 @@ internal class AssistantSubwordModel private constructor(
             val pass = Pass(classes)
             val work = Work()
             var step = 0
-            repeat(EPOCHS) {
-                samples.shuffle(random)
-                samples.forEach { (features, label) ->
-                    model.learn(features, label, rate(step, total, warmup), pass, work)
+            repeat(EPOCHS) { epoch ->
+                samples.sortedBy { mix(it.key + epoch * EPOCH_SALT) }.forEach { sample ->
+                    model.learn(sample.features, sample.label, rate(step, total, warmup), pass, work)
                     step++
                 }
             }
             return model
+        }
+
+        /** One sentence to learn: its slots, its class and where it stands in every epoch. */
+        private class Sample(val features: IntArray, val label: Int, val key: Long)
+
+        /**
+         * **Where a sentence stands depends on the sentence alone.** Every epoch orders the
+         * sentences by a hash of their own words and class, salted with the epoch. One shuffle
+         * of the whole list gave every sentence a new place as soon as one sentence was added,
+         * so the model took another path and readings far from the change flipped; now a new
+         * sentence is only slotted in between the others.
+         */
+        private fun key(sentence: List<String>, label: Int, seed: Long): Long {
+            val crc = CRC32()
+            crc.update(sentence.joinToString(" ").toByteArray(Charsets.UTF_8))
+            return mix(crc.value * CLASS_SALT + label + seed)
+        }
+
+        /** A 64-bit finaliser (SplitMix64), so neighbouring keys land far apart. */
+        private fun mix(value: Long): Long {
+            var z = value + -0x61c8864680b583ebL
+            z = (z xor (z ushr 30)) * -0x40a7b892e31b1a47L
+            z = (z xor (z ushr 27)) * -0x6b2fb644ecceee15L
+            return z xor (z ushr 31)
         }
 
         /** Up in a straight line over the warm-up, then down along half a cosine to [FINAL_RATE]. */
