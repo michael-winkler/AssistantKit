@@ -34,7 +34,11 @@ data class AssistantSkillEntry(
     val title: String,
     val description: String,
     val keywords: List<String>,
-    /** Unexpanded, localized training phrases; descriptions deliberately remain display-only. */
+    /**
+     * Unexpanded, localized training phrases. The description is no keyword - the rules never
+     * match against it - but the intent model learns from it beside these phrases: it is the
+     * catalogue's own sentence about the skill and the only one a skill without training has.
+     */
     val trainingPhrases: List<String> = keywords
 )
 
@@ -558,7 +562,7 @@ object AssistantEngine {
     private const val MIN_REMAINING_SUPPORT = 0.25
 
     /** How sure the intent model has to be to take an action over the door (see [secondOpinion]). */
-    private const val SECOND_OPINION = 0.35
+    private const val SECOND_OPINION = 0.25
 
     /** And how far clear of its next reading. */
     private const val SECOND_OPINION_MARGIN = 0.1
@@ -708,8 +712,19 @@ object AssistantEngine {
      * sentences (a host's `trainingRes`) and reads the action. When it is sure of an action of the
      * **same** subject that only reads, that action is taken, with the door offered beside it.
      *
+     * The rules may also have picked a writing action of the subject where the sentence only asked
+     * to see something - "Notizen anzeigen" against the form for a new note. The model may turn that
+     * back into the reading action as well; it never turns anything into a writing one.
+     *
+     * Words the catalogue never wrote do not silence the model when the rules found a screen: the
+     * subject is fixed, the model only picks inside it, and a sentence said in the person's own
+     * words is exactly the one the rules miss. It reads by the words it knows and lets the others
+     * go. Not so against an action that runs or asks: there the unknown words are mostly what it
+     * works with - the term looked for, a name, a title - and they belong to that action.
+     *
      * Never a writing action - those stay with the rules and their confirmation, and in a question
-     * they do not count as the rival either - never another subject, and never when the sentence asked to open something: then the door is the answer.
+     * they do not count as the rival either - never another subject, and never when the sentence
+     * asked to open a screen: then the door is the answer.
      */
     private fun secondOpinion(
         ruled: AssistantUnderstanding,
@@ -718,15 +733,16 @@ object AssistantEngine {
         today: LocalDate,
         isOffered: (AssistantSkill) -> Boolean
     ): AssistantUnderstanding {
-        if (ruled !is AssistantUnderstanding.Act || ruled.skill.ability != AssistantAbility.OPEN) return ruled
-        if (ruled.also != null || opensExplicitly(query, index)) return ruled
+        if (ruled !is AssistantUnderstanding.Act) return ruled
+        if (ruled.also != null || (ruled.skill.ability == AssistantAbility.OPEN && opensExplicitly(query, index))) return ruled
         // A screen inside a capability was named by its own words: the model reads the capability
         // as a whole and has no better pick within it.
         if (ruled.skill.within != null) return ruled
         val parameters = AssistantPeriods.words(query, today) + index.negationWords
         // A question writes nothing: a writing action is no rival to the one that reads.
         val asks = asksQuestion(query, index.language) || asksYesOrNo(query, index.language)
-        val all = index.intentModel.predict(query, parameters).filter { isOffered(it.skill) }
+        val within = ruled.skill.ability == AssistantAbility.OPEN
+        val all = index.intentModel.predict(query, parameters, within).filter { isOffered(it.skill) }
         // What the writers held is shared out among the rest: in a question they were never an option.
         val ruledOut = if (asks) all.filter { it.skill.writes }.sumOf { it.support } else 0.0
         val predictions = all.filterNot { asks && it.skill.writes }

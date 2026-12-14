@@ -77,7 +77,14 @@ internal class AssistantIntentModel private constructor(
         return if (predict(query, parameterWords).isEmpty()) "weak" else null
     }
 
-    fun predict(query: String, parameterWords: Set<String> = emptySet()): List<Prediction> {
+    /**
+     * The readings of [query], best first; empty when the model is not sure of any.
+     *
+     * @param within the subject is already settled and the model only chooses inside it: a word no
+     * class knows is then let go instead of silencing the model, and the share of words covered
+     * no longer decides.
+     */
+    fun predict(query: String, parameterWords: Set<String> = emptySet(), within: Boolean = false): List<Prediction> {
         if (query.length > MAX_QUERY_LENGTH || classes.isEmpty()) return emptyList()
         val tokens = tokens(query, ignored + parameterWords)
         if (tokens.isEmpty()) return emptyList()
@@ -91,7 +98,7 @@ internal class AssistantIntentModel private constructor(
         if (features.isEmpty()) return emptyList()
 
         val queryGrams = tokens.associateWith(::grams)
-        if (tokens.any { token -> classes.none { it.knows(token, queryGrams.getValue(token)) } }) {
+        if (!within && tokens.any { token -> classes.none { it.knows(token, queryGrams.getValue(token)) } }) {
             return emptyList()
         }
 
@@ -120,7 +127,7 @@ internal class AssistantIntentModel private constructor(
             }
             val covered = evidence.size
             if (support < least || covered < needed ||
-                covered.toDouble() / tokens.size < MIN_COVERAGE
+                (!within && covered.toDouble() / tokens.size < MIN_COVERAGE)
             ) {
                 null
             } else {
@@ -162,7 +169,7 @@ internal class AssistantIntentModel private constructor(
         ): AssistantIntentModel {
             val ignored = (stopWords + commandWords).flatMap(AssistantEngine::tokenize).toSet()
             val documents = entries.associate { entry ->
-                entry.skill.id to (entry.trainingPhrases + entry.title)
+                entry.skill.id to (entry.trainingPhrases + entry.title + entry.description)
                     .map { tokens(it, ignored) }.filter { it.isNotEmpty() }.distinct()
             }
             // Words present in every class cannot establish a subject on their own.
@@ -196,7 +203,7 @@ internal class AssistantIntentModel private constructor(
             // The whole sentences, small words included: "wie viele" is evidence a single word is not.
             val ranking = AssistantSubwordModel.train(
                 taught.map { entry ->
-                    (entry.trainingPhrases + entry.title).map(AssistantEngine::tokenize).filter { it.isNotEmpty() }.distinct()
+                    (entry.trainingPhrases + entry.title + entry.description).map(AssistantEngine::tokenize).filter { it.isNotEmpty() }.distinct()
                 }
             )
             return AssistantIntentModel(classes, excluded, vocabulary, ranking)
