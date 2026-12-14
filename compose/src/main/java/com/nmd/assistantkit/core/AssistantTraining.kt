@@ -58,6 +58,30 @@ object AssistantTraining {
         folds: Int = DEFAULT_FOLDS
     ): Result {
         require(folds >= 2) { "cross-validation needs at least two folds" }
+        // **Every fold at once.** The folds share nothing but the index they copy, each trains a
+        // model of its own, and the results are joined in the order of the folds - the same
+        // numbers and lists as one after another, in a fraction of the time.
+        val parts = AssistantParallel.map(folds) { fold -> fold(index, sentences, today, folds, fold) }
+        return Result(
+            sentences = parts.sumOf { it.sentences },
+            parameters = index.intentModel.parameters,
+            modelHits = parts.sumOf { it.modelHits },
+            modelAbstained = parts.sumOf { it.modelAbstained },
+            modelWrong = parts.flatMap { it.modelWrong },
+            acted = parts.sumOf { it.acted },
+            offered = parts.sumOf { it.offered },
+            actedWrong = parts.flatMap { it.actedWrong }
+        )
+    }
+
+    /** One fold: its sentences forgotten, a model trained on the rest, every one of them read. */
+    private fun fold(
+        index: AssistantIndex,
+        sentences: Map<String, List<String>>,
+        today: LocalDate,
+        folds: Int,
+        fold: Int
+    ): Result {
         var total = 0
         var hits = 0
         var abstained = 0
@@ -65,36 +89,34 @@ object AssistantTraining {
         var acted = 0
         var offered = 0
         val actedWrong = mutableListOf<Reading>()
-        (0 until folds).forEach { fold ->
-            val heldOut = sentences.mapValues { (_, list) -> list.filterIndexed { i, _ -> i % folds == fold } }
-            val forgotten = heldOut.values.flatten().toSet()
-            if (forgotten.isEmpty()) return@forEach
-            val folded = index.copy(
-                skills = index.skills.map { entry ->
-                    entry.copy(trainingPhrases = entry.trainingPhrases.filterNot { it in forgotten })
+        val heldOut = sentences.mapValues { (_, list) -> list.filterIndexed { i, _ -> i % folds == fold } }
+        val forgotten = heldOut.values.flatten().toSet()
+        if (forgotten.isEmpty()) return Result(0, 0, 0, 0, emptyList(), 0, 0, emptyList())
+        val folded = index.copy(
+            skills = index.skills.map { entry ->
+                entry.copy(trainingPhrases = entry.trainingPhrases.filterNot { it in forgotten })
+            }
+        )
+        val model = folded.intentModel
+        heldOut.forEach { (skill, list) ->
+            list.forEach { sentence ->
+                total++
+                val parameters = AssistantPeriods.words(sentence, today) + index.negationWords
+                when (val got = model.predict(sentence, parameters).firstOrNull()?.skill?.id) {
+                    skill -> hits++
+                    null -> abstained++
+                    else -> wrong += Reading(sentence, skill, got)
                 }
-            )
-            val model = folded.intentModel
-            heldOut.forEach { (skill, list) ->
-                list.forEach { sentence ->
-                    total++
-                    val parameters = AssistantPeriods.words(sentence, today) + index.negationWords
-                    when (val got = model.predict(sentence, parameters).firstOrNull()?.skill?.id) {
-                        skill -> hits++
-                        null -> abstained++
-                        else -> wrong += Reading(sentence, skill, got)
-                    }
-                    when (val understood = AssistantEngine.understand(sentence, folded, today)) {
-                        is AssistantUnderstanding.Act ->
-                            if (understood.skill.id == skill) acted++
-                            else actedWrong += Reading(sentence, skill, understood.skill.id)
-                        is AssistantUnderstanding.NeedsClarification ->
-                            if (understood.candidates.any { it.id == skill }) offered++
-                        else -> Unit
-                    }
+                when (val understood = AssistantEngine.understand(sentence, folded, today)) {
+                    is AssistantUnderstanding.Act ->
+                        if (understood.skill.id == skill) acted++
+                        else actedWrong += Reading(sentence, skill, understood.skill.id)
+                    is AssistantUnderstanding.NeedsClarification ->
+                        if (understood.candidates.any { it.id == skill }) offered++
+                    else -> Unit
                 }
             }
         }
-        return Result(total, index.intentModel.parameters, hits, abstained, wrong, acted, offered, actedWrong)
+        return Result(total, 0, hits, abstained, wrong, acted, offered, actedWrong)
     }
 }

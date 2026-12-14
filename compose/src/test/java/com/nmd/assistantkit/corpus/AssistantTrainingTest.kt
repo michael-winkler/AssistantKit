@@ -1,6 +1,8 @@
 package com.nmd.assistantkit.corpus
 
 import com.nmd.assistantkit.core.AssistantEngine
+import com.nmd.assistantkit.core.AssistantIndex
+import com.nmd.assistantkit.core.AssistantParallel
 import com.nmd.assistantkit.core.AssistantPeriods
 import com.nmd.assistantkit.core.AssistantUnderstanding
 import org.junit.Assert.assertTrue
@@ -42,7 +44,9 @@ class AssistantTrainingTest {
         val floors = Properties().apply {
             File("src/test/resources/training-floor.properties").takeIf { it.exists() }?.reader()?.use { load(it) }
         }
-        val rows = LANGUAGES.map { language -> language to measure(language) }
+        // One language after another, each with its folds at once: all languages and folds
+        // together held sixty models in memory and ran out of it.
+        val rows = LANGUAGES.map { language -> language to measure(CorpusCatalog.index(language), CorpusTraining.all(language)) }
         val report = buildString {
             appendLine("# AssistantKit training")
             appendLine()
@@ -119,11 +123,21 @@ class AssistantTrainingTest {
 
     private data class Row(val sentences: Int, val lines: Int, val parameters: Int, val fold: Fold, val endToEnd: EndToEnd)
 
-    private fun measure(language: String): Row {
-        val index = CorpusCatalog.index(language)
-        val training = CorpusTraining.all(language)
+    private fun measure(index: AssistantIndex, training: Map<String, List<CorpusTraining.Sentence>>): Row {
         val sentences = training.values.flatten()
         val lines = sentences.map { it.line }.distinct()
+        val parts = AssistantParallel.map(FOLDS) { fold -> fold(index, training, fold) }
+        val reasons = linkedMapOf<String, MutableList<String>>()
+        parts.forEach { part -> part.fold.reasons.forEach { (k, v) -> reasons.getOrPut(k) { mutableListOf() } += v } }
+        return Row(
+            sentences.size, lines.size, index.intentModel.parameters,
+            Fold(parts.sumOf { it.fold.hits }, parts.sumOf { it.fold.abstained }, parts.flatMap { it.fold.wrong }, sentences.size, reasons),
+            EndToEnd(parts.sumOf { it.endToEnd.acted }, parts.sumOf { it.endToEnd.offered }, parts.flatMap { it.endToEnd.wrong })
+        )
+    }
+
+    /** One fold of [measure]: its lines forgotten, a model trained on the rest, all of them read. */
+    private fun fold(index: AssistantIndex, training: Map<String, List<CorpusTraining.Sentence>>, fold: Int): Row {
         var hits = 0
         var acted = 0
         var offered = 0
@@ -131,10 +145,10 @@ class AssistantTrainingTest {
         var abstained = 0
         val wrong = mutableListOf<String>()
         val reasons = linkedMapOf<String, MutableList<String>>()
-        (0 until FOLDS).forEach { fold ->
+        run {
             val heldOut = training.mapValues { (_, list) -> list.filter { it.line % FOLDS == fold } }
             val held = heldOut.values.flatten().map { it.text }.toSet()
-            if (held.isEmpty()) return@forEach
+            if (held.isEmpty()) return@run
             val folded = index.copy(
                 skills = index.skills.map { entry -> entry.copy(trainingPhrases = entry.trainingPhrases.filterNot { it in held }) }
             )
@@ -164,7 +178,7 @@ class AssistantTrainingTest {
                 }
             }
         }
-        return Row(sentences.size, lines.size, index.intentModel.parameters, Fold(hits, abstained, wrong, sentences.size, reasons), EndToEnd(acted, offered, actedWrong))
+        return Row(0, 0, 0, Fold(hits, abstained, wrong, 0, reasons), EndToEnd(acted, offered, actedWrong))
     }
 
     private fun floor(floors: Properties, key: String, got: Int): String? {
