@@ -129,4 +129,28 @@ class AssistantItemNumberTest {
         assertEquals("orders", declaredReading("Auftrag 2027"))
         assertEquals("orders", declaredReading("Aufträge"))
     }
+
+    /** The same catalogue, with records numbered from one. */
+    private val counted = declared.copy(
+        skills = declared.skills.map { entry ->
+            if (entry.skill.id == "order_lookup") entry.copy(skill = entry.skill.copy(referenceDigits = 1))
+            else entry
+        }
+    )
+
+    private fun countedReading(query: String): String? =
+        (AssistantEngine.understand(query, counted) as? AssistantUnderstanding.Act)?.skill?.id
+
+    @Test
+    fun `a lookup numbered from one takes a short number as the last word`() {
+        assertEquals("order_lookup", countedReading("Auftrag 23"))
+        assertEquals("order_lookup", countedReading("Öffne den Auftrag 2027"))
+        assertEquals("order_lookup", countedReading("Auftrag 2027003"))
+    }
+
+    @Test
+    fun `a short number before the noun still counts`() {
+        assertEquals("orders", countedReading("Zeig mir 3 Aufträge"))
+        assertEquals("orders", countedReading("Aufträge"))
+    }
 }

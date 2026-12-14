@@ -146,7 +146,8 @@ class AssistantFeature<R : Any> internal constructor(
         isStarter: Boolean = false,
         refinedBy: Set<String> = emptySet(),
         continues: Boolean = false,
-        impliedBy: Set<AssistantSemanticCategory> = emptySet()
+        impliedBy: Set<AssistantSemanticCategory> = emptySet(),
+        referenceDigits: Int = AssistantSkill.REFERENCE_DIGITS
     ) {
         commands += AssistantCommand(
             skill = opener.copy(
@@ -154,6 +155,7 @@ class AssistantFeature<R : Any> internal constructor(
                 keywordsRes = keywordsRes, exampleRes = exampleRes, route = route, icon = icon,
                 trainingRes = trainingRes,
                 refinedBy = refinedBy, continues = continues, impliedBy = impliedBy,
+                referenceDigits = referenceDigits,
                 ability = if (execution is AssistantExecution.Flow) AssistantAbility.FLOW else AssistantAbility.RUN,
                 job = execution.job,
                 confirms = (execution as? AssistantExecution.Run)?.confirms == true,

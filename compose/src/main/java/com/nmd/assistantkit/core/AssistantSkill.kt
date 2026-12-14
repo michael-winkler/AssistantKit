@@ -191,7 +191,18 @@ data class AssistantSkill(
      * Such a screen is reached by its own words, and the intent model is not asked to swap it for
      * something else of the same capability (see `AssistantEngine.secondOpinion`).
      */
-    val within: String? = null
+    val within: String? = null,
+
+    /**
+     * From how many digits a number names an item of this lookup.
+     *
+     * Five by default: "die letzten 10" counts, "2027003" refers. A system whose records are
+     * numbered from one - "<subject> 23" for the twenty-third record - sets a lower count. A
+     * number shorter than five digits is then taken as a reference only as the last word of the
+     * sentence, where nobody puts an amount; "die letzten 10 <subject>" still counts. Read only
+     * together with [impliedBy] holding [AssistantSemanticCategory.NUMBER].
+     */
+    val referenceDigits: Int = REFERENCE_DIGITS
 ) {
 
     /**
@@ -204,4 +215,10 @@ data class AssistantSkill(
      */
     val writes: Boolean
         get() = confirms || destroys || ability == AssistantAbility.FLOW
+
+    companion object {
+
+        /** From how many digits a number refers by default - see [referenceDigits]. */
+        const val REFERENCE_DIGITS = 5
+    }
 }

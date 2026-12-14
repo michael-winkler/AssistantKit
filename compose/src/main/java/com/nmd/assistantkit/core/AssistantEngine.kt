@@ -1048,7 +1048,7 @@ object AssistantEngine {
         val bestSkill = skillScores.firstOrNull()
             ?.let { best -> preferAction(best, skillScores, tokens, index.stopWords) }
             ?.let { best -> preferReading(best, skillScores, meaning) }
-            ?.let { best -> preferItem(best, skillScores, available, meaning) }
+            ?.let { best -> preferItem(best, skillScores, available, meaning, query) }
             ?.let { best -> implied(best, available, meaning, hasAction, isQuestion) }
             ?.let { best -> dateTaker(best, skillScores, available, meaning, isQuestion) }
         val bestHelp = helpScores.firstOrNull()
@@ -1775,16 +1775,19 @@ object AssistantEngine {
      *
      * **Why only a long number.** "Zeig mir 3 Einträge" or "die letzten 10" count; an amount or a
      * year is no name of an item. Five digits and more in one word is a reference - an order, a case,
-     * an article - and nothing anyone counts with in a sentence to a phone.
+     * an article - and nothing anyone counts with in a sentence to a phone. A lookup whose records
+     * are numbered from one says from how many digits ([AssistantSkill.referenceDigits]); a shorter
+     * number then refers only as the last word ("<list> 23"), where no amount stands.
      */
     private fun preferItem(
         best: Pair<AssistantSkillEntry, Int>,
         scores: List<Pair<AssistantSkillEntry, Int>>,
         available: List<AssistantSkillEntry>,
-        meaning: AssistantMeaning
+        meaning: AssistantMeaning,
+        query: String
     ): Pair<AssistantSkillEntry, Int> {
         if (best.first.skill.ability != AssistantAbility.OPEN || best.first.skill.writes) return best
-        if (meaning.refuses || meaning.tokens.none(::namesItem)) return best
+        if (meaning.refuses) return best
         val module = best.first.skill.module ?: return best
 
         val declared = available.firstOrNull { entry ->
@@ -1792,6 +1795,9 @@ object AssistantEngine {
                     !entry.skill.writes &&
                     AssistantSemanticCategory.NUMBER in entry.skill.impliedBy
         }
+        val digits = (declared?.skill?.referenceDigits ?: ITEM_DIGITS).coerceIn(1, ITEM_DIGITS)
+        val last = tokenize(query).lastOrNull()
+        if (meaning.tokens.none { namesItem(it, digits, last) }) return best
         if (declared != null) return declared to best.second
 
         return scores.firstOrNull { (entry, points) ->
@@ -1803,14 +1809,21 @@ object AssistantEngine {
         }?.let { (entry, _) -> entry to best.second } ?: best
     }
 
-    /** A number of [ITEM_DIGITS] digits and more within one word - a reference, not an amount. */
-    private fun namesItem(token: AssistantSemanticToken): Boolean =
-        token.category == AssistantSemanticCategory.NUMBER &&
-                token.rawValue.none(Char::isWhitespace) &&
-                token.rawValue.count(Char::isDigit) >= ITEM_DIGITS
+    /**
+     * A number of [ITEM_DIGITS] digits and more within one word - a reference, not an amount. One of
+     * at least [digits] digits refers as well when it is the [last] word of the sentence.
+     */
+    private fun namesItem(token: AssistantSemanticToken, digits: Int, last: String?): Boolean {
+        if (token.category != AssistantSemanticCategory.NUMBER) return false
+        if (token.rawValue.any(Char::isWhitespace)) return false
+        val count = token.rawValue.count(Char::isDigit)
+
+        return count >= ITEM_DIGITS ||
+                (count >= digits && last != null && tokenize(token.rawValue).lastOrNull() == last)
+    }
 
     /** From how many digits a number names an item rather than counting something. */
-    private const val ITEM_DIGITS = 5
+    private const val ITEM_DIGITS = AssistantSkill.REFERENCE_DIGITS
 
     /**
      * Whether a negation of the input stands right before one of the door's own words - "keine
