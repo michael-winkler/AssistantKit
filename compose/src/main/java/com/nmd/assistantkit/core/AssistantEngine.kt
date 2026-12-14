@@ -121,6 +121,19 @@ data class AssistantIndex(
     /** The order among the answers - see [AssistantHelpRanker]. Built once, on first use. */
     internal val helpRanker: AssistantHelpRanker by lazy { AssistantHelpRanker(help, stopWords) }
 
+    /**
+     * The words the catalogue wrote down, as single words - the same set for every sentence, so
+     * built once, on first use. Kept by the index itself: a cache beside it held every index ever
+     * built, the copies of a cross-validation included, and never let one go.
+     */
+    internal val subjects: Set<String> by lazy {
+        skills
+            .flatMap { entry -> entry.keywords }
+            .flatMap { it.split(' ') }
+            .filter { it.isNotBlank() && it !in stopWords }
+            .toSet()
+    }
+
     /** Without an index nothing can be matched - the screen is then still building it. */
     val isReady: Boolean
         get() = skills.isNotEmpty()

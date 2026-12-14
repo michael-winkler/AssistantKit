@@ -1,8 +1,6 @@
 package com.nmd.assistantkit.core
 
 import java.time.LocalDate
-import java.util.Collections
-import java.util.IdentityHashMap
 
 /**
  * What a word of an input means, stripped of how it was said.
@@ -332,7 +330,7 @@ object AssistantSemantics {
             tokens += AssistantSemanticToken(AssistantSemanticCategory.QUESTION, query)
         }
 
-        val subjects = subjects(index)
+        val subjects = index.subjects
 
         words.forEachIndexed { at, word ->
             if (taken[at] || word in index.stopWords) return@forEachIndexed
@@ -543,33 +541,6 @@ object AssistantSemantics {
 
         return claimed
     }
-
-    /**
-     * The words the catalogue wrote down, as single words.
-     *
-     * Built once per index and kept: it is the same set for every sentence, and rebuilding it per
-     * input turned the cheapest part of the assistant into the most expensive one.
-     */
-    private fun subjects(index: AssistantIndex): Set<String> = cache.getOrPut(index) {
-        index.skills
-            .flatMap { entry -> entry.keywords }
-            .flatMap { it.split(SPACE) }
-            .filter { it.isNotBlank() && it !in index.stopWords }
-            .toSet()
-    }
-
-    /**
-     * One index, one set of subjects.
-     *
-     * Kept by **identity** and not by value: an index holds a few hundred strings, and comparing
-     * all of them to look one thing up costs more than the work being saved. An app builds one
-     * index per language and keeps it, so the instance is the right key.
-     *
-     * Synchronised because the conversation runs in a coroutine and the interface may ask at the
-     * same time - a rebuild while another thread reads is a crash nobody could reproduce.
-     */
-    private val cache: MutableMap<AssistantIndex, Set<String>> =
-        Collections.synchronizedMap(IdentityHashMap())
 
     /** Longest wording first, so that "frei nehmen" is read before "nehmen". */
     /**
