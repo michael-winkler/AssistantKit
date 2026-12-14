@@ -127,6 +127,10 @@
     <string name="assistant_capabilities_group_open_hint">Ein Tipp, und der passende Bildschirm ist offen.</string>
     <string name="assistant_menu_section_chat">Gespräch</string>
     <string name="assistant_menu_section_help">Hilfe</string>
+    <plurals name="assistant_preview_all">
+        <item quantity="one">Alle %1$d anzeigen</item>
+        <item quantity="other">Alle %1$d anzeigen</item>
+    </plurals>
     <plurals name="assistant_history_lines">
         <item quantity="one">%1$d Nachricht</item>
         <item quantity="other">%1$d Nachrichten</item>

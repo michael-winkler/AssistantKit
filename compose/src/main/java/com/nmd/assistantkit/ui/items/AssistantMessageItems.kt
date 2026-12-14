@@ -108,6 +108,12 @@ import kotlinx.coroutines.launch
 /** The large rounding of a bubble. */
 internal val BubbleCorner = 20.dp
 
+/** The id of the chip a tapped row of a preview stands for. */
+private const val PREVIEW_ROW_CHIP = "_preview_row"
+
+/** The id of the chip "Alle anzeigen" of a preview stands for. */
+private const val PREVIEW_ALL_CHIP = "_preview_all"
+
 /** The small rounding on the corner pointing at the speaker. */
 internal val BubbleTail = 6.dp
 
@@ -330,6 +336,34 @@ private fun BotBubble(
             message.highlight?.let { highlight ->
                 Spacer(modifier = Modifier.height(10.dp))
                 AssistantHighlightCard(highlight = highlight)
+            }
+
+            // Through the chips of the conversation, not a callback of its own: a tapped row is an
+            // "Open" onto its place and "Alle anzeigen" the sheet's chip, and both already do
+            // exactly that - with the session checks every chip goes through.
+            message.preview?.let { preview ->
+                Spacer(modifier = Modifier.height(10.dp))
+                AssistantPreviewCard(
+                    detail = preview,
+                    onOpenRoute = { route ->
+                        onChipClick(
+                            AssistantChip(
+                                id = PREVIEW_ROW_CHIP,
+                                label = preview.title,
+                                action = AssistantChipAction.OpenTarget(route)
+                            )
+                        )
+                    },
+                    onShowAll = {
+                        onChipClick(
+                            AssistantChip(
+                                id = PREVIEW_ALL_CHIP,
+                                label = preview.title,
+                                action = AssistantChipAction.ShowDetail(preview)
+                            )
+                        )
+                    }
+                )
             }
 
             if (message.summary.isNotEmpty()) {

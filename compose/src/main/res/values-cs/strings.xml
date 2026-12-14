@@ -124,6 +124,12 @@
     <string name="assistant_capabilities_group_open_hint">Jedno klepnutí a správná obrazovka je otevřená.</string>
     <string name="assistant_menu_section_chat">Rozhovor</string>
     <string name="assistant_menu_section_help">Nápověda</string>
+    <plurals name="assistant_preview_all">
+        <item quantity="one">Zobrazit vše (%1$d)</item>
+        <item quantity="few">Zobrazit vše (%1$d)</item>
+        <item quantity="many">Zobrazit vše (%1$d)</item>
+        <item quantity="other">Zobrazit vše (%1$d)</item>
+    </plurals>
     <plurals name="assistant_history_lines">
         <item quantity="one">%1$d zpráva</item>
         <item quantity="few">%1$d zprávy</item>

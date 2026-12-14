@@ -171,6 +171,22 @@ interface AssistantHost {
     suspend fun answerUnmatched(query: String): AssistantFallback? = null
 
     /**
+     * A glimpse of what a screen holds, shown under the offer to open it, or `null` for none.
+     *
+     * **Why.** "My notes" is answered by opening the list, and the assistant offers to. But
+     * whoever asks often wants only the first few entries - the next one, the newest, whether
+     * there is anything at all - and opening a screen to read three lines is the detour the
+     * assistant exists to remove. The host knows what the screen of [skill] would load and hands
+     * the first rows of it here; the conversation shows them in the answer, each one tappable,
+     * with the way to all of them beside it.
+     *
+     * Called for a skill that opens a screen ([AssistantAbility.OPEN]) after the offer is already
+     * standing, so a slow backend delays nothing; what comes back is added to that answer. It may
+     * call the backend. An empty detail and `null` both leave the offer as it was.
+     */
+    suspend fun preview(skill: AssistantSkill): AssistantDetail? = null
+
+    /**
      * Every icon of the app - the symbols of its skills and of the details of its answers.
      *
      * The history stores an icon by its [AssistantIcon.key] and finds it again here when it reads a

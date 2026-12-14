@@ -124,6 +124,10 @@
     <string name="assistant_capabilities_group_open_hint">One tap and the right screen is open.</string>
     <string name="assistant_menu_section_chat">Conversation</string>
     <string name="assistant_menu_section_help">Help</string>
+    <plurals name="assistant_preview_all">
+        <item quantity="one">Show all %1$d</item>
+        <item quantity="other">Show all %1$d</item>
+    </plurals>
     <plurals name="assistant_history_lines">
         <item quantity="one">%1$d message</item>
         <item quantity="other">%1$d messages</item>

@@ -181,6 +181,8 @@ data class AssistantSuggestion(
  * on its own.
  * @property highlight The one value the answer is about - a date, a balance. It stands in the
  * conversation itself, because making somebody open a sheet for a single line is a detour.
+ * @property preview The first rows of what the answer found, drawn in the answer itself (see
+ * `AssistantPreviewCard`); the whole of it opens behind "Alle anzeigen".
  * @property summaryTitle Turns the summary into a **card**: what is about to be sent, by name. With
  * it come the badge, the footnote and the two buttons; without it the lines stand plainly, which is
  * what the "I have already filled this in" message wants.
@@ -209,6 +211,7 @@ data class AssistantMessage(
     val bullets: List<UiText> = emptyList(),
     val summary: List<AssistantSummaryRow> = emptyList(),
     val highlight: AssistantHighlight? = null,
+    val preview: AssistantDetail? = null,
     val summaryTitle: UiText? = null,
     val summaryBadge: UiText? = null,
     val summaryIcon: AssistantIcon? = null,

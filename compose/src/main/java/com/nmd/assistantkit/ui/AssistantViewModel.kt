@@ -48,6 +48,7 @@ import com.nmd.assistantkit.ui.models.AssistantTone
 import com.nmd.assistantkit.ui.models.AssistantUiState
 import com.nmd.assistantkit.ui.models.AssistantVoiceStatus
 import java.time.LocalTime
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,6 +58,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -682,7 +684,8 @@ class AssistantViewModel : ViewModel() {
             is AssistantChipAction.ShowDetail -> {
                 val selection = selectedResult?.takeIf { it.detail === action.detail }
                 val origin = _state.value.messages.lastOrNull { message ->
-                    message.chips.any { (it.action as? AssistantChipAction.ShowDetail)?.detail === action.detail }
+                    message.preview === action.detail ||
+                        message.chips.any { (it.action as? AssistantChipAction.ShowDetail)?.detail === action.detail }
                 }
                 val originContext = origin?.conversationContext ?: context.forgotten()
                 if (flow == null && !awaitingConfirm) context = originContext
@@ -1248,28 +1251,32 @@ class AssistantViewModel : ViewModel() {
         }
 
         when (skill.ability) {
-            AssistantAbility.OPEN -> post(
-                AssistantMessage(
-                    id = nextId++,
-                    role = AssistantRole.BOT,
-                    text = UiText.StringResource(
-                        varied(OPEN_OFFER),
-                        UiText.StringResource(skill.titleRes)
-                    ),
-                    bullets = locationOf(skill),
-                    icon = skill.icon,
-                    chips = buildList {
-                        add(openChip(skill))
-                        // The second thing the sentence asked for stands next to the first, not
-                        // among the alternatives: it is not another reading of what was said, it
-                        // is the other half of it (see [AssistantUnderstanding.Act.also]).
-                        also?.let { add(skillChip(it)) }
-                        addAll(further.map { skillChip(it) })
-                        moduleHelpChip(skill)?.let(::add)
-                        addAll(alternatives.map { skillChip(it) })
-                    }
+            AssistantAbility.OPEN -> {
+                val offer = nextId++
+                post(
+                    AssistantMessage(
+                        id = offer,
+                        role = AssistantRole.BOT,
+                        text = UiText.StringResource(
+                            varied(OPEN_OFFER),
+                            UiText.StringResource(skill.titleRes)
+                        ),
+                        bullets = locationOf(skill),
+                        icon = skill.icon,
+                        chips = buildList {
+                            add(openChip(skill))
+                            // The second thing the sentence asked for stands next to the first, not
+                            // among the alternatives: it is not another reading of what was said, it
+                            // is the other half of it (see [AssistantUnderstanding.Act.also]).
+                            also?.let { add(skillChip(it)) }
+                            addAll(further.map { skillChip(it) })
+                            moduleHelpChip(skill)?.let(::add)
+                            addAll(alternatives.map { skillChip(it) })
+                        }
+                    )
                 )
-            )
+                loadPreview(skill, offer)
+            }
 
             AssistantAbility.RUN -> {
                 val job = skill.job ?: return
@@ -1304,27 +1311,26 @@ class AssistantViewModel : ViewModel() {
         also: AssistantSkill? = null,
         further: List<AssistantSkill> = emptyList()
     ) {
-        // **The answer stays in the conversation; the rows wait behind a chip.** The sheet
+        // **The answer stays in the conversation, and so do its first rows.** The sheet
         // used to open by itself, and on the phone it covered the sentence that answered
         // the question and the input line under it - "Und die Unterweisungen?" could not
-        // be asked without swiping it away first. The sentence and the highlight carry
-        // the answer; "Anzeigen" opens the arithmetic behind it.
+        // be asked without swiping it away first. Then the rows waited behind an
+        // "Anzeigen" chip, and the three lines most questions are about cost a tap and a
+        // sheet. Now the first of them stand in the answer (see AssistantPreviewCard),
+        // each one tappable, and the card itself leads to all of them.
         post(
             AssistantMessage(
                 id = nextId++,
                 role = AssistantRole.BOT,
                 text = result.text,
                 highlight = result.detail?.highlight,
+                // Only where there are rows. An answer that is one value stands in the
+                // conversation already, and a card around nothing is a promise it cannot keep.
+                preview = result.detail?.takeIf { result.success && !it.isEmpty },
                 tone = result.tone(writes = skill.writes),
                 icon = skill.icon,
                 chips = buildList {
                     if (result.success) {
-                        // Only where the sheet has something in it. An answer that is
-                        // one value stands in the conversation already, and a chip that
-                        // opens an empty sheet is a promise the sheet cannot keep.
-                        result.detail
-                            ?.takeIf { !it.isEmpty }
-                            ?.let { add(showDetailChip(it)) }
                         result.route?.let { add(openTargetChip(it)) }
                             ?: add(openChip(skill))
                         also?.let { add(skillChip(it)) }
@@ -1934,6 +1940,32 @@ class AssistantViewModel : ViewModel() {
     fun onDetailDismiss() = _state.update { it.copy(detail = null) }
 
     /** Opens the screen of a skill. */
+    /**
+     * Adds the host's glimpse of [skill]'s screen to the offer [offer] that stands already (see
+     * [com.nmd.assistantkit.core.AssistantHost.preview]).
+     *
+     * **Why afterwards.** The offer needs nothing from the backend and is posted at once; the
+     * glimpse may take a moment, and an answer that waited for it would make the quickest
+     * question of all the slowest one. When it is there it joins the answer it belongs to - and
+     * a host that is slow, fails or has nothing leaves the offer exactly as it was.
+     */
+    private fun loadPreview(skill: AssistantSkill, offer: Long) {
+        viewModelScope.launch {
+            val preview = try {
+                withTimeoutOrNull(PREVIEW_TIMEOUT) { Assistant.host().preview(skill) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            if (preview == null || preview.isEmpty) return@launch
+
+            _state.update { state ->
+                state.copy(messages = state.messages.map { if (it.id == offer) it.copy(preview = preview) else it })
+            }
+        }
+    }
+
     private fun open(skillId: String) {
         val skill = catalog.byId(skillId)?.let(::offeredNow) ?: return
         val route = skill.route ?: return
@@ -2236,6 +2268,9 @@ class AssistantViewModel : ViewModel() {
         const val CHIP_OPEN = "_open"
         const val CHIP_OPEN_TARGET = "_open_target"
         const val CHIP_SHOW_DETAIL = "_show_detail"
+
+        /** How long the glimpse of a screen may take before the offer stays without it. */
+        val PREVIEW_TIMEOUT = 8_000.milliseconds
         const val CHIP_RUN = "_run"
         const val CHIP_RETRY = "_retry"
         const val CHIP_PICK = "_pick"

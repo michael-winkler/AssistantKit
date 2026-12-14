@@ -7,6 +7,9 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.automirrored.outlined.StickyNote2
 import com.nmd.assistantkit.core.AssistantCatalogSource
 import com.nmd.assistantkit.core.AssistantCommand
+import com.nmd.assistantkit.core.AssistantDetail
+import com.nmd.assistantkit.core.AssistantDetailGroup
+import com.nmd.assistantkit.core.AssistantDetailRow
 import com.nmd.assistantkit.core.AssistantExecution.Flow
 import com.nmd.assistantkit.core.AssistantExecution.Run
 import com.nmd.assistantkit.core.AssistantHost
@@ -150,6 +153,27 @@ object SampleAssistantHost : AssistantHost {
         }
 
     override fun flowFor(job: String): AssistantFlow? = SampleCatalog.flowFor(job)
+
+    /** "Notizen" answers with the offer to open them and the first notes under it. */
+    override suspend fun preview(skill: AssistantSkill): AssistantDetail? {
+        if (skill.route != SampleRoute.NOTES) return null
+
+        return AssistantDetail(
+            title = UiText.StringResource(skill.titleRes),
+            route = SampleRoute.NOTES,
+            groups = listOf(
+                AssistantDetailGroup(
+                    rows = SampleStore.notes.map { note ->
+                        AssistantDetailRow(
+                            label = UiText.DynamicString(note),
+                            value = UiText.DynamicString(""),
+                            route = SampleRoute.NOTES
+                        )
+                    }
+                )
+            )
+        )
+    }
 
     override fun userFirstName(): String = "Alex"
 }

@@ -124,6 +124,12 @@
     <string name="assistant_capabilities_group_open_hint">Jedno dotknięcie i właściwy ekran jest otwarty.</string>
     <string name="assistant_menu_section_chat">Rozmowa</string>
     <string name="assistant_menu_section_help">Pomoc</string>
+    <plurals name="assistant_preview_all">
+        <item quantity="one">Pokaż wszystkie (%1$d)</item>
+        <item quantity="few">Pokaż wszystkie (%1$d)</item>
+        <item quantity="many">Pokaż wszystkie (%1$d)</item>
+        <item quantity="other">Pokaż wszystkie (%1$d)</item>
+    </plurals>
     <plurals name="assistant_history_lines">
         <item quantity="one">%1$d wiadomość</item>
         <item quantity="few">%1$d wiadomości</item>

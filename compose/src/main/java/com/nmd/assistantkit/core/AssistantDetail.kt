@@ -61,12 +61,17 @@ data class AssistantDetailGroup(
  * @property value The right-hand side - what the row is about.
  * @property note A quieter second line: cost unit, activity, a remark.
  * @property route Tapping the row opens this place. `null` makes the row a plain readable line.
+ * @property link Tapping the row hands this URI to the system instead - `tel:` for a phone number,
+ * `mailto:` for an address, `geo:` for a place. A number read out of an answer and then typed into
+ * the dialler by hand is the detour once more; the system already knows how to call it. Used only
+ * where [route] is `null`.
  */
 data class AssistantDetailRow(
     val label: UiText,
     val value: UiText,
     val note: UiText? = null,
-    val route: Any? = null
+    val route: Any? = null,
+    val link: String? = null
 )
 
 /**

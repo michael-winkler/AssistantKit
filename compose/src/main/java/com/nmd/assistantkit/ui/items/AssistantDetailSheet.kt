@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -182,13 +183,23 @@ private fun AssistantDetailContent(
  * **Two shapes, and the width decides which.** Label and value stand side by side only when each of
  * them fits on one line there. On a phone "07:00–16:00 · 8h 30min" took its whole width and left
  * the date so little that it broke after its "·" and the project after its first word; then the value gets its own line under the label and reads from the left.
+ *
+ * **A row with a link** hands it to the system - the dialler for `tel:`, the map for `geo:` - and
+ * wears the same chevron: to the reader it leads somewhere just like a row with a route.
+ *
+ * @param compact The smaller measures of a row inside an answer (see [AssistantPreviewCard]): the
+ * 68 dp of a sheet's row made three rows of a bubble taller than the screen it sits in.
  */
 @Composable
-private fun DetailRow(
+internal fun DetailRow(
     row: AssistantDetailRow,
-    onOpenRoute: (Any) -> Unit
+    onOpenRoute: (Any) -> Unit,
+    compact: Boolean = false
 ) {
     val route = row.route
+    val link = row.link?.takeIf { route == null && it.isNotBlank() }
+    val uriHandler = LocalUriHandler.current
+    val leads = route != null || link != null
     val label = row.label.asString()
     val value = row.value.asString()
     val note = row.note?.asString()
@@ -204,18 +215,25 @@ private fun DetailRow(
             .then(
                 // Only a row that leads somewhere is a control. Making every row clickable would
                 // announce a button to a screen reader where there is nothing to press.
-                if (route != null) {
-                    Modifier.clickable(role = Role.Button) { onOpenRoute(route) }
-                } else {
-                    Modifier
+                when {
+                    route != null -> Modifier.clickable(role = Role.Button) { onOpenRoute(route) }
+                    // A link the system cannot open (no dialler on a tablet) must not crash the
+                    // conversation; the row then simply does nothing.
+                    link != null -> Modifier.clickable(role = Role.Button) {
+                        runCatching { uriHandler.openUri(link) }
+                    }
+                    else -> Modifier
                 }
             )
-            .defaultMinSize(minHeight = AssistantGroupRowHeight)
-            .padding(horizontal = AssistantGroupIndent, vertical = 12.dp),
+            .defaultMinSize(minHeight = if (compact) DetailCompactRowHeight else AssistantGroupRowHeight)
+            .padding(
+                horizontal = if (compact) DetailCompactIndent else AssistantGroupIndent,
+                vertical = if (compact) 8.dp else 12.dp
+            ),
         contentAlignment = Alignment.CenterStart
     ) {
         val reserved = with(LocalDensity.current) {
-            (DetailGap + if (route != null) DetailGap + DetailChevronSize else 0.dp).roundToPx()
+            (DetailGap + if (leads) DetailGap + DetailChevronSize else 0.dp).roundToPx()
         }
         val stacked = remember(label, value, note, constraints.maxWidth, reserved) {
             val labelWidth = maxOf(
@@ -270,7 +288,7 @@ private fun DetailRow(
                 )
             }
 
-            if (route != null) {
+            if (leads) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                     // The row's own text is the label; the chevron only says it can be opened.
@@ -288,6 +306,12 @@ private val DetailGap = 12.dp
 
 /** The chevron of a row that leads somewhere. */
 private val DetailChevronSize = 20.dp
+
+/** The height of a row inside an answer - see the `compact` of [DetailRow]. */
+internal val DetailCompactRowHeight = 52.dp
+
+/** Where the writing of a row inside an answer begins. */
+internal val DetailCompactIndent = 14.dp
 
 @AssistantItemPreviews
 @Composable
