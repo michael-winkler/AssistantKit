@@ -184,6 +184,12 @@ Optional hooks with sensible defaults:
 | `locationOf(skill)` | "Where do I find this?" — the path in your own menus. |
 | `clock` | The clock "today" and "now" are counted by. Defaults to the device's zone; a host whose data lives in one zone sets it, e.g. `Clock.system(ZoneId.of("Europe/Berlin"))`. |
 | `answerUnmatched(query)` | Your own answer to a sentence no skill was reached with — a bare article name in a warehouse, say. Return `null` when the lookup found nothing, so a foreign question is still declined. |
+| `preview(skill)` | The first rows of a screen, shown under the offer to open it ("My notes" answers with the first notes, each one tappable). Loaded after the offer stands, so a slow backend delays nothing; `null` for none. |
+
+A job's `AssistantDetail` is shown in the answer itself: its first three rows stand on a card in
+the bubble, each one opening its `route`, and "Show all" opens the whole of it in a sheet. A row
+with a `link` instead of a route hands it to the system — `tel:` to the dialler, `mailto:` to the
+mail app, `geo:` to the map.
 
 ### 3) Register it and show the screen
 
