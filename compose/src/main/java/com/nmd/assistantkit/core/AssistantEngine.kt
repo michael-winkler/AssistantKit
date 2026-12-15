@@ -599,8 +599,11 @@ object AssistantEngine {
     /** How much nearer in meaning the rules' reading may be and still give way - see [secondOpinion]. */
     private const val MEANING_AGAINST = 0.02f
 
-    /** How much nearer in meaning the screen must be for an action to give way to it. */
-    private const val MEANING_SCREEN = 0.06f
+    /** How far clear of the next a reading of the model must be to need no more than the meaning's consent. */
+    private const val SURE_OPINION_MARGIN = 0.5
+
+    /** A number standing before a word - an amount, "10 Tage", "3 hours". */
+    private val AMOUNT = Regex("(^|\\s)\\d+\\s+\\p{L}")
 
     /** How many words a sentence needs before its meaning is guessed at. */
     private const val GUESS_WORDS = 2
@@ -610,12 +613,6 @@ object AssistantEngine {
 
     /** The confidence an act on meaning reports: modest, it was a guess the rules did not back. */
     private const val MEANING_CONFIDENCE = 0.5f
-
-    /** How sure it has to be to swap an action the rules found for another (see [secondOpinion]). */
-    private const val ACTION_OPINION = 0.35
-
-    /** And how far clear of its next reading then. */
-    private const val ACTION_OPINION_MARGIN = 0.15
 
     /**
      * What a word is worth that turned out to be a **date**.
@@ -810,10 +807,13 @@ object AssistantEngine {
         // ([AssistantVectors]) agrees: "Habe ich heute noch Erinnerungen" is the list the rules
         // found, and the model leaning to the count is no reason by itself - two signals are.
         // Back to the screen, or from one reading action to another, the meaning must clearly
-        // agree; from writing to reading it only must not disagree.
+        // agree; from writing to reading, or when the model is far clear of every other reading,
+        // it only must not disagree - unless an amount stands in the sentence ("noch 10 Tage"),
+        // words the model never reads and the rules did.
         val agreement = when {
-            learned.skill.ability == AssistantAbility.OPEN -> MEANING_SCREEN
-            ruled.skill.writes -> -MEANING_AGAINST
+            learned.skill.ability == AssistantAbility.OPEN -> MEANING_RATHER
+            ruled.skill.writes ||
+                (learned.support - runnerUp >= SURE_OPINION_MARGIN && !AMOUNT.containsMatchIn(query)) -> -MEANING_AGAINST
             else -> MEANING_RATHER
         }
         if (!door && !meansRather(query, index, learned.skill, ruled.skill, agreement)) return ruled
