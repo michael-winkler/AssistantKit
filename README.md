@@ -101,6 +101,13 @@ stand for one another.
   fixed; your own catalogue and its `trainingRes` sentences are what it learns from. Each
   sentence's place in training hangs on the sentence itself, so a sentence more does not reshuffle
   what the others taught.
+- **Meaning vectors** - 264,833 word pieces of the Latin-script languages with a 256-wide vector
+  each (67,797,248 numbers, kept as 32 one-byte codes per piece in 12 MB). They know words your
+  catalogue never wrote: when neither the rules nor the model understood a sentence, the skills
+  nearest in meaning are offered, and acted on only when one stands far clear and writes nothing;
+  a sentence nearer to your `outOfScopeExamples` than to any skill is left alone.
+  Nothing is learned or sent on the device. Distilled from
+  [potion-multilingual-128M](https://huggingface.co/minishlab/potion-multilingual-128M) (MIT).
 - **Corpus** - 531 of 560 everyday sentences reach the meant skill; no category may ever drop.
 
 ---
