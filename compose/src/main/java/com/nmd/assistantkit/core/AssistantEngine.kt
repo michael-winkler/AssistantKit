@@ -125,6 +125,11 @@ data class AssistantIndex(
     /** The order among the answers - see [AssistantHelpRanker]. Built once, on first use. */
     internal val helpRanker: AssistantHelpRanker by lazy { AssistantHelpRanker(help, stopWords) }
 
+    /** What the [outOfScopeExamples] mean, as vectors ([AssistantVectors]) - built on first use. */
+    internal val outsideMeanings: List<FloatArray> by lazy {
+        outOfScopeExamples.filter { it.isNotBlank() }.map { AssistantVectors.of(it) }
+    }
+
     /**
      * The words the catalogue wrote down, as single words - the same set for every sentence, so
      * built once, on first use. Kept by the index itself: a cache beside it held every index ever
@@ -567,6 +572,51 @@ object AssistantEngine {
     /** And how far clear of its next reading. */
     private const val SECOND_OPINION_MARGIN = 0.1
 
+    /** The least similarity in meaning a guess needs at all - see [meaningfulGuess]. */
+    private const val MEANING_LEAST = 0.35f
+
+    /** How far clear of the next skill the nearest must be for the assistant to act on meaning. */
+    private const val MEANING_ACT_MARGIN = 0.15f
+
+    /** How the intent model names a word no class knows - see [AssistantIntentModel.abstention]. */
+    private const val UNKNOWN_WORD = "unknown"
+
+    /** Below this gap between the model's two best skills, a sentence of known words is a tie. */
+    private const val MEANING_TIE = 0.1
+
+    /** How far clear of the next skill the nearest must be for the assistant to ask at all. */
+    private const val MEANING_ASK_MARGIN = 0.01f
+
+    /** How far nearer to a skill than to any out-of-scope example a sentence must be. */
+    private const val MEANING_OUTSIDE_MARGIN = 0.05f
+
+    /** How far nearer to the skill than to any out-of-scope example a sentence must be to act. */
+    private const val MEANING_ACT_OUTSIDE_MARGIN = 0.15f
+
+    /** How much nearer in meaning a reading must be to take another's place - see [meansRather]. */
+    private const val MEANING_RATHER = 0.06f
+
+    /** How much nearer in meaning the rules' reading may be and still give way - see [secondOpinion]. */
+    private const val MEANING_AGAINST = 0.02f
+
+    /** How much nearer in meaning the screen must be for an action to give way to it. */
+    private const val MEANING_SCREEN = 0.06f
+
+    /** How many words a sentence needs before its meaning is guessed at. */
+    private const val GUESS_WORDS = 2
+
+    /** How many skills nearest in meaning it asks between. */
+    private const val MEANING_CHOICES = 2
+
+    /** The confidence an act on meaning reports: modest, it was a guess the rules did not back. */
+    private const val MEANING_CONFIDENCE = 0.5f
+
+    /** How sure it has to be to swap an action the rules found for another (see [secondOpinion]). */
+    private const val ACTION_OPINION = 0.35
+
+    /** And how far clear of its next reading then. */
+    private const val ACTION_OPINION_MARGIN = 0.15
+
     /**
      * What a word is worth that turned out to be a **date**.
      *
@@ -712,15 +762,12 @@ object AssistantEngine {
      * sentences (a host's `trainingRes`) and reads the action. When it is sure of an action of the
      * **same** subject that only reads, that action is taken, with the door offered beside it.
      *
-     * The rules may also have picked a writing action of the subject where the sentence only asked
-     * to see something - "Notizen anzeigen" against the form for a new note. The model may turn that
-     * back into the reading action as well; it never turns anything into a writing one.
-     *
-     * Words the catalogue never wrote do not silence the model when the rules found a screen: the
-     * subject is fixed, the model only picks inside it, and a sentence said in the person's own
+     * Words the catalogue never wrote do not silence the model here: the rules found the screen,
+     * the subject is fixed, the model only picks inside it, and a sentence said in the person's own
      * words is exactly the one the rules miss. It reads by the words it knows and lets the others
-     * go. Not so against an action that runs or asks: there the unknown words are mostly what it
-     * works with - the term looked for, a name, a title - and they belong to that action.
+     * go. An action the rules found is only ever walked back from writing to reading: it is
+     * already more precise than the screen, and its unknown words are mostly what it works with -
+     * the term looked for, a name, a title.
      *
      * Never a writing action - those stay with the rules and their confirmation, and in a question
      * they do not count as the rival either - never another subject, and never when the sentence
@@ -733,16 +780,20 @@ object AssistantEngine {
         today: LocalDate,
         isOffered: (AssistantSkill) -> Boolean
     ): AssistantUnderstanding {
-        if (ruled !is AssistantUnderstanding.Act) return ruled
-        if (ruled.also != null || (ruled.skill.ability == AssistantAbility.OPEN && opensExplicitly(query, index))) return ruled
+        if (ruled !is AssistantUnderstanding.Act || ruled.also != null) return ruled
+        val door = ruled.skill.ability == AssistantAbility.OPEN
+        // An action the rules found is only swapped for another reading one when the model is far
+        // surer than against a door, never for the door itself, and a writing one never while a
+        // word of writing stands in the sentence: "Mach mir eine Notiz rein" is the request.
+        if (!door && ruled.skill.writes && says(query, index, WRITING)) return ruled
+        if (door && says(query, index, setOf(AssistantWordGroup.OPEN))) return ruled
         // A screen inside a capability was named by its own words: the model reads the capability
         // as a whole and has no better pick within it.
         if (ruled.skill.within != null) return ruled
         val parameters = AssistantPeriods.words(query, today) + index.negationWords
         // A question writes nothing: a writing action is no rival to the one that reads.
         val asks = asksQuestion(query, index.language) || asksYesOrNo(query, index.language)
-        val within = ruled.skill.ability == AssistantAbility.OPEN
-        val all = index.intentModel.predict(query, parameters, within).filter { isOffered(it.skill) }
+        val all = index.intentModel.predict(query, parameters, within = door).filter { isOffered(it.skill) }
         // What the writers held is shared out among the rest: in a question they were never an option.
         val ruledOut = if (asks) all.filter { it.skill.writes }.sumOf { it.support } else 0.0
         val predictions = all.filterNot { asks && it.skill.writes }
@@ -755,6 +806,17 @@ object AssistantEngine {
         ) {
             return ruled
         }
+        // An action the rules found gives way only when the meaning of the sentence
+        // ([AssistantVectors]) agrees: "Habe ich heute noch Erinnerungen" is the list the rules
+        // found, and the model leaning to the count is no reason by itself - two signals are.
+        // Back to the screen, or from one reading action to another, the meaning must clearly
+        // agree; from writing to reading it only must not disagree.
+        val agreement = when {
+            learned.skill.ability == AssistantAbility.OPEN -> MEANING_SCREEN
+            ruled.skill.writes -> -MEANING_AGAINST
+            else -> MEANING_RATHER
+        }
+        if (!door && !meansRather(query, index, learned.skill, ruled.skill, agreement)) return ruled
         return ruled.copy(
             skill = learned.skill,
             alternatives = (listOf(ruled.skill) + ruled.alternatives).filterNot { it.id == learned.skill.id }
@@ -762,9 +824,31 @@ object AssistantEngine {
         )
     }
 
-    /** Whether the sentence carries a word of opening - "öffne", "open", "otwórz". */
-    private fun opensExplicitly(query: String, index: AssistantIndex): Boolean {
-        val openers = AssistantVocabulary.groups(index.language)[AssistantWordGroup.OPEN].orEmpty()
+    /** Whether [query] is nearer in meaning to [rather] than to [than], by more than [by]. */
+    private fun meansRather(
+        query: String,
+        index: AssistantIndex,
+        rather: AssistantSkill,
+        than: AssistantSkill,
+        by: Float
+    ): Boolean {
+        val near = index.intentModel.byMeaning(query)
+        val one = near.firstOrNull { it.first.id == rather.id }?.second ?: return false
+        val other = near.firstOrNull { it.first.id == than.id }?.second ?: return true
+        return one - other > by
+    }
+
+    /** The word groups that write something - see [secondOpinion]. */
+    private val WRITING = setOf(
+        AssistantWordGroup.CREATE, AssistantWordGroup.REQUEST, AssistantWordGroup.TAKE,
+        AssistantWordGroup.COPY, AssistantWordGroup.START, AssistantWordGroup.STOP,
+        AssistantWordGroup.REPORT, AssistantWordGroup.CANCEL, AssistantWordGroup.CHANGE
+    )
+
+    /** Whether the sentence carries a word of one of these groups - "öffne", "trag ein", "otwórz". */
+    private fun says(query: String, index: AssistantIndex, groups: Set<AssistantWordGroup>): Boolean {
+        val vocabulary = AssistantVocabulary.groups(index.language)
+        val openers = groups.flatMap { vocabulary[it].orEmpty() }
             .map { AssistantEngine.tokenize(it) }
         val tokens = tokenize(query)
         return openers.any { opener -> opener.isNotEmpty() && tokens.windowed(opener.size).any { it == opener } } ||
@@ -1323,6 +1407,7 @@ object AssistantEngine {
             // working times and not the leave.
             else -> undirectedCreate(available, meaning, isQuestion)
                 ?: learnedClarification(query, index, available, meaning, today)
+                ?: meaningfulGuess(query, index, available, meaning, today)
                 ?: skillScores
                     .take(MAX_ALTERNATIVES)
                     .map { it.first.skill }
@@ -1386,6 +1471,9 @@ object AssistantEngine {
         // therefore enough to exclude writes here, even when its scope could not be established.
         val refused = refusesLearning(meaning)
         val parameters = AssistantPeriods.words(query, today) + index.negationWords
+        // Nothing of the rules backs this question, so the model alone must be of one mind: when
+        // its networks put different skills first, the sentence is most likely not for the app.
+        if (!index.intentModel.agreed(query, parameters)) return null
         val candidates = index.intentModel.predict(query, parameters)
             .filter { it.skill.id in allowed && (!refused || !it.skill.writes) }
             .take(MAX_ALTERNATIVES + 1)
@@ -1399,6 +1487,60 @@ object AssistantEngine {
                 refused -> AssistantDoubt.NEGATED
                 else -> AssistantDoubt.AMBIGUOUS
             }
+        )
+    }
+
+    /**
+     * The last resort before "not understood": what the sentence **means**.
+     *
+     * The rules found nothing and the learned model stayed silent - mostly because the person
+     * used words the catalogue never wrote. The meaning vectors ([AssistantVectors]) know those
+     * words, and the two skills nearest in meaning hold the right one most of the time. So the
+     * assistant asks between them instead of giving up. Only when the nearest is far clear of the
+     * next and writes nothing does it act - and never on a sentence that refuses or contradicts.
+     */
+    private fun meaningfulGuess(
+        query: String,
+        index: AssistantIndex,
+        available: List<AssistantSkillEntry>,
+        meaning: AssistantMeaning,
+        today: LocalDate
+    ): AssistantUnderstanding? {
+        // When the model knew every word and found two skills equally likely, the sentence is
+        // ambiguous - the meaning is no reason to overrule that. Words it never saw leave the
+        // choice to the meaning.
+        val parameters = AssistantPeriods.words(query, today) + index.negationWords
+        if (index.intentModel.abstention(query, parameters)?.startsWith(UNKNOWN_WORD) != true) {
+            if (index.intentModel.tied(query, parameters, MEANING_TIE)) return null
+        }
+        // A single word has no neighbours to give it a meaning: "Kantine" alone is no request.
+        if (query.trim().split(Regex("\\s+")).size < GUESS_WORDS) return null
+        val allowed = available.map { it.skill.id }.toSet()
+        val refused = refusesLearning(meaning)
+        val near = index.intentModel.byMeaning(query)
+            .filter { it.first.id in allowed && !(refused && it.first.writes) }
+        val best = near.firstOrNull() ?: return null
+        val next = near.getOrNull(1)?.second ?: 0f
+        // Two skills that mean the same are no choice the meaning could settle, and a question
+        // after a day that names no subject ("Was habe ich morgen eingetragen") is not asked back.
+        if (best.second < MEANING_LEAST || best.second - next < MEANING_ASK_MARGIN) return null
+        // Nearer to a question nobody asks this app than to any skill: small talk, the weather.
+        val vector = AssistantVectors.of(query)
+        val outside = index.outsideMeanings.maxOfOrNull { AssistantVectors.similarity(vector, it) } ?: -1f
+        if (best.second - outside < MEANING_OUTSIDE_MARGIN) return null
+        if (meaning.isQuestion && AssistantSemanticCategory.DATE in meaning) return null
+        if (!refused && !best.first.writes && best.second - next >= MEANING_ACT_MARGIN &&
+            best.second - outside >= MEANING_ACT_OUTSIDE_MARGIN
+        ) {
+            return AssistantUnderstanding.Act(
+                skill = best.first,
+                alternatives = near.drop(1).take(MAX_ALTERNATIVES - 1).map { it.first },
+                confidence = MEANING_CONFIDENCE
+            )
+        }
+        return AssistantUnderstanding.NeedsClarification(
+            candidates = near.take(MEANING_CHOICES).map { it.first },
+            doubt = if (refused) AssistantDoubt.NEGATED else AssistantDoubt.AMBIGUOUS
         )
     }
 

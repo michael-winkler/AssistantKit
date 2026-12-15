@@ -20,7 +20,8 @@ internal class AssistantIntentModel private constructor(
     private val classes: List<IntentClass>,
     private val ignored: Set<String>,
     private val vocabulary: Set<String>,
-    private val ranking: AssistantSubwordModel
+    private val ranking: AssistantSubwordModel,
+    private val meanings: Array<FloatArray>
 ) {
 
     /**
@@ -78,6 +79,38 @@ internal class AssistantIntentModel private constructor(
     }
 
     /**
+     * The skills by what [query] **means** - its similarity to each class's meaning, the mean
+     * vector of the class's sentences ([AssistantVectors]) - best first. Nothing when the sentence
+     * has no known piece at all.
+     */
+    fun byMeaning(query: String): List<Pair<AssistantSkill, Float>> {
+        val vector = AssistantVectors.of(query)
+        if (vector.all { it == 0f }) return emptyList()
+        return classes.indices.map { classes[it].skill to AssistantVectors.similarity(vector, meanings[it]) }
+            .sortedByDescending { it.second }
+    }
+
+    /**
+     * Whether the ranking network, gates aside, finds its two best skills for [query] about
+     * equally likely - closer than [gap].
+     */
+    fun tied(query: String, parameterWords: Set<String>, gap: Double): Boolean {
+        val shares = ranking.probabilities(read(query, parameterWords)).sortedDescending()
+        return shares.size >= 2 && shares[0] - shares[1] < gap
+    }
+
+    /** The words the ranking network reads for [query]. */
+    private fun read(query: String, parameterWords: Set<String>): List<String> =
+        AssistantEngine.tokenize(query).filterNot { it in parameterWords }
+
+    /**
+     * Whether the networks behind the ranking agree on what comes first for [query] - see
+     * [AssistantSubwordModel.agreed]. Asked before the model alone puts a question to the person.
+     */
+    fun agreed(query: String, parameterWords: Set<String> = emptySet()): Boolean =
+        ranking.agreed(read(query, parameterWords))
+
+    /**
      * The readings of [query], best first; empty when the model is not sure of any.
      *
      * @param within the subject is already settled and the model only chooses inside it: a word no
@@ -105,7 +138,7 @@ internal class AssistantIntentModel private constructor(
         // The order of the classes comes from the pieces of the whole sentence, its small words
         // and pairs included - see [AssistantSubwordModel]; the checks above and below decide
         // whether there is a reading at all.
-        val shares = ranking.probabilities(AssistantEngine.tokenize(query).filterNot { it in parameterWords })
+        val shares = ranking.probabilities(read(query, parameterWords))
         if (shares.size != classes.size) return emptyList()
 
         return classes.mapIndexedNotNull { k, intent ->
@@ -203,10 +236,22 @@ internal class AssistantIntentModel private constructor(
             // The whole sentences, small words included: "wie viele" is evidence a single word is not.
             val ranking = AssistantSubwordModel.train(
                 taught.map { entry ->
-                    (entry.trainingPhrases + entry.title + entry.description).map(AssistantEngine::tokenize).filter { it.isNotEmpty() }.distinct()
+                    (entry.trainingPhrases + entry.title + entry.description).map(AssistantEngine::tokenize)
+                        .filter { it.isNotEmpty() }.distinct()
                 }
             )
-            return AssistantIntentModel(classes, excluded, vocabulary, ranking)
+            // What each class means: the mean vector of its sentences (see [AssistantVectors]).
+            val meanings = taught.map { entry ->
+                val sum = FloatArray(AssistantVectors.width)
+                (entry.trainingPhrases + entry.title + entry.description).distinct().forEach { text ->
+                    val vector = AssistantVectors.of(text)
+                    for (d in sum.indices) sum[d] += vector[d]
+                }
+                val length = kotlin.math.sqrt(sum.fold(0f) { a, v -> a + v * v })
+                if (length > 0f) for (d in sum.indices) sum[d] /= length
+                sum
+            }.toTypedArray()
+            return AssistantIntentModel(classes, excluded, vocabulary, ranking, meanings)
         }
 
         private fun tokens(text: String, ignored: Set<String>): List<String> =

@@ -68,6 +68,25 @@ internal class AssistantSubwordModel private constructor(
         return result
     }
 
+    /**
+     * Whether every network of the ensemble puts the same class first.
+     *
+     * The mean of the shares can stand above a threshold while the networks point at three
+     * different classes - each half sure of its own. That is not knowledge, it is the average of
+     * guesses, and a sentence from outside the app is exactly where it happens. Disagreement is
+     * the ensemble's own measure of not knowing.
+     */
+    fun agreed(words: List<String>): Boolean {
+        if (words.isEmpty() || classes == 0 || others.isEmpty()) return true
+        val features = features(words)
+        val pass = Pass(classes)
+        val firsts = (listOf(this) + others).map { member ->
+            member.forward(features, pass)
+            pass.shares.indices.maxByOrNull { pass.shares[it] }
+        }
+        return firsts.distinct().size == 1
+    }
+
     /** Everything one sentence computes on its way through, kept for the way back. */
     private class Pass(classes: Int) {
         val mean = FloatArray(DIMENSIONS)
