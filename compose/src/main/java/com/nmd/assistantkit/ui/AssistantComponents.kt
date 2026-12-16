@@ -93,6 +93,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.PopupProperties
 import com.nmd.assistantkit.R
+import kotlinx.coroutines.delay
 
 /*
  * The handful of building blocks the assistant screen needs - built into the module.
@@ -981,6 +982,12 @@ private fun AssistantDialogButton(text: String, onClick: () -> Unit) {
  * after the keyboard has gone - the row looks as if it were waiting for something that can no
  * longer be typed.
  *
+ * **A moment's patience - the keyboard blinks when the window turns.** Turning the device tears the
+ * input connection down and builds it up again; for a frame or two the system reports no keyboard
+ * at all. Answered at once, that took the focus off the field, and the keyboard closed under the
+ * typing hand with every turn. The report counts once it has held for [IME_SETTLE_MILLIS]; a
+ * keyboard that comes back sooner restarts the effect and cancels the wait.
+ *
  * Needs `android:windowSoftInputMode="adjustResize"` in the host's manifest; without it the system
  * reports no reliable IME insets.
  */
@@ -991,10 +998,37 @@ internal fun AssistantClearFocusOnKeyboardHide() {
     var wasVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(imeVisible) {
-        if (wasVisible && !imeVisible) focusManager.clearFocus(force = true)
+        val keyboardWasSeen = wasVisible
         wasVisible = imeVisible
+        clearFocusOnceKeyboardStaysGone(
+            imeVisible = imeVisible,
+            keyboardWasSeen = keyboardWasSeen,
+            clearFocus = { focusManager.clearFocus(force = true) }
+        )
     }
 }
+
+/**
+ * The decision of [AssistantClearFocusOnKeyboardHide], apart from Compose so a test can hold the
+ * clock: only a keyboard that was there can have gone, and only once its absence has held for
+ * [IME_SETTLE_MILLIS]. Cancelled - the keyboard came back - it clears nothing.
+ */
+internal suspend fun clearFocusOnceKeyboardStaysGone(
+    imeVisible: Boolean,
+    keyboardWasSeen: Boolean,
+    clearFocus: () -> Unit
+) {
+    if (imeVisible || !keyboardWasSeen) return
+    delay(IME_SETTLE_MILLIS)
+    clearFocus()
+}
+
+/**
+ * How long the report "no keyboard" has to hold before it is believed: long enough for a turn of
+ * the device or the change from one field to the next, short enough that nobody notices the focus
+ * going after the keyboard has really been closed.
+ */
+internal const val IME_SETTLE_MILLIS = 250L
 
 /**
  * A single action in the header - a round, tinted button with a long-press hint.
