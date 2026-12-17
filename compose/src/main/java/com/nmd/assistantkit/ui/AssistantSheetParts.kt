@@ -24,8 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
@@ -34,11 +32,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -210,17 +205,9 @@ internal fun AssistantSearchField(
             // The state-based field: the `value`/`onValueChange` overload is deprecated from
             // Compose Foundation 1.13.0-alpha03 on (`b/552879150`). The signature of this
             // component stays a `String`; the state lives in here, follows the caller's value
-            // and reports back what is typed - the usual bridge for a state-based field.
-            val state = rememberTextFieldState(value)
-            val latestOnValueChange by rememberUpdatedState(onValueChange)
-
-            LaunchedEffect(value) {
-                if (state.text.toString() != value) state.setTextAndPlaceCursorAtEnd(value)
-            }
-
-            LaunchedEffect(state) {
-                snapshotFlow { state.text.toString() }.collect { latestOnValueChange(it) }
-            }
+            // and reports back what is typed - see [rememberCallerTextFieldState], which also
+            // keeps keys that come faster than the caller answers.
+            val state = rememberCallerTextFieldState(value, onValueChange)
 
             val focusRequester = remember { FocusRequester() }
 

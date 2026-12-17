@@ -32,8 +32,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.outlined.Close
@@ -46,11 +44,8 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -88,6 +83,7 @@ import com.nmd.assistantkit.ui.assistantOnBrandColor
 import com.nmd.assistantkit.ui.assistantSheetBackgroundColor
 import com.nmd.assistantkit.ui.assistantTextSecondaryColor
 import com.nmd.assistantkit.ui.noAutofill
+import com.nmd.assistantkit.ui.rememberCallerTextFieldState
 import com.nmd.assistantkit.ui.tabMovesFocus
 
 /** Corner of the input row - a pill, as in every messaging app. */
@@ -250,23 +246,9 @@ fun AssistantInputBar(
                             // The state-based field: the `value`/`onValueChange` overload is deprecated from
                             // Compose Foundation 1.13.0-alpha03 on (`b/552879150`). The signature of this
                             // component stays a `String`; the state lives in here, follows the caller's value
-                            // and reports back what is typed - the usual bridge for a state-based field.
-                            val state = rememberTextFieldState(value)
-                            val latestOnValueChange by rememberUpdatedState(onValueChange)
-
-                            LaunchedEffect(value) {
-                                if (state.text.toString() != value) state.setTextAndPlaceCursorAtEnd(
-                                    value
-                                )
-                            }
-
-                            LaunchedEffect(state) {
-                                snapshotFlow { state.text.toString() }.collect {
-                                    latestOnValueChange(
-                                        it
-                                    )
-                                }
-                            }
+                            // and reports back what is typed - see [rememberCallerTextFieldState], which
+                            // also keeps keys that come faster than the caller answers.
+                            val state = rememberCallerTextFieldState(value, onValueChange)
 
                             BasicTextField(
                                 state = state,
