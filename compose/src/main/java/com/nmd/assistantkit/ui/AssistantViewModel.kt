@@ -151,7 +151,8 @@ class AssistantViewModel : ViewModel() {
 
     /**
      * Counts up whenever the conversation is put away or an operation ends (see [reset]). A sentence
-     * is read on another thread, and one whose conversation is gone by then is not answered.
+     * is read on another thread and the host's calls may take their time; what comes back when the
+     * conversation is gone by then is not answered into the new one.
      */
     private var resets = 0
 
@@ -641,6 +642,9 @@ class AssistantViewModel : ViewModel() {
 
     /** A suggestion from the welcome pane. */
     fun onSuggestionClick(suggestion: AssistantSuggestion) {
+        // Like the input and the chips: a second tap while the first is still being carried out
+        // would run the same action twice.
+        if (!_state.value.isInputEnabled) return
         val skill = catalog.byId(suggestion.skillId) ?: return
 
         if (skill.ability == AssistantAbility.OPEN) {
@@ -806,6 +810,8 @@ class AssistantViewModel : ViewModel() {
      * seven questions a second time.
      */
     fun onSummaryRowClick(slot: String) {
+        // While the operation is being sent its values are no longer to be changed.
+        if (!_state.value.isInputEnabled) return
         val running = flow ?: return postStaleStepHint()
 
         values.remove(slot)?.let { replaced[slot] = it }
@@ -1156,6 +1162,7 @@ class AssistantViewModel : ViewModel() {
                     val fallback = Assistant.host().answerUnmatched(text)
                         ?.takeIf { it.skill.isOffered(isDemo) }
                     stopThinking()
+                    if (before != resets) return
                     if (fallback != null) {
                         misses = 0
                         context = said.about(fallback.skill, text)
@@ -1263,6 +1270,7 @@ class AssistantViewModel : ViewModel() {
         further: List<AssistantSkill> = emptyList()
     ) {
         if (!skill.isOffered(isDemo)) return
+        val before = resets
         context = context.about(skill, spokenText)
         // **The second request is offered for what answers at once, and dropped for an
         // operation.** An operation takes over the conversation with its own questions; an offer
@@ -1282,6 +1290,7 @@ class AssistantViewModel : ViewModel() {
                 think(UiText.StringResource(R.string.assistant_thinking))
                 Assistant.host().confirmationFor(job).also { stopThinking() }
             }
+            if (before != resets) return
             post(
                 AssistantMessage(
                     id = nextId++,
@@ -1343,6 +1352,9 @@ class AssistantViewModel : ViewModel() {
                 )
                 val result = Assistant.host().runJob(job, spokenText)
                 stopThinking()
+                // An answer that was only looked up belongs to the conversation that asked. What was
+                // written is reported all the same - somebody has to know that it happened.
+                if (before != resets && !skill.writes) return
 
                 // The action asked for a value it lacks - the reply that brings it comes back here
                 // (see AssistantContextResolver.supplied).
@@ -1406,9 +1418,11 @@ class AssistantViewModel : ViewModel() {
         val job = skill.job ?: return
         val started = Assistant.host().flowFor(job) ?: return
 
+        val before = resets
         think(UiText.StringResource(R.string.assistant_preparing))
         val start = started.prepare()
         stopThinking()
+        if (before != resets) return
 
         when (start) {
             is AssistantFlowStart.Failed -> post(
@@ -1679,6 +1693,8 @@ class AssistantViewModel : ViewModel() {
             think(UiText.StringResource(R.string.assistant_checking))
             running.beforeSummary(values)
             stopThinking()
+            // Cancelled meanwhile: a summary of nothing would wait for a confirmation for ever.
+            if (flow !== running) return@launch
 
             awaitingConfirm = true
             // "Passt das so?" is a question too - the field says that a "ja" answers it.

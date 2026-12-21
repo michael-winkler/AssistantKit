@@ -2,6 +2,7 @@ package com.nmd.assistantkit.ui
 
 import android.content.res.Resources
 import com.nmd.assistantkit.core.Assistant
+import com.nmd.assistantkit.core.AssistantAbility
 import com.nmd.assistantkit.core.AssistantCatalogSource
 import com.nmd.assistantkit.core.AssistantFixture
 import com.nmd.assistantkit.core.AssistantHelpEntry
@@ -10,10 +11,13 @@ import com.nmd.assistantkit.core.AssistantIndex
 import com.nmd.assistantkit.core.AssistantJobResult
 import com.nmd.assistantkit.core.AssistantSkill
 import com.nmd.assistantkit.flow.AssistantFlow
+import com.nmd.assistantkit.text.UiText
 import com.nmd.assistantkit.ui.models.AssistantRole
+import com.nmd.assistantkit.ui.models.AssistantSuggestion
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.first
@@ -89,6 +93,32 @@ class AssistantReadingThreadTest {
         assertTrue(state.isInputEnabled)
     }
 
+    @Test
+    fun aResultLookedUpForAConversationPutAwayIsNotToldToTheNext() = runBlocking {
+        val viewModel = viewModel(emptyList())
+        val lookup = host.catalog.skills.first { it.ability == AssistantAbility.RUN && !it.writes }
+
+        withContext(main) { viewModel.onSuggestionClick(suggestion(lookup)) }
+        withTimeout(TIMEOUT) { host.running.await() }
+        withContext(main) {
+            // A second tap while the first is still at work runs nothing twice.
+            viewModel.onSuggestionClick(suggestion(lookup))
+            viewModel.onRestartClick()
+        }
+        host.result.complete(AssistantJobResult(success = true, text = UiText.DynamicString("12")))
+
+        val state = withTimeout(TIMEOUT) { viewModel.state.first { !it.isThinking } }
+        assertTrue("told to the new conversation: ${state.messages}", state.messages.isEmpty())
+        assertEquals(1, host.runs)
+    }
+
+    private fun suggestion(skill: AssistantSkill) = AssistantSuggestion(
+        skillId = skill.id,
+        title = UiText.DynamicString(skill.id),
+        description = UiText.DynamicString(""),
+        icon = skill.icon
+    )
+
     private suspend fun ask(viewModel: AssistantViewModel) = withContext(main) {
         viewModel.onInputChange("Urlaub")
         viewModel.onSend()
@@ -122,7 +152,9 @@ class AssistantReadingThreadTest {
         val threads: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
         override val catalog = object : AssistantCatalogSource {
-            override val skills = AssistantFixture.index.skills.map { it.skill }
+            override val skills = AssistantFixture.index.skills.map { entry ->
+                entry.skill.let { if (it.ability == AssistantAbility.RUN) it.copy(job = it.id) else it }
+            }
             override val starters = emptyList<AssistantSkill>()
             override fun byId(id: String) = skills.firstOrNull { it.id == id }
             override fun byJob(job: String) = skills.firstOrNull { it.job == job }
@@ -135,7 +167,16 @@ class AssistantReadingThreadTest {
         }
 
         override fun buildIndex(resources: Resources) = AssistantIndex()
-        override suspend fun runJob(job: String, query: String): AssistantJobResult = error("no job")
+        val running = CompletableDeferred<Unit>()
+        val result = CompletableDeferred<AssistantJobResult>()
+        var runs = 0
+
+        override suspend fun runJob(job: String, query: String): AssistantJobResult {
+            runs++
+            running.complete(Unit)
+            return result.await()
+        }
+
         override fun flowFor(job: String): AssistantFlow? = null
     }
 
