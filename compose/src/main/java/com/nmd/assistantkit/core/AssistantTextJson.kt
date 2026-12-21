@@ -72,7 +72,13 @@ internal object AssistantTextJson {
         formatArgs.forEach { arg ->
             when (arg) {
                 is UiText -> args.put(write(arg))
-                is String, is Int, is Long, is Double, is Boolean -> args.put(arg)
+                is String, is Int, is Long, is Boolean -> args.put(arg)
+                // JSON knows no difference between 2.0 and 2: written plainly, "2,0 Stunden" came
+                // back as a whole number and no longer fitted the "%.1f" of its text.
+                is Double, is Float -> args.put(
+                    JSONObject().put(FIELD_KIND, KIND_DECIMAL).put(FIELD_VALUE, arg.toString())
+                )
+
                 else -> args.put(arg.toString())
             }
         }
@@ -86,7 +92,13 @@ internal object AssistantTextJson {
 
         return (0 until array.length()).map { index ->
             val value = array.get(index)
-            if (value is JSONObject) read(value) ?: value.toString() else value
+            when {
+                value !is JSONObject -> value
+                value.optString(FIELD_KIND) == KIND_DECIMAL ->
+                    value.optString(FIELD_VALUE).toDoubleOrNull() ?: value.optString(FIELD_VALUE)
+
+                else -> read(value) ?: value.toString()
+            }
         }
     }
 
@@ -98,4 +110,5 @@ internal object AssistantTextJson {
     private const val KIND_PLAIN = "plain"
     private const val KIND_RESOURCE = "res"
     private const val KIND_PLURAL = "plural"
+    private const val KIND_DECIMAL = "decimal"
 }

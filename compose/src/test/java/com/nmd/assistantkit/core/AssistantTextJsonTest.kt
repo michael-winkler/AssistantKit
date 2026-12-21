@@ -89,4 +89,12 @@ class AssistantTextJsonTest {
         assertNull(AssistantTextJson.read(JSONObject().put("kind", "irgendwas")))
         assertNull(AssistantTextJson.read(JSONObject()))
     }
+
+    /** "%.1f" takes no whole number and no text: the kind of a figure has to survive. */
+    @Test
+    fun `a decimal stays one`() {
+        val back = roundTrip(UiText.StringResource(42, 2.0, 1.5f)) as UiText.StringResource
+
+        assertEquals(listOf<Any>(2.0, 1.5), back.formatArgs.toList())
+    }
 }
