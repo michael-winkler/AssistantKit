@@ -49,6 +49,7 @@ import com.nmd.assistantkit.ui.models.AssistantUiState
 import com.nmd.assistantkit.ui.models.AssistantVoiceStatus
 import java.time.LocalTime
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,6 +59,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
@@ -146,6 +148,12 @@ class AssistantViewModel : ViewModel() {
 
     /** Cursor within the most recently shown result; cleared when a different answer is posted. */
     private var selectedResult: AssistantReplyResolver.Reply.Row? = null
+
+    /**
+     * Counts up whenever the conversation is put away or an operation ends (see [reset]). A sentence
+     * is read on another thread, and one whose conversation is gone by then is not answered.
+     */
+    private var resets = 0
 
     /** The welcome pane is built once - a rotation does not build it again. */
     private var isStarted = false
@@ -710,20 +718,16 @@ class AssistantViewModel : ViewModel() {
                         return
                     }
 
-                    val request = when {
-                        context.pending.any { it.id == skill.id } -> context.query
-                        context.isRepairing -> index.skills.firstOrNull { it.skill.id == skill.id }
-                            ?.title?.let { title ->
-                                AssistantContextResolver.completeTopic(
-                                    context, title, skill, index,
-                                    isOffered = { it.isOffered(isDemo) }
-                                )
-                            }.orEmpty()
-
-                        else -> ""
-                    }
+                    val said = context
                     if (echo) addUser(UiText.StringResource(skill.titleRes))
-                    viewModelScope.launch { act(skill, spokenText = request) }
+                    viewModelScope.launch {
+                        val request = when {
+                            said.pending.any { it.id == skill.id } -> said.query
+                            said.isRepairing -> completedRequest(said, skill) ?: return@launch
+                            else -> ""
+                        }
+                        act(skill, spokenText = request)
+                    }
                 }
 
             is AssistantChipAction.RunSkill ->
@@ -1014,12 +1018,52 @@ class AssistantViewModel : ViewModel() {
         }
     }
 
-    /** Reads free input and acts on it. */
+    /**
+     * The skills that may be offered now, asked of the host once and on the main thread: the reading
+     * runs on another one, and a host need not be ready to be asked from there.
+     */
+    private fun offeredSnapshot(): (AssistantSkill) -> Boolean {
+        val offered = (index.skills.map { it.skill } + catalog.skills)
+            .distinctBy { it.id }
+            .filter { it.isOffered(isDemo) }
+            .mapTo(mutableSetOf()) { it.id }
+        return { it.id in offered }
+    }
+
+    /**
+     * The earlier sentence of [said] completed by the chosen [skill], empty when it does not fit -
+     * or `null` when the conversation was put away while it was read.
+     */
+    private suspend fun completedRequest(said: AssistantContext, skill: AssistantSkill): String? {
+        val index = index
+        val title = index.skills.firstOrNull { it.skill.id == skill.id }?.title ?: return ""
+        val isOffered = offeredSnapshot()
+        val before = resets
+
+        think(UiText.StringResource(R.string.assistant_thinking))
+        val request = withContext(Dispatchers.Default) {
+            AssistantContextResolver.completeTopic(
+                said, title, skill, index, isOffered = isOffered
+            )
+        }
+        stopThinking()
+        return request.orEmpty().takeIf { before == resets }
+    }
+
+    /**
+     * Reads free input and acts on it.
+     *
+     * The reading is pure computation and runs on [Dispatchers.Default]: the first sentence trains
+     * the models of the index, and on the main thread that froze the screen under the very
+     * animation that says the assistant is thinking.
+     */
     private suspend fun understand(text: String) {
+        val before = resets
         think(UiText.StringResource(R.string.assistant_thinking))
         delay(THINKING_MILLIS.milliseconds)
-        stopThinking()
+        if (before != resets) return stopThinking()
 
+        val index = index
         val said = context
         pendingRun = null
 
@@ -1027,20 +1071,28 @@ class AssistantViewModel : ViewModel() {
         if (conversationId == 0L) conversationId = System.currentTimeMillis()
 
         AssistantEngine.smallTalk(text, index)?.let { kind ->
+            stopThinking()
             if (kind == AssistantSmallTalk.GREETING) greet() else answerSmallTalk(kind)
             return
         }
 
-        val turn = AssistantDialogue.interpret(
-            context = said,
-            query = text,
-            index = index,
-            conversation = conversationId,
-            isOffered = { it.isOffered(isDemo) }
-        )
+        val conversation = conversationId
+        val isOffered = offeredSnapshot()
+        val turn = withContext(Dispatchers.Default) {
+            AssistantDialogue.interpret(
+                context = said,
+                query = text,
+                index = index,
+                conversation = conversation,
+                isOffered = isOffered
+            )
+        }
         val reading = turn.reading
         val result = reading.result
-        usage?.add(reading.usage)
+        // The log is read, extended and written back as a whole - two hundred turns of JSON.
+        usage?.let { store -> withContext(Dispatchers.IO) { store.add(reading.usage) } }
+        stopThinking()
+        if (before != resets) return
 
         // The line under the title says what the conversation is about **now**. It was set by the
         // answers that compute something and by nothing else, so after "Wie viele Überstunden?"
@@ -1130,7 +1182,9 @@ class AssistantViewModel : ViewModel() {
                 // only place where the catalogue is demonstrably missing a word, and until now it
                 // went by unremarked. The words go into a tally - words, never the sentence (see
                 // `AssistantUsageStore.addUnknown`).
-                usage?.addUnknown(reading.unknownWords)
+                usage?.let { store ->
+                    viewModelScope.launch(Dispatchers.IO) { store.addUnknown(reading.unknownWords) }
+                }
 
                 post(
                     AssistantMessage(
@@ -2214,6 +2268,7 @@ class AssistantViewModel : ViewModel() {
     }
 
     private fun reset() {
+        resets++
         pendingRun = null
         selectedResult = null
         _state.update { it.copy(topic = null, isAnswering = false) }
