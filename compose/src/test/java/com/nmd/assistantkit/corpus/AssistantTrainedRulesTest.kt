@@ -1,9 +1,11 @@
 package com.nmd.assistantkit.corpus
 
 import com.nmd.assistantkit.core.AssistantEngine
+import com.nmd.assistantkit.core.AssistantPolicy
 import com.nmd.assistantkit.core.AssistantUnderstanding
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -58,5 +60,33 @@ class AssistantTrainedRulesTest {
     @Test
     fun `how many writes nothing`() {
         assertEquals(CorpusCatalog.NOTE_COUNT, reached("Wie viele Einträge sind in meinen Notizen", "de"))
+    }
+
+    private fun act(sentence: String, language: String) =
+        AssistantEngine.understand(sentence, CorpusCatalog.index(language), today) as? AssistantUnderstanding.Act
+
+    /** The noun named the screen, the sentence asked for the action - and is confirmed. */
+    @Test
+    fun `a writing action behind the door is taken and asked about`() {
+        val put = act("Put lunch with Sarah in my calendar", "en")
+        assertEquals(CorpusCatalog.APPOINTMENT_CREATE, put?.skill?.id)
+        assertTrue(AssistantPolicy.confirms(put!!.skill, put.confidence))
+        assertEquals(CorpusCatalog.CALENDAR, put.alternatives.first().id)
+    }
+
+    @Test
+    fun `what destroys needs its verb`() {
+        assertNotEquals(CorpusCatalog.REMINDER_CLEAR, reached("All reminders", "en"))
+        assertNotEquals(CorpusCatalog.REMINDER_CLEAR, reached("Alle Erinnerungen", "de"))
+    }
+
+    @Test
+    fun `asking to see something sets nothing`() {
+        assertEquals("alarms", reached("Zeig mir meine Wecker", "de"))
+    }
+
+    @Test
+    fun `one harmless reading left is answered`() {
+        assertEquals(CorpusCatalog.TASK_OPEN, reached("Was ist noch zu tun", "de"))
     }
 }

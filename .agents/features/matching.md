@@ -44,6 +44,10 @@
 6. **Decide**: a clear winner is answered; close candidates are offered as chips; writing skills
    are never carried out on a guess (`AssistantRisk`). A verb of creating with a day and no
    subject asks back among the actions that day implies (`impliedBy`).
+   When the rules only found a door, the intent model may take a writing action behind it if the
+   meaning agrees: always confirmed, never in a question, a refusal or a sentence that asks to see
+   or find, and a destroying one only with a verb of writing. A single harmless reading left to
+   ask back about is answered instead when the meaning puts it first as well.
 
 ## Dates and times
 - `AssistantPeriods.fold` is the one spelling dates are read in: accents dropped, "heute Morgen"

@@ -64,6 +64,9 @@ internal object CorpusCases {
     }
 
     private val dePhrasing = listOf(
+        "Was habe ich noch zu erledigen" to TASK_OPEN,
+        "Setz Kaffee mit Ben in den Kalender" to APPOINTMENT_CREATE,
+        "Zeig mir alle Erinnerungen" to REMINDERS,
         "Schreib mir das bitte auf" to NOTE_CREATE,
         "Ich möchte eine Notiz machen" to NOTE_CREATE,
         "Mach mir eine neue Notiz" to NOTE_CREATE,
@@ -377,6 +380,9 @@ internal object CorpusCases {
     )
 
     private val enPhrasing = listOf(
+        "Put coffee with Ben in my calendar" to APPOINTMENT_CREATE,
+        "Schedule a call with Lisa on Thursday" to APPOINTMENT_CREATE,
+        "What is left to do" to TASK_OPEN,
         "Write this down for me" to NOTE_CREATE,
         "I want to make a note" to NOTE_CREATE,
         "How many notes have I got" to NOTE_COUNT,
@@ -526,6 +532,8 @@ internal object CorpusCases {
     )
 
     private val plPhrasing = listOf(
+        "Dodaj kawę z Benem do kalendarza" to APPOINTMENT_CREATE,
+        "Pokaż wszystkie przypomnienia" to REMINDERS,
         "Zapisz mi to" to NOTE_CREATE,
         "Ile mam notatek" to NOTE_COUNT,
         "Przypomnij mi jutro o dentyście" to REMINDER_CREATE,
@@ -594,6 +602,8 @@ internal object CorpusCases {
     )
 
     private val csPhrasing = listOf(
+        "Přidej kávu s Benem do kalendáře" to APPOINTMENT_CREATE,
+        "Ukaž všechny připomínky" to REMINDERS,
         "Zapiš si to" to NOTE_CREATE,
         "Kolik mám poznámek" to NOTE_COUNT,
         "Připomeň mi zítra zubaře" to REMINDER_CREATE,

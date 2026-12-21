@@ -615,6 +615,16 @@ object AssistantEngine {
     private const val MEANING_CONFIDENCE = 0.5f
 
     /**
+     * How much nearer in meaning the door may be than the writing action behind it when a word of
+     * writing stands in the sentence - see [writerBehindDoor]. The noun of the door pulls the
+     * meaning towards it ("Put lunch with Sarah in my calendar"); the verb says otherwise.
+     */
+    private const val MEANING_WRITTEN = 0.08f
+
+    /** What a learned writing action reports: under [AssistantPolicy.SURE], so it is confirmed. */
+    private const val LEARNED_WRITE_CONFIDENCE = 0.45f
+
+    /**
      * What a word is worth that turned out to be a **date**.
      *
      * **The case.** "Zeig mir die Arbeitszeiten der letzten Woche" landed on the week view. The
@@ -743,7 +753,7 @@ object AssistantEngine {
      */
     /**
      * What the learned model alone would offer, best first, as capability ids - for measuring it
-     * against the corpus. The assistant itself only ever asks with it (see [learnedClarification]).
+     * against the corpus. The assistant itself uses it in [learnedClarification] and [secondOpinion].
      */
     fun learnedReading(query: String, index: AssistantIndex): List<String> =
         index.intentModel.predict(query).map { it.skill.id }
@@ -766,8 +776,9 @@ object AssistantEngine {
      * already more precise than the screen, and its unknown words are mostly what it works with -
      * the term looked for, a name, a title.
      *
-     * Never a writing action - those stay with the rules and their confirmation, and in a question
-     * they do not count as the rival either - never another subject, and never when the sentence
+     * A writing action only behind the door the rules found and only to be confirmed (see
+     * [writerBehindDoor]); in a question the writers do not even count as the rival.
+     * Never another subject, and never when the sentence
      * asked to open a screen: then the door is the answer.
      */
     private fun secondOpinion(
@@ -777,7 +788,7 @@ object AssistantEngine {
         today: LocalDate,
         isOffered: (AssistantSkill) -> Boolean
     ): AssistantUnderstanding {
-        if (ruled !is AssistantUnderstanding.Act || ruled.also != null) return ruled
+        if (ruled !is AssistantUnderstanding.Act) return ruled
         val door = ruled.skill.ability == AssistantAbility.OPEN
         // An action the rules found is only swapped for another reading one when the model is far
         // surer than against a door, never for the door itself, and a writing one never while a
@@ -791,6 +802,8 @@ object AssistantEngine {
         // A question writes nothing: a writing action is no rival to the one that reads.
         val asks = asksQuestion(query, index.language) || asksYesOrNo(query, index.language)
         val all = index.intentModel.predict(query, parameters, within = door).filter { isOffered(it.skill) }
+        if (door && !asks) writerBehindDoor(ruled, all, query, index, today)?.let { return it }
+        if (ruled.also != null) return ruled
         // What the writers held is shared out among the rest: in a question they were never an option.
         val ruledOut = if (asks) all.filter { it.skill.writes }.sumOf { it.support } else 0.0
         val predictions = all.filterNot { asks && it.skill.writes }
@@ -821,6 +834,68 @@ object AssistantEngine {
             skill = learned.skill,
             alternatives = (listOf(ruled.skill) + ruled.alternatives).filterNot { it.id == learned.skill.id }
                 .take(MAX_ALTERNATIVES)
+        )
+    }
+
+    /**
+     * "Zeig mir meine Wecker" asks to see them and set one: the word for the alarm is the one it is
+     * set with. A sentence that shows and writes nothing opens the door of its subject instead -
+     * when its meaning is nearer to the door: "Show me the notes about bicycles" is a search that
+     * collects its term, and stays one.
+     */
+    private fun shown(
+        read: AssistantUnderstanding,
+        query: String,
+        index: AssistantIndex,
+        isOffered: (AssistantSkill) -> Boolean
+    ): AssistantUnderstanding {
+        if (read !is AssistantUnderstanding.Act || !read.skill.writes || read.also != null) return read
+        if (!says(query, index, setOf(AssistantWordGroup.SHOW)) || says(query, index, WRITING)) return read
+        val door = offered(index, isOffered).map { it.skill }.firstOrNull {
+            it.module == read.skill.module && it.ability == AssistantAbility.OPEN && it.within == null
+        } ?: return read
+        if (!meansRather(query, index, door, read.skill, 0f)) return read
+        return read.copy(skill = door, alternatives = listOf(read.skill))
+    }
+
+    /**
+     * The writing action a sentence asked for when the rules only found the door of its subject.
+     *
+     * "Put lunch with Sarah in my calendar" says calendar, and the calendar opened. The model is
+     * sure of a writing action behind that very door and the meaning agrees - it is nearer to the
+     * action, or at least not far from it when a word of writing stands in the sentence. The
+     * action is then taken with a confidence that always asks before anything is written
+     * ([AssistantPolicy.SURE]), and the door is offered beside it.
+     *
+     * Never when the sentence refuses something or asks to see or find it, and what destroys needs
+     * its verb: "All reminders" is the list and not the end of it.
+     */
+    private fun writerBehindDoor(
+        ruled: AssistantUnderstanding.Act,
+        predictions: List<AssistantIntentModel.Prediction>,
+        query: String,
+        index: AssistantIndex,
+        today: LocalDate
+    ): AssistantUnderstanding.Act? {
+        val learned = predictions.firstOrNull() ?: return null
+        val runnerUp = predictions.getOrNull(1)?.support ?: 0.0
+        if (!learned.skill.writes || learned.skill.module != ruled.skill.module ||
+            learned.support < SECOND_OPINION || learned.support - runnerUp < SECOND_OPINION_MARGIN ||
+            says(query, index, setOf(AssistantWordGroup.SHOW, AssistantWordGroup.SEARCH))
+        ) {
+            return null
+        }
+        val written = says(query, index, WRITING)
+        if (learned.skill.destroys && !written) return null
+        val agreement = if (written) -MEANING_WRITTEN else 0f
+        if (!meansRather(query, index, learned.skill, ruled.skill, agreement)) return null
+        if (refusesLearning(AssistantSemantics.read(query, index, today))) return null
+
+        return ruled.copy(
+            skill = learned.skill,
+            alternatives = (listOf(ruled.skill) + ruled.alternatives).filterNot { it.id == learned.skill.id }
+                .take(MAX_ALTERNATIVES),
+            confidence = minOf(ruled.confidence, LEARNED_WRITE_CONFIDENCE)
         )
     }
 
@@ -962,9 +1037,12 @@ object AssistantEngine {
         val started = System.nanoTime()
         var counted = AssistantCount()
 
-        val result = secondOpinion(
-            withinScope(read(query, index, today, isOffered) { counted = it }, query, index, isOffered),
-            query, index, today, isOffered
+        val result = shown(
+            secondOpinion(
+                withinScope(read(query, index, today, isOffered) { counted = it }, query, index, isOffered),
+                query, index, today, isOffered
+            ),
+            query, index, isOffered
         )
         val micros = (System.nanoTime() - started) / NANOS_PER_MICRO
 
@@ -1458,14 +1536,14 @@ object AssistantEngine {
         }
     }
 
-    /** Learned evidence may ask a question, but never grants permission to act. */
+    /** Learned evidence may ask a question or answer one, but never writes on its own. */
     private fun learnedClarification(
         query: String,
         index: AssistantIndex,
         available: List<AssistantSkillEntry>,
         meaning: AssistantMeaning,
         today: LocalDate
-    ): AssistantUnderstanding.NeedsClarification? {
+    ): AssistantUnderstanding? {
         val allowed = available.map { it.skill.id }.toSet()
         // The fallback may recognize a subject unknown to the semantic reader. Any refusal is
         // therefore enough to exclude writes here, even when its scope could not be established.
@@ -1479,6 +1557,16 @@ object AssistantEngine {
             .take(MAX_ALTERNATIVES + 1)
             .map { it.skill }
         if (candidates.isEmpty()) return null
+
+        // **A choice of one is no choice.** "Was ist noch zu tun" was asked back with nothing but
+        // the open tasks to tap. Where the single reading left changes nothing and the meaning of
+        // the sentence puts it first as well, two signals agree - and it is answered.
+        val only = candidates.singleOrNull()
+        if (only != null && !only.writes && !refused &&
+            index.intentModel.byMeaning(query).firstOrNull()?.first?.id == only.id
+        ) {
+            return AssistantUnderstanding.Act(skill = only, confidence = MEANING_CONFIDENCE)
+        }
 
         return AssistantUnderstanding.NeedsClarification(
             candidates = candidates,
