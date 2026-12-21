@@ -227,4 +227,45 @@ class AssistantEntityTest {
         )
         assertTrue(found.filterIsInstance<AssistantEntity.Amount>().any { it.value == 4711 })
     }
+
+    // ------------------------------------------------------------------- the way times are said
+
+    @Test
+    fun `a time is not taken from the date or the count beside it`() {
+        listOf("am 12.09. um 9 Uhr", "am 21. September um 9", "in 3 Tagen um 9").forEach {
+            assertEquals(it, listOf("09:00"), AssistantTimes.times(it))
+        }
+        assertEquals(emptyList<String>(), AssistantTimes.times("um 8 Stunden verlängern"))
+        assertEquals(emptyList<String>(), AssistantTimes.times("o drugiej notatce"))
+        assertEquals(null, AssistantTimes.time("im Dezember 2025"))
+    }
+
+    @Test
+    fun `spoken times are read`() {
+        mapOf(
+            "um 19.30 Uhr" to "19:30", "9 Uhr 15" to "09:15", "um neun" to "09:00",
+            "halb acht" to "07:30", "Viertel nach 7" to "07:15", "zehn vor acht" to "07:50",
+            "tomorrow at 3 pm" to "15:00", "at half past six" to "06:30",
+            "heute Abend um 8" to "20:00", "v 14 hodin" to "14:00", "o dziewiątej" to "09:00"
+        ).forEach { (text, time) ->
+            assertEquals(text, listOf(time), AssistantTimes.times(text))
+            assertEquals(text, time, AssistantTimes.time(text))
+        }
+    }
+
+    @Test
+    fun `spans keep both their ends`() {
+        assertEquals(listOf("08:30", "16:15"), AssistantTimes.times("von 8.30 bis 16.15 Uhr"))
+        assertEquals(listOf("09:00", "17:00"), AssistantTimes.times("from 9am to 5pm"))
+        assertEquals(listOf("09:00", "17:00"), AssistantTimes.times("9-17 Uhr"))
+        assertEquals(listOf("07:00", "16:00"), AssistantTimes.times("7 und 16 Uhr"))
+    }
+
+    @Test
+    fun `lengths in minutes and in words`() {
+        mapOf(
+            "30 Minuten" to 30, "eine halbe Stunde" to 30, "anderthalb Stunden" to 90,
+            "2 Stunden 30 Minuten" to 150, "half an hour" to 30
+        ).forEach { (text, minutes) -> assertEquals(text, minutes, AssistantDurations.target(text)) }
+    }
 }

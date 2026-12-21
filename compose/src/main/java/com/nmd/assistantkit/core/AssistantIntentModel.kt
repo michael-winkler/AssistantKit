@@ -124,7 +124,10 @@ internal class AssistantIntentModel private constructor(
         // One content word is a reading too, but only one the model is clearly sure of and that
         // belongs to a single class: a single word has no neighbours to correct it, and a word
         // several classes share says nothing about which one is meant.
-        if (tokens.size == 1 && classes.count { tokens.first() in it.words } != 1) return emptyList()
+        // Unless a date stands beside it: "Neuer Termin für Dienstag" and "Welcher Termin heute"
+        // share their one word, and the day already says that the sentence is meant for the app.
+        val hasDate = AssistantEngine.tokenize(query).any { it in parameterWords && it !in ignored }
+        if (tokens.size == 1 && !hasDate && classes.count { tokens.first() in it.words } != 1) return emptyList()
         val needed = if (tokens.size == 1) 1 else MIN_EVIDENCE
         val least = if (tokens.size == 1) MIN_SINGLE_WORD_SUPPORT else MIN_SUPPORT
         val features = features(tokens).filterKeys { it in vocabulary }

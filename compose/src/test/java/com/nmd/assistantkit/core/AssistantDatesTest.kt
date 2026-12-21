@@ -218,4 +218,31 @@ class AssistantDatesTest {
         assertEquals(LocalDate.of(2026, 9, 11), english?.from)
         assertEquals(LocalDate.of(2026, 9, 14), english?.to)
     }
+
+    /** Every one of these was read as another day, or as none. */
+    @Test
+    fun `months in the forms they are written in`() {
+        mapOf(
+            "5. července" to LocalDate.of(2026, 7, 5),
+            "5. června" to LocalDate.of(2026, 6, 5),
+            "3 marca" to LocalDate.of(2026, 3, 3),
+            "12 grudnia" to LocalDate.of(2026, 12, 12),
+            "21. Sept" to LocalDate.of(2026, 9, 21),
+            "3. Januar 2027" to LocalDate.of(2027, 1, 3)
+        ).forEach { (text, day) -> assertEquals(text, day, AssistantDates.day(text, today)) }
+        assertNull(AssistantDates.day("Schick 3 Mails", today))
+    }
+
+    @Test
+    fun `a clock time with a dot is no date`() {
+        assertEquals(listOf(today.plusDays(1)), AssistantDates.days("morgen um 8.10 Uhr", today))
+    }
+
+    @Test
+    fun `both ends lie in the week named`() {
+        val monday = today.with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY))
+        val range = AssistantDates.range("von Montag bis Mittwoch nächste Woche", today)
+        assertEquals(monday, range?.start)
+        assertEquals(monday.plusDays(2), range?.endInclusive)
+    }
 }

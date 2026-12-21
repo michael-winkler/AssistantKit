@@ -112,4 +112,64 @@ class AssistantPeriodsTest {
             AssistantDates.range("vom 21. september bis 25. september", wednesday)?.start
         )
     }
+
+    private fun span(text: String) =
+        AssistantPeriods.read(text, LocalDate.of(2026, 3, 11))?.let { "${it.from}..${it.to}" }
+
+    /** "Morgen" behind a day or a greeting is the morning and not the day after. */
+    @Test
+    fun `the morning is no tomorrow`() {
+        assertEquals("2026-03-11..2026-03-11", span("heute Morgen"))
+        assertEquals("2026-03-11..2026-03-11", span("Guten Morgen, was steht heute an"))
+        assertEquals("2026-03-16..2026-03-16", span("Montag Morgen"))
+        assertEquals("2026-03-12..2026-03-12", span("morgen früh"))
+    }
+
+    @Test
+    fun `a week named beside a weekday says which one`() {
+        listOf("nächste Woche Freitag", "Freitag nächster Woche", "Friday next week").forEach {
+            assertEquals(it, "2026-03-20..2026-03-20", span(it))
+        }
+        assertEquals("2026-03-06..2026-03-06", span("letzte Woche Freitag"))
+    }
+
+    @Test
+    fun `weeks months and weekends ahead`() {
+        assertEquals("2026-03-23..2026-03-29", span("übernächste Woche"))
+        assertEquals("2026-04-01..2026-04-30", span("nächsten Monat"))
+        assertEquals("2026-04-01..2026-04-30", span("next month"))
+        assertEquals("2026-03-14..2026-03-15", span("am Wochenende"))
+        assertEquals("2026-03-21..2026-03-22", span("nächstes Wochenende"))
+        assertEquals("2025-12-01..2025-12-31", span("im Dezember 2025"))
+    }
+
+    @Test
+    fun `a count goes back as well as ahead`() {
+        listOf("vor drei Tagen", "3 days ago", "trzy dni temu", "před 3 dny").forEach {
+            assertEquals(it, "2026-03-08..2026-03-08", span(it))
+        }
+        listOf("in a week", "za týden", "za tydzień").forEach {
+            assertEquals(it, "2026-03-18..2026-03-18", span(it))
+        }
+        // "Za" is also what something is paid for.
+        assertNull(span("ile płacę za abonamenty miesięcznie"))
+    }
+
+    /** With their accents and in the case they are said in. */
+    @Test
+    fun `Polish and Czech days and weeks are read`() {
+        listOf("ve středu", "w środę").forEach { assertEquals(it, "2026-03-11..2026-03-11", span(it)) }
+        assertEquals("2026-03-15..2026-03-15", span("w niedzielę"))
+        assertEquals("2026-03-16..2026-03-16", span("v pondělí"))
+        listOf("w przyszłym tygodniu", "v příštím týdnu").forEach {
+            assertEquals(it, "2026-03-16..2026-03-22", span(it))
+        }
+        assertEquals("2026-03-02..2026-03-08", span("zeszły tydzień"))
+    }
+
+    @Test
+    fun `a word that only begins like a month is no date word`() {
+        assertEquals(emptySet<String>(), AssistantPeriods.words("Mail an Anna", wednesday).toSet())
+        assertEquals(emptySet<String>(), AssistantPeriods.words("may I see my notes", wednesday).toSet())
+    }
 }

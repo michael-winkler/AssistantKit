@@ -45,6 +45,13 @@
    are never carried out on a guess (`AssistantRisk`). A verb of creating with a day and no
    subject asks back among the actions that day implies (`impliedBy`).
 
+## Dates and times
+- `AssistantPeriods.fold` is the one spelling dates are read in: accents dropped, "heute Morgen"
+  read as the morning, "8.10 Uhr" as a time. Months and Slavic weekdays are listed in their forms;
+  a beginning alone is no match ("3 Mails"). A week named beside a weekday decides which one.
+- `AssistantTimes.times`: a span first, then what is marked as a time ("um 9", "halb acht",
+  "3 pm"), and only without any of it a bare number that belongs to no date and no amount.
+
 ## Context
 - `AssistantContext` keeps one turn: follow-ups ("und danach?", "den zweiten") refer to the last
   answer; a word with a subject of its own starts a new question.

@@ -74,7 +74,7 @@ object AssistantDates {
      * @return the start and the end; either can be `null` when the text names only one day.
      */
     fun roles(text: String, today: LocalDate = Assistant.today()): AssistantDayRoles {
-        val normalized = normalize(text)
+        val normalized = AssistantPeriods.fold(text)
         val words = normalized.split(WHITESPACE).filter { it.isNotBlank() }
 
         var start: LocalDate? = null
@@ -215,9 +215,11 @@ object AssistantDates {
      * accents are dropped - "zítra" and "zitra" are the same day. Punctuation is kept: a date
      * needs its dots, and without them "12.09." would fall apart into two numbers.
      */
-    private fun normalize(text: String): String = Normalizer.normalize(
+    internal fun normalize(text: String): String = Normalizer.normalize(
         text.lowercase().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue")
-            .replace("ß", "ss"),
+            .replace("ß", "ss")
+            // The Polish l with a stroke is a letter of its own and does not decompose.
+            .replace("ł", "l"),
         Normalizer.Form.NFD
     ).replace(DIACRITICS, "")
 

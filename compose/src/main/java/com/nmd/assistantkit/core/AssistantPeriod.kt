@@ -3,7 +3,6 @@ package com.nmd.assistantkit.core
 import com.nmd.assistantkit.R
 import com.nmd.assistantkit.core.AssistantPeriods.day
 import com.nmd.assistantkit.core.AssistantPeriods.dayOfMonthAt
-import com.nmd.assistantkit.core.AssistantPeriods.weekday
 import com.nmd.assistantkit.text.UiText
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -97,7 +96,7 @@ object AssistantPeriods {
      * wait for tomorrow.
      */
     fun read(text: String, today: LocalDate = Assistant.today()): AssistantPeriod? {
-        val lower = text.lowercase()
+        val lower = fold(text)
 
         val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
@@ -105,58 +104,51 @@ object AssistantPeriods {
         // inside them would otherwise be read as "diese Woche".
         computed(lower, today)?.let { return it }
 
+        // "Nächste Woche Dienstag" is one day of that week and not the whole of it.
+        val shift = weekShift(lower)
+        if (shift != null) {
+            weekdays(lower, today).singleOrNull()?.let { named ->
+                return AssistantPeriod(from = named.date, to = named.date, label = named.label)
+            }
+        }
+
         return when {
-            WORD_WEEK_BEFORE_LAST.any { lower.contains(it) } -> week(
-                monday.minusWeeks(2),
-                R.string.assistant_period_week_before_last
-            )
+            shift != null -> week(monday.plusWeeks(shift.toLong()), shift)
 
-            WORD_LAST_WEEK.any { lower.contains(it) } -> week(
-                monday.minusWeeks(1),
-                R.string.assistant_period_last_week
-            )
-
-            WORD_NEXT_WEEK.any { lower.contains(it) } -> week(
-                monday.plusWeeks(1),
-                R.string.assistant_period_next_week
-            )
-
-            WORD_THIS_WEEK.any { lower.contains(it) } -> week(
-                monday,
-                R.string.assistant_period_this_week
-            )
-
-            WORD_LAST_MONTH.any { lower.contains(it) } -> month(
+            names(lower, WORD_LAST_MONTH) -> month(
                 today.minusMonths(1),
                 R.string.assistant_period_last_month
             )
 
-            WORD_THIS_MONTH.any { lower.contains(it) } -> month(
+            names(lower, WORD_THIS_MONTH) -> month(
                 today,
                 R.string.assistant_period_this_month
             )
 
-            WORD_AFTER_TOMORROW.any { lower.contains(it) } -> day(
+            names(lower, WORD_NEXT_MONTH) -> wholeMonth(today.plusMonths(1).withDayOfMonth(1))
+
+            names(lower, WORD_AFTER_TOMORROW) -> day(
                 today.plusDays(2),
                 R.string.assistant_date_after_tomorrow
             )
 
-            WORD_BEFORE_YESTERDAY.any { lower.contains(it) } -> day(
+            names(lower, WORD_BEFORE_YESTERDAY) -> day(
                 today.minusDays(2),
                 R.string.assistant_date_before_yesterday
             )
 
-            WORD_TOMORROW.any { lower.contains(it) } -> day(
+            // The whole word: "morgens" is a time of day.
+            names(lower, WORD_TOMORROW, whole = true) -> day(
                 today.plusDays(1),
                 R.string.assistant_date_tomorrow
             )
 
-            WORD_YESTERDAY.any { lower.contains(it) } -> day(
+            names(lower, WORD_YESTERDAY) -> day(
                 today.minusDays(1),
                 R.string.assistant_date_yesterday
             )
 
-            WORD_TODAY.any { lower.contains(it) } -> day(
+            names(lower, WORD_TODAY) -> day(
                 today,
                 R.string.assistant_date_today
             )
@@ -164,10 +156,51 @@ object AssistantPeriods {
             // Last, because every other wording is more specific: "naechste Woche" is a week and
             // not the Monday in it, and "morgen" is a day of its own however many weekday words
             // stand around it.
-            else -> weekday(lower, today)?.let { named ->
+            else -> weekdays(lower, today).firstOrNull()?.let { named ->
                 AssistantPeriod(from = named.date, to = named.date, label = named.label)
             } ?: namedMonth(lower, today)
         }
+    }
+
+    /**
+     * The spelling every reading here works on: lowercase, umlauts spelled out, Czech and Polish
+     * accents dropped, a clock time with a dot written with a colon ("8.10 Uhr" is no date) - and
+     * "heute Morgen" with its morning named as one.
+     *
+     * **"Morgen" is two words.** Behind "heute", "gestern", "guten", "am" or a weekday it is the
+     * morning and not the day after: "Guten Morgen, was steht heute an" asked about tomorrow.
+     */
+    internal fun fold(text: String): String =
+        AssistantTimes.colons(AssistantDates.normalize(text)).replace(MORNING, "$1 frueh")
+
+    private val MORNING = Regex(
+        """\b(heute|gestern|vorgestern|guten|am|jeden|diesen|montag|dienstag|mittwoch|donnerstag|""" +
+                """freitag|samstag|sonnabend|sonntag)\s+morgen\b(?!\s+uebermorgen)"""
+    )
+
+    /**
+     * Whether one of [phrases] stands in [text] as a word of its own - "übernächste Woche" does not
+     * name the next one. An ending may follow ("heutige"), unless the [whole] word is asked for.
+     */
+    private fun names(text: String, phrases: List<String>, whole: Boolean = false): Boolean =
+        phrases.any { phrase ->
+            generateSequence(text.indexOf(phrase)) { text.indexOf(phrase, it + 1) }
+                .takeWhile { it >= 0 }
+                .any { at ->
+                    val end = at + phrase.length
+                    (at == 0 || !text[at - 1].isLetter()) &&
+                            (!whole || end == text.length || !text[end].isLetter())
+                }
+        }
+
+    /** How many weeks from this one the week named in [text] lies - `null` when it names none. */
+    private fun weekShift(text: String): Int? = when {
+        names(text, WORD_WEEK_BEFORE_LAST) -> -2
+        names(text, WORD_WEEK_AFTER_NEXT) -> 2
+        names(text, WORD_LAST_WEEK) -> -1
+        names(text, WORD_NEXT_WEEK) -> 1
+        names(text, WORD_THIS_WEEK) -> 0
+        else -> null
     }
 
     /**
@@ -183,33 +216,50 @@ object AssistantPeriods {
         val tokens = lower.split(TOKEN_SEPARATORS).filter { it.isNotBlank() }
 
         tokens.forEachIndexed { at, token ->
-            val key = MONTHS.keys.firstOrNull { token.startsWith(it) } ?: return@forEachIndexed
+            val month = monthOf(token) ?: return@forEachIndexed
             val before = tokens.getOrNull(at - 1)
             if (before != null && plainNumber(before) != null) return@forEachIndexed
-            if (key.length < LONG_MONTH && before !in MONTH_LEADS) return@forEachIndexed
+            if (token.length < LONG_MONTH && before !in MONTH_LEADS) return@forEachIndexed
 
-            val first = today.withMonth(MONTHS.getValue(key)).withDayOfMonth(1)
-            return AssistantPeriod(
-                from = first,
-                to = first.with(TemporalAdjusters.lastDayOfMonth()),
-                label = UiText.StringResource(
-                    R.string.assistant_period_named_month,
-                    UiText.DynamicString(
-                        first.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault())
-                    ),
-                    first.year
-                )
-            )
+            // "Im Dezember 2025" says which one.
+            val year = yearAt(tokens, at + 1) ?: today.year
+            return wholeMonth(LocalDate.of(year, month, 1))
         }
 
         return null
     }
+
+    /** The month that begins on [first], called by its name and year. */
+    private fun wholeMonth(first: LocalDate) = AssistantPeriod(
+        from = first,
+        to = first.with(TemporalAdjusters.lastDayOfMonth()),
+        label = UiText.StringResource(
+            R.string.assistant_period_named_month,
+            UiText.DynamicString(
+                first.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault())
+            ),
+            first.year
+        )
+    )
+
+    /** The token at [at] as a written year - "2026" and nothing shorter. */
+    private fun yearAt(tokens: List<String>, at: Int): Int? = tokens.getOrNull(at)
+        ?.trimEnd(DOT_CHARACTER)
+        ?.takeIf { it.length == YEAR_DIGITS }
+        ?.toIntOrNull()
+        ?.takeIf { it in YEARS }
+
+    private const val YEAR_DIGITS = 4
+    private val YEARS = 1900..2199
 
     /** Shorter month keys than this are ordinary words too ("mai", "may") and need a lead. */
     private const val LONG_MONTH = 4
 
     /** The words a bare month stands behind. */
     private val MONTH_LEADS = setOf("im", "in", "w", "v", "ve")
+
+    /** The month names that are an everyday word as well - "may I", never a date by themselves. */
+    private val WORDS_TOO = setOf("may")
 
     /**
      * The wordings that have to be **worked out** rather than looked up: "in zwei Wochen", "KW 42".
@@ -219,10 +269,37 @@ object AssistantPeriods {
      * single day: "morgens" is a time of day and contains "morgen".
      */
     fun computed(text: String, today: LocalDate = Assistant.today()): AssistantPeriod? {
-        val lower = text.lowercase()
+        val lower = fold(text)
 
-        return calendarWeek(lower, today) ?: ahead(lower, today) ?: lastDays(lower, today)
+        return calendarWeek(lower, today) ?: ahead(lower, today) ?: ago(lower, today)
+            ?: lastDays(lower, today) ?: weekend(lower, today)
     }
+
+    /**
+     * "Am Wochenende", "next weekend" - Saturday and Sunday of the week meant.
+     *
+     * "Nächstes" counts by the week like [weekdays] does; "kommendes" is the one ahead.
+     */
+    private fun weekend(text: String, today: LocalDate): AssistantPeriod? {
+        val which = WEEKEND_NAMED.find(text)?.groupValues?.get(1) ?: return null
+        val shift = when {
+            which.startsWith("kommend") -> 0L
+            WORD_NEXT.any { which.startsWith(it) } -> 1L
+            WORD_LAST.any { which.startsWith(it) } -> -1L
+            else -> 0L
+        }
+        val saturday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            .plusWeeks(shift).with(TemporalAdjusters.next(DayOfWeek.SATURDAY))
+
+        return span(saturday, saturday.plusDays(1))
+    }
+
+    /** A stretch without a name of its own, called by its two days. */
+    private fun span(from: LocalDate, to: LocalDate) = AssistantPeriod(
+        from = from,
+        to = to,
+        label = UiText.DynamicString(written(from) + SPAN_DASH + written(to))
+    )
 
     /**
      * "Die letzten drei Arbeitstage", "the last 5 days" - the days just behind [today].
@@ -241,11 +318,7 @@ object AssistantPeriods {
             .take(count)
             .toList()
 
-        return AssistantPeriod(
-            from = days.last(),
-            to = days.first(),
-            label = UiText.DynamicString(written(days.last()) + SPAN_DASH + written(days.first()))
-        )
+        return span(days.last(), days.first())
     }
 
     /**
@@ -313,24 +386,37 @@ object AssistantPeriods {
     private fun ahead(text: String, today: LocalDate): AssistantPeriod? {
         val match = AHEAD.find(text) ?: return null
 
-        val written = match.groupValues[1]
-        val count = written.toIntOrNull() ?: NUMBERS[written] ?: return null
-        if (count !in 1..MAX_AHEAD) return null
+        // "Za týden", "za tydzień" - Czech and Polish leave the "one" out.
+        val one = match.groupValues[3]
+        val count = if (one.isNotEmpty()) 1 else count(match.groupValues[1]) ?: return null
 
-        val unit = match.groupValues[2]
+        return single(shifted(today, count.toLong(), one.ifEmpty { match.groupValues[2] }))
+    }
 
-        val day = when {
-            unit.startsWith("tag") || unit.startsWith("day") || unit.startsWith("dn") ||
-                    unit.startsWith("dni") -> today.plusDays(count.toLong())
-
-            unit.startsWith("woch") || unit.startsWith("week") || unit.startsWith("tyd") ||
-                    unit.startsWith("tyg") -> today.plusWeeks(count.toLong())
-
-            else -> today.plusMonths(count.toLong())
+    /** "Vor drei Tagen", "two weeks ago", "3 dni temu", "před týdnem" - the same way back. */
+    private fun ago(text: String, today: LocalDate): AssistantPeriod? {
+        AGO.find(text)?.let { match ->
+            val one = match.groupValues[3]
+            val count = if (one.isNotEmpty()) 1 else count(match.groupValues[1])
+            if (count != null) {
+                return single(shifted(today, -count.toLong(), one.ifEmpty { match.groupValues[2] }))
+            }
         }
 
-        return AssistantPeriod(from = day, to = day, label = UiText.DynamicString(written(day)))
+        val match = AGO_BEHIND.find(text) ?: return null
+        val count = count(match.groupValues[1]) ?: return null
+        return single(shifted(today, -count.toLong(), match.groupValues[2]))
     }
+
+    /** [today] moved by [count] of the [unit] as it was written. */
+    private fun shifted(today: LocalDate, count: Long, unit: String): LocalDate = when {
+        DAY_UNITS.any { unit.startsWith(it) } -> today.plusDays(count)
+        WEEK_UNITS.any { unit.startsWith(it) } -> today.plusWeeks(count)
+        else -> today.plusMonths(count)
+    }
+
+    private fun single(day: LocalDate) =
+        AssistantPeriod(from = day, to = day, label = UiText.DynamicString(written(day)))
 
     /** A date in the device's own writing - the module spells no month out itself. */
     private fun written(day: LocalDate): String = day.format(
@@ -340,7 +426,7 @@ object AssistantPeriods {
     )
 
     /**
-     * The weekday a sentence names, with the word it was named by.
+     * The weekdays a sentence names, in their order, each with the word to call it by.
      *
      * **Which Monday.** A bare "am Montag" is the **coming** one, today included - that is what
      * somebody standing on a Monday morning means by it. "Naechsten Montag" and "kommenden Montag"
@@ -348,46 +434,70 @@ object AssistantPeriods {
      * week and not by seven days - a request that landed a week out would be noticed at the
      * earliest when it came back approved. "Letzten Montag" is the other way round and not
      * symmetrical: it is the Monday that has just been, which is how anybody says it.
+     *
+     * A week named beside it settles the matter: "nächste Woche Freitag" is the Friday of that
+     * week, and so are both ends of "Montag bis Mittwoch nächste Woche".
      */
-    private fun weekday(text: String, today: LocalDate): NamedDay? {
-        val words = text.split(TOKEN_SEPARATORS).filter { it.isNotBlank() }
+    private fun weekdays(text: String, today: LocalDate): List<NamedDay> {
+        val words = text.split(TOKEN_SEPARATORS).map { it.trimEnd(DOT_CHARACTER) }
+            .filter { it.isNotBlank() }
+        val shift = weekShift(text)
 
-        words.forEachIndexed { at, word ->
-            val entry = WEEKDAYS.entries.firstOrNull { isWeekday(word, it.key) }
-                ?: return@forEachIndexed
-            val before = words.getOrNull(at - 1).orEmpty()
-            val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-
-            val date = when {
-                WORD_NEXT.any { before.startsWith(it) } ->
-                    monday.plusWeeks(1).with(TemporalAdjusters.nextOrSame(entry.value))
-
-                // "Letzten Montag" is the Monday that has just been, not the one of the week
-                // before: the past is counted backwards from today, the way it is spoken.
-                WORD_LAST.any { before.startsWith(it) } ->
-                    today.with(TemporalAdjusters.previous(entry.value))
-
-                else -> today.with(TemporalAdjusters.nextOrSame(entry.value))
+        return words.mapIndexedNotNull { at, word ->
+            weekdayOf(word)?.let { day ->
+                NamedDay(
+                    weekdayDate(day, words.getOrNull(at - 1).orEmpty(), shift, today),
+                    UiText.StringResource(LABELS.getValue(day))
+                )
             }
-
-            return NamedDay(date, UiText.StringResource(LABELS.getValue(entry.value)))
         }
-
-        return null
     }
 
-    /** One day with the name to call it by - [weekday] answers with both. */
+    /** Which [day] is meant - by the word [before] it and the week the sentence names ([shift]). */
+    private fun weekdayDate(day: DayOfWeek, before: String, shift: Int?, today: LocalDate): LocalDate {
+        val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+
+        return when {
+            WORD_NEXT.any { before.startsWith(it) } ->
+                monday.plusWeeks(1).with(TemporalAdjusters.nextOrSame(day))
+
+            // "Letzten Montag" is the Monday that has just been, not the one of the week
+            // before: the past is counted backwards from today, the way it is spoken.
+            WORD_LAST.any { before.startsWith(it) } -> today.with(TemporalAdjusters.previous(day))
+
+            shift != null ->
+                monday.plusWeeks(shift.toLong()).with(TemporalAdjusters.nextOrSame(day))
+
+            else -> today.with(TemporalAdjusters.nextOrSame(day))
+        }
+    }
+
+    /** One day with the name to call it by - [weekdays] answers with both. */
     private data class NamedDay(val date: LocalDate, val label: UiText)
 
     /**
-     * Whether this word is that weekday.
+     * The weekday this word is - `null` for every other word.
      *
-     * An ending is allowed - "montags" is Monday - and a second noun is not: "Montagezuschlag" is
-     * an assembly bonus and has nothing to do with the day, but it begins with the same six
-     * letters. Two characters is the line, the same one the matcher draws for German endings.
+     * An ending is allowed - "montags" is Monday - and so is a part of the day ("Freitagabend"). A
+     * second noun is not: "Montagezuschlag" is an assembly bonus and has nothing to do with the
+     * day, but it begins with the same six letters. Two characters is the line, the same one the
+     * matcher draws for German endings. The Czech and Polish forms are written out: "środek" is
+     * the middle and one letter from a Wednesday.
      */
-    private fun isWeekday(word: String, name: String): Boolean =
-        word.startsWith(name) && word.length - name.length <= WEEKDAY_ENDING
+    private fun weekdayOf(word: String): DayOfWeek? = weekdayNamed(word)
+        ?: WEEKDAYS.entries.firstOrNull { (name, _) ->
+            word.startsWith(name) && word.length - name.length <= WEEKDAY_ENDING
+        }?.value
+
+    /** The same for one certain day only: "montags" is every Monday and not the coming one. */
+    private fun weekdayNamed(word: String): DayOfWeek? = WEEKDAYS[word] ?: SLAVIC_WEEKDAYS[word]
+        ?: WEEKDAYS.entries.firstOrNull { (name, _) ->
+            word.startsWith(name) && word.removePrefix(name) in DAY_PARTS
+        }?.value
+
+    /** What German glues behind a weekday to name a part of it. */
+    private val DAY_PARTS =
+        setOf("morgen", "frueh", "vormittag", "mittag", "nachmittag", "abend", "nacht")
 
     /**
      * Every single day [text] names, in the order they appear.
@@ -421,7 +531,9 @@ object AssistantPeriods {
         text: String,
         today: LocalDate = Assistant.today()
     ): List<AssistantWrittenDay> {
-        val tokens = text.lowercase()
+        val lower = fold(text)
+        val shift = weekShift(lower)
+        val tokens = lower
             // ISO first, into the notation with dots. The tokeniser keeps the dot and drops every
             // other separator - so `2026-09-12` would otherwise fall apart into three numbers and
             // be read as no date at all. Rewriting it here rather than teaching the tokeniser the
@@ -439,19 +551,18 @@ object AssistantPeriods {
             // is exactly how somebody answers a question of one word.
             val token = if (raw.any { it.isLetter() }) raw.trimEnd(DOT_CHARACTER) else raw
 
+            val named = weekdayNamed(token)
+
             when {
-                token in WEEKDAY_WORDS ->
-                    weekday(
-                        listOfNotNull(tokens.getOrNull(at - 1), token).joinToString(SPACE),
-                        today
-                    )
-                        ?.date
-                        ?.let { AssistantWrittenDay(it, isYearless = false) }
+                named != null -> AssistantWrittenDay(
+                    weekdayDate(named, tokens.getOrNull(at - 1).orEmpty(), shift, today),
+                    isYearless = false
+                )
 
                 // A number that belongs to a month named beside it - see [dayOfMonthAt].
-                else -> dayOfMonthAt(tokens, at)?.let { (dayOfMonth, month) ->
-                    runCatching { LocalDate.of(today.year, month, dayOfMonth) }.getOrNull()
-                        ?.let { AssistantWrittenDay(it, isYearless = true) }
+                else -> dayOfMonthAt(tokens, at)?.let { (dayOfMonth, month, year) ->
+                    runCatching { LocalDate.of(year ?: today.year, month, dayOfMonth) }.getOrNull()
+                        ?.let { AssistantWrittenDay(it, isYearless = year == null) }
                 } ?: day(token, today)?.let { AssistantWrittenDay(it, isYearless(token)) }
             }
         }
@@ -485,16 +596,16 @@ object AssistantPeriods {
 
         // The wordings that are worked out: "in zwei Wochen" is three words and one date, and the
         // "Wochen" in it is no more a subject than the "letzte" in "letzte Woche".
-        AHEAD.find(normalized)
-            ?.let { found += it.value.split(SPACE).filter { w -> w.isNotBlank() } }
-        CALENDAR_WEEK.find(normalized)
-            ?.let { found += it.value.split(SPACE).filter { w -> w.isNotBlank() } }
+        listOf(AHEAD, AGO, AGO_BEHIND, CALENDAR_WEEK, WEEKEND_WHEN).forEach { wording ->
+            wording.find(normalized)
+                ?.let { found += it.value.split(SPACE).filter { w -> w.isNotBlank() } }
+        }
 
         // The wordings made of several words first - "letzte woche" is one date and two words, and
         // neither of them is one on its own.
         PERIOD_PHRASES.forEach { phrase ->
             val spelled = AssistantEngine.normalize(phrase)
-            if (spelled.isNotBlank() && normalized.contains(spelled)) {
+            if (spelled.isNotBlank() && names(normalized, listOf(spelled))) {
                 found += spelled.split(SPACE).filter { it.isNotBlank() }
             }
         }
@@ -503,13 +614,19 @@ object AssistantPeriods {
             val next = tokens.getOrNull(at + 1).orEmpty()
 
             when {
-                WEEKDAYS.keys.any { isWeekday(token, it) } -> found += token
+                weekdayOf(token) != null -> found += token
 
-                MONTHS.keys.any { token.startsWith(AssistantEngine.normalize(it)) } -> found += token
+                // "May I see my notes" asks for permission and names no month.
+                monthOf(token) != null && (token !in WORDS_TOO ||
+                        tokens.getOrNull(at - 1) in MONTH_LEADS ||
+                        tokens.getOrNull(at - 1)?.let(::plainNumber) != null) -> found += token
+
+                token in MONTHS_SHORT && tokens.getOrNull(at - 1)?.let(::plainNumber) != null ->
+                    found += token
 
                 // "Naechsten" is a date word in front of a weekday and nothing at all on its own.
                 (WORD_NEXT + WORD_LAST).any { token.startsWith(AssistantEngine.normalize(it)) } &&
-                        WEEKDAYS.keys.any { isWeekday(next, it) } -> found += token
+                        weekdayOf(next) != null -> found += token
 
                 day(token, today) != null -> found += token
 
@@ -549,11 +666,13 @@ object AssistantPeriods {
      * "vom 21. September bis 3. Oktober" apart - one month for the whole sentence read the third
      * of *September*, a fortnight before the day that was asked for.
      *
-     * The year is not read: the current one is taken, exactly as "21.09." has always been read.
+     * A year written behind the month belongs to the date ("3. Januar 2027"); without one the
+     * current year is taken, exactly as "21.09." has always been read.
      *
-     * @return the day of the month and the month, or `null` when the token is no such number.
+     * @return the day of the month, the month and the written year, or `null` when the token is no
+     * such number.
      */
-    private fun dayOfMonthAt(tokens: List<String>, at: Int): Pair<Int, Int>? {
+    private fun dayOfMonthAt(tokens: List<String>, at: Int): Triple<Int, Int, Int?>? {
         val token = tokens.getOrNull(at) ?: return null
 
         // "23.September" without the space after the dot is a single token - the tokeniser keeps
@@ -564,34 +683,36 @@ object AssistantPeriods {
             val day = plainNumber(glued[0])?.takeIf { it in 1..MAX_DAY_OF_MONTH }
             val month = monthOf(glued[1])
 
-            if (day != null && month != null) return day to month
+            if (day != null && month != null) return Triple(day, month, yearAt(tokens, at + 1))
         }
 
         val dayOfMonth = plainNumber(token)?.takeIf { it in 1..MAX_DAY_OF_MONTH } ?: return null
 
-        val month = if (token.endsWith(DOT)) {
-            nearestMonth(tokens, at)
-        } else {
-            monthOf(tokens.getOrNull(at + 1))
-                ?: monthOf(tokens.getOrNull(at - 1)).takeIf { at == tokens.lastIndex }
-        }
+        // "21. Sept" - a short form is a month only right behind the number.
+        val behind = monthOf(tokens.getOrNull(at + 1))
+            ?: MONTHS_SHORT[tokens.getOrNull(at + 1)?.trimEnd(DOT_CHARACTER)]
+        val place = when {
+            behind != null -> at + 1
+            token.endsWith(DOT) -> nearestMonth(tokens, at)
+            at == tokens.lastIndex && monthOf(tokens.getOrNull(at - 1)) != null -> at - 1
+            else -> null
+        } ?: return null
+        val month = behind ?: monthOf(tokens[place]) ?: return null
 
-        return month?.let { dayOfMonth to it }
+        return Triple(dayOfMonth, month, yearAt(tokens, place + 1))
     }
 
-    /** The month named nearest to [at] - forwards before backwards, and `null` when none is. */
-    private fun nearestMonth(tokens: List<String>, at: Int): Int? {
-        for (distance in 1..tokens.size) {
-            monthOf(tokens.getOrNull(at + distance))?.let { return it }
-            monthOf(tokens.getOrNull(at - distance))?.let { return it }
-        }
+    /** Where the month nearest to [at] stands - forwards before backwards, `null` when none does. */
+    private fun nearestMonth(tokens: List<String>, at: Int): Int? =
+        (1..tokens.size).asSequence().flatMap { sequenceOf(at + it, at - it) }
+            .firstOrNull { monthOf(tokens.getOrNull(it)) != null }
 
-        return null
-    }
-
-    /** The month a word names - it may carry an ending ("septembra"), it may not lose its start. */
-    private fun monthOf(token: String?): Int? = token
-        ?.let { word -> MONTHS.entries.firstOrNull { word.startsWith(it.key) }?.value }
+    /**
+     * The month a word names - in one of the forms it is written in, and only then. By the
+     * beginning alone "3 Mails" was the third of May and every July in Czech a June.
+     */
+    internal fun monthOf(token: String?): Int? = token?.trimEnd(DOT_CHARACTER)
+        ?.let { MONTHS[it] ?: MONTHS[it.removeSuffix("s")]?.takeIf { _ -> it.length > LONG_MONTH } }
 
     /**
      * The number a token writes down - `null` for everything else, "12.09." included.
@@ -636,11 +757,19 @@ object AssistantPeriods {
     private fun day(date: LocalDate, labelRes: Int) =
         AssistantPeriod(from = date, to = date, label = UiText.StringResource(labelRes))
 
-    private fun week(monday: LocalDate, labelRes: Int) = AssistantPeriod(
-        from = monday,
-        to = monday.plusDays(DAYS_IN_WEEK - 1),
-        label = UiText.StringResource(labelRes)
-    )
+    /** The week beginning on [monday], [shift] weeks from this one, with the name it goes by. */
+    private fun week(monday: LocalDate, shift: Int): AssistantPeriod {
+        val sunday = monday.plusDays(DAYS_IN_WEEK - 1)
+        val label = when (shift) {
+            -2 -> R.string.assistant_period_week_before_last
+            -1 -> R.string.assistant_period_last_week
+            0 -> R.string.assistant_period_this_week
+            1 -> R.string.assistant_period_next_week
+            else -> return span(monday, sunday)
+        }
+
+        return AssistantPeriod(from = monday, to = sunday, label = UiText.StringResource(label))
+    }
 
     private fun month(inside: LocalDate, labelRes: Int) = AssistantPeriod(
         from = inside.withDayOfMonth(1),
@@ -662,46 +791,50 @@ object AssistantPeriods {
 
     // The words, in every language the app ships. Written out rather than derived: "letzte Woche"
     // and "vergangene Woche" mean the same thing and neither follows from the other.
+    // All of them the way [fold] spells them.
     private val WORD_THIS_WEEK = listOf(
-        "diese woche", "dieser woche", "this week", "tento tyden", "tento týden", "ten tydzien",
+        "diese woche", "dieser woche", "this week", "tento tyden", "tomto tydnu", "ten tydzien",
         "tym tygodniu", "aktuelle woche", "aktuellen woche", "laufende woche", "laufenden woche"
     )
     private val WORD_LAST_WEEK = listOf(
         "letzte woche", "letzter woche", "letzten woche", "vergangene woche",
         "vergangenen woche", "vorige woche", "vorigen woche", "last week",
-        "minuly tyden", "minulý týden", "zeszly tydzien", "zeszłym tygodniu"
+        "minuly tyden", "minulem tydnu", "zeszly tydzien", "zeszlym tygodniu",
+        "ubiegly tydzien", "ubieglym tygodniu"
     )
     private val WORD_WEEK_BEFORE_LAST =
-        listOf("vorletzte woche", "vorletzter woche", "vorletzten woche")
+        listOf("vorletzte woche", "vorletzter woche", "vorletzten woche", "week before last")
     private val WORD_NEXT_WEEK = listOf(
-        "naechste woche", "nächste woche", "naechster woche", "nächster woche",
-        "naechsten woche", "nächsten woche", "kommende woche", "kommenden woche",
-        "next week", "pristi tyden", "příští týden", "nastepny tydzien", "następnym tygodniu"
+        "naechste woche", "naechster woche", "naechsten woche", "kommende woche",
+        "kommenden woche", "next week", "pristi tyden", "pristim tydnu", "nastepny tydzien",
+        "nastepnym tygodniu", "przyszly tydzien", "przyszlym tygodniu"
+    )
+    private val WORD_WEEK_AFTER_NEXT = listOf(
+        "uebernaechste woche", "uebernaechster woche", "uebernaechsten woche", "week after next"
     )
     private val WORD_THIS_MONTH = listOf(
         "diesen monat", "dieser monat", "diesem monat", "this month", "tento mesic",
-        "tento měsíc", "tym miesiacu", "tym miesiącu"
+        "tomto mesici", "tym miesiacu", "ten miesiac"
     )
     private val WORD_LAST_MONTH = listOf(
         "letzten monat", "letzter monat", "letzte monat", "vergangenen monat", "vergangene monat",
-        "vorigen monat", "last month", "minuly mesic",
-        "minulý měsíc", "zeszly miesiac", "zeszłym miesiącu"
+        "vorigen monat", "last month", "minuly mesic", "minulem mesici",
+        "zeszly miesiac", "zeszlym miesiacu", "ubieglym miesiacu"
     )
-    private val WORD_TODAY = listOf("heute", "today", "dnes", "dzis", "dziś")
-    private val WORD_YESTERDAY = listOf("gestern", "yesterday", "vcera", "včera", "wczoraj")
+    private val WORD_NEXT_MONTH = listOf(
+        "naechsten monat", "naechster monat", "naechstem monat", "kommenden monat", "next month",
+        "pristi mesic", "pristim mesici", "przyszly miesiac", "przyszlym miesiacu",
+        "nastepnym miesiacu"
+    )
+    private val WORD_TODAY = listOf("heute", "today", "dnes", "dzis")
+    private val WORD_YESTERDAY = listOf("gestern", "yesterday", "vcera", "wczoraj")
     private val WORD_BEFORE_YESTERDAY = listOf("vorgestern", "predevcirem", "przedwczoraj")
-    private val WORD_TOMORROW = listOf("morgen", "tomorrow", "zitra", "zítra", "jutro")
-    private val WORD_AFTER_TOMORROW = listOf(
-        "uebermorgen", "übermorgen", "pozitri", "pozítří", "pojutrze"
-    )
+    private val WORD_TOMORROW = listOf("morgen", "tomorrow", "zitra", "jutro")
+    private val WORD_AFTER_TOMORROW = listOf("uebermorgen", "pozitri", "pojutrze")
 
     /** What puts a weekday into the week after this one, or the one before. */
-    private val WORD_NEXT = listOf(
-        "naechst", "nächst", "kommend", "next", "pristi", "příští", "nastepn", "następn"
-    )
-    private val WORD_LAST = listOf(
-        "letzt", "vergangen", "vorig", "last", "minul", "zeszl", "zeszł"
-    )
+    private val WORD_NEXT = listOf("naechst", "kommend", "next", "pristi", "nastepn", "przyszl")
+    private val WORD_LAST = listOf("letzt", "vergangen", "vorig", "last", "minul", "zeszl", "ubiegl")
 
     /**
      * The weekdays, in every language the app ships.
@@ -713,20 +846,25 @@ object AssistantPeriods {
      */
     private val WEEKDAYS: Map<String, DayOfWeek> = mapOf(
         "montag" to DayOfWeek.MONDAY, "monday" to DayOfWeek.MONDAY,
-        "poniedzialek" to DayOfWeek.MONDAY, "pondeli" to DayOfWeek.MONDAY,
         "dienstag" to DayOfWeek.TUESDAY, "tuesday" to DayOfWeek.TUESDAY,
-        "wtorek" to DayOfWeek.TUESDAY, "utery" to DayOfWeek.TUESDAY,
         "mittwoch" to DayOfWeek.WEDNESDAY, "wednesday" to DayOfWeek.WEDNESDAY,
-        "sroda" to DayOfWeek.WEDNESDAY, "streda" to DayOfWeek.WEDNESDAY,
         "donnerstag" to DayOfWeek.THURSDAY, "thursday" to DayOfWeek.THURSDAY,
-        "czwartek" to DayOfWeek.THURSDAY, "ctvrtek" to DayOfWeek.THURSDAY,
         "freitag" to DayOfWeek.FRIDAY, "friday" to DayOfWeek.FRIDAY,
-        "piatek" to DayOfWeek.FRIDAY, "patek" to DayOfWeek.FRIDAY,
         "samstag" to DayOfWeek.SATURDAY, "sonnabend" to DayOfWeek.SATURDAY,
-        "saturday" to DayOfWeek.SATURDAY, "sobota" to DayOfWeek.SATURDAY,
-        "sonntag" to DayOfWeek.SUNDAY, "sunday" to DayOfWeek.SUNDAY,
-        "niedziela" to DayOfWeek.SUNDAY, "nedele" to DayOfWeek.SUNDAY
+        "saturday" to DayOfWeek.SATURDAY,
+        "sonntag" to DayOfWeek.SUNDAY, "sunday" to DayOfWeek.SUNDAY
     )
+
+    /** The Czech and Polish ones, in the cases a day is named in - "ve středu", "w sobotę". */
+    private val SLAVIC_WEEKDAYS: Map<String, DayOfWeek> = listOf(
+        DayOfWeek.MONDAY to "poniedzialek poniedzialku pondeli pondelek pondelka pondelku",
+        DayOfWeek.TUESDAY to "wtorek wtorku utery uterek uterka uterku",
+        DayOfWeek.WEDNESDAY to "sroda srode srody streda stredu stredy",
+        DayOfWeek.THURSDAY to "czwartek czwartku ctvrtek ctvrtka ctvrtku",
+        DayOfWeek.FRIDAY to "piatek piatku patek patku",
+        DayOfWeek.SATURDAY to "sobota sobote soboty sobotu",
+        DayOfWeek.SUNDAY to "niedziela niedziele niedzieli nedele nedeli"
+    ).flatMap { (day, forms) -> forms.split(' ').map { it to day } }.toMap()
 
     /** What to call a weekday in an answer. */
     private val LABELS: Map<DayOfWeek, Int> = mapOf(
@@ -739,29 +877,32 @@ object AssistantPeriods {
         DayOfWeek.SUNDAY to R.string.assistant_weekday_sunday
     )
 
-    /** Only the exact words, for the token pass in [days]. */
-    private val WEEKDAY_WORDS: Set<String> = WEEKDAYS.keys
-
     /**
      * The months by name.
      *
-     * Only what a date needs: "21. September" is a date, and without the name it is a number. The
-     * year is not asked about - the current one is taken, exactly as "21.09." has always been read
-     * (see [day]).
+     * Only what a date needs: "21. September" is a date, and without the name it is a number. A
+     * date stands in the genitive in Czech and Polish ("5. července", "3 marca"), so the forms are
+     * written out, the way [fold] spells them.
      */
-    private val MONTHS: Map<String, Int> = mapOf(
-        "januar" to 1, "january" to 1, "leden" to 1, "stycz" to 1,
-        "februar" to 2, "february" to 2, "unor" to 2, "luty" to 2,
-        "maerz" to 3, "märz" to 3, "march" to 3, "brezen" to 3, "marzec" to 3,
-        "april" to 4, "duben" to 4, "kwiec" to 4,
-        "mai" to 5, "may" to 5, "kveten" to 5, "maj" to 5,
-        "juni" to 6, "june" to 6, "cerven" to 6, "czerwiec" to 6,
-        "juli" to 7, "july" to 7, "cervenec" to 7, "lipiec" to 7,
-        "august" to 8, "srpen" to 8, "sierp" to 8,
-        "september" to 9, "zari" to 9, "wrzes" to 9,
-        "oktober" to 10, "october" to 10, "rijen" to 10, "pazdzier" to 10,
-        "november" to 11, "listopad" to 11,
-        "dezember" to 12, "december" to 12, "prosinec" to 12, "grudzien" to 12
+    private val MONTHS: Map<String, Int> = listOf(
+        "januar jaenner january leden ledna lednu styczen stycznia styczniu",
+        "februar february unor unora unoru luty lutego lutym",
+        "maerz march brezen brezna breznu marzec marca marcu",
+        "april duben dubna dubnu kwiecien kwietnia kwietniu",
+        "mai may kveten kvetna kvetnu maj maja maju",
+        "juni june cerven cervna cervnu czerwiec czerwca czerwcu",
+        "juli july cervenec cervence cervenci lipiec lipca lipcu",
+        "august srpen srpna srpnu sierpien sierpnia sierpniu",
+        "september zari wrzesien wrzesnia wrzesniu",
+        "oktober october rijen rijna rijnu pazdziernik pazdziernika pazdzierniku",
+        "november listopad listopadu listopada listopadzie",
+        "dezember december prosinec prosince prosinci grudzien grudnia grudniu"
+    ).flatMapIndexed { at, forms -> forms.split(' ').map { it to at + 1 } }.toMap()
+
+    /** How the months are shortened - read only right behind a number, see [dayOfMonthAt]. */
+    private val MONTHS_SHORT: Map<String, Int> = mapOf(
+        "jan" to 1, "feb" to 2, "apr" to 4, "jun" to 6, "jul" to 7, "aug" to 8, "sep" to 9,
+        "sept" to 9, "okt" to 10, "oct" to 10, "nov" to 11, "dez" to 12, "dec" to 12
     )
 
     /** How much may follow a weekday and still be the same word - an ending, not a noun. */
@@ -773,10 +914,44 @@ object AssistantPeriods {
     /** A week number never goes past this. */
     private const val MAX_WEEK = 53
 
-    /** "in zwei Wochen", "in 3 Tagen" - the unit is kept, the reading follows from it. */
-    private val AHEAD = Regex(
-        """\bin\s+(\d{1,2}|[a-z]+)\s+""" +
-                """(tag\w*|woch\w*|monat\w*|day\w*|week\w*|month\w*|dn\w*|tyd\w*|tyg\w*|mies\w*|mesic\w*)"""
+    /** A day, a week or a month as the unit of a count, in the four languages. */
+    private const val UNIT =
+        """(tag(?:en?)?|wochen?|monat(?:en?)?|days?|weeks?|months?|dzien|den|dn\w*|""" +
+                """tyd\w*|tyg\w*|miesiac\w*|miesiec[yu]|mesic\w*)\b"""
+
+    /** Only a number counts: "za abonamenty miesięcznie" is a price and no date. */
+    private val COUNT by lazy { """(\d{1,2}|""" + NUMBERS.keys.joinToString("|") + ")" }
+
+    /** The one unit Czech and Polish name without a number: "za týden", "před měsícem". */
+    private const val ONE_UNIT = """(tydzien|tygodniem|tyden|tydnem|miesiac|miesiacem|mesic|mesicem)\b"""
+
+    /** "in zwei Wochen", "in 3 Tagen", "za dva týdny" - the unit is kept, the reading follows from it. */
+    private val AHEAD by lazy { Regex("""\b(?:(?:in|za)\s+$COUNT\s+$UNIT|za\s+$ONE_UNIT)""") }
+
+    /** "vor drei Tagen", "před týdnem". */
+    private val AGO by lazy {
+        Regex("""\b(?:(?:vor|pred|przed)\s+$COUNT\s+$UNIT|(?:pred|przed)\s+$ONE_UNIT)""")
+    }
+
+    /** "two weeks ago", "3 dni temu". */
+    private val AGO_BEHIND by lazy { Regex("""\b$COUNT\s+$UNIT\s+(?:ago|temu)\b""") }
+
+    private val DAY_UNITS = listOf("tag", "day", "dn", "dzien", "den")
+    private val WEEK_UNITS = listOf("woch", "week", "tyd", "tyg")
+
+    /** "am Wochenende", "next weekend", "w weekend", "o víkendu", with the word before it. */
+    private val WEEKEND_NAMED = Regex(
+        """\b(?:(naechst\w*|kommend\w*|next|letzt\w*|vergangen\w*|last|przyszly|zeszly|pristi|minuly)\s+)?""" +
+                """(?:wochenende|weekend|weekendu|vikend|vikendu)\b"""
+    )
+
+    /**
+     * The weekend as a time and not as a title: "New trip weekend in Prague" is called that, and
+     * the word says what the trip is.
+     */
+    private val WEEKEND_WHEN = Regex(
+        """(?:^|\b(?:am|dieses|the|this|na|ten|o|tento|naechst\w*|kommend\w*|next|letzt\w*|vergangen\w*|""" +
+                """last|przyszly|zeszly|pristi|minuly)\s+)(?:wochenende|weekend|weekendu|vikend|vikendu)\b"""
     )
 
     /** "die letzten drei Arbeitstage", "the last 5 days", "ostatnie 3 dni", "posledni 3 dny". */
@@ -813,8 +988,12 @@ object AssistantPeriods {
         "zehn" to 10, "elf" to 11, "zwoelf" to 12,
         "one" to 1, "two" to 2, "three" to 3, "four" to 4, "five" to 5, "six" to 6,
         "seven" to 7, "eight" to 8, "nine" to 9, "ten" to 10, "eleven" to 11, "twelve" to 12,
+        "a" to 1, "an" to 1,
         "jeden" to 1, "dwa" to 2, "trzy" to 3, "cztery" to 4, "piec" to 5,
-        "jednom" to 1, "dva" to 2, "tri" to 3, "ctyri" to 4, "pet" to 5
+        "jednom" to 1, "dva" to 2, "tri" to 3, "ctyri" to 4, "pet" to 5,
+        "dwie" to 2, "szesc" to 6, "siedem" to 7, "osiem" to 8, "dziewiec" to 9, "dziesiec" to 10,
+        "dve" to 2, "sest" to 6, "sedm" to 7, "osm" to 8, "devet" to 9, "deset" to 10,
+        "dvema" to 2, "tremi" to 3, "ctyrmi" to 4, "peti" to 5
     )
 
     /** What a calendar week is called in an answer. */
@@ -828,7 +1007,7 @@ object AssistantPeriods {
      */
     private val PERIOD_PHRASES: List<String> by lazy {
         (WORD_WEEK_BEFORE_LAST + WORD_LAST_WEEK + WORD_NEXT_WEEK + WORD_THIS_WEEK +
-                WORD_LAST_MONTH + WORD_THIS_MONTH).filter { SPACE in it }
+                WORD_LAST_MONTH + WORD_THIS_MONTH + WORD_NEXT_MONTH + WORD_WEEK_AFTER_NEXT).filter { SPACE in it }
     }
 
     private const val DOT = "."
