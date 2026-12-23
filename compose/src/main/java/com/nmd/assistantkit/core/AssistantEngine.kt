@@ -986,7 +986,10 @@ object AssistantEngine {
         val context = contextOf(ruled, query, index, today, meaning, isOffered)
         val refused = meaning.refuses || meaning.contradicts || AssistantSemanticCategory.NEGATION in meaning
         val found = (ruled as? AssistantUnderstanding.Act)?.skill
+        // "Peter wird am dritten Mai vierzig, merk dir das": no screen keeps anything.
+        val isKept = !meaning.isQuestion && !says(query, index, SHOWING + AssistantWordGroup.SEARCH) && ordersToKeep(query, index)
         val skills = offered(index, isOffered).map { it.skill }.distinctBy { it.id }
+            .filterNot { isKept && it.ability == AssistantAbility.OPEN }
         if (skills.isEmpty()) return null
 
         val shares = AssistantDecision.weigh(skills, context)
@@ -1025,6 +1028,10 @@ object AssistantEngine {
             )
         }
 
+        if (isKept && share < WORTH_OFFERING) return AssistantUnderstanding.NeedsClarification(
+            candidates = likely.take(MAX_ALTERNATIVES).map { skills[it] }.filter { it.writes }.ifEmpty { return null },
+            doubt = AssistantDoubt.AMBIGUOUS, confidence = share
+        )
         if (1f - none < WORTH_ASKING) {
             return if (ruled is AssistantUnderstanding.Unclear && !ruled.nearMiss) ruled
             else AssistantUnderstanding.Unclear(suggestions(offered(index, isOffered)))
@@ -1039,6 +1046,17 @@ object AssistantEngine {
             doubt = if (refused) AssistantDoubt.NEGATED else AssistantDoubt.AMBIGUOUS,
             confidence = share
         )
+    }
+
+    /**
+     * Whether one of the parts of [query] orders something to be kept: "Nicht vergessen, ...", "..., merk
+     * dir das". "Erinnerungen" begins like "erinnere" and orders nothing.
+     */
+    private fun ordersToKeep(query: String, index: AssistantIndex): Boolean = query.split(',', ';', ':', '.').any { part ->
+        // "Vergiss es" keeps nothing.
+        if (AssistantReferences.cancels(part)) return@any false
+        val verb = tokenize(part).firstOrNull { it !in index.stopWords } ?: return@any false
+        AssistantContents.keeps(listOf(verb)) && !isPlace(verb, index)
     }
 
     /** Whether [word] is what a screen is called, or a German noun made of a verb: "Erinnerung", "Erinnerungsliste". */
@@ -1369,6 +1387,8 @@ object AssistantEngine {
      * the action is the same as the list's own name. Where the whole sentence is the name of a
      * place, as the catalogue writes it, and nothing the action is called stands there as written,
      * the place is meant - opening it changes nothing.
+     *
+     * The same settles a doubt: "Zeig mir alle Notizen" has nothing in it but looking and the name.
      */
     private fun named(
         read: AssistantUnderstanding,
@@ -1376,17 +1396,29 @@ object AssistantEngine {
         index: AssistantIndex,
         isOffered: (AssistantSkill) -> Boolean
     ): AssistantUnderstanding {
-        val action = (read as? AssistantUnderstanding.Act)?.skill?.takeIf { it.writes } ?: return read
         val words = tokenize(query)
         val content = words.filterNot { it in index.stopWords }
         val said = " ${words.joinToString(SPACE)} "
-        fun isCalled(entry: AssistantSkillEntry, isAll: Boolean) = entry.keywords.any { keyword ->
+        fun isCalled(entry: AssistantSkillEntry, isAll: Boolean, content: List<String>) = entry.keywords.any { keyword ->
             " $keyword " in said && (!isAll || keyword.split(SPACE).filterNot { it in index.stopWords } == content)
         }
         val entries = offered(index, isOffered)
-        if (content.isEmpty() || entries.any { it.skill.id == action.id && isCalled(it, isAll = false) }) return read
+        if (read is AssistantUnderstanding.NeedsClarification && read.doubt == AssistantDoubt.AMBIGUOUS) {
+            val looking = AssistantVocabulary.groups(index.language)
+                .let { it[AssistantWordGroup.SHOW].orEmpty() + it[AssistantWordGroup.OPEN].orEmpty() }.map { normalize(it) }
+            val thing = content.filterNot { word -> word in EVERYTHING || looking.any { isFormOf(it, word) } }
+            val door = entries.firstOrNull { entry ->
+                entry.skill.ability == AssistantAbility.OPEN && thing.size < words.size && isCalled(entry, isAll = true, thing) &&
+                    read.candidates.any { it.id == entry.skill.id }
+            }?.skill ?: return read
+            return AssistantUnderstanding.Act(
+                skill = door, alternatives = read.candidates - door, confidence = maxOf(read.confidence, AssistantPolicy.SURE)
+            )
+        }
+        val action = (read as? AssistantUnderstanding.Act)?.skill?.takeIf { it.writes } ?: return read
+        if (content.isEmpty() || entries.any { it.skill.id == action.id && isCalled(it, isAll = false, content) }) return read
         val door = entries.firstOrNull {
-            it.skill.ability == AssistantAbility.OPEN && it.skill.module == action.module && isCalled(it, isAll = true)
+            it.skill.ability == AssistantAbility.OPEN && it.skill.module == action.module && isCalled(it, isAll = true, content)
         }?.skill ?: return read
         return read.copy(skill = door, alternatives = (listOf(action) + read.alternatives - door).take(MAX_ALTERNATIVES))
     }
@@ -1425,6 +1457,9 @@ object AssistantEngine {
         }?.skill ?: return read
         return read.copy(skill = search, alternatives = (listOf(door) + read.alternatives).take(MAX_ALTERNATIVES))
     }
+
+    /** What makes no other thing of a list: "**alle** Notizen". */
+    private val EVERYTHING = setOf("alle", "saemtliche", "all", "every", "wszystkie", "vsechny")
 
     /** What stands between a list and what it is to be about. */
     private val ABOUT = mapOf(
@@ -3206,6 +3241,8 @@ object AssistantEngine {
     private fun corrected(query: String, words: List<String>, index: AssistantIndex): String? {
         val refusal = words.indexOfFirst { AssistantSemantics.isNegation(it, index) }
         if (refusal < 0 || AssistantSemantics.takesBack(words.getOrNull(refusal + 1))) return null
+        // "Nicht vergessen, morgen ..." takes nothing back.
+        if (AssistantSemantics.refusesToForget(words)) return null
 
         val turn = (refusal + 1 until words.size).firstOrNull { words[it] in CORRECTIONS }
         if (turn != null) {

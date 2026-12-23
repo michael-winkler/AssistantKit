@@ -2,6 +2,7 @@ package com.nmd.assistantkit.core
 
 import com.nmd.assistantkit.corpus.CorpusCatalog
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -56,6 +57,17 @@ class AssistantTakingBackTest {
     fun nothingGoesUnasked() {
         listOf("de" to "Der Termin am Donnerstag fällt aus", "de" to "Wirf die letzte Notiz weg", "en" to "Get rid of my reminders").forEach { (language, sentence) ->
             assertTrue(sentence, act(language, sentence).skill.writes)
+        }
+    }
+
+    // ------------------------------------------------------------------- an order to keep something
+
+    /** No screen keeps anything: "merk dir das" writes something down or is asked about. */
+    @Test
+    fun anOrderToKeepOpensNoScreen() {
+        listOf("Nicht vergessen, morgen Geburtstagskarte einwerfen", "Peter wird am dritten Mai vierzig, merk dir das").forEach { sentence ->
+            val result = AssistantEngine.understand(sentence, CorpusCatalog.index("de"), today)
+            assertNotEquals(sentence, AssistantAbility.OPEN, (result as? AssistantUnderstanding.Act)?.skill?.ability)
         }
     }
 

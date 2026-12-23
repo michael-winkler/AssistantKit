@@ -79,6 +79,7 @@
    fällt aus") takes the one action of the found module that is named after cancelling - else, where
    the module was named and no event is off, after stopping. What writes is always confirmed. No such order:
    a question, a duty ("Ich muss ... absagen"), what is told to somebody or to be written down.
+   The other way round, an order to keep something ("..., merk dir das") never opens a screen.
 9. **What the person taught** (`AssistantLessons`): the answer to a question of the assistant's own
    is remembered on the device. The same words again - whatever day they name - mean the same
    again; a sentence near them in meaning and with the same verbs follows only where the steps above
