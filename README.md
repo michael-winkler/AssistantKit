@@ -61,7 +61,8 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
 - 🧭 **Three kinds of skills** — *open* a screen, *run* an action, or start a *flow* that asks for
   what is missing, step by step.
 - 📅 **Dates and times in plain words** — "morgen um 9", "ab Montag für drei Tage", "vom 21.12. bis
-  02.01." are read into values and pre-fill the flow.
+  02.01." are read into values and pre-fill the flow - and so is the text: "Erinnere mich morgen
+  um 8 an den Zahnarzt" is asked nothing more.
 - ✅ **Safe by design** — writing actions are confirmed, destructive ones always asked about, and
   nothing is carried out on a guess.
 - 🎙️ **Speech input** — recorded in-app, no foreign dialog on top; the microphone only appears

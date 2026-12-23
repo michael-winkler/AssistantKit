@@ -285,6 +285,9 @@ object AssistantTimes {
     /** An hour in digits or as a word. */
     private fun hour(word: String): Int? = (word.toIntOrNull() ?: HOURS[word])?.takeIf { it in 0..23 }
 
+    /** Whether [word] is the name of an hour - "acht", "nine", "ósmej" once its accents are gone. */
+    internal fun isHour(word: String): Boolean = word in HOURS
+
     /** The hour before - "halb eins" is half past twelve. */
     private fun before(hour: Int): Int = when (hour) {
         0 -> 23

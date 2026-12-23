@@ -1,0 +1,137 @@
+package com.nmd.assistantkit.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.time.LocalDate
+
+/** The free text of a sentence: what is to be kept, without the words that only ask for it. */
+class AssistantContentsTest {
+
+    private val today = LocalDate.of(2026, 9, 18)
+
+    private fun check(vararg cases: Pair<String, String?>, keepsDates: Boolean = false) {
+        val wrong = cases.mapNotNull { (sentence, wanted) ->
+            val got = AssistantContents.text(sentence, keepsDates, today)
+            if (got == wanted) null else "\"$sentence\" -> $got, wanted $wanted"
+        }
+        assertEquals(wrong.joinToString("\n"), 0, wrong.size)
+    }
+
+    @Test
+    fun `a german reminder leaves its subject`() = check(
+        "Erinnere mich morgen um 8 an den Zahnarzt" to "Zahnarzt",
+        "Erinnere mich an den Zahnarzt morgen um 8 Uhr" to "Zahnarzt",
+        "Erinner mich bitte am Montag um halb acht an die Tabletten" to "Tabletten",
+        "Kannst du mich morgen an den Müll erinnern" to "Müll",
+        "Vergiss nicht, mich an den Müll zu erinnern" to "Müll",
+        "Erinnere mich in 10 Minuten an die Wäsche" to "Wäsche",
+        "Erinnere mich an die Wäsche in zehn Minuten" to "Wäsche",
+        "Erinnere mich daran, Mama anzurufen" to "Mama anrufen",
+        "Erinnere mich morgen daran, Milch zu kaufen" to "Milch kaufen",
+        "Erinnere mich daran, dass ich Milch kaufen muss" to "Milch kaufen",
+        "Ich muss morgen um 8 zum Zahnarzt, erinnere mich bitte daran" to "Zahnarzt",
+        "Erinnerung für morgen um 9 Uhr: Rechnung bezahlen" to "Rechnung bezahlen",
+        "Neue Erinnerung Zahnarzt morgen 8 Uhr" to "Zahnarzt",
+        "Trag morgen Zahnarzt ein" to "Zahnarzt",
+        "erinnere mich morgen um 8 an den geburtstag von anna" to "Geburtstag von anna",
+        "ich muss morgen um acht zum zahnarzt erinnere mich daran" to "Zahnarzt",
+        "Gib mir Bescheid um fünf, dass ich die Bank anrufe" to "Die Bank anrufen",
+        "Lass mich nicht vergessen, Milch zu kaufen heute Abend" to "Milch kaufen",
+        "Ich darf morgen die Abgabe nicht vergessen" to "Abgabe"
+    )
+
+    @Test
+    fun `a note keeps the day that is part of it`() = check(
+        "Notiere, dass morgen die Handwerker kommen" to "Morgen die Handwerker kommen",
+        "Notiz: Milch und Eier kaufen" to "Milch und Eier kaufen",
+        "Schreib auf, dass der Schlüssel unter der Matte liegt" to "Der Schlüssel unter der Matte liegt",
+        "Schreib mir bitte Milch kaufen auf" to "Milch kaufen",
+        "Notiere die Telefonnummer von Anna" to "Telefonnummer von Anna",
+        "Mach eine Notiz Reifen wechseln am Montag" to "Reifen wechseln am Montag",
+        "Erstelle eine Notiz „Passwort ändern“" to "Passwort ändern",
+        "Schreib eine Notiz mit dem Titel Rezept" to "Rezept",
+        "Halt das fest: Zählerstand 4711" to "Zählerstand 4711",
+        "Take a note that the key is under the mat" to "The key is under the mat",
+        "Write the recipe in a note" to "Recipe",
+        keepsDates = true
+    )
+
+    @Test
+    fun `something is put on a list`() = check(
+        "Setz Milch auf die Einkaufsliste" to "Milch",
+        "Pack Müll rausbringen auf meine Aufgabenliste" to "Müll rausbringen",
+        "Add buy milk to my tasks" to "Buy milk",
+        "Füge Rasen mähen als Aufgabe hinzu" to "Rasen mähen",
+        "Auf die To-do-Liste Brot backen" to "Brot backen",
+        "Ich muss den Pass verlängern, nimm das in die Aufgaben auf" to "Pass verlängern",
+        "Ich habe eine Aufgabe für dich, Paket abholen" to "Paket abholen",
+        "I need to remember to renew my passport, add it to my tasks" to "Renew my passport",
+        "Add eggs to my shopping list" to "Eggs",
+        "Dodaj zadzwonić do hydraulika do listy zadań" to "Zadzwonić do hydraulika",
+        "Připiš na seznam úkolů starý papír" to "Starý papír"
+    )
+
+    @Test
+    fun `an english reminder leaves its subject`() = check(
+        "Remind me to call mom tomorrow at 8" to "Call mom",
+        "Remind me tomorrow at 8 to call mom" to "Call mom",
+        "Please remind me about the dentist on Monday" to "Dentist",
+        "Can you remind me at 3 pm to water the plants" to "Water the plants",
+        "Don't let me forget to pay the rent" to "Pay the rent",
+        "Set a reminder for the dentist tomorrow at 9" to "Dentist",
+        "Write down buy milk" to "Buy milk",
+        "I have to call the bank tomorrow, remind me" to "Call the bank"
+    )
+
+    @Test
+    fun `polish and czech reminders leave their subject`() = check(
+        "Przypomnij mi jutro o 8 o dentyście" to "Dentyście",
+        "Przypomnij mi, żeby kupić mleko" to "Kupić mleko",
+        "Przypomnij mi jutro kupić mleko" to "Kupić mleko",
+        "Zapisz: kupić mleko" to "Kupić mleko",
+        "Dodaj notatkę kupić chleb" to "Kupić chleb",
+        "Připomeň mi zítra v 8 zubaře" to "Zubaře",
+        "Připomeň mi koupit mléko" to "Koupit mléko",
+        "Připomeň mi, abych koupil mléko" to "Koupil mléko",
+        "Zapiš si koupit chleba" to "Koupit chleba"
+    )
+
+    /** Where nothing was said the flow has to ask: a made-up text would be saved by a quick "yes". */
+    @Test
+    fun `a sentence without content has none`() = check(
+        "Erinnere mich" to null,
+        "Erinnere mich morgen um 8" to null,
+        "Erinnere mich daran" to null,
+        "Erstelle eine Erinnerung für morgen um 9" to null,
+        "Ich möchte eine Notiz anlegen" to null,
+        "Neue Notiz" to null,
+        "Create a note" to null,
+        "Set a reminder for tomorrow at 9 am" to null,
+        "Kannst du mir helfen eine Notiz zu schreiben" to null,
+        "Mach das Licht an" to null,
+        "Wie spät ist es" to null,
+        "Wäre super, wenn du mich später erinnerst" to null,
+        "Gib mir nachher eine Erinnerung" to null,
+        "Notier dir bitte eine Idee" to null,
+        "Merk dir folgendes" to null,
+        "Wäre super, wenn du das auf die Liste setzt" to null,
+        "It would be great if you could jot this down" to null,
+        "Keep that in a note" to null,
+        "Wpisz to na listę zadań" to null,
+        "Chci si to zapsat, než zapomenu" to null,
+        "Dodaj notatkę" to null,
+        "Vytvoř poznámku" to null,
+        "" to null
+    )
+
+    /** A number that is no time belongs to the text, and so does a day that comes round again. */
+    @Test
+    fun `only a day and a time are taken off`() = check(
+        "Erinnere mich morgen an 10 Eier" to "10 Eier",
+        "Erinnere mich an 10 Minuten Dehnen" to "10 Minuten Dehnen",
+        "Erinnere mich an Müll rausbringen jeden Montag" to "Müll rausbringen jeden Montag",
+        "Erinnere mich an die Klausur am Montag" to "Klausur",
+        "Erinner mich jeden Abend ans Wasser trinken" to "Wasser trinken, jeden Abend",
+        "Remind me every Monday to exercise" to "Exercise, every Monday"
+    )
+}

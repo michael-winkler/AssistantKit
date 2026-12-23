@@ -227,26 +227,29 @@ A flow asks for one value at a time, shows a summary and only then submits.
 ```kotlin
 class ReminderCreateFlow : AssistantFlow {
     override val job = Job.REMINDER_CREATE.name
-    override val stepCount = 2
+    override val stepCount = 3
 
     override suspend fun prepare() = AssistantFlowStart.Ready(
         intro = UiText.DynamicString("Sure, let's create a reminder."),
         step = step("date")
     )
 
-    // "Remind me tomorrow at 9" fills both values before the first question.
+    // "Remind me tomorrow at 9 to call mom" fills all three before the first question.
     override fun prefill(text: String) = buildMap {
         AssistantDates.day(text)?.let { put("date", it.toString()) }
         AssistantTimes.times(text).firstOrNull()?.let { put("time", it) }
+        // The free text without the words that only ask for it: "Call mom".
+        AssistantContents.text(text)?.let { put("text", it) }
     }
 
     override fun parse(step: AssistantStep, input: String) = when (step.slot) {
         "date" -> AssistantDates.day(input)?.toString()
-        else -> AssistantTimes.time(input)
+        "time" -> AssistantTimes.time(input)
+        else -> input.trim().ifBlank { null }
     }
 
     override fun next(values: Map<String, String>) =
-        listOf("date", "time").firstOrNull { it !in values }?.let(::step)
+        listOf("date", "time", "text").firstOrNull { it !in values }?.let(::step)
 
     override fun summary(values: Map<String, String>) = values.map { (slot, value) ->
         AssistantSummaryRow(UiText.DynamicString(slot), UiText.DynamicString(value), slot)
@@ -254,11 +257,11 @@ class ReminderCreateFlow : AssistantFlow {
 
     override suspend fun submit(values: Map<String, String>): AssistantJobResult { /* save */ }
 
-    private fun step(slot: String) = AssistantStep(
-        slot = slot,
-        question = UiText.DynamicString(if (slot == "date") "On which day?" else "At what time?"),
-        kind = if (slot == "date") AssistantSlotKind.DATE else AssistantSlotKind.TIME
-    )
+    private fun step(slot: String) = when (slot) {
+        "date" -> AssistantStep(slot, UiText.DynamicString("On which day?"), AssistantSlotKind.DATE)
+        "time" -> AssistantStep(slot, UiText.DynamicString("At what time?"), AssistantSlotKind.TIME)
+        else -> AssistantStep(slot, UiText.DynamicString("What about?"), AssistantSlotKind.TEXT)
+    }
 }
 ```
 

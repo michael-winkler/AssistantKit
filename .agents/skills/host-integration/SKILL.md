@@ -44,7 +44,8 @@ app (`AssistantNeutralityTest`).
 
 - `prepare()` - intro and first step, or `Failed` when the backend says no.
 - `prefill(text)` - take what the first sentence already says (`AssistantDates`,
-  `AssistantTimes`, `AssistantDurations`).
+  `AssistantTimes`, `AssistantDurations`, and `AssistantContents` for the free text: "an den
+  Zahnarzt" -> "Zahnarzt"; `keepsDates = true` where the flow has no slot for day and time).
 - `parse(step, input)` - one value per slot, `null` when it is not one (the assistant asks again).
 - `next(values)` - the next missing step, `null` when complete.
 - `summary(values)` - rows with their `slot`, so each can be edited.

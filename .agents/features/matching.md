@@ -61,6 +61,8 @@
 - `AssistantContext` keeps one turn: follow-ups ("und danach?", "den zweiten") refer to the last
   answer; a word with a subject of its own starts a new question.
 - Flows (`AssistantFlow`) collect slots; `prefill` takes what the first sentence already said.
+- `AssistantContents.text` reads the free text for it: the request is taken off the front and the
+  end, with the day and the time unless `keepsDates`; no content is `null`, never a guess.
 
 ## Tests
 - Every wording that went wrong gets a JVM test in `compose/src/test`.

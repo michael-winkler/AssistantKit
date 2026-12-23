@@ -1,5 +1,6 @@
 package com.nmd.assistantKitSample
 
+import com.nmd.assistantkit.core.AssistantContents
 import com.nmd.assistantkit.core.AssistantDates
 import com.nmd.assistantkit.core.AssistantJobResult
 import com.nmd.assistantkit.core.AssistantTimes
@@ -24,6 +25,10 @@ class NoteCreateFlow : AssistantFlow {
         intro = UiText.StringResource(R.string.note_create_intro),
         step = textStep()
     )
+
+    // The text is all a note has, so a day in it stays in it.
+    override fun prefill(text: String): Map<String, String> =
+        AssistantContents.text(text, keepsDates = true)?.let { mapOf(SLOT_TEXT to it) }.orEmpty()
 
     override fun parse(step: AssistantStep, input: String): String? = input.trim().ifBlank { null }
 
@@ -59,8 +64,8 @@ class NoteCreateFlow : AssistantFlow {
 }
 
 /**
- * Day, time and text. What the first sentence already says ("morgen um 9") is filled in by
- * [prefill], so the assistant only asks for what is missing.
+ * Day, time and text. What the first sentence already says ("morgen um 9 an den Zahnarzt") is
+ * filled in by [prefill], so the assistant only asks for what is missing.
  */
 class ReminderCreateFlow : AssistantFlow {
 
@@ -76,6 +81,7 @@ class ReminderCreateFlow : AssistantFlow {
     override fun prefill(text: String): Map<String, String> = buildMap {
         AssistantDates.day(text)?.let { put(SLOT_DATE, it.toString()) }
         AssistantTimes.times(text).firstOrNull()?.let { put(SLOT_TIME, it) }
+        AssistantContents.text(text)?.let { put(SLOT_TEXT, it) }
     }
 
     override fun parse(step: AssistantStep, input: String): String? = when (step.slot) {
