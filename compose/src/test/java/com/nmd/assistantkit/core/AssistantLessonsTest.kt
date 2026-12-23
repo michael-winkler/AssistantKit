@@ -2,6 +2,7 @@ package com.nmd.assistantkit.core
 
 import com.nmd.assistantkit.corpus.CorpusCatalog
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,6 +39,18 @@ class AssistantLessonsTest {
 
         assertEquals(CorpusCatalog.REMINDER_CLEAR, act.skill.id)
         assertTrue(AssistantPolicy.confirms(act.skill, act.confidence))
+    }
+
+    /** A guess the person said yes to is none any more. */
+    @Test
+    fun aConfirmedGuessIsNotAskedAboutAgain() {
+        val guess = act(GUESSED, AssistantLessons.NONE)
+        assertTrue("no guess", AssistantPolicy.confirms(guess.skill, guess.confidence))
+
+        val known = act(GUESSED, taught(GUESSED, guess.skill.id))
+        assertEquals(guess.skill.id, known.skill.id)
+        assertFalse(AssistantPolicy.confirms(known.skill, known.confidence))
+        assertTrue("offered beside itself", known.alternatives.isEmpty())
     }
 
     @Test
@@ -86,5 +99,8 @@ class AssistantLessonsTest {
     private companion object {
         /** A reminder, an appointment or a task - nobody can tell but the person. */
         const val ASKED = "Morgen Zahnarzt eintragen"
+
+        /** Understood, but not surely. */
+        const val GUESSED = "Informiere Tom, dass ich später komme"
     }
 }

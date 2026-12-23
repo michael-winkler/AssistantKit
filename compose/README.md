@@ -289,9 +289,10 @@ accent. Keep these three surfaces apart and the assistant looks like one more sc
 
 ## What is kept on the device
 
-Every conversation is kept in a database of the library's own, `assistantkit.db`. The library has no
-network code; the person deletes them in the history. If your app takes part in Android's backup, the
-database is part of it. Where that is not wanted, exclude it in your backup rules:
+Every conversation, and what the assistant learnt from the person's choices, is kept in a database of
+the library's own, `assistantkit.db`. The library has no network code; the person deletes both in the
+history. If your app takes part in Android's backup, the database is part of it. Where that is not
+wanted, exclude it in your backup rules:
 
 ```xml
 <exclude domain="database" path="assistantkit.db" />

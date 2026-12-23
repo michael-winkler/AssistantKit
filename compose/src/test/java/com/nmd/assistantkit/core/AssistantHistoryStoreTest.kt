@@ -173,6 +173,27 @@ class AssistantHistoryStoreTest {
         assertTrue(beside { store.newest(1).isEmpty() })
     }
 
+    @Test
+    fun whatWasLearntBeforeIsBroughtAlong() {
+        context.getSharedPreferences("assistant_lessons", Context.MODE_PRIVATE).edit().putString(
+            "lessons",
+            """[{"sentence":"Neu eintragen","skill":"b","sure":true,"words":"neu eintragen"},""" +
+                """{"sentence":"Alt eintragen","skill":"a","sure":false,"words":"alt eintragen"}]"""
+        ).commit()
+
+        val known = beside { AssistantLessonStore(context).read().toList() }
+        assertEquals(listOf("b" to true, "a" to false), known.map { it.skillId to it.isSure })
+        assertEquals(listOf("neu", "eintragen"), known.first().words)
+
+        // Said again it means something else: one lesson for the same words, and the newest.
+        val again = AssistantLesson("Alt eintragen", "c", true, listOf("alt", "eintragen"))
+        beside { AssistantLessonStore(context).keep(again) }
+        assertEquals(listOf("c", "b"), beside { AssistantLessonStore(context).read().toList().map { it.skillId } })
+
+        beside { AssistantLessonStore(context).clear() }
+        assertTrue(beside { AssistantLessonStore(context).read().toList().isEmpty() })
+    }
+
     private fun text(value: String) = UiText.DynamicString(value)
     private fun said(role: AssistantRole, words: String) = AssistantMessage(0, role, text(words))
     private fun talk(id: Long, vararg lines: AssistantMessage) =

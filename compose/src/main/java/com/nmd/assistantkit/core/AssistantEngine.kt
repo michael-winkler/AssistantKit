@@ -1488,14 +1488,14 @@ object AssistantEngine {
         val id = same ?: (if (isOpen) lessons.like(query, index, today) else null) ?: return read
         val skill = offered(index, isOffered).firstOrNull { it.skill.id == id }?.skill ?: return read
         val found = (read as? AssistantUnderstanding.Act)?.skill
-        if (found?.id == id) return read
+        if (found?.id == id && read.confidence >= AssistantPolicy.SURE) return read
 
         // An operation asks for its values and confirms them by itself. An action does not, and
         // what only resembles a lesson is asked about in either case.
         val isCertain = !skill.writes || same != null && skill.ability == AssistantAbility.FLOW
         return AssistantUnderstanding.Act(
             skill = skill,
-            alternatives = listOfNotNull(found),
+            alternatives = listOfNotNull(found?.takeIf { it.id != id }),
             confidence = if (isCertain) AssistantPolicy.SURE else LEARNED_WRITE_CONFIDENCE
         )
     }

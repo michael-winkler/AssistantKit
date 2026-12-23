@@ -1,19 +1,17 @@
 package com.nmd.assistantkit.core
 
 import android.content.Context
-import android.content.SharedPreferences
-import androidx.core.content.edit
 import java.time.LocalDate
 import org.json.JSONArray
-import org.json.JSONObject
 
 /**
  * What a sentence meant to the person who said it.
  *
  * @property sentence The sentence as typed or spoken.
  * @property skillId The capability it was for.
- * @property isSure Whether it counts yet. An answer to "Meintest du ...?" does at once; a reading
- * that was corrected might have been a slip of the tongue, and counts the second time.
+ * @property isSure Whether it counts yet. An answer to "Meintest du ...?" or a "Ja" to a guess does
+ * at once; a reading that was corrected might have been a slip of the tongue, and counts the second
+ * time.
  * @property words Its words without the day and the numbers it named - what is recognised again.
  */
 data class AssistantLesson(
@@ -21,7 +19,11 @@ data class AssistantLesson(
     val skillId: String,
     val isSure: Boolean,
     val words: List<String>
-)
+) {
+
+    /** Worked out once for the lesson, not again for all of them with every new one. */
+    internal val meaning: FloatArray by lazy { AssistantVectors.of(sentence) }
+}
 
 /**
  * What the assistant learnt from the person's own choices.
@@ -43,7 +45,6 @@ class AssistantLessons(private val all: List<AssistantLesson> = emptyList()) {
 
     private val sure = all.filter { it.isSure }
     private val byWords: Map<List<String>, String> by lazy { sure.associate { it.words to it.skillId } }
-    private val meanings: List<FloatArray> by lazy { sure.map { AssistantVectors.of(it.sentence) } }
 
     /** The capability these very words were for. */
     internal fun same(query: String, today: LocalDate): String? =
@@ -53,7 +54,7 @@ class AssistantLessons(private val all: List<AssistantLesson> = emptyList()) {
     internal fun like(query: String, index: AssistantIndex, today: LocalDate): String? {
         if (sure.isEmpty()) return null
         val meaning = AssistantVectors.of(query)
-        val near = sure.indices.map { it to AssistantVectors.similarity(meaning, meanings[it]) }
+        val near = sure.indices.map { it to AssistantVectors.similarity(meaning, sure[it].meaning) }
             .filter { it.second >= ALIKE }.sortedByDescending { it.second }
         if (near.isEmpty()) return null
         val does = doing(query, index, today)
@@ -103,8 +104,8 @@ class AssistantLessons(private val all: List<AssistantLesson> = emptyList()) {
         /** How near in meaning a sentence has to be to follow another one's lesson. */
         private const val ALIKE = 0.75f
 
-        /** How many are kept; the oldest go first. */
-        private const val LIMIT = 100
+        /** How many are looked at; the oldest go first. Years of them, and still read in no time. */
+        internal const val LIMIT = 2_000
 
         /** What is shorter only joins the others: "um", "at", "o". */
         private const val WORD = 3
@@ -120,54 +121,54 @@ class AssistantLessons(private val all: List<AssistantLesson> = emptyList()) {
 }
 
 /**
- * Where the lessons are kept: a small file of the module's own, on this device, like the history -
- * and gone with it, when the person clears it.
+ * Where the lessons are kept: in the module's own database on this device, like the history - and
+ * gone with it, when the person clears it.
  */
 class AssistantLessonStore(context: Context) {
 
+    private val app = context.applicationContext
+
     // Opened on first use, so that a store may be made anywhere: opening it touches the disk.
-    private val prefs: SharedPreferences by lazy {
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-    }
+    private val table by lazy { AssistantDatabase.of(app).lessons().also(::takeOver) }
 
-    fun read(): AssistantLessons = AssistantLessons(
-        runCatching {
-            val array = JSONArray(prefs.getString(KEY_ITEMS, null) ?: return AssistantLessons.NONE)
-            (0 until array.length()).mapNotNull { at ->
-                array.optJSONObject(at)?.let {
-                    AssistantLesson(
-                        sentence = it.getString(FIELD_SENTENCE),
-                        skillId = it.getString(FIELD_SKILL),
-                        isSure = it.optBoolean(FIELD_SURE),
-                        // Kept, not read again: "morgen" is a day whenever it was said, "am 12.3."
-                        // only while the calendar agrees.
-                        words = it.getString(FIELD_WORDS).split(' ')
-                    )
-                }
+    fun read(): AssistantLessons = ifKept(AssistantLessons.NONE) {
+        AssistantLessons(
+            table.newest(AssistantLessons.LIMIT).map {
+                // The words are kept, not read again: "morgen" is a day whenever it was said,
+                // "am 12.3." only while the calendar agrees.
+                AssistantLesson(it.sentence, it.skill, it.isSure, it.words.split(' '))
             }
-        }.getOrDefault(emptyList())
-    )
-
-    fun write(lessons: AssistantLessons) {
-        val array = JSONArray()
-        lessons.toList().forEach {
-            array.put(
-                JSONObject().put(FIELD_SENTENCE, it.sentence).put(FIELD_SKILL, it.skillId)
-                    .put(FIELD_SURE, it.isSure).put(FIELD_WORDS, it.words.joinToString(" "))
-            )
-        }
-        prefs.edit { putString(KEY_ITEMS, array.toString()) }
+        )
     }
+
+    /** Keeps [lesson], in place of what the same words meant before. */
+    fun keep(lesson: AssistantLesson) = ifKept(Unit) { table.put(row(lesson, System.currentTimeMillis())) }
 
     /** Forgets everything. */
-    fun clear() = prefs.edit { remove(KEY_ITEMS) }
+    fun clear() = ifKept(Unit) { table.clear() }
+
+    private fun row(lesson: AssistantLesson, at: Long) =
+        LessonRow(lesson.words.joinToString(" "), lesson.sentence, lesson.skillId, lesson.isSure, at)
+
+    /** Brings along what was learnt while the lessons were a preferences file. */
+    private fun takeOver(table: LessonDao) {
+        val former = app.getSharedPreferences(FORMER_FILE, Context.MODE_PRIVATE).getString(FORMER_KEY, null) ?: return
+        val lessons = runCatching {
+            val array = JSONArray(former)
+            (0 until array.length()).map { at ->
+                val it = array.getJSONObject(at)
+                AssistantLesson(
+                    it.getString("sentence"), it.getString("skill"), it.optBoolean("sure"), it.getString("words").split(' ')
+                )
+            }
+        }.getOrDefault(emptyList())
+        // The newest came first.
+        lessons.asReversed().forEachIndexed { at, lesson -> table.put(row(lesson, at.toLong())) }
+        app.deleteSharedPreferences(FORMER_FILE)
+    }
 
     private companion object {
-        const val FILE = "assistant_lessons"
-        const val KEY_ITEMS = "lessons"
-        const val FIELD_SENTENCE = "sentence"
-        const val FIELD_SKILL = "skill"
-        const val FIELD_SURE = "sure"
-        const val FIELD_WORDS = "words"
+        const val FORMER_FILE = "assistant_lessons"
+        const val FORMER_KEY = "lessons"
     }
 }

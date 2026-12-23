@@ -15,6 +15,7 @@ import com.nmd.assistantkit.core.AssistantHistoryStore
 import com.nmd.assistantkit.core.AssistantHost
 import com.nmd.assistantkit.core.AssistantIndex
 import com.nmd.assistantkit.core.AssistantJobResult
+import com.nmd.assistantkit.core.AssistantLesson
 import com.nmd.assistantkit.core.AssistantLessonStore
 import com.nmd.assistantkit.core.AssistantSkill
 import com.nmd.assistantkit.core.AssistantStorage
@@ -156,7 +157,10 @@ class AssistantMainThreadTest {
 
     @Test
     fun deletingTheLastConversationForgetsWhatWasLearnt() = runBlocking {
-        files["assistant_lessons"] = Preferences(storedOn).apply { values["lessons"] = "[]" }
+        val lessons = AssistantLessonStore(context)
+        AssistantStorage.start {
+            lessons.keep(AssistantLesson("Neu eintragen", CorpusCatalog.SHOPPING, true, listOf("neu", "eintragen")))
+        }.await()
         val viewModel = open()
         viewModel.say("Wie viele Notizen habe ich")
         viewModel.onMain { onRestartClick() }
@@ -164,7 +168,7 @@ class AssistantMainThreadTest {
 
         viewModel.onMain { onHistoryDelete(kept.id) }
         viewModel.await { it.history.isEmpty() }
-        withTimeout(TIMEOUT) { while (files["assistant_lessons"]!!.values.isNotEmpty()) delay(5) }
+        assertTrue(AssistantStorage.start { lessons.read().toList() }.await().isEmpty())
         assertFalse(MAIN in storedOn)
     }
 

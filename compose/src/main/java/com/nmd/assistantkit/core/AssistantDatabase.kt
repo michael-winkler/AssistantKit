@@ -18,7 +18,7 @@ import androidx.room.Transaction
 import androidx.room.Upsert
 
 /**
- * What the assistant keeps on the device: every conversation.
+ * What the assistant keeps on the device: every conversation, and what it learnt from the person.
  *
  * **Why a database.** The history was one text in a preferences file, read and written back as a
  * whole. That carries twenty conversations and not two thousand: here one is added, continued,
@@ -29,10 +29,12 @@ import androidx.room.Upsert
  * **A file of the module's own.** It never touches a database of the host, and it does not leave
  * the device - what a backup of the app takes along is decided by the host's own rules.
  */
-@Database(entities = [ConversationRow::class, LineRow::class], version = 1)
+@Database(entities = [ConversationRow::class, LineRow::class, LessonRow::class], version = 1)
 internal abstract class AssistantDatabase : RoomDatabase() {
 
     abstract fun conversations(): ConversationDao
+
+    abstract fun lessons(): LessonDao
 
     companion object {
 
@@ -102,6 +104,16 @@ internal data class KeptConversation(
     @Relation(parentColumn = "id", entityColumn = "conversation") val lines: List<LineRow>
 )
 
+/** What a sentence was for - see [AssistantLesson]. The same words are one lesson. */
+@Entity(tableName = "lesson")
+internal data class LessonRow(
+    @PrimaryKey val words: String,
+    val sentence: String,
+    val skill: String,
+    val isSure: Boolean,
+    val learntAt: Long
+)
+
 @Dao
 internal abstract class ConversationDao {
 
@@ -152,6 +164,19 @@ internal abstract class ConversationDao {
 
     @Query("DELETE FROM conversation WHERE id != :except")
     abstract fun clear(except: Long)
+}
+
+@Dao
+internal interface LessonDao {
+
+    @Query("SELECT * FROM lesson ORDER BY learntAt DESC LIMIT :most")
+    fun newest(most: Int): List<LessonRow>
+
+    @Upsert
+    fun put(lesson: LessonRow)
+
+    @Query("DELETE FROM lesson")
+    fun clear()
 }
 
 /**

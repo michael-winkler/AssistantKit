@@ -118,6 +118,19 @@ class AssistantConversationTest {
     }
 
     @Test
+    fun aGuessThatWasRightIsNotAskedAboutAgain() = runBlocking {
+        val guessed = "Informiere Tom, dass ich später komme"
+        say(guessed)
+        assertEquals(R.string.assistant_confirm_run, last().resource)
+        say("ja")
+        assertEquals(guessed, noted())
+        say("nein")
+
+        say(guessed)
+        assertEquals("asked again", R.string.assistant_confirm_question, last().resource)
+    }
+
+    @Test
     fun aTypedAnswerTeachesAsWell() = runBlocking {
         say(ASKED)
         say("das zweite")

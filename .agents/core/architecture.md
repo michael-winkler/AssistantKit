@@ -9,7 +9,8 @@
 ## Packages (`:compose`)
 - **`core`**: everything without Compose UI - catalogue DSL (`AssistantCommand`), skills, the host
   seam (`AssistantHost`, `Assistant`), the matcher (`AssistantEngine`, `AssistantSemantics`,
-  `AssistantPhonetics`, ...), dates and entities, context and dialogue, history and usage stores.
+  `AssistantPhonetics`, ...), dates and entities, context and dialogue, history, lesson and usage
+  stores.
 - **`flow`**: `AssistantFlow` and its steps - the multi-step operations a host implements.
 - **`text`**: `UiText`, so ViewModels and jobs hold texts without a `Context`.
 - **`ui`**: the screen, ViewModel, theme roles, `AssistantStyle`, sheets and components.
@@ -25,7 +26,7 @@
   it again among the library's own and `AssistantHost.icons`.
 
 ## What Is Kept
-- Conversations live in a Room database of the library's own (`AssistantDatabase`,
+- Conversations and lessons live in a Room database of the library's own (`AssistantDatabase`,
   file `assistantkit.db`), on the device only. A change to its tables raises the version, comes with
   a migration and commits the new file under `compose/schemas/` - a history is never dropped.
 - Texts are stored as they were read, never as resource ids: those mean something else in the next

@@ -92,8 +92,8 @@
 9. **What the person taught** (`AssistantLessons`): the answer to a question of the assistant's own
    is remembered on the device. The same words again - whatever day they name - mean the same
    again; a sentence near them in meaning and with the same verbs follows only where the steps above
-   left it open. A correction ("Nein, ich meinte ...") or a tap on another reading counts from the
-   second time. No network is changed by it, writing stays confirmed, and clearing the history
+   left it open. A "Ja" to a reading that was not certain counts at once as well, a correction ("Nein,
+   ich meinte ...") or a tap on another reading from the second time. No network is changed by it, writing stays confirmed, and clearing the history
    clears the lessons.
 
 ## Dates and times

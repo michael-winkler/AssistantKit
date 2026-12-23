@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "89f86bed82e664495b976257f7c85faf",
+    "identityHash": "2649cddab06d2f32c4e7c133d02358ee",
     "entities": [
       {
         "tableName": "conversation",
@@ -134,11 +134,53 @@
             ]
           }
         ]
+      },
+      {
+        "tableName": "lesson",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`words` TEXT NOT NULL, `sentence` TEXT NOT NULL, `skill` TEXT NOT NULL, `isSure` INTEGER NOT NULL, `learntAt` INTEGER NOT NULL, PRIMARY KEY(`words`))",
+        "fields": [
+          {
+            "fieldPath": "words",
+            "columnName": "words",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sentence",
+            "columnName": "sentence",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "skill",
+            "columnName": "skill",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isSure",
+            "columnName": "isSure",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "learntAt",
+            "columnName": "learntAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "words"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '89f86bed82e664495b976257f7c85faf')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '2649cddab06d2f32c4e7c133d02358ee')"
     ]
   }
 }

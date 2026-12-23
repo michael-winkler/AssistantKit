@@ -151,7 +151,10 @@ class AssistantViewModel : ViewModel() {
     private var context = AssistantContext()
 
     /** The exact request awaiting an action confirmation, including its parameters. */
-    private var pendingRun: Pair<AssistantSkill, String>? = null
+    private var pendingRun: PendingRun? = null
+
+    /** @property isGuess It is asked about because the reading was not certain, not for what it does. */
+    private class PendingRun(val skill: AssistantSkill, val said: String, val isGuess: Boolean)
 
     /**
      * What the last sentence asked for besides, in the order said, each with the words about it -
@@ -880,17 +883,11 @@ class AssistantViewModel : ViewModel() {
 
             is AssistantChipAction.RunSkill ->
                 catalog.byId(action.skillId)?.let { skill ->
-                    val pending = pendingRun?.takeIf { it.first.id == skill.id } ?: return
+                    val pending = pendingRun?.takeIf { it.skill.id == skill.id } ?: return
                     if (!skill.isOffered(isDemo)) return
                     pendingRun = null
                     if (echo) addUser(UiText.StringResource(R.string.assistant_action_do))
-                    viewModelScope.launch {
-                        act(
-                            skill,
-                            spokenText = pending.second,
-                            confirmed = true
-                        )
-                    }
+                    viewModelScope.launch { runConfirmed(pending) }
                 }
 
             is AssistantChipAction.ShowHelp -> showHelp(action.helpIndex, echo)
@@ -1048,7 +1045,7 @@ class AssistantViewModel : ViewModel() {
             awaitingConfirm -> confirmFromText(line)
             pending != null && line.confirms -> {
                 pendingRun = null
-                act(pending.first, spokenText = pending.second, confirmed = true)
+                runConfirmed(pending)
             }
 
             (pending != null || context.isWaiting) && line.cancels -> cancel()
@@ -1472,7 +1469,7 @@ class AssistantViewModel : ViewModel() {
         val store = lessonStore
         remember { known ->
             val learnt = isSure()?.let { known.with(sentence, skill.id, it, index) } ?: known
-            if (learnt !== known) store?.write(learnt)
+            if (learnt !== known) store?.keep(learnt.toList().first())
             learnt
         }
     }
@@ -1510,7 +1507,7 @@ class AssistantViewModel : ViewModel() {
         // and somebody has to delete it again by hand. The rule itself is in one place, because it
         // is one rule (see AssistantPolicy).
         if (AssistantPolicy.confirms(skill, confidence) && !confirmed) {
-            askToRun(skill, spokenText, R.string.assistant_confirm_run)
+            askToRun(skill, spokenText, R.string.assistant_confirm_run, isGuess = confidence < AssistantPolicy.SURE)
             return
         }
 
@@ -1567,9 +1564,9 @@ class AssistantViewModel : ViewModel() {
     }
 
     /** Asks whether [skill] is to be carried out with what [said] says; a "ja" or a tap does it. */
-    private suspend fun askToRun(skill: AssistantSkill, said: String, wording: Int) {
+    private suspend fun askToRun(skill: AssistantSkill, said: String, wording: Int, isGuess: Boolean = false) {
         val before = resets
-        pendingRun = skill to said
+        pendingRun = PendingRun(skill, said, isGuess)
         // A question that names the direction rather than the skill, where the host knows it
         // (see AssistantHost.confirmationFor).
         val question = skill.job?.takeIf { wording == R.string.assistant_confirm_run }?.let { job ->
@@ -1596,6 +1593,12 @@ class AssistantViewModel : ViewModel() {
                 )
             )
         )
+    }
+
+    private suspend fun runConfirmed(pending: PendingRun) {
+        // The guess was right: the same sentence need not be asked about again.
+        if (pending.isGuess) learn(pending.said, pending.skill) { true }
+        act(pending.skill, spokenText = pending.said, confirmed = true)
     }
 
     /**
@@ -2463,7 +2466,7 @@ class AssistantViewModel : ViewModel() {
         if (message.role == AssistantRole.BOT) {
             selectedResult = null
             pendingRun = pendingRun?.takeIf { pending ->
-                message.chips.any { (it.action as? AssistantChipAction.RunSkill)?.skillId == pending.first.id }
+                message.chips.any { (it.action as? AssistantChipAction.RunSkill)?.skillId == pending.skill.id }
             }
         }
         val stored = if (message.role == AssistantRole.BOT) {
