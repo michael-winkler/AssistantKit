@@ -80,6 +80,7 @@ import com.nmd.assistantkit.core.AssistantHistoryStore
 import com.nmd.assistantkit.core.AssistantLessonStore
 import com.nmd.assistantkit.core.AssistantIcon
 import com.nmd.assistantkit.core.AssistantIndex
+import com.nmd.assistantkit.core.AssistantLearned
 import com.nmd.assistantkit.core.AssistantSpeech
 import com.nmd.assistantkit.core.AssistantSpeechListener
 import com.nmd.assistantkit.core.AssistantUsageStore
@@ -103,6 +104,7 @@ import com.nmd.assistantkit.ui.models.AssistantUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneOffset
@@ -868,6 +870,7 @@ private class AssistantEquipment(
 
         fun of(context: Context, resources: Resources): AssistantEquipment {
             val build = buildStampOf(context)
+            AssistantLearned.keepIn(File(context.applicationContext.cacheDir, LEARNED), build)
             return AssistantEquipment(
                 index = Assistant.host().buildIndex(resources),
                 canSpeak = AssistantDevice.hasSpeechInput(context),
@@ -883,6 +886,9 @@ private class AssistantEquipment(
                 lessons = AssistantLessonStore(context)
             )
         }
+
+        /** The folder in the app's cache for what the networks learnt - see [AssistantLearned]. */
+        private const val LEARNED = "assistantkit"
     }
 }
 

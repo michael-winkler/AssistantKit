@@ -1,5 +1,6 @@
 package com.nmd.assistantkit.core
 
+import java.nio.ByteBuffer
 import java.util.Random
 import java.util.zip.CRC32
 import kotlin.math.PI
@@ -96,6 +97,19 @@ internal class AssistantSubwordModel private constructor(
         return result
     }
 
+    /** How many bytes [write] needs. */
+    val bytes: Int
+        get() = 2 * Int.SIZE_BYTES + parameters * Float.SIZE_BYTES
+
+    /** Every number it learnt, as [Companion.read] takes them back - see [AssistantLearned]. */
+    fun write(buffer: ByteBuffer) {
+        val members = listOf(this) + others
+        buffer.putInt(members.size).putInt(classes)
+        members.forEach { member ->
+            listOf(member.vectors, member.gain, member.gate, member.value, member.weights).forEach(buffer::putAll)
+        }
+    }
+
     /** Everything one sentence computes on its way through, kept for the way back. */
     private class Pass(classes: Int) {
         val mean = FloatArray(DIMENSIONS)
@@ -125,26 +139,32 @@ internal class AssistantSubwordModel private constructor(
             pass.normal[d] = pass.mean[d] / pass.root
             pass.input[d] = pass.normal[d] * gain[d]
         }
+        // Row by row, as the numbers lie in memory: the same sums in the same order as column by
+        // column, and several at a time where the processor can.
+        val gated = pass.gated
+        val valued = pass.valued
+        gated.fill(0f)
+        valued.fill(0f)
+        for (d in 0 until DIMENSIONS) {
+            val x = pass.input[d]
+            val row = d * HIDDEN
+            for (j in 0 until HIDDEN) gated[j] += x * gate[row + j]
+            for (j in 0 until HIDDEN) valued[j] += x * value[row + j]
+        }
         for (j in 0 until HIDDEN) {
-            var a = 0f
-            var b = 0f
-            for (d in 0 until DIMENSIONS) {
-                a += pass.input[d] * gate[d * HIDDEN + j]
-                b += pass.input[d] * value[d * HIDDEN + j]
-            }
-            val s = 1f / (1f + exp(-a))
-            pass.gated[j] = a
+            val s = 1f / (1f + exp(-gated[j]))
             pass.sigmoid[j] = s
-            pass.valued[j] = b
-            pass.output[j] = a * s * b
+            pass.output[j] = gated[j] * s * valued[j]
+        }
+        val shares = pass.shares
+        shares.fill(0f)
+        for (j in 0 until HIDDEN) {
+            val x = pass.output[j]
+            val row = j * classes
+            for (k in 0 until classes) shares[k] += x * weights[row + k]
         }
         var maximum = Float.NEGATIVE_INFINITY
-        for (k in 0 until classes) {
-            var z = 0f
-            for (j in 0 until HIDDEN) z += pass.output[j] * weights[j * classes + k]
-            pass.shares[k] = z
-            if (z > maximum) maximum = z
-        }
+        for (k in 0 until classes) if (shares[k] > maximum) maximum = shares[k]
         var total = 0f
         for (k in 0 until classes) {
             pass.shares[k] = exp(pass.shares[k] - maximum)
@@ -244,6 +264,31 @@ internal class AssistantSubwordModel private constructor(
         private const val EPOCH_SALT = -0x61c8864680b583ebL
         private const val CLASS_SALT = 1_000_003L
 
+        /** What [write] wrote - `null` where the numbers are not as many as a model of this shape has. */
+        fun read(buffer: ByteBuffer): AssistantSubwordModel? {
+            if (buffer.remaining() < 2 * Int.SIZE_BYTES) return null
+            val count = buffer.int
+            val classes = buffer.int
+            val one = BUCKETS * DIMENSIONS + DIMENSIONS + 2 * DIMENSIONS * HIDDEN + HIDDEN * classes
+            if (count != MEMBERS || classes < 0 || buffer.remaining() < count * one * Float.SIZE_BYTES) return null
+            return together(
+                List(count) {
+                    AssistantSubwordModel(
+                        vectors = buffer.take(BUCKETS * DIMENSIONS),
+                        gain = buffer.take(DIMENSIONS),
+                        gate = buffer.take(DIMENSIONS * HIDDEN),
+                        value = buffer.take(DIMENSIONS * HIDDEN),
+                        weights = buffer.take(HIDDEN * classes),
+                        classes = classes
+                    )
+                }
+            )
+        }
+
+        private fun together(members: List<AssistantSubwordModel>): AssistantSubwordModel = members.first().let {
+            AssistantSubwordModel(it.vectors, it.gain, it.gate, it.value, it.weights, it.classes, members.drop(1))
+        }
+
         /** How many networks the ensemble averages. */
         private const val MEMBERS = 6
         private const val MEMBER_SALT = 7_919L
@@ -278,14 +323,8 @@ internal class AssistantSubwordModel private constructor(
          *
          * @param documents For each class, in order, its sentences as words.
          */
-        fun train(documents: List<List<List<String>>>): AssistantSubwordModel {
-            val members = AssistantParallel.map(MEMBERS) { trainOne(documents, SEED + it * MEMBER_SALT) }
-            val first = members.first()
-            return AssistantSubwordModel(
-                first.vectors, first.gain, first.gate, first.value, first.weights, first.classes,
-                members.drop(1)
-            )
-        }
+        fun train(documents: List<List<List<String>>>): AssistantSubwordModel =
+            together(AssistantParallel.map(MEMBERS) { trainOne(documents, SEED + it * MEMBER_SALT) })
 
         private fun trainOne(documents: List<List<List<String>>>, seed: Long): AssistantSubwordModel {
             val classes = documents.size

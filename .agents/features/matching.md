@@ -119,6 +119,8 @@
 - The words of a keyword are taken apart once per skill (`AssistantSkillEntry.wordings`).
 - A memo only ever holds what follows from its key. Anything that depends on the day, the index or
   the conversation has that in its key or is not kept.
+- `AssistantLearned` keeps the networks and the meaning of each skill in the app's cache, filed under
+  a fingerprint of the catalogue's sentences and the app's build: learnt once, then read.
 
 ## Dictation
 - `AssistantDictation` (pure text) joins the utterances; `AssistantSpeech` opens the recogniser

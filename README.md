@@ -75,7 +75,9 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
 - 🎓 **Learns from your answers** — what you choose when it asks back is remembered on the device, so
   the same sentence is not asked about again. Clearing the history clears that as well.
 - 🗂️ **History** — conversations are kept on the device and can be continued.
-- ⚡ **Quick** — a sentence is read in milliseconds and never on the main thread.
+- ⚡ **Quick** — a sentence is read in milliseconds and never on the main thread; what the model learns
+  from your catalogue is learnt once and kept in the app's cache until the catalogue or the app
+  changes.
 - 🎨 **Looks like your app** — colors come from your `MaterialTheme`, measures (button height,
   column width) from your design through `AssistantStyle`.
 - 📱 **Phones, tablets and foldables** — one centered column, two columns on wide windows,
@@ -106,8 +108,8 @@ stand for one another.
   groups are combined.
 - **Model parameters** - **6,470,016 in all**, four languages of 1,617,504 each. They are the weights
   of the on-device intent model: six small networks over word, character and word-pair pieces
-  with one gated layer, trained from other seeds when the assistant is opened and averaged. Its size
-  is fixed; your own catalogue and its `trainingRes` sentences are what it learns from. Each
+  with one gated layer, trained from other seeds when the assistant is opened for the first time, and
+  averaged. What they learnt stays in the app's cache (6.5 MB per language). Its size is fixed; your own catalogue and its `trainingRes` sentences are what it learns from. Each
   sentence's place in training hangs on the sentence itself, so a sentence more does not reshuffle
   what the others taught.
 - **Meaning vectors** - 264,833 word pieces of the Latin-script languages with a 256-wide vector

@@ -21,7 +21,7 @@ internal class AssistantIntentModel private constructor(
     private val ignored: Set<String>,
     private val vocabulary: Set<String>,
     private val ranking: AssistantSubwordModel,
-    private val meanings: Array<FloatArray>,
+    private val meanings: List<FloatArray>,
     private val isTaught: Boolean
 ) {
 
@@ -308,28 +308,37 @@ internal class AssistantIntentModel private constructor(
                 val words = documents.getValue(entry.skill.id).flatten().toSet() - shared
                 IntentClass(skill = entry.skill, words = words, grams = words.associateWith(::grams))
             }
-            // The whole sentences, small words included: "wie viele" is evidence a single word is not.
-            val ranking = AssistantSubwordModel.train(
-                taught.map { entry ->
-                    (entry.trainingPhrases + entry.title + entry.description).map(AssistantEngine::tokenize)
-                        .filter { it.isNotEmpty() }.distinct()
-                } + listOfNotNull(
-                    outside.map(AssistantEngine::tokenize).filter { it.isNotEmpty() }.distinct()
-                        .takeIf { it.isNotEmpty() && taught.isNotEmpty() }
-                )
+            val sentences = taught.map { it.trainingPhrases + it.title + it.description }
+            val strangers = listOfNotNull(
+                outside.takeIf { taught.isNotEmpty() && it.any { text -> AssistantEngine.tokenize(text).isNotEmpty() } }
             )
-            // What each class means: the mean vector of its sentences (see [AssistantVectors]).
-            val meanings = taught.map { entry ->
-                val sum = FloatArray(AssistantVectors.width)
-                (entry.trainingPhrases + entry.title + entry.description).distinct().forEach { text ->
-                    val vector = AssistantVectors.of(text)
-                    for (d in sum.indices) sum[d] += vector[d]
-                }
-                val length = kotlin.math.sqrt(sum.fold(0f) { a, v -> a + v * v })
-                if (length > 0f) for (d in sum.indices) sum[d] /= length
-                sum
-            }.toTypedArray()
-            return AssistantIntentModel(classes, excluded, vocabulary, ranking, meanings, isTaught = outside.isNotEmpty())
+            val learned = AssistantLearned.of(sentences + strangers) {
+                AssistantLearned(
+                    // The whole sentences, small words included: "wie viele" is evidence a single
+                    // word is not.
+                    networks = AssistantSubwordModel.train(
+                        (sentences + strangers).map { ofOne ->
+                            ofOne.map(AssistantEngine::tokenize).filter { it.isNotEmpty() }.distinct()
+                        }
+                    ),
+                    meanings = sentences.map(::meaningOf)
+                )
+            }
+            return AssistantIntentModel(
+                classes, excluded, vocabulary, learned.networks, learned.meanings, isTaught = outside.isNotEmpty()
+            )
+        }
+
+        /** What a class means: the mean vector of its sentences (see [AssistantVectors]). */
+        private fun meaningOf(sentences: List<String>): FloatArray {
+            val sum = FloatArray(AssistantVectors.width)
+            sentences.distinct().forEach { text ->
+                val vector = AssistantVectors.of(text)
+                for (d in sum.indices) sum[d] += vector[d]
+            }
+            val length = kotlin.math.sqrt(sum.fold(0f) { a, v -> a + v * v })
+            if (length > 0f) for (d in sum.indices) sum[d] /= length
+            return sum
         }
 
         private fun tokens(text: String, ignored: Set<String>): List<String> =
