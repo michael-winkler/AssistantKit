@@ -70,6 +70,8 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
 - 🎙️ **Speech input** — dictate in-app: the words appear while you speak, a pause ends nothing, and
   the text lands in the field to be read and corrected - or is sent right away. No foreign dialog
   on top; the microphone only appears where a recognizer exists.
+- 🎓 **Learns from your answers** — what you choose when it asks back is remembered on the device, so
+  the same sentence is not asked about again. Clearing the history clears that as well.
 - 🗂️ **History** — conversations are kept on the device and can be continued.
 - 🎨 **Looks like your app** — colors come from your `MaterialTheme`, measures (button height,
   column width) from your design through `AssistantStyle`.
@@ -110,7 +112,7 @@ stand for one another.
   catalogue never wrote: when neither the rules nor the model understood a sentence, the skills
   nearest in meaning are offered, and acted on only when one stands far clear and writes nothing;
   a sentence nearer to your `outOfScopeExamples` than to any skill is left alone.
-  Nothing is learned or sent on the device. Distilled from
+  They never change, and nothing is sent anywhere. Distilled from
   [potion-multilingual-128M](https://huggingface.co/minishlab/potion-multilingual-128M) (MIT).
 - **One decision** - once your skills are taught (six `trainingRes` sentences each on average), the
   rules, the networks and the meaning vectors no longer take turns: every skill, and "none of

@@ -164,7 +164,7 @@
     <string name="assistant_help_step_confirm_text">Nothing is carried out without your OK</string>
     <string name="assistant_help_faq">Frequent questions</string>
     <string name="assistant_help_q_data">What data does the assistant see?</string>
-    <string name="assistant_help_a_data">Only what you tell it, and what it fetches from the backend for your request. Your input leaves the device only when an operation sends it along.</string>
+    <string name="assistant_help_a_data">Only what you tell it, and what it fetches from the backend for your request. Your input leaves the device only when an operation sends it along. What you choose when it asks back is remembered on this device, so it does not have to ask again. Clear the history and it forgets that as well.</string>
     <string name="assistant_help_q_voice">Can I ask by voice?</string>
     <string name="assistant_help_a_voice">Yes, through the microphone in the input row. Take your time, a pause ends nothing. The tick puts what was recognized into the input so you can correct it, the arrow sends it right away.</string>
     <string name="assistant_help_q_undo">Can I undo something?</string>

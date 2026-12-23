@@ -168,7 +168,7 @@
     <string name="assistant_help_step_confirm_text">Nic se neprovede bez tvého OK</string>
     <string name="assistant_help_faq">Časté otázky</string>
     <string name="assistant_help_q_data">Jaká data asistent vidí?</string>
-    <string name="assistant_help_a_data">Jen to, co mu řekneš, a to, co si pro tvůj dotaz vyžádá z backendu. Tvoje zadání opouští zařízení jen tehdy, když ho odesílá konkrétní operace.</string>
+    <string name="assistant_help_a_data">Jen to, co mu řekneš, a to, co si pro tvůj dotaz vyžádá z backendu. Tvoje zadání opouští zařízení jen tehdy, když ho odesílá konkrétní operace. Co vybereš, když se doptává, si zapamatuje v tomto zařízení a příště už se neptá. Když smažeš historii, zapomene i to.</string>
     <string name="assistant_help_q_voice">Můžu se ptát hlasem?</string>
     <string name="assistant_help_a_voice">Ano, mikrofonem v řádku zadávání. Mluv v klidu, pauza nic neukončí. Fajfka vloží rozpoznaný text do zadání, kde ho můžeš opravit, šipka ho rovnou odešle.</string>
     <string name="assistant_help_q_undo">Můžu něco vzít zpět?</string>

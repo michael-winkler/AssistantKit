@@ -1201,19 +1201,21 @@ object AssistantEngine {
      *
      * @param conversation which conversation the turn belongs to, for the log. `0` for a caller
      * that keeps none.
+     * @param lessons what this person's own choices taught (see [AssistantLessons]).
      */
     fun interpret(
         query: String,
         index: AssistantIndex,
         today: LocalDate = Assistant.today(),
         isOffered: (AssistantSkill) -> Boolean = { true },
-        conversation: Long = 0L
+        conversation: Long = 0L,
+        lessons: AssistantLessons = AssistantLessons.NONE
     ): AssistantReading {
         val started = System.nanoTime()
         var counted = AssistantCount()
 
-        val result = several(query, index, today, isOffered) { counted += it }
-            ?: one(query, index, today, isOffered) { counted = it }
+        val result = several(query, index, today, isOffered, lessons) { counted += it }
+            ?: one(query, index, today, isOffered, lessons) { counted = it }
         val micros = (System.nanoTime() - started) / NANOS_PER_MICRO
 
         return AssistantReading(
@@ -1254,6 +1256,7 @@ object AssistantEngine {
         index: AssistantIndex,
         today: LocalDate,
         isOffered: (AssistantSkill) -> Boolean,
+        lessons: AssistantLessons,
         count: (AssistantCount) -> Unit
     ): AssistantUnderstanding {
         val ruled = read(query, index, today, isOffered, count)
@@ -1264,7 +1267,41 @@ object AssistantEngine {
             secondOpinion(withinScope(ruled, query, index, isOffered), asked, index, today, isOffered),
             query, index, isOffered
         )
-        return named(narrowed(read, query, index, today, isOffered), query, index, isOffered)
+        val named = named(narrowed(read, query, index, today, isOffered), query, index, isOffered)
+        return taught(named, query, index, today, isOffered, lessons)
+    }
+
+    /**
+     * What this person showed the sentence to mean goes before what the catalogue makes of it.
+     *
+     * The very words again are taken at their word. A sentence that only resembles them is one
+     * more guess, so it is asked only where the reading had no answer of its own - and never where
+     * it understood a refusal or a contradiction.
+     */
+    private fun taught(
+        read: AssistantUnderstanding,
+        query: String,
+        index: AssistantIndex,
+        today: LocalDate,
+        isOffered: (AssistantSkill) -> Boolean,
+        lessons: AssistantLessons
+    ): AssistantUnderstanding {
+        val isOpen = read is AssistantUnderstanding.Unclear ||
+            read is AssistantUnderstanding.NeedsClarification && read.doubt == AssistantDoubt.AMBIGUOUS
+        val same = lessons.same(query, today)
+        val id = same ?: (if (isOpen) lessons.like(query, index, today) else null) ?: return read
+        val skill = offered(index, isOffered).firstOrNull { it.skill.id == id }?.skill ?: return read
+        val found = (read as? AssistantUnderstanding.Act)?.skill
+        if (found?.id == id) return read
+
+        // An operation asks for its values and confirms them by itself. An action does not, and
+        // what only resembles a lesson is asked about in either case.
+        val isCertain = !skill.writes || same != null && skill.ability == AssistantAbility.FLOW
+        return AssistantUnderstanding.Act(
+            skill = skill,
+            alternatives = listOfNotNull(found),
+            confidence = if (isCertain) AssistantPolicy.SURE else LEARNED_WRITE_CONFIDENCE
+        )
     }
 
     /**
@@ -1350,11 +1387,12 @@ object AssistantEngine {
         index: AssistantIndex,
         today: LocalDate,
         isOffered: (AssistantSkill) -> Boolean,
+        lessons: AssistantLessons,
         count: (AssistantCount) -> Unit
     ): AssistantUnderstanding.Act? {
         if (corrected(query, tokenize(query), index) != null) return null
         val requests = AssistantRequests.of(query, index, today) { piece ->
-            one(piece, index, today, isOffered, count) as? AssistantUnderstanding.Act
+            one(piece, index, today, isOffered, lessons, count) as? AssistantUnderstanding.Act
         } ?: return null
         val skills = requests.map { it.second.skill }
         return requests.first().second.copy(

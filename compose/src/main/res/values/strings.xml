@@ -167,7 +167,7 @@
     <string name="assistant_help_step_confirm_text">Nichts wird ohne dein OK ausgeführt</string>
     <string name="assistant_help_faq">Häufige Fragen</string>
     <string name="assistant_help_q_data">Welche Daten sieht der Assistent?</string>
-    <string name="assistant_help_a_data">Nur das, was du ihm sagst, und das, was er für deine Anfrage beim Backend abruft. Deine Eingaben verlassen das Gerät nur, wenn ein Vorgang sie mitschickt.</string>
+    <string name="assistant_help_a_data">Nur das, was du ihm sagst, und das, was er für deine Anfrage beim Backend abruft. Deine Eingaben verlassen das Gerät nur, wenn ein Vorgang sie mitschickt. Was du auf eine Rückfrage hin wählst, merkt er sich auf diesem Gerät und fragt beim nächsten Mal nicht wieder. Löschst du den Verlauf, vergisst er auch das.</string>
     <string name="assistant_help_q_voice">Kann ich per Sprache fragen?</string>
     <string name="assistant_help_a_voice">Ja, über das Mikrofon in der Eingabezeile. Sprich in Ruhe, Pausen beenden nichts. Mit dem Haken landet das Erkannte zum Nachbessern in der Eingabe, mit dem Pfeil wird es gleich gesendet.</string>
     <string name="assistant_help_q_undo">Kann ich etwas rückgängig machen?</string>

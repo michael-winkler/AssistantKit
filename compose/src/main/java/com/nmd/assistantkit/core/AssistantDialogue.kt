@@ -19,6 +19,7 @@ object AssistantDialogue {
      * @param context what the last answer left open (see [AssistantContext]).
      * @param conversation which conversation the turn belongs to, for the usage log (its first
      * turn's timestamp); `0` for a caller that keeps none.
+     * @param lessons what this person's own choices taught (see [AssistantLessons]).
      * @return the reading with its usage, and the request the host is to work with - the earlier
      * sentence joined with this one where the turn completes it.
      */
@@ -28,6 +29,7 @@ object AssistantDialogue {
         index: AssistantIndex,
         today: LocalDate = Assistant.today(),
         conversation: Long = 0L,
+        lessons: AssistantLessons = AssistantLessons.NONE,
         isOffered: (AssistantSkill) -> Boolean = { true }
     ): AssistantDialogueTurn {
         val started = System.nanoTime()
@@ -36,7 +38,7 @@ object AssistantDialogue {
         var requestText = if (context.topic != null || context.isWaiting || context.isRepairing) {
             AssistantReferences.correction(query) ?: query
         } else query
-        var reading = AssistantEngine.interpret(requestText, index, today, isOffered, conversation)
+        var reading = AssistantEngine.interpret(requestText, index, today, isOffered, conversation, lessons)
         // A value-only first turn has no safe subject to inherit. Once the answer names a skill,
         // check the combined sentence again and keep it only if it still names that same skill.
         val namedTopic = (reading.result as? AssistantUnderstanding.Act)?.skill
@@ -46,7 +48,7 @@ object AssistantDialogue {
             )
             if (combined != null) {
                 requestText = combined
-                reading = AssistantEngine.interpret(combined, index, today, isOffered, conversation)
+                reading = AssistantEngine.interpret(combined, index, today, isOffered, conversation, lessons)
             }
         }
         // The value an action just asked for goes back to it - before the stricter reading of an

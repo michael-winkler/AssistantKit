@@ -168,7 +168,7 @@
     <string name="assistant_help_step_confirm_text">Nic nie zostanie wykonane bez Twojego OK</string>
     <string name="assistant_help_faq">Częste pytania</string>
     <string name="assistant_help_q_data">Jakie dane widzi asystent?</string>
-    <string name="assistant_help_a_data">Tylko to, co mu powiesz, oraz to, co pobierze z backendu na potrzeby Twojego zapytania. Twoje dane opuszczają urządzenie tylko wtedy, gdy wysyła je konkretna operacja.</string>
+    <string name="assistant_help_a_data">Tylko to, co mu powiesz, oraz to, co pobierze z backendu na potrzeby Twojego zapytania. Twoje dane opuszczają urządzenie tylko wtedy, gdy wysyła je konkretna operacja. To, co wybierzesz, gdy dopytuje, zapamiętuje na tym urządzeniu i następnym razem już nie pyta. Gdy wyczyścisz historię, zapomina także o tym.</string>
     <string name="assistant_help_q_voice">Czy mogę pytać głosem?</string>
     <string name="assistant_help_a_voice">Tak, przez mikrofon w polu wpisywania. Mów spokojnie, pauza niczego nie kończy. Haczyk wstawia rozpoznany tekst do pola, gdzie możesz go poprawić, strzałka wysyła go od razu.</string>
     <string name="assistant_help_q_undo">Czy mogę coś cofnąć?</string>

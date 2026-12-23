@@ -18,6 +18,9 @@ import com.nmd.assistantkit.core.AssistantHistoryStore
 import com.nmd.assistantkit.core.AssistantIcon
 import com.nmd.assistantkit.core.AssistantIndex
 import com.nmd.assistantkit.core.AssistantJobResult
+import com.nmd.assistantkit.core.AssistantLesson
+import com.nmd.assistantkit.core.AssistantLessonStore
+import com.nmd.assistantkit.core.AssistantLessons
 import com.nmd.assistantkit.core.AssistantPolicy
 import com.nmd.assistantkit.core.AssistantReferences
 import com.nmd.assistantkit.core.AssistantReplyResolver
@@ -153,6 +156,21 @@ class AssistantViewModel : ViewModel() {
      */
     private val waiting = ArrayDeque<Pair<AssistantSkill, String>>()
 
+    /** The question the person may still answer by a choice - see [learn]. */
+    private var choice: Choice? = null
+
+    /**
+     * A sentence whose reading is the person's to decide.
+     *
+     * @property isAsked whether the assistant asked. Then the choice is an answer and counts at once;
+     * a button beside an answer already given may be curiosity (see [AssistantLesson.isSure]).
+     */
+    private class Choice(val sentence: String, val skills: List<AssistantSkill>, val isAsked: Boolean)
+
+    /** What earlier choices taught; kept by [lessonStore] where the screen handed one in. */
+    private var lessons = AssistantLessons.NONE
+    private var lessonStore: AssistantLessonStore? = null
+
     /** Cursor within the most recently shown result; cleared when a different answer is posted. */
     private var selectedResult: AssistantReplyResolver.Reply.Row? = null
 
@@ -199,17 +217,21 @@ class AssistantViewModel : ViewModel() {
      * it and hands it in - the ViewModel keeps none.
      * @param usage Where the work of each turn is counted. The same arrangement as the history, and
      * optional: without it nothing is measured.
+     * @param lessons Where the person's own choices are remembered. Optional as well: without it
+     * they are forgotten with the screen.
      */
     fun start(
         index: AssistantIndex,
         canSpeak: Boolean,
         history: AssistantHistoryStore,
-        usage: AssistantUsageStore? = null
+        usage: AssistantUsageStore? = null,
+        lessons: AssistantLessonStore? = null
     ) {
         this.index = index
         this.isDemo = Assistant.host().isRestricted()
         this.history = history
         this.usage = usage
+        this.lessonStore = lessons
 
         _state.update {
             it.copy(
@@ -224,6 +246,7 @@ class AssistantViewModel : ViewModel() {
         _state.update {
             it.copy(starters = starterSuggestions(), history = history.read())
         }
+        if (lessons != null) this.lessons = lessons.read()
 
         // The models learn while the welcome pane is read and the first sentence is typed or spoken,
         // instead of after it. A moment later, so that the screen has moved in by then.
@@ -514,11 +537,15 @@ class AssistantViewModel : ViewModel() {
     fun onHistoryDelete(id: Long) {
         val store = history ?: return
         store.remove(id)
-        _state.update { it.copy(history = store.read()) }
+        val left = store.read()
+        // The last one gone is a history cleared, conversation by conversation.
+        if (left.isEmpty()) forgetLessons()
+        _state.update { it.copy(history = left) }
     }
 
     /**
-     * Removes the whole history.
+     * Removes the whole history, and with it what was learnt from it: a lesson holds the sentence
+     * it came from, and whoever clears the history wants none of them kept.
      *
      * The running conversation is left alone: it is what the user is looking at, and clearing what
      * is on screen is what "new conversation" is for.
@@ -526,7 +553,13 @@ class AssistantViewModel : ViewModel() {
     fun onHistoryClear() {
         val store = history ?: return
         store.clear()
+        forgetLessons()
         _state.update { it.copy(history = emptyList()) }
+    }
+
+    private fun forgetLessons() {
+        lessonStore?.clear()
+        lessons = AssistantLessons.NONE
     }
 
     /** Puts what is on screen into the history - if there is anything the user said. */
@@ -753,6 +786,8 @@ class AssistantViewModel : ViewModel() {
             is AssistantChipAction.StartSkill ->
                 catalog.byId(action.skillId)?.let { skill ->
                     if (!skill.isOffered(isDemo)) return
+                    val chosen = choice?.takeIf { asked -> asked.skills.any { it.id == skill.id } }
+                    if (chosen != null) learn(chosen.sentence, skill, chosen.isAsked)
                     // A tapped opener leads straight there. The follow-up question "shall I open
                     // that?" is only in order for free text, where the assistant has guessed -
                     // whoever taps the suggestion has already chosen.
@@ -767,6 +802,7 @@ class AssistantViewModel : ViewModel() {
                     viewModelScope.launch {
                         val request = when {
                             said.pending.any { it.id == skill.id } -> said.query
+                            chosen != null -> chosen.sentence
                             said.isRepairing -> completedRequest(said, skill) ?: return@launch
                             else -> ""
                         }
@@ -1127,12 +1163,15 @@ class AssistantViewModel : ViewModel() {
 
         val conversation = conversationId
         val isOffered = offeredSnapshot()
+        val lessons = lessons
+        choice = null
         val turn = withContext(Dispatchers.Default) {
             AssistantDialogue.interpret(
                 context = said,
                 query = text,
                 index = index,
                 conversation = conversation,
+                lessons = lessons,
                 isOffered = isOffered
             )
         }
@@ -1160,6 +1199,7 @@ class AssistantViewModel : ViewModel() {
             is AssistantUnderstanding.Act -> {
                 misses = 0
                 val request = turn.request
+                learnFromReply(said, text, result.skill)
                 context = said.about(result.skill, request)
                 (listOfNotNull(result.also) + result.further).forEachIndexed { at, skill ->
                     waiting += skill to result.requests.getOrElse(at + 1) { "" }
@@ -1221,6 +1261,7 @@ class AssistantViewModel : ViewModel() {
 
                 // A near miss was understood in part; it is a question, not a failure.
                 if (result.nearMiss) misses = 0 else misses++
+                if (result.nearMiss && !repairing) choice = Choice(text, result.suggestions, isAsked = true)
                 val giveUp = misses >= MISSES_BEFORE_FALLBACK
                 context = when {
                     giveUp -> said.forgotten()
@@ -1281,6 +1322,10 @@ class AssistantViewModel : ViewModel() {
      * half understood. What they share is that nothing happens until the user taps.
      */
     private fun clarify(result: AssistantUnderstanding.NeedsClarification) {
+        // After a refusal or a contradiction the tap says what to do now, not what the words mean.
+        if (result.doubt == AssistantDoubt.AMBIGUOUS || result.doubt == AssistantDoubt.REPHRASE) {
+            choice = Choice(context.query, result.candidates, isAsked = true)
+        }
         post(
             AssistantMessage(
                 id = nextId++,
@@ -1301,6 +1346,32 @@ class AssistantViewModel : ViewModel() {
                 chips = result.candidates.map { skillChip(it) } + cancelChip()
             )
         )
+    }
+
+    /** Remembers that [sentence] was for [skill], for the next time it is said. */
+    private fun learn(sentence: String, skill: AssistantSkill, isSure: Boolean) {
+        choice = null
+        val learnt = lessons.with(sentence, skill.id, isSure, index)
+        if (learnt === lessons) return
+        lessons = learnt
+        lessonStore?.let { store -> viewModelScope.launch(Dispatchers.IO) { store.write(learnt) } }
+    }
+
+    /**
+     * Learns from what was typed instead of tapped: an answer to "Meintest du ...?", and the
+     * correction of a reading - "Nein, ich meinte die Termine".
+     */
+    private fun learnFromReply(said: AssistantContext, text: String, skill: AssistantSkill) {
+        val wasAsked = said.doubt == AssistantDoubt.AMBIGUOUS || said.doubt == AssistantDoubt.REPHRASE
+        val topic = said.topic
+        when {
+            // A whole sentence may as well be a new request that happens to be for one of them.
+            wasAsked && said.pending.any { it.id == skill.id } ->
+                learn(said.query, skill, isSure = AssistantEngine.tokenize(text).size <= SHORT_REPLY)
+
+            topic != null && !said.isWaiting && topic.id != skill.id && AssistantReferences.correction(text) != null ->
+                learn(said.query, skill, isSure = false)
+        }
     }
 
     /** Carries a skill out - open, do it straight away, or ask back. */
@@ -1326,6 +1397,7 @@ class AssistantViewModel : ViewModel() {
         when (skill.ability) {
             AssistantAbility.OPEN -> {
                 val offer = nextId++
+                if (alternatives.isNotEmpty()) choice = Choice(spokenText, alternatives, isAsked = false)
                 post(
                     AssistantMessage(
                         id = offer,
@@ -2344,6 +2416,7 @@ class AssistantViewModel : ViewModel() {
     private fun reset() {
         resets++
         pendingRun = null
+        choice = null
         selectedResult = null
         _state.update { it.copy(topic = null, isAnswering = false) }
         flow = null
@@ -2355,6 +2428,9 @@ class AssistantViewModel : ViewModel() {
     }
 
     private companion object {
+
+        /** How many words an answer to a question of the assistant's own has at most. */
+        const val SHORT_REPLY = 3
 
         /** The hand-written wordings of the answers said most often - see [AssistantVariation]. */
         val OPEN_OFFER = listOf(

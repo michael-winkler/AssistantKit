@@ -104,7 +104,39 @@ class AssistantConversationTest {
         assertTrue(messages().none { it.opens(CorpusCatalog.CONTACTS) })
     }
 
+    @Test
+    fun whatWasChosenIsNotAskedAgain() = runBlocking {
+        say(ASKED)
+        assertEquals(R.string.assistant_clarify_ambiguous, last().resource)
+        tap(CorpusCatalog.APPOINTMENT_CREATE)
+        assertEquals("the words went with the choice", ASKED, noted())
+        say("nein")
+
+        say(ASKED)
+        assertTrue("asked again", messages().count { it.resource == R.string.assistant_clarify_ambiguous } == 1)
+        assertEquals(R.string.assistant_confirm_question, last().resource)
+    }
+
+    @Test
+    fun aTypedAnswerTeachesAsWell() = runBlocking {
+        say(ASKED)
+        say("das zweite")
+        say("nein")
+        say(ASKED)
+        assertEquals(1, messages().count { it.resource == R.string.assistant_clarify_ambiguous })
+    }
+
     // ------------------------------------------------------------------- helpers
+
+    private suspend fun tap(skillId: String) {
+        val chip = last().chips.first { (it.action as? AssistantChipAction.StartSkill)?.skillId == skillId }
+        val before = messages().size
+        withContext(main) { viewModel.onChipClick(chip) }
+        settle { messages().size > before + 1 }
+    }
+
+    /** What the open operation is about to write down. */
+    private fun noted() = (last().summary.single().value as UiText.DynamicString).value
 
     private suspend fun say(sentence: String) {
         val before = messages().size
@@ -168,6 +200,8 @@ class AssistantConversationTest {
     }
 
     private companion object {
+        /** A reminder, an appointment or a task - nobody can tell but the person. */
+        const val ASKED = "Morgen Zahnarzt eintragen"
         const val TIMEOUT = 40_000L
         const val STEP = 20L
         const val QUIET = 15

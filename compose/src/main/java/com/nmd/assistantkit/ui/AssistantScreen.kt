@@ -75,6 +75,7 @@ import com.nmd.assistantkit.R
 import com.nmd.assistantkit.core.Assistant
 import com.nmd.assistantkit.core.AssistantDevice
 import com.nmd.assistantkit.core.AssistantHistoryStore
+import com.nmd.assistantkit.core.AssistantLessonStore
 import com.nmd.assistantkit.core.AssistantIcon
 import com.nmd.assistantkit.core.AssistantIndex
 import com.nmd.assistantkit.core.AssistantSpeech
@@ -177,9 +178,10 @@ fun AssistantScreen(
     // survives an update, because a number means the same thing in every build (unlike a stored
     // transcript, which is why the history above carries a build stamp and this does not).
     val usage = remember(context) { AssistantUsageStore(context) }
+    val lessons = remember(context) { AssistantLessonStore(context) }
 
     LaunchedEffect(index, canSpeak) {
-        index?.let { viewModel.start(it, canSpeak, history, usage) }
+        index?.let { viewModel.start(it, canSpeak, history, usage, lessons) }
     }
 
     // The gesture and the arrow at the top left do the same thing: unwind one step, and only

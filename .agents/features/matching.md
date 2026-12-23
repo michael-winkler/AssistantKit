@@ -74,6 +74,13 @@
      `ASSISTANT_FIT=1 ./gradlew :compose:testDebugUnitTest --tests '*AssistantDecisionFitTest' --rerun`,
      and carry the figures of `build/reports/assistant-decision-fit.md` over.
 
+8. **What the person taught** (`AssistantLessons`): the answer to a question of the assistant's own
+   is remembered on the device. The same words again - whatever day they name - mean the same
+   again; a sentence near them in meaning and with the same verbs follows only where the steps above
+   left it open. A correction ("Nein, ich meinte ...") or a tap on another reading counts from the
+   second time. No network is changed by it, writing stays confirmed, and clearing the history
+   clears the lessons.
+
 ## Dates and times
 - `AssistantPeriods.fold` is the one spelling dates are read in: accents dropped, "heute Morgen"
   read as the morning, "8.10 Uhr" as a time. Months and Slavic weekdays are listed in their forms;
