@@ -64,6 +64,11 @@
 - `AssistantContents.text` reads the free text for it: the request is taken off the front and the
   end, with the day and the time unless `keepsDates`; no content is `null`, never a guess.
 
+## Dictation
+- `AssistantDictation` (pure text) joins the utterances; `AssistantSpeech` opens the recogniser
+  again after each pause. A tick puts the text into the field, the arrow sends it, the cross drops
+  it; it ends by itself only after two silent rounds, and then never sends.
+
 ## Tests
 - Every wording that went wrong gets a JVM test in `compose/src/test`.
 - `AssistantFixture` is the test host's catalogue; extend it rather than building ad-hoc ones.

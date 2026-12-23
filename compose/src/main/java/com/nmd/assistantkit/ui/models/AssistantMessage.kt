@@ -256,6 +256,8 @@ data class AssistantMessage(
  * @property pickerSelected The value the choice with a search marks - the one taken back to be
  * answered again.
  * @property transcript What has been recognised so far, while [isListening].
+ * @property isDictationClosing The person has said they are done and the last words are still on
+ * their way. The buttons rest until they are there.
  * @property isAnswering A question of the assistant is open. The input then invites an **answer**
  * instead of a new question - the same field, a different job, and saying so costs one word.
  */
@@ -280,6 +282,7 @@ data class AssistantUiState(
     val isAnswering: Boolean = false,
     val isListening: Boolean = false,
     val transcript: String = "",
+    val isDictationClosing: Boolean = false,
 
     /**
      * The first name of whoever is signed in; empty when the app does not know it. The welcome pane
@@ -318,18 +321,15 @@ data class AssistantUiState(
 /**
  * How the listening is going.
  *
- * Four states, because the row at the bottom has to say four different things: that it is
- * listening, that it has finished and is waiting for a yes, that it heard nothing usable, and that
- * it was not allowed to listen. The second one is why speech is not simply sent off - a misheard sentence that goes by itself is
- * worse than one more tap.
+ * Three states, because the row at the bottom has to say three different things: that it is
+ * listening, that it heard nothing usable, and that it was not allowed to listen. What it understood
+ * is no state of its own: it goes into the input field, where it can be read, put right and sent
+ * like anything typed.
  */
 enum class AssistantVoiceStatus {
 
     /** The microphone is open. */
     LISTENING,
-
-    /** It finished; what it understood is standing there waiting to be sent. */
-    HEARD,
 
     /** Nothing usable - no words or no microphone. */
     FAILED,

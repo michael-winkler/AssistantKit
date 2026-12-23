@@ -168,12 +168,12 @@
     <string name="assistant_help_q_data">Jaká data asistent vidí?</string>
     <string name="assistant_help_a_data">Jen to, co mu řekneš, a to, co si pro tvůj dotaz vyžádá z backendu. Tvoje zadání opouští zařízení jen tehdy, když ho odesílá konkrétní operace.</string>
     <string name="assistant_help_q_voice">Můžu se ptát hlasem?</string>
-    <string name="assistant_help_a_voice">Ano, mikrofonem vpravo v řádku zadávání. Nejdřív uvidíš, co bylo rozpoznáno, a potvrdíš to – nic se neodesílá neviděné.</string>
+    <string name="assistant_help_a_voice">Ano, mikrofonem v řádku zadávání. Mluv v klidu, pauza nic neukončí. Fajfka vloží rozpoznaný text do zadání, kde ho můžeš opravit, šipka ho rovnou odešle.</string>
     <string name="assistant_help_q_undo">Můžu něco vzít zpět?</string>
     <string name="assistant_help_a_undo">Před provedením kdykoli: klepni na řádek souhrnu a změň ho, nebo operaci zruš. Potom platí to, co dovolí příslušný modul.</string>
     <string name="assistant_help_show_functions">Zobrazit všechny funkce</string>
     <string name="assistant_action_help">Nápověda</string>
-    <string name="assistant_voice_heard">Klepnutím odešleš</string>
+    <string name="assistant_voice_take">Vložit do zadání</string>
     <string name="assistant_voice_failed">Nerozuměl jsem</string>
     <string name="assistant_voice_denied">Mikrofon není povolen</string>
     <string name="assistant_voice_retry">Znovu</string>

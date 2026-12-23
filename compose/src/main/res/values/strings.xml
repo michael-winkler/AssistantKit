@@ -167,12 +167,12 @@
     <string name="assistant_help_q_data">Welche Daten sieht der Assistent?</string>
     <string name="assistant_help_a_data">Nur das, was du ihm sagst, und das, was er für deine Anfrage beim Backend abruft. Deine Eingaben verlassen das Gerät nur, wenn ein Vorgang sie mitschickt.</string>
     <string name="assistant_help_q_voice">Kann ich per Sprache fragen?</string>
-    <string name="assistant_help_a_voice">Ja, über das Mikrofon rechts in der Eingabezeile. Was erkannt wurde, siehst du erst und bestätigst es dann – abgeschickt wird nichts ungesehen.</string>
+    <string name="assistant_help_a_voice">Ja, über das Mikrofon in der Eingabezeile. Sprich in Ruhe, Pausen beenden nichts. Mit dem Haken landet das Erkannte zum Nachbessern in der Eingabe, mit dem Pfeil wird es gleich gesendet.</string>
     <string name="assistant_help_q_undo">Kann ich etwas rückgängig machen?</string>
     <string name="assistant_help_a_undo">Bevor etwas ausgeführt wird, jederzeit: Tippe eine Zeile der Zusammenfassung an, um sie zu ändern, oder brich den Vorgang ab. Danach gilt, was das jeweilige Modul erlaubt.</string>
     <string name="assistant_help_show_functions">Alle Funktionen ansehen</string>
     <string name="assistant_action_help">Hilfe</string>
-    <string name="assistant_voice_heard">Antippen zum Senden</string>
+    <string name="assistant_voice_take">In die Eingabe übernehmen</string>
     <string name="assistant_voice_failed">Nichts verstanden</string>
     <string name="assistant_voice_denied">Mikrofon nicht erlaubt</string>
     <string name="assistant_voice_retry">Nochmal</string>

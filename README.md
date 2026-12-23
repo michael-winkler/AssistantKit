@@ -65,8 +65,9 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
   um 8 an den Zahnarzt" is asked nothing more.
 - ✅ **Safe by design** — writing actions are confirmed, destructive ones always asked about, and
   nothing is carried out on a guess.
-- 🎙️ **Speech input** — recorded in-app, no foreign dialog on top; the microphone only appears
-  where a recognizer exists.
+- 🎙️ **Speech input** — dictate in-app: the words appear while you speak, a pause ends nothing, and
+  the text lands in the field to be read and corrected - or is sent right away. No foreign dialog
+  on top; the microphone only appears where a recognizer exists.
 - 🗂️ **History** — conversations are kept on the device and can be continued.
 - 🎨 **Looks like your app** — colors come from your `MaterialTheme`, measures (button height,
   column width) from your design through `AssistantStyle`.

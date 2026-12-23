@@ -2,6 +2,7 @@ package com.nmd.assistantkit.core
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -16,10 +17,10 @@ interface AssistantSpeechListener {
     /** How loud it is right now, between `0f` and `1f`. */
     fun onLevel(level: Float)
 
-    /** What it has understood so far. Changes with almost every word. */
+    /** Everything understood since the start, pauses included. Changes with almost every word. */
     fun onPartial(text: String)
 
-    /** What it finally settled on. Nothing follows this. */
+    /** What it finally settled on, all of it. Nothing follows this. */
     fun onResult(text: String)
 
     /** It gave up: nothing understood, nothing heard, or no permission. */
@@ -44,6 +45,10 @@ interface AssistantSpeechListener {
  * recording happened in somebody else's app. That is the honest trade: the microphone belongs to
  * the app that shows a microphone.
  *
+ * **A dictation, not one utterance.** The recogniser closes at the first longer pause; the person
+ * decides here when they are done ([stop]). Between the two the microphone is opened again and the
+ * words join on - see [AssistantDictation].
+ *
  * **Not thread-safe, and bound to one thread.** [SpeechRecognizer] must be created and called on
  * the main thread, and [release] must happen - it holds a service connection.
  */
@@ -52,18 +57,43 @@ class AssistantSpeech private constructor(
     private val language: String
 ) {
 
+    /**
+     * What this app can do, in its own words - the titles of the catalogue. A recogniser that can
+     * (Android 13 and up) leans towards them where it is in doubt between two words.
+     */
+    var vocabulary: List<String> = emptyList()
+
     /** Where the callbacks go. Swappable, because the composition around it is rebuilt. */
     var listener: AssistantSpeechListener? = null
 
-    private var heard: String = ""
+    private val dictation = AssistantDictation()
 
     private val handler = Handler(Looper.getMainLooper())
 
+    /**
+     * An utterance is being listened to. What a recogniser reports outside of one is an echo of
+     * something that is over: some answer a [cancel] with an error or bring their results after all,
+     * and that put a sentence into the field twice - or opened the microphone again behind
+     * somebody who had just closed it.
+     */
+    private var isOpen = false
+
     private val silenceGuard = Runnable {
-        try { recognizer.cancel() } catch (ignored: Exception) { }
+        isOpen = false
+        runCatching { recognizer.cancel() }
         listener?.onLevel(0f)
-        listener?.onFailure()
+        follow(dictation.ends())
     }
+
+    /** The recogniser owes its last words after [stop]; some never pay. */
+    private val closingGuard = Runnable {
+        isOpen = false
+        runCatching { recognizer.cancel() }
+        listener?.onLevel(0f)
+        follow(dictation.ends())
+    }
+
+    private val reopen = Runnable { listen() }
 
     init {
         recognizer.setRecognitionListener(object : RecognitionListener {
@@ -82,6 +112,7 @@ class AssistantSpeech private constructor(
              * waveform has no use for decibels.
              */
             override fun onRmsChanged(rmsdB: Float) {
+                if (!isOpen) return
                 val level = ((rmsdB - RMS_FLOOR) / (RMS_CEILING - RMS_FLOOR)).coerceIn(0f, 1f)
                 listener?.onLevel(level)
             }
@@ -93,41 +124,72 @@ class AssistantSpeech private constructor(
             }
 
             override fun onPartialResults(partialResults: Bundle?) {
+                if (!isOpen) return
                 val text = partialResults.firstResult()
                 if (text.isNotBlank()) {
-                    heard = text
-                    listener?.onPartial(text)
+                    // Not every recogniser reports that somebody began to speak. Words say it too.
+                    disarmSilenceGuard()
+                    dictation.hears(text)
+                    listener?.onPartial(dictation.text)
                 }
             }
 
             override fun onResults(results: Bundle?) {
-                disarmSilenceGuard()
-                val text = results.firstResult().ifBlank { heard }
+                if (!isOpen) return
+                isOpen = false
+                disarmGuards()
                 listener?.onLevel(0f)
-                if (text.isBlank()) listener?.onFailure() else listener?.onResult(text)
+                follow(dictation.ends(results.firstResult()))
             }
 
             /**
-             * Whatever was already understood counts.
+             * Whatever was already understood counts, and silence is a pause and no failure.
              *
              * `ERROR_NO_MATCH` arrives even when the partial results were perfectly good - the
              * recogniser simply did not want to commit to them. Throwing those words away and
              * saying "I didn't understand" would be a worse answer than the one we already have.
              */
             override fun onError(error: Int) {
-                disarmSilenceGuard()
+                if (!isOpen) return
+                isOpen = false
+                disarmGuards()
                 listener?.onLevel(0f)
-                if (heard.isNotBlank()) listener?.onResult(heard) else listener?.onFailure()
+                follow(
+                    when (error) {
+                        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> dictation.ends()
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
+                            dictation.close()
+                            dictation.ends()
+                        }
+                        else -> dictation.breaks()
+                    }
+                )
             }
 
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
         })
     }
 
-    /** Opens the microphone. */
+    /** Opens the microphone for a new dictation. It stays open until [stop], [cancel] or silence. */
     fun start() {
-        heard = ""
+        handler.removeCallbacks(reopen)
+        dictation.begin()
+        listen()
+    }
 
+    /** What an ending means: on to the next utterance, or over. */
+    private fun follow(next: AssistantDictation.Next) {
+        when (next) {
+            // Not at once: a recogniser that has just finished reports itself as busy when it is
+            // asked again from inside its own callback.
+            AssistantDictation.Next.LISTEN -> handler.postDelayed(reopen, REOPEN_MILLIS)
+            AssistantDictation.Next.DONE -> listener?.onResult(dictation.text)
+            AssistantDictation.Next.FAILED -> listener?.onFailure()
+        }
+    }
+
+    /** One utterance. */
+    private fun listen() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(
                 RecognizerIntent.EXTRA_LANGUAGE_MODEL,
@@ -147,33 +209,66 @@ class AssistantSpeech private constructor(
                 POSSIBLE_END_SILENCE_MILLIS
             )
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, MINIMUM_MILLIS)
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                // Capitals and punctuation: what lands in the field reads as if it had been typed.
+                putExtra(
+                    RecognizerIntent.EXTRA_ENABLE_FORMATTING,
+                    RecognizerIntent.FORMATTING_OPTIMIZE_QUALITY
+                )
+                if (vocabulary.isNotEmpty()) {
+                    putStringArrayListExtra(
+                        RecognizerIntent.EXTRA_BIASING_STRINGS,
+                        ArrayList(vocabulary.take(MOST_VOCABULARY))
+                    )
+                }
+            }
         }
 
         armSilenceGuard()
+        isOpen = true
 
         runCatching { recognizer.startListening(intent) }.onFailure {
-            disarmSilenceGuard()
-            listener?.onFailure()
+            isOpen = false
+            disarmGuards()
+            dictation.close()
+            follow(dictation.ends())
         }
     }
 
-    /** Stops listening and takes what has been heard. */
+    /**
+     * The person is done. The last words are still on their way - they arrive with
+     * [AssistantSpeechListener.onResult], and it comes in any case.
+     */
     fun stop() {
+        if (dictation.isClosing) return
         disarmSilenceGuard()
+        dictation.close()
+        // Between two utterances nobody is listening, so nobody will report an ending either.
+        if (handler.hasCallbacks(reopen)) {
+            handler.removeCallbacks(reopen)
+            follow(dictation.ends())
+            return
+        }
+        handler.postDelayed(closingGuard, CLOSING_MILLIS)
         try { recognizer.stopListening() } catch (ignored: Exception) { }
     }
 
     /** Stops listening and throws it away. */
     fun cancel() {
-        heard = ""
-        disarmSilenceGuard()
+        isOpen = false
+        dictation.begin()
+        disarmGuards()
+        handler.removeCallbacks(reopen)
         try { recognizer.cancel() } catch (ignored: Exception) { }
     }
 
     /** Gives the recogniser back. Nothing may be called afterwards. */
     fun release() {
+        isOpen = false
         listener = null
-        disarmSilenceGuard()
+        disarmGuards()
+        handler.removeCallbacks(reopen)
         try { recognizer.destroy() } catch (ignored: Exception) { }
     }
 
@@ -197,6 +292,11 @@ class AssistantSpeech private constructor(
 
     private fun disarmSilenceGuard() {
         handler.removeCallbacks(silenceGuard)
+    }
+
+    private fun disarmGuards() {
+        disarmSilenceGuard()
+        handler.removeCallbacks(closingGuard)
     }
 
     private fun Bundle?.firstResult(): String =
@@ -226,14 +326,26 @@ class AssistantSpeech private constructor(
             return AssistantSpeech(recognizer, language)
         }
 
+        /** The breath between two utterances before the microphone opens again. */
+        private const val REOPEN_MILLIS = 120L
+
+        /** How long the last words may take after the person is done. */
+        private const val CLOSING_MILLIS = 1_500L
+
+        /** How many words of the catalogue the recogniser is given - it is a hint, not a grammar. */
+        private const val MOST_VOCABULARY = 100
+
         /** How long the microphone stays open when nothing at all is said. */
         private const val NO_SPEECH_MILLIS = 6_000L
 
-        /** How much silence the recogniser should treat as the end of a sentence. */
-        private const val END_SILENCE_MILLIS = 1_600L
+        /**
+         * How much silence the recogniser should treat as the end of an utterance. Long: every
+         * ending closes the microphone for a moment, and on some devices sounds a tone.
+         */
+        private const val END_SILENCE_MILLIS = 3_000L
 
         /** The same, for a pause that might only be a pause. */
-        private const val POSSIBLE_END_SILENCE_MILLIS = 1_200L
+        private const val POSSIBLE_END_SILENCE_MILLIS = 2_500L
 
         /** No sentence is over before this - so a first hesitant word does not end it. */
         private const val MINIMUM_MILLIS = 1_000L

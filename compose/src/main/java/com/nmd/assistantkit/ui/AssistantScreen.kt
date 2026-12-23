@@ -68,6 +68,8 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nmd.assistantkit.R
 import com.nmd.assistantkit.core.Assistant
@@ -207,12 +209,24 @@ fun AssistantScreen(
             override fun onFailure() = viewModel.onListenFailed()
         }
 
-        // It holds a binding to a system service - a screen that is gone has to give it back.
-        onDispose { speech?.release() }
+        // It holds a binding to a system service - a screen that is gone has to give it back. The
+        // ViewModel outlives it: told nothing, it went on "listening" after a rotation with no
+        // microphone behind it.
+        onDispose {
+            speech?.release()
+            viewModel.onListenInterrupted()
+        }
+    }
+
+    // An app nobody is looking at has no business listening. What was said until then is kept.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        speech?.cancel()
+        viewModel.onListenInterrupted()
     }
 
     val startListening = {
         viewModel.onListenStart()
+        speech?.vocabulary = index?.skills.orEmpty().map { it.title }.distinct()
         speech?.start() ?: viewModel.onListenFailed()
     }
 
@@ -262,8 +276,12 @@ fun AssistantScreen(
             viewModel.onListenCancel()
         },
         onListenAccept = {
+            viewModel.onListenClose(send = false)
             speech?.stop()
-            viewModel.onListenAccept()
+        },
+        onListenSend = {
+            viewModel.onListenClose(send = true)
+            speech?.stop()
         },
         onListenRetry = {
             // Whatever is still standing there goes first: a second attempt that started while the
@@ -391,6 +409,7 @@ private fun AssistantContent(
     onSelectFilter: (String?) -> Unit,
     onListenCancel: () -> Unit,
     onListenAccept: () -> Unit,
+    onListenSend: () -> Unit,
     onListenRetry: () -> Unit,
     onSuggestionClick: (AssistantSuggestion) -> Unit,
     onChipClick: (AssistantChip) -> Unit,
@@ -723,11 +742,14 @@ private fun AssistantContent(
             val bottomRow: @Composable (Modifier) -> Unit = { rowModifier ->
                 if (state.isListening) {
                     AssistantVoiceOverlay(
+                        typed = state.input,
                         transcript = state.transcript,
                         status = state.voice,
                         level = state.voiceLevel,
+                        isClosing = state.isDictationClosing,
                         onCancel = onListenCancel,
                         onAccept = onListenAccept,
+                        onSend = onListenSend,
                         onRetry = onListenRetry,
                         contentMaxWidth = fieldMaxWidth,
                         modifier = rowModifier
@@ -828,6 +850,7 @@ private fun AssistantScreenPreview() {
             onSelectFilter = {},
             onListenCancel = {},
             onListenAccept = {},
+            onListenSend = {},
             onListenRetry = {},
             onSuggestionClick = {},
             onChipClick = {},

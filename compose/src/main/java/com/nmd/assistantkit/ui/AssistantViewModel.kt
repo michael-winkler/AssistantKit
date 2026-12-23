@@ -10,6 +10,7 @@ import com.nmd.assistantkit.core.AssistantContextResolver
 import com.nmd.assistantkit.core.AssistantConversation
 import com.nmd.assistantkit.core.AssistantDetail
 import com.nmd.assistantkit.core.AssistantDialogue
+import com.nmd.assistantkit.core.AssistantDictation
 import com.nmd.assistantkit.core.AssistantDoubt
 import com.nmd.assistantkit.core.AssistantEngine
 import com.nmd.assistantkit.core.AssistantHistoryLine
@@ -563,16 +564,15 @@ class AssistantViewModel : ViewModel() {
         handle(text)
     }
 
-    /**
-     * Speech input has started.
-     *
-     * The state is set **here** and not in the screen, so that a rotation while listening does not
-     * drop the mode: the screen's launcher is gone after it, the ViewModel is not.
-     */
+    /** Whether the running dictation is sent as soon as it is complete - see [onListenClose]. */
+    private var sendsDictation = false
+
+    /** Speech input has started. What stands in the field stays; the dictation joins on to it. */
     fun onListenStart() = _state.update {
         it.copy(
             isListening = true,
             transcript = "",
+            isDictationClosing = false,
             voice = AssistantVoiceStatus.LISTENING,
             voiceLevel = 0f
         )
@@ -584,13 +584,29 @@ class AssistantViewModel : ViewModel() {
     /** What has been understood so far, while it is still being said. */
     fun onTranscript(text: String) = _state.update { it.copy(transcript = text) }
 
-    /** The recogniser has finished. What it heard now waits for a yes. */
-    fun onListenDone(text: String) = _state.update {
-        it.copy(
-            transcript = text,
-            voice = AssistantVoiceStatus.HEARD,
-            voiceLevel = 0f
-        )
+    /**
+     * The person is done speaking. The last words are still on their way - [onListenDone] brings
+     * them, and only then is the dictation taken over.
+     *
+     * @param send whether it is to be sent as it is, or put into the field to be read first.
+     */
+    fun onListenClose(send: Boolean) {
+        sendsDictation = send
+        _state.update { it.copy(isDictationClosing = true, voiceLevel = 0f) }
+    }
+
+    /**
+     * The dictation is over, and this is all of it.
+     *
+     * It joins what was typed before, in the field, as if it had been typed as well: a misheard
+     * word is put right there with a tap instead of saying the whole sentence again. Sent at once
+     * only when the person asked for that; a dictation that ended by itself never is.
+     */
+    fun onListenDone(text: String) {
+        val send = sendsDictation
+        _state.update { it.copy(input = AssistantDictation.join(it.input, text)) }
+        onListenCancel()
+        if (send) onSend()
     }
 
     /**
@@ -603,6 +619,7 @@ class AssistantViewModel : ViewModel() {
         it.copy(
             isListening = true,
             transcript = "",
+            isDictationClosing = false,
             voice = AssistantVoiceStatus.FAILED,
             voiceLevel = 0f
         )
@@ -623,21 +640,28 @@ class AssistantViewModel : ViewModel() {
         )
     }
 
-    /** Dropped. Nothing of it is kept. */
-    fun onListenCancel() = _state.update {
-        it.copy(
-            isListening = false,
-            transcript = "",
-            voice = AssistantVoiceStatus.LISTENING,
-            voiceLevel = 0f
-        )
+    /** Dropped. Nothing of it is kept; what was typed before still stands in the field. */
+    fun onListenCancel() {
+        sendsDictation = false
+        _state.update {
+            it.copy(
+                isListening = false,
+                transcript = "",
+                isDictationClosing = false,
+                voice = AssistantVoiceStatus.LISTENING,
+                voiceLevel = 0f
+            )
+        }
     }
 
-    /** Taken over - what was heard now takes the way of a typed sentence. */
-    fun onListenAccept() {
-        val text = _state.value.transcript.trim()
-        onListenCancel()
-        if (text.isNotBlank()) handle(text)
+    /**
+     * The screen is going away while somebody is speaking - turned, or left for another app. The
+     * microphone goes with it, and what was understood by then is kept in the field.
+     */
+    fun onListenInterrupted() {
+        if (!_state.value.isListening) return
+        sendsDictation = false
+        onListenDone(_state.value.transcript)
     }
 
     /** A suggestion from the welcome pane. */

@@ -118,9 +118,10 @@ private val InputFieldPadding = 12.dp
  * **Otherwise it stays quiet.** While typing, the pill carries a brand-green edge, at rest the
  * usual grey one. A glow that runs all the time is decoration after two minutes.
  *
- * **One control instead of three.** Microphone and send sit *inside* the pill. As long as nothing
- * has been typed the microphone stands there, as soon as something has, send does. Without speech
- * recognition on the device the microphone is absent altogether.
+ * **One place for the main control.** As long as nothing has been typed the microphone stands beside
+ * the pill, as soon as something has, send does - and the microphone moves into the pill, small,
+ * for whoever wants to say the rest. Without speech recognition on the device it is absent
+ * altogether.
  *
  * **Why `BasicTextField` and not the app's wrapper.** The border here belongs to the pill. An
  * outlined text field would bring its own - two borders inside each other - and its floating
@@ -305,6 +306,23 @@ fun AssistantInputBar(
                         // button does, and emptied, the field keeps the focus for the next words
                         // (B24).
                         if (canClear) {
+                            // Half a sentence typed and the rest spoken: the dictation joins on to
+                            // what stands here (see [AssistantVoiceOverlay]).
+                            if (canSpeak) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.Bottom)
+                                        .padding(bottom = 2.dp)
+                                ) {
+                                    AssistantRoundIconButton(
+                                        imageVector = Icons.Rounded.Mic,
+                                        contentDescription = stringResource(R.string.assistant_action_speak),
+                                        onClick = onSpeak,
+                                        containerColor = assistantFieldActionColor
+                                    )
+                                }
+                            }
+
                             // The box carries the place in the row: the button's own modifier ends
                             // up inside its tooltip, where a row alignment means nothing.
                             Box(

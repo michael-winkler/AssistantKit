@@ -168,12 +168,12 @@
     <string name="assistant_help_q_data">Jakie dane widzi asystent?</string>
     <string name="assistant_help_a_data">Tylko to, co mu powiesz, oraz to, co pobierze z backendu na potrzeby Twojego zapytania. Twoje dane opuszczają urządzenie tylko wtedy, gdy wysyła je konkretna operacja.</string>
     <string name="assistant_help_q_voice">Czy mogę pytać głosem?</string>
-    <string name="assistant_help_a_voice">Tak, przez mikrofon po prawej stronie pola wpisywania. Najpierw widzisz, co zostało rozpoznane, i to potwierdzasz – nic nie jest wysyłane niewidocznie.</string>
+    <string name="assistant_help_a_voice">Tak, przez mikrofon w polu wpisywania. Mów spokojnie, pauza niczego nie kończy. Haczyk wstawia rozpoznany tekst do pola, gdzie możesz go poprawić, strzałka wysyła go od razu.</string>
     <string name="assistant_help_q_undo">Czy mogę coś cofnąć?</string>
     <string name="assistant_help_a_undo">Przed wykonaniem zawsze: dotknij wiersza podsumowania, aby go zmienić, albo przerwij operację. Później obowiązuje to, na co pozwala dany moduł.</string>
     <string name="assistant_help_show_functions">Zobacz wszystkie funkcje</string>
     <string name="assistant_action_help">Pomoc</string>
-    <string name="assistant_voice_heard">Dotknij, aby wysłać</string>
+    <string name="assistant_voice_take">Wstaw do pola wpisywania</string>
     <string name="assistant_voice_failed">Nie zrozumiałem</string>
     <string name="assistant_voice_denied">Brak dostępu do mikrofonu</string>
     <string name="assistant_voice_retry">Jeszcze raz</string>
