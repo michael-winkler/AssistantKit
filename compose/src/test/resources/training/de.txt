@@ -499,7 +499,7 @@ Ich hätte gern {eine neue Aufgabe|einen Punkt auf der Liste} {angelegt|eingetra
 Wäre {nett|super}, wenn du {das|Fenster putzen} {auf die Liste|in die Aufgaben} {setzt|schreibst}
 {Ergänze|Erweitere} {die|meine} {Aufgaben|To-do-Liste} um {Rasen mähen|Hecke schneiden|Altpapier}
 {Auf|Für} die {Liste|To-do-Liste}{: | }{Brot backen|Briefmarken kaufen}
-{Notier|Schreib} {mir |}als {To-do|Aufgabe}{, dass| }{ich die Garage aufräume|das Abo kündigen}
+{Notier|Schreib} {mir |}als {To-do|Aufgabe}{, dass | }{ich die Garage aufräume|das Abo kündigen}
 
 ## task_open
 Könnten Sie mir {die|meine} offenen Aufgaben {zeigen|nennen}
@@ -643,7 +643,7 @@ Würden Sie mir meine Nachrichten zeigen
 {Schick|Sende} {eine Nachricht|eine SMS} an {Papa|Lisa|die Gruppe|den Vermieter}
 {Sag|Teil} {Tom|Oma|der Nachbarin} {per Nachricht |}{Bescheid|mit}, dass {ich gleich da bin|es später wird|alles gut ist}
 {Neue|Eine} Nachricht {an|für} {Max|Julia|die Familie}{: | }{Bin in zehn Minuten da|Bitte Brot mitbringen|Danke}
-{Antworte|Antwort} {Anna|Peter|meiner Schwester}{, dass| }{ich zusage|morgen passt|ich anrufe}
+{Antworte|Antwort} {Anna|Peter|meiner Schwester}{, dass | }{ich zusage|morgen passt|ich anrufe}
 Kannst du {Lena|meinem Mann|der Gruppe} schreiben, dass {ich mich verspäte|das Essen fertig ist}
 Ich {will|möchte} {Felix|meiner Mutter|dem Trainer} {etwas|was} schreiben
 {Nachricht|SMS|Text} {an|für} {Ben|Sophie|Opa} {verfassen|schreiben|schicken}

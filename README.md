@@ -77,7 +77,7 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
 
 ## 🧠 What it knows
 
-No neural network and no server - the knowledge lives in the library, counted on every test run
+No server and nothing to download - the knowledge lives in the library, counted on every test run
 against a neutral reference catalogue of 81 skills in 23 areas (notes, reminders, calendar, tasks,
 contacts, messages, documents, settings and more), about 33,000 training sentences and a corpus of
 real sentences.
@@ -87,20 +87,20 @@ stand for one another.
 
 | Language | Verb words | Keywords (expanded) | Model parameters |
 |---|---|---|---|
-| German | 160 | 4016 | 808560 |
-| English | 94 | 2082 | 808560 |
-| Polish | 153 | 2319 | 808560 |
-| Czech | 130 | 2064 | 808560 |
-| **All four** | **537** | **10481** | **3234240** |
+| German | 160 | 4034 | 1617504 |
+| English | 94 | 2102 | 1617504 |
+| Polish | 153 | 2335 | 1617504 |
+| Czech | 130 | 2078 | 1617504 |
+| **All four** | **537** | **10549** | **6470016** |
 
 - **Verb words** - the words of the action groups (create, show, open, search, cancel, ...) the
   library reads a sentence with; your keywords only name the subject.
 - **Keywords (expanded)** - what the reference catalogue's keywords grow to once subjects and verb
   groups are combined.
-- **Model parameters** - **3,234,240 in all**, four languages of 808,560 each. They are the weights
-  of the on-device intent model: three small networks over word, character and word-pair pieces
-  with one gated layer, trained from other seeds when the index is built and averaged. Its size is
-  fixed; your own catalogue and its `trainingRes` sentences are what it learns from. Each
+- **Model parameters** - **6,470,016 in all**, four languages of 1,617,504 each. They are the weights
+  of the on-device intent model: six small networks over word, character and word-pair pieces
+  with one gated layer, trained from other seeds when the assistant is opened and averaged. Its size
+  is fixed; your own catalogue and its `trainingRes` sentences are what it learns from. Each
   sentence's place in training hangs on the sentence itself, so a sentence more does not reshuffle
   what the others taught.
 - **Meaning vectors** - 264,833 word pieces of the Latin-script languages with a 256-wide vector
@@ -110,7 +110,13 @@ stand for one another.
   a sentence nearer to your `outOfScopeExamples` than to any skill is left alone.
   Nothing is learned or sent on the device. Distilled from
   [potion-multilingual-128M](https://huggingface.co/minishlab/potion-multilingual-128M) (MIT).
-- **Corpus** - 531 of 560 everyday sentences reach the meant skill; no category may ever drop.
+- **One decision** - once your skills are taught (six `trainingRes` sentences each on average), the
+  rules, the networks and the meaning vectors no longer take turns: every skill, and "none of
+  these", is scored from all of them at once, the way a language model picks a tool. Clear enough,
+  it acts; shared between two, it asks; mostly "none", it leaves the sentence alone. On 32,811
+  training sentences held back from the model it acts rightly on 81 % and wrongly on 6 %.
+- **Corpus** - 701 of 720 everyday sentences reach the meant skill, or are rightly left alone; no
+  category may ever drop.
 
 ---
 

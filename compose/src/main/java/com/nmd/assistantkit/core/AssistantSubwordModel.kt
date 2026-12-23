@@ -69,7 +69,7 @@ internal class AssistantSubwordModel private constructor(
     }
 
     /**
-     * Whether every network of the ensemble puts the same class first.
+     * Whether the networks of the ensemble put the same class first - all of them but one at most.
      *
      * The mean of the shares can stand above a threshold while the networks point at three
      * different classes - each half sure of its own. That is not knowledge, it is the average of
@@ -78,13 +78,22 @@ internal class AssistantSubwordModel private constructor(
      */
     fun agreed(words: List<String>): Boolean {
         if (words.isEmpty() || classes == 0 || others.isEmpty()) return true
+        // Half a vote of room: a sum of sixths is not exactly five sixths.
+        return votes(words).max() > (others.size - 0.5f) / (1 + others.size)
+    }
+
+    /** For every class the share of the networks that put it first; empty without any word. */
+    fun votes(words: List<String>): FloatArray {
+        if (words.isEmpty() || classes == 0) return FloatArray(0)
         val features = features(words)
         val pass = Pass(classes)
-        val firsts = (listOf(this) + others).map { member ->
+        val result = FloatArray(classes)
+        val members = listOf(this) + others
+        members.forEach { member ->
             member.forward(features, pass)
-            pass.shares.indices.maxByOrNull { pass.shares[it] }
+            result[pass.shares.indices.maxBy { pass.shares[it] }] += 1f / members.size
         }
-        return firsts.distinct().size == 1
+        return result
     }
 
     /** Everything one sentence computes on its way through, kept for the way back. */
@@ -147,6 +156,8 @@ internal class AssistantSubwordModel private constructor(
     /** One step of learning on one sentence: the way back through [forward], then the update. */
     private fun learn(features: IntArray, label: Int, rate: Float, pass: Pass, work: Work) {
         forward(features, pass)
+        // What it already knows teaches it nothing: the way back is most of the work of a step.
+        if (pass.shares[label] > KNOWN) return
         val delta = pass.shares
         delta[label] -= 1f
 
@@ -234,8 +245,27 @@ internal class AssistantSubwordModel private constructor(
         private const val CLASS_SALT = 1_000_003L
 
         /** How many networks the ensemble averages. */
-        private const val MEMBERS = 3
+        private const val MEMBERS = 6
         private const val MEMBER_SALT = 7_919L
+
+        /**
+         * The share of its words a sentence loses each time it is learnt.
+         *
+         * A class whose sentences all carry one telling word is recognised by that word and by
+         * nothing else - and lost as soon as somebody says it another way. With a word missing
+         * here and there the networks have to learn from the others too. The way large networks
+         * are kept from learning by heart (dropout), applied to words.
+         */
+        private const val WORD_DROPOUT = 0.15f
+
+        /**
+         * How sure of a sentence a network is when it passes it over. A quarter of the training
+         * time, and the held-out readings are the same.
+         */
+        private const val KNOWN = 0.99f
+
+        /** From how many words on a sentence can spare one. */
+        private const val MIN_DROPOUT_WORDS = 3
 
         /**
          * Learns from the sentences of every class.
@@ -270,7 +300,7 @@ internal class AssistantSubwordModel private constructor(
                 classes = classes
             )
             val samples = documents.flatMapIndexed { k, sentences ->
-                sentences.filter { it.isNotEmpty() }.map { Sample(features(it), k, key(it, k, seed)) }
+                sentences.filter { it.isNotEmpty() }.map { Sample(it, features(it), k, key(it, k, seed)) }
             }
             if (samples.isEmpty() || classes == 0) return model
 
@@ -281,15 +311,27 @@ internal class AssistantSubwordModel private constructor(
             var step = 0
             repeat(EPOCHS) { epoch ->
                 samples.sortedBy { mix(it.key + epoch * EPOCH_SALT) }.forEach { sample ->
-                    model.learn(sample.features, sample.label, rate(step, total, warmup), pass, work)
+                    model.learn(heard(sample, epoch), sample.label, rate(step, total, warmup), pass, work)
                     step++
                 }
             }
             return model
         }
 
-        /** One sentence to learn: its slots, its class and where it stands in every epoch. */
-        private class Sample(val features: IntArray, val label: Int, val key: Long)
+        /** One sentence to learn: its words, their slots, its class and where it stands in every epoch. */
+        private class Sample(val words: List<String>, val features: IntArray, val label: Int, val key: Long)
+
+        /**
+         * The slots of a sentence as it is learnt in this [epoch] - some of its words left out (see
+         * [WORD_DROPOUT]). Which ones hangs on the sentence and the epoch alone, so the training
+         * stays the same from one run to the next.
+         */
+        private fun heard(sample: Sample, epoch: Int): IntArray {
+            if (sample.words.size < MIN_DROPOUT_WORDS) return sample.features
+            val random = Random(mix(sample.key + epoch))
+            val kept = sample.words.filter { random.nextFloat() >= WORD_DROPOUT }
+            return if (kept.isEmpty() || kept.size == sample.words.size) sample.features else features(kept)
+        }
 
         /**
          * **Where a sentence stands depends on the sentence alone.** Every epoch orders the

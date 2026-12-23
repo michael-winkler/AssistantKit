@@ -42,4 +42,28 @@ class AssistantSubwordModelTest {
             assertEquals("$words", was, now)
         }
     }
+
+    /**
+     * Words are left out while learning, and which ones hangs on the sentence and never on chance:
+     * the same catalogue must read a sentence the same way on every phone and after every start.
+     */
+    @Test
+    fun `learning twice gives the same model`() {
+        val once = AssistantSubwordModel.train(documents)
+        val again = AssistantSubwordModel.train(documents)
+
+        probes.forEach { words ->
+            assertArrayEquals(once.probabilities(words), again.probabilities(words), 0.0)
+            assertArrayEquals(once.votes(words), again.votes(words), 0f)
+        }
+    }
+
+    @Test
+    fun `every network has one vote`() {
+        val model = AssistantSubwordModel.train(documents)
+
+        probes.forEach { words -> assertEquals("$words", 1f, model.votes(words).sum(), 1e-5f) }
+        assertEquals("a sentence of the catalogue is no matter of opinion", 1f, model.votes(documents[0][0]).max(), 1e-5f)
+        assertEquals(0, model.votes(emptyList()).size)
+    }
 }

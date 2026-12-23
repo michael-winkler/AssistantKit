@@ -219,6 +219,13 @@ class AssistantViewModel : ViewModel() {
             it.copy(starters = starterSuggestions(), history = history.read())
         }
 
+        // The models learn while the welcome pane is read and the first sentence is typed or spoken,
+        // instead of after it. A moment later, so that the screen has moved in by then.
+        viewModelScope.launch(Dispatchers.Default) {
+            delay(WARM_UP_MILLIS.milliseconds)
+            index.warmUp()
+        }
+
         // While this conversation is still empty, a conversation left behind - now or a moment
         // later - is taken up (see AssistantLeftConversation.left).
         viewModelScope.launch {
@@ -2360,6 +2367,9 @@ class AssistantViewModel : ViewModel() {
          * text reads as an answer.
          */
         const val THINKING_MILLIS = 260L
+
+        /** How long the screen has to itself before the models start learning. */
+        const val WARM_UP_MILLIS = 600L
 
         /** After this many failed attempts the way leads into the catalogue. */
         const val MISSES_BEFORE_FALLBACK = 2

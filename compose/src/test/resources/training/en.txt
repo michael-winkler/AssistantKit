@@ -588,7 +588,7 @@ Would you show me my messages
 Send {a message|a text} to {dad|Lisa|the group|the landlord}
 {Tell|Let} {Tom|grandma|the neighbour} know {by text |}that {I'm almost there|it'll be late|all is fine}
 {New|A new} message {to|for} {Max|Julia|the family}{: | }{be there in ten|please bring bread|thanks}
-{Reply to|Answer} {Anna|Peter|my sister}{ that| }{I'm in|tomorrow works|I'll call}
+{Reply to|Answer} {Anna|Peter|my sister}{ that | }{I'm in|tomorrow works|I'll call}
 Can you text {Lena|my husband|the group} that {I'm running late|dinner is ready}
 I want to write {something|a message} to {Felix|my mother|the coach}
 {Write|Compose|Send} a {message|text} {to|for} {Ben|Sophie|grandpa}

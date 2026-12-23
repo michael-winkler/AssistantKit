@@ -1,0 +1,206 @@
+package com.nmd.assistantkit.core
+
+import kotlin.math.exp
+import kotlin.math.ln
+
+/**
+ * Which skill a sentence means, decided from **everything** that is known about it at once.
+ *
+ * **Why one decision instead of a row of them.** The rules, the learned networks and the meaning
+ * vectors each read a sentence in their own way, and each is right where another is wrong. Asked
+ * one after another, the first to find anything had the say, and what the others knew was only
+ * heard at a few guarded doors. A language model choosing a tool does it differently: every tool
+ * gets a score from the whole context, the scores become likelihoods that sum to one (softmax), and
+ * "none of these" stands among them as a choice of its own. That is what happens here, with the
+ * three readings and the grammar of the sentence as the context.
+ *
+ * **What comes out can be compared.** A likelihood says when to act, when to ask between the two or
+ * three that share it, and when the sentence is not for this app - three cut-offs on one scale
+ * instead of a threshold per reading.
+ *
+ * **Where the weights come from.** Fitted once, offline, on the sentences of the trainer that the
+ * networks had not learnt, in all four languages and with little and much training, then written
+ * down in [Evidence] (`AssistantDecisionFitTest` does it again). They weigh **kinds of
+ * evidence**, never a word or a skill, so they hold for a catalogue nobody has seen. Fitted on
+ * three languages they read the fourth as well as when it was among them.
+ *
+ * **What it may not do** is settled by the engine around it: a refusal, a contradiction and a
+ * question about one's own state never reach this, and what a sentence would write is asked
+ * about before it happens.
+ */
+internal object AssistantDecision {
+
+    /**
+     * What is known about one sentence.
+     *
+     * @property ruled the reading of the rules alone.
+     * @property points the points the rules gave, by skill id.
+     * @property opinion what the networks say.
+     * @property near how near the sentence is in meaning to each skill, by its id.
+     * @property outside how likely the words are from outside the app ([AssistantScopeModel]).
+     * @property outsideNear how near the sentence is in meaning to the nearest outside example.
+     * @property unknown whether it carries a word no skill was taught.
+     */
+    class Context(
+        val ruled: AssistantUnderstanding,
+        val points: Map<String, Int>,
+        val opinion: AssistantIntentModel.Opinion,
+        val near: Map<String, Float>,
+        val meaning: AssistantMeaning,
+        val outside: Double,
+        val outsideNear: Float,
+        val unknown: Boolean
+    ) {
+        val isQuestion: Boolean = meaning.isQuestion || meaning.asksYesNo
+        val makes: Boolean = meaning.categories.any { it in MAKING }
+        val shows: Boolean = meaning.categories.any { it in SHOWING }
+
+        /** The skills the rules wanted to ask about. */
+        val asked: Set<String> = when (ruled) {
+            is AssistantUnderstanding.NeedsClarification -> ruled.candidates.map { it.id }.toSet()
+            is AssistantUnderstanding.Unclear ->
+                if (ruled.nearMiss) ruled.suggestions.map { it.id }.toSet() else emptySet()
+            else -> emptySet()
+        }
+        val mostPoints: Float = (points.values.maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
+        val leastNear: Float = near.values.minOrNull() ?: 0f
+    }
+
+    /**
+     * One kind of evidence and how much it weighs.
+     *
+     * The first group speaks for a skill, the second for "none of these". Everything measured runs
+     * from about 0 to 1, so the weights can be read against each other.
+     */
+    enum class Evidence(val weight: Float) {
+
+        /** How likely the networks find the skill. */
+        NETWORKS(3.16f),
+
+        /** How many of the networks put it first - one mind or an average of guesses. */
+        VOTES(2.63f),
+
+        /** How near the sentence is to it in meaning. */
+        MEANING(2.8f),
+
+        /** Its points from the rules, beside those of the best. */
+        POINTS_BESIDE_BEST(1.15f),
+
+        /** Its points from the rules, as such. */
+        POINTS(1.35f),
+
+        /** The rules would have carried it out - as sure as they were. */
+        RULED(0.83f),
+
+        /** The rules would have asked about it. */
+        ASKED(0.83f),
+
+        /** It only opens a screen, and something is to be made. */
+        MAKES_AND_OPENS(-0.67f),
+
+        /** It opens a screen, and something is to be shown. */
+        SHOWS_AND_OPENS(1.25f),
+
+        /** It writes, and the sentence is a question. */
+        ASKS_AND_WRITES(-1.31f),
+
+        /** It only opens a screen, and a day was said: a screen has no use for it. */
+        DAY_AND_OPENS(-1.59f),
+
+        /** What "none of these" has before anything is known. */
+        NONE(2.37f),
+
+        /** How likely the networks find the sentence to be from outside - a class they learnt. */
+        NONE_NETWORKS(2.03f),
+        NONE_VOTES(1.41f),
+
+        /** The same from the words alone ([AssistantScopeModel]). */
+        NONE_WORDS(0.38f),
+
+        /** How near the sentence is in meaning to one nobody asks this app. */
+        NONE_MEANING(2.45f),
+
+        /** The rules understood nothing. */
+        NONE_UNCLEAR(0.86f),
+
+        /** It carries a word no skill was taught. */
+        NONE_UNKNOWN(1.87f),
+
+        /** It is a question - most of what is asked in the world is not for this app. */
+        NONE_ASKS(0.18f)
+    }
+
+    /** How likely each of [skills] is, in their order, and behind them how likely none of them is. */
+    fun weigh(skills: List<AssistantSkill>, context: Context): FloatArray {
+        val scores = (skills.map { evidenceOf(it, context) } + evidenceOfNone(context)).map { row ->
+            var sum = 0f
+            for (i in row.indices) sum += row[i] * WEIGHTS[i]
+            sum
+        }
+        val top = scores.max()
+        val shares = FloatArray(scores.size) { exp(scores[it] - top) }
+        val total = shares.sum()
+        return FloatArray(shares.size) { shares[it] / total }
+    }
+
+    /** What speaks for one skill, in the order of [Evidence]. */
+    fun evidenceOf(skill: AssistantSkill, context: Context): FloatArray {
+        val row = FloatArray(Evidence.entries.size)
+        val points = context.points[skill.id] ?: 0
+        row[Evidence.NETWORKS] = share(context.opinion.shares[skill.id] ?: 0.0)
+        row[Evidence.VOTES] = context.opinion.votes[skill.id] ?: 0f
+        row[Evidence.MEANING] = context.near[skill.id] ?: context.leastNear
+        row[Evidence.POINTS_BESIDE_BEST] = points / context.mostPoints
+        row[Evidence.POINTS] = minOf(points, MANY_POINTS).toFloat() / MANY_POINTS
+        (context.ruled as? AssistantUnderstanding.Act)?.takeIf { it.skill.id == skill.id }
+            ?.let { row[Evidence.RULED] = it.confidence }
+        if (skill.id in context.asked) row[Evidence.ASKED] = 1f
+        if (skill.ability == AssistantAbility.OPEN) {
+            if (context.makes) row[Evidence.MAKES_AND_OPENS] = 1f
+            if (context.shows) row[Evidence.SHOWS_AND_OPENS] = 1f
+        }
+        if (skill.ability == AssistantAbility.OPEN && AssistantSemanticCategory.DATE in context.meaning) {
+            row[Evidence.DAY_AND_OPENS] = 1f
+        }
+        if (skill.writes && context.isQuestion) row[Evidence.ASKS_AND_WRITES] = 1f
+        return row
+    }
+
+    /** What speaks for "none of these" - a choice of its own, not what is left over. */
+    fun evidenceOfNone(context: Context): FloatArray {
+        val row = FloatArray(Evidence.entries.size)
+        val outside = context.outside.coerceIn(LEAST_SHARE, 1 - LEAST_SHARE)
+        row[Evidence.NONE] = 1f
+        row[Evidence.NONE_NETWORKS] = share(context.opinion.outside)
+        row[Evidence.NONE_VOTES] = context.opinion.outsideVotes
+        row[Evidence.NONE_WORDS] = (ln(outside / (1 - outside)) / SPREAD).toFloat()
+        row[Evidence.NONE_MEANING] = context.outsideNear
+        if (context.ruled is AssistantUnderstanding.Unclear) row[Evidence.NONE_UNCLEAR] = 1f
+        if (context.unknown) row[Evidence.NONE_UNKNOWN] = 1f
+        if (context.isQuestion) row[Evidence.NONE_ASKS] = 1f
+        return row
+    }
+
+    private operator fun FloatArray.set(evidence: Evidence, value: Float) = set(evidence.ordinal, value)
+
+    private val WEIGHTS = FloatArray(Evidence.entries.size) { Evidence.entries[it].weight }
+
+    /** A likelihood on a scale where ten times less likely is always the same step; 0 to 1. */
+    private fun share(value: Double): Float = (1 + ln(value.coerceAtLeast(LEAST_SHARE)) / SPREAD).toFloat()
+
+    /** The verbs that ask for something to be made or changed. */
+    private val MAKING = setOf(
+        AssistantSemanticCategory.CREATE, AssistantSemanticCategory.REQUEST, AssistantSemanticCategory.TAKE,
+        AssistantSemanticCategory.COPY, AssistantSemanticCategory.REPORT, AssistantSemanticCategory.CHANGE,
+        AssistantSemanticCategory.START
+    )
+
+    private val SHOWING = setOf(AssistantSemanticCategory.SHOW, AssistantSemanticCategory.OPEN)
+
+    /** Below this a likelihood says no more than "hardly". */
+    private const val LEAST_SHARE = 1e-3
+    private val SPREAD = -ln(LEAST_SHARE)
+
+    /** From here on more points say nothing more. */
+    private const val MANY_POINTS = 20
+}

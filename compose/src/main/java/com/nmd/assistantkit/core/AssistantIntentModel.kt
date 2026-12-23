@@ -21,7 +21,8 @@ internal class AssistantIntentModel private constructor(
     private val ignored: Set<String>,
     private val vocabulary: Set<String>,
     private val ranking: AssistantSubwordModel,
-    private val meanings: Array<FloatArray>
+    private val meanings: Array<FloatArray>,
+    private val isTaught: Boolean
 ) {
 
     /**
@@ -95,13 +96,60 @@ internal class AssistantIntentModel private constructor(
      * equally likely - closer than [gap].
      */
     fun tied(query: String, parameterWords: Set<String>, gap: Double): Boolean {
-        val shares = ranking.probabilities(read(query, parameterWords)).sortedDescending()
+        val shares = shares(query, parameterWords).sortedDescending()
         return shares.size >= 2 && shares[0] - shares[1] < gap
     }
 
-    /** The words the ranking network reads for [query]. */
-    private fun read(query: String, parameterWords: Set<String>): List<String> =
-        AssistantEngine.tokenize(query).filterNot { it in parameterWords }
+    /** The shares of the skills alone, summing to one: what the outside class holds is shared out. */
+    private fun shares(query: String, parameterWords: Set<String>): DoubleArray {
+        val all = ranking.probabilities(read(query, parameterWords))
+        if (all.size <= classes.size) return all
+        val inside = all.copyOf(classes.size)
+        val total = inside.sum().coerceAtLeast(MIN_INSIDE)
+        return DoubleArray(inside.size) { inside[it] / total }
+    }
+
+    /**
+     * What the networks say about [query], every gate aside - for [AssistantDecision], which weighs
+     * it against everything else that is known about the sentence.
+     */
+    fun opinion(query: String, parameterWords: Set<String>): Opinion {
+        val words = read(query, parameterWords)
+        val shares = ranking.probabilities(words)
+        val votes = ranking.votes(words)
+        if (shares.isEmpty()) return Opinion(emptyMap(), emptyMap(), 0.0, 0f)
+        return Opinion(
+            shares = classes.indices.associate { classes[it].skill.id to shares[it] },
+            votes = classes.indices.associate { classes[it].skill.id to votes[it] },
+            outside = shares.getOrElse(classes.size) { 0.0 },
+            outsideVotes = votes.getOrElse(classes.size) { 0f }
+        )
+    }
+
+    /**
+     * @property shares how likely each skill is, by its id. With [outside] they sum to one.
+     * @property votes the share of the networks that put the skill first.
+     * @property outside how likely the sentence is from outside the app.
+     * @property outsideVotes the share of the networks that say so.
+     */
+    data class Opinion(
+        val shares: Map<String, Double>,
+        val votes: Map<String, Float>,
+        val outside: Double,
+        val outsideVotes: Float
+    )
+
+    /**
+     * The words the ranking network reads for [query].
+     *
+     * A network taught whole sentences has learnt what a day or a "nicht" does in one - "Was habe
+     * ich morgen" asks for the appointments, "Was habe ich noch" for the tasks - and reads them
+     * all. One that knows keywords alone has never seen such a word and would only stumble over it.
+     */
+    private fun read(query: String, parameterWords: Set<String>): List<String> {
+        val words = AssistantEngine.tokenize(query)
+        return if (isTaught) words else words.filterNot { it in parameterWords }
+    }
 
     /**
      * Whether the networks behind the ranking agree on what comes first for [query] - see
@@ -141,7 +189,7 @@ internal class AssistantIntentModel private constructor(
         // The order of the classes comes from the pieces of the whole sentence, its small words
         // and pairs included - see [AssistantSubwordModel]; the checks above and below decide
         // whether there is a reading at all.
-        val shares = ranking.probabilities(read(query, parameterWords))
+        val shares = shares(query, parameterWords)
         if (shares.size != classes.size) return emptyList()
 
         return classes.mapIndexedNotNull { k, intent ->
@@ -195,13 +243,22 @@ internal class AssistantIntentModel private constructor(
         private const val MIN_FAMILIARITY = 0.4
         private const val MIN_SUPPORT = 0.15
 
+        /** Keeps [shares] from dividing by nothing when the outside class holds it all. */
+        private const val MIN_INSIDE = 1e-6
+
         /** The support a sentence of a single content word needs - see [predict]. */
         private const val MIN_SINGLE_WORD_SUPPORT = 0.65
 
+        /**
+         * @param outside sentences from outside the app. They become a class of their own in the
+         * ranking network - "none of these" is then something it learnt and not only what is left
+         * when nothing fits. Empty for a catalogue that was taught keywords and no sentences.
+         */
         fun train(
             entries: List<AssistantSkillEntry>,
             stopWords: Set<String>,
-            commandWords: Set<String>
+            commandWords: Set<String>,
+            outside: List<String> = emptyList()
         ): AssistantIntentModel {
             val ignored = (stopWords + commandWords).flatMap(AssistantEngine::tokenize).toSet()
             val documents = entries.associate { entry ->
@@ -241,7 +298,10 @@ internal class AssistantIntentModel private constructor(
                 taught.map { entry ->
                     (entry.trainingPhrases + entry.title + entry.description).map(AssistantEngine::tokenize)
                         .filter { it.isNotEmpty() }.distinct()
-                }
+                } + listOfNotNull(
+                    outside.map(AssistantEngine::tokenize).filter { it.isNotEmpty() }.distinct()
+                        .takeIf { it.isNotEmpty() && taught.isNotEmpty() }
+                )
             )
             // What each class means: the mean vector of its sentences (see [AssistantVectors]).
             val meanings = taught.map { entry ->
@@ -254,7 +314,7 @@ internal class AssistantIntentModel private constructor(
                 if (length > 0f) for (d in sum.indices) sum[d] /= length
                 sum
             }.toTypedArray()
-            return AssistantIntentModel(classes, excluded, vocabulary, ranking, meanings)
+            return AssistantIntentModel(classes, excluded, vocabulary, ranking, meanings, isTaught = outside.isNotEmpty())
         }
 
         private fun tokens(text: String, ignored: Set<String>): List<String> =

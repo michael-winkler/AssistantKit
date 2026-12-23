@@ -119,7 +119,22 @@ data class AssistantIndex(
 
     /** Built once per index, including copies after a catalogue or language change. */
     internal val intentModel: AssistantIntentModel by lazy {
-        AssistantIntentModel.train(skills, stopWords, commandWords)
+        AssistantIntentModel.train(skills, stopWords, commandWords, if (isTaught) outOfScopeExamples else emptyList())
+    }
+
+    /**
+     * Whether the skills were taught whole sentences ([AssistantSkill.trainingRes]) and not only
+     * their keywords - [LESSONS] each on average.
+     *
+     * The networks learn how people ask from sentences, not from keywords. Without them the rules
+     * read better than anything learned, and have the first word; with them everything that is
+     * known is weighed together ([AssistantDecision]).
+     */
+    internal val isTaught: Boolean by lazy {
+        skills.isNotEmpty() && skills.sumOf { entry ->
+            val keywords = entry.keywords.toSet()
+            entry.trainingPhrases.count { AssistantEngine.tokenize(it).joinToString(" ") !in keywords }
+        } >= LESSONS * skills.size
     }
 
     /** The order among the answers - see [AssistantHelpRanker]. Built once, on first use. */
@@ -143,9 +158,26 @@ data class AssistantIndex(
             .toSet()
     }
 
+    /**
+     * Learns now what the first sentence would otherwise have to wait for. Safe to call from any
+     * thread and more than once; a sentence that comes in between waits for the rest of it only.
+     */
+    internal fun warmUp() {
+        intentModel
+        scopeModel
+        outsideMeanings
+        subjects
+    }
+
     /** Without an index nothing can be matched - the screen is then still building it. */
     val isReady: Boolean
         get() = skills.isNotEmpty()
+
+    private companion object {
+
+        /** How many sentences a skill must have been taught on average - see [isTaught]. */
+        const val LESSONS = 6
+    }
 }
 
 /**
@@ -624,6 +656,15 @@ object AssistantEngine {
     /** What a learned writing action reports: under [AssistantPolicy.SURE], so it is confirmed. */
     private const val LEARNED_WRITE_CONFIDENCE = 0.45f
 
+    /** From how likely on a skill is carried out: likelier than all the others together. */
+    private const val DECIDED = 0.5f
+
+    /** How likely it has to be that the sentence is for this app at all before it is asked back. */
+    private const val WORTH_ASKING = 0.3f
+
+    /** From how likely on a skill is worth a button. */
+    private const val WORTH_OFFERING = 0.1f
+
     /**
      * What a word is worth that turned out to be a **date**.
      *
@@ -899,6 +940,145 @@ object AssistantEngine {
         )
     }
 
+    /** What [AssistantDecision] would weigh for [query], or `null` where the rules settle it alone. */
+    internal fun openContextOf(query: String, index: AssistantIndex, today: LocalDate): AssistantDecision.Context? {
+        val ruled = read(query, index, today, { true }) {}
+        val meaning = AssistantSemantics.read(query, index, today)
+        return if (isOpen(ruled, query, index, meaning)) contextOf(ruled, query, index, today, meaning) { true } else null
+    }
+
+    /** Everything known about [query], for [AssistantDecision] to weigh. */
+    private fun contextOf(
+        ruled: AssistantUnderstanding,
+        query: String,
+        index: AssistantIndex,
+        today: LocalDate,
+        meaning: AssistantMeaning,
+        isOffered: (AssistantSkill) -> Boolean
+    ): AssistantDecision.Context {
+        val parameters = AssistantPeriods.words(query, today) + index.negationWords
+        val vector = AssistantVectors.of(query)
+        return AssistantDecision.Context(
+            ruled = ruled,
+            points = rank(query, index, today, isOffered).associate { it.skill.id to it.points },
+            opinion = index.intentModel.opinion(query, parameters),
+            near = index.intentModel.byMeaning(query).associate { it.first.id to it.second },
+            meaning = meaning,
+            outside = index.scopeModel.outside(query),
+            outsideNear = index.outsideMeanings.maxOfOrNull { AssistantVectors.similarity(vector, it) } ?: 0f,
+            unknown = index.intentModel.abstention(query, parameters)?.startsWith(UNKNOWN_WORD) == true
+        )
+    }
+
+    /**
+     * The reading of a taught catalogue: everything known about the sentence, weighed at once (see
+     * [AssistantDecision]) - or `null` where the rules have the say alone.
+     *
+     * One scale, three answers. Likely enough, the skill is carried out - a writing one the rules
+     * did not find with a confidence that always asks first ([AssistantPolicy.SURE]). Less likely,
+     * the two or three that share the likelihood are asked about. And when "none of these" holds
+     * most of it, the sentence is not for this app, however loudly one of its words said so.
+     */
+    private fun weighed(
+        ruled: AssistantUnderstanding,
+        query: String,
+        index: AssistantIndex,
+        today: LocalDate,
+        isOffered: (AssistantSkill) -> Boolean
+    ): AssistantUnderstanding? {
+        if (!index.isTaught) return null
+        val meaning = AssistantSemantics.read(query, index, today)
+        if (!isOpen(ruled, query, index, meaning)) return null
+
+        val context = contextOf(ruled, query, index, today, meaning, isOffered)
+        val refused = meaning.refuses || meaning.contradicts || AssistantSemanticCategory.NEGATION in meaning
+        val found = (ruled as? AssistantUnderstanding.Act)?.skill
+        val skills = offered(index, isOffered).map { it.skill }.distinctBy { it.id }
+        if (skills.isEmpty()) return null
+
+        val shares = AssistantDecision.weigh(skills, context)
+        val none = shares.last()
+        val likely = skills.indices.sortedByDescending { shares[it] }
+        val best = skills[likely.first()]
+        val share = shares[likely.first()]
+
+        // What the rules found themselves has passed their checks. Anything else that writes has not:
+        // in a refusal or a question about one's own state the rules keep the say, ...
+        val isNew = best.id != found?.id
+        if (isNew && best.writes && (refused || meaning.asksState) && best.id !in context.asked) return null
+        // ... and what destroys needs a verb for it. "Erinnerungen bitte alle weg" may well mean it:
+        // it is asked, with the list beside it.
+        if (isNew && best.destroys && share >= DECIDED && !says(query, index, WRITING)) {
+            val door = skills.firstOrNull {
+                it.module == best.module && it.ability == AssistantAbility.OPEN && it.within == null
+            } ?: return null
+            return AssistantUnderstanding.NeedsClarification(
+                candidates = listOf(door, best), doubt = AssistantDoubt.AMBIGUOUS, confidence = share
+            )
+        }
+
+        if (share >= DECIDED) {
+            // The same skill by two ways. A reading becomes surer by that; what writes keeps the
+            // doubt the rules had, and is asked about where they would have asked.
+            if (!isNew && found != null) {
+                return if (best.writes) ruled else ruled.copy(confidence = maxOf(ruled.confidence, share))
+            }
+            return AssistantUnderstanding.Act(
+                skill = best,
+                alternatives = (listOfNotNull(found) + likely.drop(1).filter { shares[it] >= WORTH_OFFERING }.map { skills[it] })
+                    .distinctBy { it.id }.take(MAX_ALTERNATIVES),
+                confidence = if (best.writes) LEARNED_WRITE_CONFIDENCE else share,
+                scores = (ruled as? AssistantUnderstanding.Act)?.scores.orEmpty()
+            )
+        }
+
+        if (1f - none < WORTH_ASKING) {
+            return if (ruled is AssistantUnderstanding.Unclear && !ruled.nearMiss) ruled
+            else AssistantUnderstanding.Unclear(suggestions(offered(index, isOffered)))
+        }
+        val choices = likely.filter { shares[it] >= WORTH_OFFERING }.map { skills[it] }
+            .filterNot { it.writes && refused }.take(MAX_ALTERNATIVES)
+            .ifEmpty { return null }
+        // A choice of one is no choice: it is offered as the nearest thing there is.
+        return if (choices.size == 1) AssistantUnderstanding.Unclear(suggestions = choices, nearMiss = true)
+        else AssistantUnderstanding.NeedsClarification(
+            candidates = choices,
+            doubt = if (refused) AssistantDoubt.NEGATED else AssistantDoubt.AMBIGUOUS,
+            confidence = share
+        )
+    }
+
+    /**
+     * Whether [ruled] leaves anything to decide.
+     *
+     * What the grammar of a sentence settled stays settled: a refusal, a contradiction, a question
+     * that wants an explanation, two requests in one, a correction. A noun by itself has no context
+     * to weigh - "Alle Erinnerungen" is the list, whatever is said about them elsewhere - and small
+     * talk and sums are no requests at all. And what a "nicht" reaches is a matter of clauses: the
+     * rules follow it there, the networks only know that it was said.
+     */
+    private fun isOpen(
+        ruled: AssistantUnderstanding,
+        query: String,
+        index: AssistantIndex,
+        meaning: AssistantMeaning
+    ): Boolean {
+        val tokens = tokenize(query)
+        if (tokens.count { it !in BESIDE_A_NOUN } < 2 || smallTalk(query, index) != null) return false
+        if (CALCULATION.containsMatchIn(normalize(query)) || corrected(query, tokens, index) != null) return false
+        return when (ruled) {
+            is AssistantUnderstanding.Act ->
+                ruled.also == null && ruled.further.isEmpty() && ruled.skill.within == null &&
+                        AssistantSemanticCategory.NEGATION !in meaning
+            // Something to put down for a day, and the sentence does not say where: that is asked,
+            // however likely one of the places is.
+            is AssistantUnderstanding.NeedsClarification -> ruled.doubt == AssistantDoubt.AMBIGUOUS &&
+                    undirectedCreate(index.skills, meaning, meaning.isQuestion) == null
+            is AssistantUnderstanding.Unclear -> true
+            is AssistantUnderstanding.Explain -> false
+        }
+    }
+
     /** Whether [query] is nearer in meaning to [rather] than to [than], by more than [by]. */
     private fun meansRather(
         query: String,
@@ -1040,14 +1220,12 @@ object AssistantEngine {
         val started = System.nanoTime()
         var counted = AssistantCount()
 
+        val ruled = read(query, index, today, isOffered) { counted = it }
         // The part the rules went by is the part the model is asked about: what was said no to in
         // front of it would only lead it astray.
         val asked = corrected(query, tokenize(query), index) ?: query
-        val result = shown(
-            secondOpinion(
-                withinScope(read(query, index, today, isOffered) { counted = it }, query, index, isOffered),
-                asked, index, today, isOffered
-            ),
+        val result = weighed(ruled, query, index, today, isOffered) ?: shown(
+            secondOpinion(withinScope(ruled, query, index, isOffered), asked, index, today, isOffered),
             query, index, isOffered
         )
         val micros = (System.nanoTime() - started) / NANOS_PER_MICRO
@@ -3187,6 +3365,13 @@ object AssistantEngine {
     private val OWN = setOf(
         "mein", "meine", "meinen", "meinem", "meiner", "meines", "my", "mine",
         "moj", "moja", "moje", "moich", "moim", "mojego"
+    )
+
+    /** What stands beside a noun and adds nothing to it. */
+    private val BESIDE_A_NOUN = OWN + setOf(
+        "alle", "alles", "saemtliche", "die", "der", "das", "unsere", "bitte",
+        "all", "the", "our", "please", "wszystkie", "wszystkich", "nasze", "prosze",
+        "vsechny", "vsechna", "vsech", "nase", "prosim"
     )
 
     /** "What does it mean", in the four languages. */

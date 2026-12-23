@@ -1,6 +1,7 @@
 package com.nmd.assistantkit.core
 
 import com.nmd.assistantkit.corpus.CorpusCatalog
+import com.nmd.assistantkit.corpus.CorpusTraining
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -251,5 +252,44 @@ class AssistantCorpusRulesTest {
     fun aQuestionForANumberIsNotExplained() {
         val index = withHelp("Notizen zählen lassen", "So siehst du, wie viele Notizen du hast.")
         assertEquals(CorpusCatalog.NOTE_COUNT, actsOn("Wie viele Notizen habe ich?", index))
+    }
+
+    /** One loud word of the catalogue does not make a sentence one for this app. */
+    @Test
+    fun aWordOfTheCatalogueInASentenceFromOutsideIsNotActedOn() {
+        listOf("Wie steht der Euro zum Dollar", "Wann fährt der nächste Bus", "Spiel das neue Album von Coldplay").forEach {
+            assertFalse(it, understand(it) is AssistantUnderstanding.Act)
+        }
+    }
+
+    /** What the networks alone find is asked about before anything is written. */
+    @Test
+    fun aWritingReadingTheRulesDidNotFindIsNeverSure() {
+        val sentences = CorpusTraining.all("de").values.flatten().map { it.text }.filterIndexed { at, _ -> at % 400 == 0 }
+        assertTrue(sentences.size > 15)
+        sentences.forEach { sentence ->
+            val ruled = AssistantEngine.openContextOf(sentence, german, today)?.ruled ?: return@forEach
+            val result = understand(sentence) as? AssistantUnderstanding.Act ?: return@forEach
+            if (result.skill.writes && result.skill.id != (ruled as? AssistantUnderstanding.Act)?.skill?.id) {
+                assertTrue("$sentence: ${result.confidence}", result.confidence < AssistantPolicy.SURE)
+            }
+        }
+    }
+
+    /** The bare list is never the end of it, and clearing it without a verb is at least asked. */
+    @Test
+    fun nothingIsClearedWithoutAVerbForIt() {
+        assertEquals(CorpusCatalog.REMINDERS, actsOn("Alle Erinnerungen"))
+        val result = understand("Erinnerungen bitte alle weg")
+        assertTrue("$result", result is AssistantUnderstanding.NeedsClarification)
+        val ids = (result as AssistantUnderstanding.NeedsClarification).candidates.map { it.id }
+        assertEquals(listOf(CorpusCatalog.REMINDERS, CorpusCatalog.REMINDER_CLEAR), ids)
+    }
+
+    /** Weighing needs sentences to have learnt from; a catalogue of keywords keeps the rules. */
+    @Test
+    fun onlyATaughtCatalogueIsWeighed() {
+        assertTrue(german.isTaught)
+        assertFalse(AssistantFixture.index.isTaught)
     }
 }

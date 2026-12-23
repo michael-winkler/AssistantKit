@@ -50,6 +50,24 @@
    or find, and a destroying one only with a verb of writing. A single harmless reading left to
    ask back about is answered instead when the meaning puts it first as well.
 
+7. **Weigh** (`AssistantDecision`, taught catalogues only): where the grammar left something open,
+   everything known - the points of the rules, the shares and votes of the networks, the nearness
+   in meaning, the verbs, a day, a question - gives each offered skill **and "none of these"** a
+   score, and softmax turns the scores into likelihoods. From 0.5 the skill is carried out, from
+   0.3 for the app as a whole it is asked between those that share it, below that the sentence is
+   not for this app. A catalogue is taught from six sentences beyond the keywords per skill on
+   average (`AssistantIndex.isTaught`); without them the steps above have the last word.
+   - The rules keep the say over small talk, sums, a noun alone, corrections, refusals, two
+     requests in one, and "put it down for Friday" without a place.
+   - A writing skill the rules did not find gets a confidence below `AssistantPolicy.SURE`, so it
+     is always confirmed; a destroying one without a verb for it is asked beside its list.
+   - The networks learn the `outOfScopeExamples` as a class of their own; they are six, each with
+     words left out while learning, and how many agree is evidence as well.
+   - The weights are per **kind of evidence**, never per word or skill. After a change to the
+     networks, the vectors or the points, fit them again:
+     `ASSISTANT_FIT=1 ./gradlew :compose:testDebugUnitTest --tests '*AssistantDecisionFitTest' --rerun`,
+     and carry the figures of `build/reports/assistant-decision-fit.md` over.
+
 ## Dates and times
 - `AssistantPeriods.fold` is the one spelling dates are read in: accents dropped, "heute Morgen"
   read as the morning, "8.10 Uhr" as a time. Months and Slavic weekdays are listed in their forms;

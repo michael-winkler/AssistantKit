@@ -14,14 +14,8 @@ import java.time.LocalDate
  */
 class AssistantTrainingApiTest {
 
-    private val today = LocalDate.of(2026, 3, 11)
-
     @Test
     fun `every sentence is read once and most are read right`() {
-        val index = CorpusCatalog.index("en")
-        val sentences = CorpusTraining.all("en").mapValues { (_, list) -> list.map { it.text } }
-        val result = AssistantTraining.crossValidate(index, sentences, today)
-
         val total = sentences.values.sumOf { it.size }
         assertEquals(total, result.sentences)
         assertEquals(total, result.modelHits + result.modelAbstained + result.modelWrong.size)
@@ -36,9 +30,6 @@ class AssistantTrainingApiTest {
 
     @Test
     fun `a wrong reading names what was meant and what was read`() {
-        val index = CorpusCatalog.index("en")
-        val sentences = CorpusTraining.all("en").mapValues { (_, list) -> list.map { it.text } }
-        val result = AssistantTraining.crossValidate(index, sentences, today)
         result.modelWrong.forEach { reading ->
             assertTrue(reading.meant in sentences)
             assertTrue(reading.got != null && reading.got != reading.meant)
@@ -48,5 +39,14 @@ class AssistantTrainingApiTest {
     @Test(expected = IllegalArgumentException::class)
     fun `one fold is no cross-validation`() {
         AssistantTraining.crossValidate(AssistantIndex(), emptyMap(), today, folds = 1)
+    }
+
+    private companion object {
+
+        val today: LocalDate = LocalDate.of(2026, 3, 11)
+        val sentences = CorpusTraining.all("en").mapValues { (_, list) -> list.map { it.text } }
+
+        /** Learnt once for all the tests: it is five trainings and minutes of work. */
+        val result by lazy { AssistantTraining.crossValidate(CorpusCatalog.index("en"), sentences, today) }
     }
 }
