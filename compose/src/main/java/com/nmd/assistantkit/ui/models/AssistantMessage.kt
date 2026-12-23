@@ -222,7 +222,7 @@ data class AssistantMessage(
     val progress: AssistantProgress? = null,
     val divider: UiText? = null,
     val isSettled: Boolean = false,
-    /** In-memory origin of this answer; history remains a transcript without executable context. */
+    /** In-memory origin of this answer; the history keeps no executable context. */
     val conversationContext: AssistantContext? = null
 )
 
@@ -243,8 +243,11 @@ data class AssistantMessage(
  * @property detail The display opened over the conversation; `null` when none is open. It belongs
  * in the state and not in the message: a message stays where it is, a display is opened and closed
  * again.
- * @property history The conversations that have ended, newest first. Loaded once when the screen
- * opens and kept up to date from there - the sheet reads it, it does not fetch it.
+ * @property history The newest conversations but the one on screen, newest first - as many as the
+ * list has been scrolled to.
+ * @property historyCount How many there are in all.
+ * @property historyQuery What the list is searched for.
+ * @property historyFound What was found for it; `null` while nothing is searched for.
  * @property sheet Which of the assistant's own panes is open over the conversation.
  * @property functionFilter The chosen category in the function list; `null` shows every category.
  * @property topic What the conversation is currently about - the name of the skill that is running.
@@ -276,6 +279,9 @@ data class AssistantUiState(
     val isInputEnabled: Boolean = true,
     val detail: AssistantDetail? = null,
     val history: List<AssistantConversation> = emptyList(),
+    val historyCount: Int = 0,
+    val historyQuery: String = "",
+    val historyFound: List<AssistantConversation>? = null,
     val sheet: AssistantSheet? = null,
     val functionFilter: String? = null,
     val topic: UiText? = null,

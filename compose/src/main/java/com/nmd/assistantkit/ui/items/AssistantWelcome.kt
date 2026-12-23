@@ -74,7 +74,7 @@ import com.nmd.assistantkit.ui.models.AssistantSuggestion
  * can happen - without blinking or jumping.
  *
  * @param suggestions What the assistant offers before anything has been typed.
- * @param recent The last finished conversations; the first two are offered to carry on with.
+ * @param recent The last conversations; the first two are offered to carry on with.
  * @param examples Sentences to tap. Empty leaves the block out.
  * @param functions The whole catalogue, grouped by subject.
  * @param selectedFilter The active category filter; `null` shows everything.
@@ -356,8 +356,10 @@ private fun RecentCard(
                 tint = assistantTextSecondaryColor
             )
             Text(
-                text = stringResource(assistantDayBucket(conversation.id).labelRes()) +
-                        WHEN_SEPARATOR + timeOf(conversation.id),
+                text = listOfNotNull(
+                    assistantDayBucket(conversation.changedAt).labelRes()?.let { stringResource(it) },
+                    momentOf(conversation.changedAt)
+                ).joinToString(WHEN_SEPARATOR),
                 modifier = Modifier.padding(start = 6.dp),
                 color = assistantTextSecondaryColor,
                 fontSize = 12.sp,

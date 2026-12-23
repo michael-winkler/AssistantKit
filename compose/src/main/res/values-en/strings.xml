@@ -40,8 +40,6 @@
     <string name="assistant_cancelled_one">All right, I will leave that.</string>
     <string name="assistant_cancelled_divider">%1$s canceled</string>
     <string name="assistant_cancelled_divider_plain">Operation canceled</string>
-    <string name="assistant_transcript_row">%1$s: %2$s</string>
-    <string name="assistant_transcript_lines">%1$s\n%2$s</string>
     <string name="assistant_action_open">Open</string>
     <string name="assistant_action_choose">Choose</string>
     <string name="assistant_action_pick_date">Pick a date</string>
@@ -106,7 +104,7 @@
     <string name="assistant_action_do">Yes, do it</string>
     <string name="assistant_action_more">More options</string>
     <string name="assistant_history_title">History</string>
-    <string name="assistant_history_empty">As soon as you start a new conversation, the previous one moves here – complete and readable again.</string>
+    <string name="assistant_history_empty">As soon as you start a new conversation, the previous one moves here – complete, and you can carry on with it at any time.</string>
     <string name="assistant_history_clear">Delete history</string>
     <string name="assistant_history_delete_one">Delete this conversation</string>
     <string name="assistant_stale_step">That belongs to an earlier step. Answer the last question or simply ask me again.</string>
@@ -152,7 +150,6 @@
     <string name="assistant_action_copy">Copy answer</string>
     <string name="assistant_copied">Copied</string>
     <string name="assistant_history_search">Search conversations</string>
-    <string name="assistant_history_older">Older</string>
     <string name="assistant_history_no_match">Nothing in the history matches that.</string>
     <string name="assistant_help_title">Help</string>
     <string name="assistant_help_subtitle">How to use the assistant</string>

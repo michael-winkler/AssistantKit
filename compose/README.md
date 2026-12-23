@@ -287,11 +287,24 @@ accent. Keep these three surfaces apart and the assistant looks like one more sc
 
 ---
 
+## What is kept on the device
+
+Every conversation is kept in a database of the library's own, `assistantkit.db`. The library has no
+network code; the person deletes them in the history. If your app takes part in Android's backup, the
+database is part of it. Where that is not wanted, exclude it in your backup rules:
+
+```xml
+<exclude domain="database" path="assistantkit.db" />
+```
+
+---
+
 ## R8 / ProGuard
 
 Nothing to add in your app. The rules the library needs travel inside the AAR
 (`consumer-rules.pro`), and R8 picks them up on its own. Today they keep nothing, because the
-library reaches no class, member or resource by its name - `AssistantR8Test` holds it to that. The
+library reaches no class, member or resource by its name - `AssistantR8Test` holds it to that - and
+Room, which keeps its database, brings a rule of its own along. The
 sample app builds its release with R8 and resource shrinking and no rule of its own.
 
 ---

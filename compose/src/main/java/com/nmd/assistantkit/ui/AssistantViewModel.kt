@@ -14,7 +14,6 @@ import com.nmd.assistantkit.core.AssistantDialogueTurn
 import com.nmd.assistantkit.core.AssistantDictation
 import com.nmd.assistantkit.core.AssistantDoubt
 import com.nmd.assistantkit.core.AssistantEngine
-import com.nmd.assistantkit.core.AssistantHistoryLine
 import com.nmd.assistantkit.core.AssistantHistoryStore
 import com.nmd.assistantkit.core.AssistantIcon
 import com.nmd.assistantkit.core.AssistantIndex
@@ -62,6 +61,9 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -201,8 +203,14 @@ class AssistantViewModel : ViewModel() {
     /** The welcome pane is built once - a rotation does not build it again. */
     private var isStarted = false
 
-    /** Where finished conversations are kept; handed in by the screen, which has the Context. */
+    /** Where conversations are kept; handed in by the screen, which has the Context. */
     private var history: AssistantHistoryStore? = null
+
+    /** The messages as they were last put into the history. */
+    private var kept: List<AssistantMessage> = emptyList()
+
+    /** How many conversations the list asks for; more as soon as its end is reached. */
+    private var historyMost = HISTORY_PAGE
 
     /**
      * Where the work of each turn is counted, for whoever maintains the app.
@@ -214,11 +222,10 @@ class AssistantViewModel : ViewModel() {
     private var usage: AssistantUsageStore? = null
 
     /**
-     * Which conversation the turns are being counted under.
+     * Which conversation this is: in the history, and for the turns that are counted.
      *
-     * The moment the first one is read, so that a conversation has one id from its first sentence -
-     * the history stamps its own at the end, when it is put away, and a number that only exists
-     * afterwards cannot label the turns that led to it.
+     * The moment something is first said in it; `0` before. One that is opened from the history keeps
+     * its own, so that what is said next is added to it.
      */
     private var conversationId = 0L
 
@@ -230,8 +237,8 @@ class AssistantViewModel : ViewModel() {
      * every time the device is tilted.
      *
      * @param canSpeak Whether the device has speech recognition.
-     * @param history Where finished conversations live. It needs a Context, so the screen builds
-     * it and hands it in - the ViewModel keeps none.
+     * @param history Where conversations live. It needs a Context, so the screen builds it and hands
+     * it in - the ViewModel keeps none.
      * @param usage Where the work of each turn is counted. The same arrangement as the history, and
      * optional: without it nothing is measured.
      * @param lessons Where the person's own choices are remembered. Optional as well: without it
@@ -271,6 +278,14 @@ class AssistantViewModel : ViewModel() {
             index.warmUp()
         }
 
+        // Kept as it goes on, not when it is put away: an app the system closes says no goodbye.
+        viewModelScope.launch {
+            state.map { it.messages }.distinctUntilChanged().collectLatest {
+                delay(KEEP_MILLIS.milliseconds)
+                keepCurrent()
+            }
+        }
+
         // While this conversation is still empty, a conversation left behind - now or a moment
         // later - is taken up (see AssistantLeftConversation.left).
         viewModelScope.launch {
@@ -291,9 +306,10 @@ class AssistantViewModel : ViewModel() {
         val left = AssistantLeftConversation.take() ?: return
         if (System.currentTimeMillis() - left.at > RESUME_WINDOW_MILLIS) return
 
-        updateHistory { it.remove(left.archivedId) }
         context = left.context
         conversationId = left.conversationId
+        kept = left.messages
+        updateHistory()
         nextId = left.messages.maxOfOrNull { it.id + 1 } ?: nextId
         _state.update { it.copy(messages = left.messages, topic = left.topic) }
     }
@@ -302,9 +318,8 @@ class AssistantViewModel : ViewModel() {
      * The screen goes away with the conversation still on it.
      *
      * "Gibt es Neuigkeiten?" - "Öffnen" leads to the news place, and the frame of the four places
-     * takes everything above itself off. The conversation was simply gone then - not even in the
-     * history, which is filled by "Neues Gespräch" alone. Now it goes into the history at once and
-     * is kept aside besides, so the next visit can carry on.
+     * takes everything above itself off. The conversation is in the history then, and kept aside
+     * besides, so the next visit can carry on.
      *
      * A running operation is not kept: its values and its next question belong to a moment that
      * has passed, and the history holds what was said in it.
@@ -313,28 +328,27 @@ class AssistantViewModel : ViewModel() {
         val messages = _state.value.messages
         if (messages.none { it.role == AssistantRole.USER }) return
 
-        val archivedId = archiveCurrent() ?: return
+        keepCurrent()
         if (flow != null) return
 
         // A question that was waiting for its "Ja" is taken off together with the sentence that
         // raised it: half an hour later nobody is asked to confirm a clocking-in, and a question
         // without its buttons would only stand there. Everything before it comes back.
-        val kept = if (awaitingConfirm) {
+        val left = if (awaitingConfirm) {
             messages.take(messages.indexOfLast { it.role == AssistantRole.USER }.coerceAtLeast(0))
         } else {
             messages
         }
-        if (kept.none { it.role == AssistantRole.USER }) return
+        if (left.none { it.role == AssistantRole.USER }) return
 
         AssistantLeftConversation.keep(
             AssistantLeftConversation.Left(
-                messages = kept.map { message ->
+                messages = left.map { message ->
                     message.copy(chips = message.chips.filter { it.action.isHarmless })
                 },
                 context = context.cleared(),
                 conversationId = conversationId,
                 topic = _state.value.topic,
-                archivedId = archivedId,
                 at = System.currentTimeMillis()
             )
         )
@@ -350,7 +364,7 @@ class AssistantViewModel : ViewModel() {
      * and reachable again from the history; what goes away is only what is in front of them.
      */
     fun onRestartClick() {
-        archiveCurrent()
+        keepCurrent()
         reset()
         waiting.clear()
         misses = 0
@@ -370,6 +384,7 @@ class AssistantViewModel : ViewModel() {
                 exampleSeed = it.exampleSeed + 1
             )
         }
+        updateHistory()
     }
 
     /**
@@ -407,8 +422,26 @@ class AssistantViewModel : ViewModel() {
         return false
     }
 
-    /** Opens the list of finished conversations. */
-    fun onHistoryClick() = _state.update { it.copy(sheet = AssistantSheet.HISTORY) }
+    /** Opens the list of conversations, from the top and without the last search. */
+    fun onHistoryClick() =
+        _state.update { it.copy(sheet = AssistantSheet.HISTORY, historyQuery = "", historyFound = null) }
+
+    /** What the list is searched for. */
+    fun onHistorySearch(query: String) {
+        historyMost = HISTORY_PAGE
+        _state.update {
+            it.copy(historyQuery = query, historyFound = it.historyFound.takeIf { query.isNotBlank() })
+        }
+        updateHistory()
+    }
+
+    /** The end of the list is on screen: the next ones, if there are any. */
+    fun onHistoryEnd() {
+        val shown = _state.value.let { it.historyFound ?: it.history }
+        if (shown.size < historyMost) return
+        historyMost += HISTORY_PAGE
+        updateHistory()
+    }
 
     /** The chosen category in the function list. */
     fun onFilterSelected(key: String?) = _state.update { it.copy(functionFilter = key) }
@@ -480,36 +513,31 @@ class AssistantViewModel : ViewModel() {
     fun onHelpClick() = _state.update { it.copy(sheet = AssistantSheet.HELP) }
 
     /** Closes whichever of the assistant's own panes is open. */
-    fun onSheetDismiss() = _state.update { it.copy(sheet = null) }
+    fun onSheetDismiss() {
+        historyMost = HISTORY_PAGE
+        _state.update { it.copy(sheet = null) }
+    }
 
     /**
-     * Puts a stored conversation back on screen.
+     * Puts a stored conversation back on screen, to be read and to go on with.
      *
-     * It comes back **as a transcript**: the lines are there, the chips are not. A chip from
-     * yesterday would offer to carry out today what was decided then, and the operation behind it
-     * has long since ended. Whoever wants it again asks again - one tap on the input field away.
+     * It comes back as it was, **without its buttons**. A button from yesterday would offer to carry
+     * out today what was decided then, and the operation behind it has long since ended. Whoever
+     * wants it again asks again - one tap on the input field away. What is said next is added to it.
      */
     fun onHistoryOpen(id: Long) {
-        val stored = _state.value.history.firstOrNull { it.id == id } ?: return
+        val stored = stored(id) ?: return
 
-        archiveCurrent()
+        keepCurrent()
         reset()
         waiting.clear()
         misses = 0
         context = context.forgotten()
-        conversationId = 0L
+        conversationId = stored.id
 
-        val lines = stored.lines.map { line ->
-            AssistantMessage(
-                id = nextId++,
-                role = if (line.isUser) AssistantRole.USER else AssistantRole.BOT,
-                text = line.text,
-                tone = line.tone,
-                // The subject's symbol, as it stood when the answer was given. Without it the avatar
-                // fell back to the question mark of "not understood".
-                icon = if (line.isUser) null else stored.icon
-            )
-        }
+        val lines = stored.lines.map { it.copy(id = nextId++) }
+        // Nothing new yet: to look at a conversation does not move it to the top.
+        kept = lines
 
         // **It goes on where it stopped.** A transcript that could only be read made "Und letzte
         // Woche?" after it a sentence about nothing. The subject it ended on is offered again,
@@ -531,7 +559,11 @@ class AssistantViewModel : ViewModel() {
                 sheet = null
             )
         }
+        updateHistory()
     }
+
+    private fun stored(id: Long): AssistantConversation? =
+        _state.value.let { it.history + it.historyFound.orEmpty() }.firstOrNull { it.id == id }
 
     /**
      * Asks a stored question once more, as a new conversation with today's answer.
@@ -540,7 +572,7 @@ class AssistantViewModel : ViewModel() {
      * remaining leave. Reading yesterday's figure again answers the wrong day.
      */
     fun onHistoryAskAgain(id: Long) {
-        val question = _state.value.history.firstOrNull { it.id == id }?.question ?: return
+        val question = stored(id)?.question ?: return
         onRestartClick()
         handle(question)
     }
@@ -548,8 +580,8 @@ class AssistantViewModel : ViewModel() {
     /** Removes one conversation from the history. */
     fun onHistoryDelete(id: Long) = updateHistory(
         // The last one gone is a history cleared, conversation by conversation.
-        then = { left -> if (left.isEmpty()) forgetLessons() }
-    ) { it.remove(id) }
+        then = { left -> if (left == 0) forgetLessons() }
+    ) { store, _ -> store.remove(id) }
 
     /**
      * Removes the whole history, and with it what was learnt from it: a lesson holds the sentence
@@ -559,7 +591,7 @@ class AssistantViewModel : ViewModel() {
      * is on screen is what "new conversation" is for.
      */
     fun onHistoryClear() {
-        updateHistory { it.clear() }
+        updateHistory { store, running -> store.clear(except = running) }
         forgetLessons()
     }
 
@@ -567,22 +599,38 @@ class AssistantViewModel : ViewModel() {
      * Changes what is kept and shows what is there afterwards - away from the main thread, in the
      * order asked for (see [AssistantStorage]).
      *
-     * The change itself does not hang on this screen: the conversation of a screen that goes is
-     * put away after it is gone. Only showing it does.
+     * The change itself does not hang on this screen. Only showing it does.
+     *
+     * @param then is given how many conversations are left.
+     * @param change is given the conversation on screen, which is kept but not shown in the list.
      */
     private fun updateHistory(
-        then: (List<AssistantConversation>) -> Unit = {},
-        change: (AssistantHistoryStore) -> Unit = {}
+        then: (Int) -> Unit = {},
+        change: (AssistantHistoryStore, Long) -> Unit = { _, _ -> }
     ) {
         val store = history ?: return
+        val running = conversationId
+        val most = historyMost
+        val query = _state.value.historyQuery
         val changed = AssistantStorage.start {
-            change(store)
-            store.read()
+            change(store, running)
+            Triple(
+                store.newest(most, except = running),
+                store.count(except = running),
+                if (query.isBlank()) null else store.newest(most, except = running, query = query)
+            )
         }
         viewModelScope.launch {
-            val kept = changed.await()
-            _state.update { it.copy(history = kept) }
-            then(kept)
+            val (newest, count, found) = changed.await()
+            _state.update {
+                it.copy(
+                    history = newest,
+                    historyCount = count,
+                    // Typed on meanwhile: what belongs to the longer word is on its way.
+                    historyFound = if (it.historyQuery == query) found else it.historyFound
+                )
+            }
+            then(count)
         }
     }
 
@@ -599,46 +647,25 @@ class AssistantViewModel : ViewModel() {
         }
     }
 
-    /** Puts what is on screen into the history - if there is anything the user said. */
-    private fun archiveCurrent(): Long? {
-        if (history == null) return null
+    /** Puts what is on screen into the history - if anything was said since the last time. */
+    private fun keepCurrent() {
+        val store = history ?: return
         val messages = _state.value.messages
-        val firstUser = messages.firstOrNull { it.role == AssistantRole.USER } ?: return null
-        val id = System.currentTimeMillis()
-
-        val context = context
-
-        updateHistory { store ->
-            store.add(
-                AssistantConversation(
-                    id = id,
-                    title = firstUser.text,
-                    // The line across the conversation comes along as a line of its own: without it
-                    // the transcript went from a question straight to "Was kann ich sonst für dich tun?".
-                    lines = messages.flatMap { message ->
-                        listOfNotNull(
-                            message.divider?.let { AssistantHistoryLine(isUser = false, text = it) },
-                            AssistantHistoryLine(
-                                isUser = message.role == AssistantRole.USER,
-                                text = message.text,
-                                tone = message.tone
-                            ),
-                            // The card itself is not stored, but what it said is: without it the
-                            // transcript went from "Passt das so?" straight to "ja" and never said what
-                            // had been confirmed.
-                            message.summaryTranscript()
-                                ?.let { AssistantHistoryLine(isUser = false, text = it) }
-                        )
-                    },
-                    // The subject the conversation began with - the one its title asks about.
-                    icon = messages.firstOrNull { it.role == AssistantRole.BOT && it.icon != null }?.icon
-                        ?: context.topic?.icon,
-                    topicId = context.topic?.id,
-                    topicQuery = context.query
-                )
-            )
-        }
-        return id
+        val firstUser = messages.firstOrNull { it.role == AssistantRole.USER } ?: return
+        if (messages == kept) return
+        kept = messages
+        val conversation = AssistantConversation(
+            id = conversationId,
+            title = firstUser.text,
+            lines = messages,
+            // The subject the conversation began with - the one its title asks about.
+            icon = messages.firstOrNull { it.role == AssistantRole.BOT && it.icon != null }?.icon
+                ?: context.topic?.icon,
+            topicId = context.topic?.id,
+            topicQuery = context.query,
+            changedAt = System.currentTimeMillis()
+        )
+        AssistantStorage.start { store.keep(conversation) }
     }
 
     /** The text in the input field. */
@@ -1210,8 +1237,6 @@ class AssistantViewModel : ViewModel() {
 
         val index = index
         val said = context
-        // The first sentence names the conversation the counting runs under - see [conversationId].
-        if (conversationId == 0L) conversationId = System.currentTimeMillis()
         val conversation = conversationId
         val isOffered = offeredSnapshot()
         val remembering = remembering
@@ -2428,9 +2453,11 @@ class AssistantViewModel : ViewModel() {
         action = AssistantChipAction.Cancel
     )
 
-    private fun addUser(text: UiText) = post(
-        AssistantMessage(id = nextId++, role = AssistantRole.USER, text = text)
-    )
+    private fun addUser(text: UiText) {
+        // The first thing said begins the conversation - see [conversationId].
+        if (conversationId == 0L) conversationId = System.currentTimeMillis()
+        post(AssistantMessage(id = nextId++, role = AssistantRole.USER, text = text))
+    }
 
     private fun post(message: AssistantMessage) {
         if (message.role == AssistantRole.BOT) {
@@ -2452,23 +2479,6 @@ class AssistantViewModel : ViewModel() {
             val earlier = if (settles) state.messages.map { it.settled() } else state.messages
             state.copy(messages = earlier + stored)
         }
-    }
-
-    /**
-     * The summary of this message as one text - its title, then one "Label: value" line per row;
-     * `null` without a summary.
-     */
-    private fun AssistantMessage.summaryTranscript(): UiText? {
-        val rows = summary.map {
-            UiText.StringResource(
-                R.string.assistant_transcript_row,
-                it.label,
-                it.value
-            )
-        }
-        return (listOfNotNull(summaryTitle) + rows).reduceOrNull { above, line ->
-            UiText.StringResource(R.string.assistant_transcript_lines, above, line)
-        }?.takeIf { rows.isNotEmpty() }
     }
 
     /** This message with its step buttons laid down - unchanged when it has none. */
@@ -2547,6 +2557,12 @@ class AssistantViewModel : ViewModel() {
 
         /** How long the screen has to itself before the models start learning. */
         const val WARM_UP_MILLIS = 600L
+
+        /** How long nothing more has to be said until it is kept: an answer is often two messages. */
+        const val KEEP_MILLIS = 300L
+
+        /** How many conversations the history shows before its end is reached. */
+        const val HISTORY_PAGE = 50
 
         /** After this many failed attempts the way leads into the catalogue. */
         const val MISSES_BEFORE_FALLBACK = 2

@@ -20,12 +20,11 @@ class AssistantLeftConversationTest {
                 context = AssistantContext(),
                 conversationId = 1L,
                 topic = null,
-                archivedId = 2L,
                 at = 3L
             )
         )
 
-        assertEquals(2L, AssistantLeftConversation.take()?.archivedId)
+        assertEquals(1L, AssistantLeftConversation.take()?.conversationId)
         assertNull(AssistantLeftConversation.take())
     }
 

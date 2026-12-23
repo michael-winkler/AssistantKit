@@ -1,51 +1,42 @@
 package com.nmd.assistantkit.core
 
 import android.content.Context
-import android.content.SharedPreferences
-import androidx.core.content.edit
+import android.content.res.Configuration
+import android.content.res.Resources
 import com.nmd.assistantkit.text.UiText
+import com.nmd.assistantkit.ui.models.AssistantMessage
+import com.nmd.assistantkit.ui.models.AssistantRole
 import com.nmd.assistantkit.ui.models.AssistantTone
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
- * One line of a stored conversation.
+ * One conversation of the history.
  *
- * @property isUser `true` for what the user said, `false` for the assistant's answer.
- * @property text The line itself.
- * @property tone How the line was shown. Without it an expired entry came back from the history in
- * plain text, though it had been red when it was given.
- */
-data class AssistantHistoryLine(
-    val isUser: Boolean,
-    val text: UiText,
-    val tone: AssistantTone = AssistantTone.NEUTRAL
-)
-
-/**
- * One conversation that has ended.
- *
- * @property id When it was stored, in milliseconds - at the same time its stable key.
+ * @property id When it began, in milliseconds - at the same time its stable key.
  * @property title The first thing the user said. Nothing else names a conversation as well: it is
  * what they came for, and it is the line they will look for when they want it back.
- * @property lines The conversation, in order.
+ * @property lines The conversation, in order: what was said and what an answer showed, without the
+ * buttons under it.
  * @property icon The symbol of what it was about - the row shows the subject, not a speech bubble.
  * @property topicId The capability the conversation was about when it ended. Opened again, a
  * follow-up ("Und letzte Woche?") refers to it, as it did before the conversation was put away.
  * @property topicQuery The request that capability last ran with - the dates a follow-up changes.
+ * @property changedAt When something was last said in it. One that is carried on moves to the top.
+ * @property isTyped Whether [title] was typed or spoken - a tapped suggestion is no sentence.
  */
 data class AssistantConversation(
     val id: Long,
     val title: UiText,
-    val lines: List<AssistantHistoryLine>,
+    val lines: List<AssistantMessage>,
     val icon: AssistantIcon? = null,
     val topicId: String? = null,
-    val topicQuery: String = ""
+    val topicQuery: String = "",
+    val changedAt: Long = id,
+    val isTyped: Boolean = title is UiText.DynamicString
 ) {
 
     /** The question as typed, for asking it again - `null` when the title is no typed sentence. */
     val question: String?
-        get() = (title as? UiText.DynamicString)?.value?.takeIf { it.isNotBlank() }
+        get() = (title as? UiText.DynamicString)?.value?.takeIf { isTyped && it.isNotBlank() }
 
     /** How many lines - shown beside the title so a one-line exchange is recognisable as one. */
     val size: Int
@@ -58,27 +49,14 @@ data class AssistantConversation(
      * looked up for: not "what did I ask" - that is the title - but "and what came back?".
      */
     val answer: UiText?
-        get() = lines.firstOrNull { !it.isUser }?.text
-
-    /**
-     * Whether [query] appears in the question or in any line.
-     *
-     * Compared the way the matcher compares - "ueberstunden" finds "Überstunden", "vyplatni"
-     * finds "výplatní": the history is searched on a telephone keyboard like everything else.
-     */
-    fun matches(query: String, resolve: (UiText) -> String): Boolean {
-        val needle = AssistantEngine.normalize(query)
-        return needle.isBlank() ||
-                AssistantEngine.normalize(resolve(title)).contains(needle) ||
-                lines.any { AssistantEngine.normalize(resolve(it.text)).contains(needle) }
-    }
+        get() = lines.firstOrNull { it.role == AssistantRole.BOT }?.text
 }
 
 /**
  * The day block a stored conversation falls into.
  *
- * The history is looked up with "what did I ask yesterday?", and a flat run of twenty entries makes
- * the reader do the date arithmetic themselves.
+ * The history is looked up with "what did I ask yesterday?", and a flat run of entries makes the
+ * reader do the date arithmetic themselves.
  */
 enum class AssistantDayBucket {
     TODAY,
@@ -126,160 +104,118 @@ fun assistantDayBucket(
 }
 
 /**
- * Where finished conversations are kept.
+ * Every conversation, kept for good.
  *
  * **Why the module keeps its own store.** A host that had to implement this would have to
- * understand [UiText] well enough to serialise it, and every host would get that subtly wrong in
- * its own way. So the module brings its own file along; a host that wants none simply never opens
- * the history.
+ * understand [UiText] and [AssistantMessage] well enough to write them down, and every host would
+ * get that subtly wrong in its own way. So the module brings its own database along; a host that
+ * wants none simply never opens the history.
  *
- * **Why only the last few.** The history answers one question - "what did I ask it yesterday?" -
- * and twenty conversations answer it as well as two hundred while staying scrollable. Older ones
- * fall off the end.
+ * **Why the words and not the resources.** A [UiText.StringResource] is a number that means another
+ * sentence in the next build, and a history that holds numbers is gone with every update. What was
+ * said is written down as it was read, in the language it was said in.
  *
- * **Why a build stamp.** A [UiText.StringResource] is a resource id, and ids are stable inside one
- * build but not across two. A history written by an older build is therefore dropped rather than
- * shown with the wrong words - a wrong sentence in a transcript is worse than a missing one.
- *
- * **What is not stored.** No chips, no summaries, no sheets - a transcript is meant to be read, not
- * to be operated. Everything that acts belongs to the conversation that is running now.
- *
- * The texts themselves are written by [AssistantTextJson]; this class only arranges them.
+ * **What is not stored.** No buttons - what was decided then is not carried out today - and no
+ * routes, which only the host understands.
  */
-class AssistantHistoryStore(context: Context, private val buildStamp: Long) {
+class AssistantHistoryStore(context: Context) {
+
+    private val app = context.applicationContext
+
+    // The language of the screen, which an app may set for its screens alone. Taken now: the screen
+    // itself is not to be held on to.
+    private val language = Configuration(context.resources.configuration)
 
     // Opened on first use, so that a store may be made anywhere: opening it touches the disk.
-    private val prefs: SharedPreferences by lazy {
-        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    private val texts by lazy { app.createConfigurationContext(language) }
+    private val table by lazy {
+        // The file of the versions before, which every update of the app made unreadable.
+        app.deleteSharedPreferences(FORMER_FILE)
+        AssistantDatabase.of(app).conversations()
+    }
+
+    /** Keeps [conversation], or what is new in it. One in which nobody said anything is none. */
+    fun keep(conversation: AssistantConversation) {
+        if (conversation.lines.none { it.role == AssistantRole.USER }) return
+        val row = ConversationRow(
+            id = conversation.id,
+            changedAt = conversation.changedAt,
+            title = read(conversation.title).take(MOST_LETTERS),
+            isTyped = conversation.isTyped,
+            icon = conversation.icon?.key,
+            topicId = conversation.topicId,
+            topicQuery = conversation.topicQuery.take(MOST_LETTERS)
+        )
+        val lines = conversation.lines.mapIndexed { at, message ->
+            LineRow(
+                conversation = conversation.id,
+                position = at,
+                isUser = message.role == AssistantRole.USER,
+                text = read(message.text).take(MOST_LETTERS),
+                tone = message.tone.name,
+                shown = AssistantMessageJson.write(message, ::read),
+                searched = AssistantEngine.normalize(AssistantMessageJson.words(message, ::read)).take(MOST_LETTERS)
+            )
+        }
+        ifKept(Unit) { table.keep(row, lines) }
     }
 
     /**
-     * The stored conversations, newest first.
+     * The newest [most] conversations, the newest first.
      *
-     * A file from another build, or one that cannot be read at all, yields an empty list: the
-     * history is a convenience, and no convenience is worth a crash on opening a screen.
-     */
-    fun read(): List<AssistantConversation> {
-        if (prefs.getLong(KEY_BUILD, -1L) != buildStamp) return emptyList()
-
-        val raw = prefs.getString(KEY_ITEMS, null) ?: return emptyList()
-
-        return runCatching {
-            val array = JSONArray(raw)
-            (0 until array.length()).mapNotNull { index ->
-                array.optJSONObject(index)?.let(::readConversation)
-            }
-        }.getOrDefault(emptyList())
-    }
-
-    /**
-     * Puts a conversation at the front.
+     * Compared the way the matcher compares - "ueberstunden" finds "Überstunden", "vyplatni" finds
+     * "výplatní": the history is searched on a telephone keyboard like everything else.
      *
-     * Nothing empty is stored, and nothing that consists only of the assistant's own greeting: a
-     * history full of entries the user never spoke into is a history nobody scrolls twice.
+     * @param query What has to have been said in them, or stood in an answer; blank for any.
+     * @param except The one on screen. It is kept as well, but it has not ended.
      */
-    fun add(conversation: AssistantConversation) {
-        if (conversation.lines.none { it.isUser }) return
+    fun newest(most: Int, except: Long = NONE, query: String = ""): List<AssistantConversation> =
+        ifKept(emptyList()) { table.newest(AssistantEngine.normalize(query).trim(), except, most).map(::conversation) }
 
-        // The same question asked again replaces the older conversation instead of standing
-        // beside it: asked every morning, "Wie viele Überstunden habe ich?" filled the twenty
-        // places with one question, and everything else fell off the end.
-        val same = writeText(conversation.title).toString()
-        val kept = (listOf(conversation) + read().filterNot {
-            writeText(it.title).toString() == same
-        }).take(LIMIT)
-        write(kept)
-    }
+    /** How many there are. */
+    fun count(except: Long = NONE): Int = ifKept(0) { table.count(except) }
 
     /** Removes one conversation. */
-    fun remove(id: Long) {
-        write(read().filterNot { it.id == id })
-    }
+    fun remove(id: Long) = ifKept(Unit) { table.remove(id) }
 
-    /** Removes everything. */
-    fun clear() {
-        prefs.edit { remove(KEY_ITEMS).remove(KEY_BUILD) }
-    }
+    /** Removes everything but the one on screen. */
+    fun clear(except: Long = NONE) = ifKept(Unit) { table.clear(except) }
 
-    private fun write(items: List<AssistantConversation>) {
-        val array = JSONArray()
-        items.forEach { array.put(writeConversation(it)) }
-
-        prefs.edit {
-            putLong(KEY_BUILD, buildStamp)
-                .putString(KEY_ITEMS, array.toString())
-        }
-    }
-
-    private fun writeConversation(conversation: AssistantConversation): JSONObject {
-        val lines = JSONArray()
-        conversation.lines.forEach { line ->
-            lines.put(
-                JSONObject()
-                    .put(FIELD_USER, line.isUser)
-                    .put(FIELD_TEXT, writeText(line.text))
-                    .put(FIELD_TONE, line.tone.name)
+    private fun conversation(kept: KeptConversation) = AssistantConversation(
+        id = kept.conversation.id,
+        title = UiText.DynamicString(kept.conversation.title),
+        lines = kept.lines.sortedBy { it.position }.map { line ->
+            AssistantMessageJson.read(
+                line.shown,
+                AssistantMessage(
+                    id = line.position.toLong(),
+                    role = if (line.isUser) AssistantRole.USER else AssistantRole.BOT,
+                    text = UiText.DynamicString(line.text),
+                    tone = AssistantTone.entries.firstOrNull { it.name == line.tone } ?: AssistantTone.NEUTRAL
+                )
             )
-        }
+        },
+        icon = kept.conversation.icon?.let(Assistant::icon),
+        topicId = kept.conversation.topicId,
+        topicQuery = kept.conversation.topicQuery,
+        changedAt = kept.conversation.changedAt,
+        isTyped = kept.conversation.isTyped
+    )
 
-        return JSONObject()
-            .put(FIELD_ID, conversation.id)
-            .put(FIELD_TITLE, writeText(conversation.title))
-            .put(FIELD_LINES, lines)
-            .put(FIELD_ICON, conversation.icon?.key)
-            .put(FIELD_TOPIC, conversation.topicId)
-            .put(FIELD_QUERY, conversation.topicQuery)
+    /** A text that is not there costs its line and not the conversation: nobody would hear of it here. */
+    private fun read(text: UiText): String = try {
+        text.asString(texts)
+    } catch (_: Resources.NotFoundException) {
+        ""
     }
-
-    private fun readConversation(json: JSONObject): AssistantConversation? {
-        val title = json.optJSONObject(FIELD_TITLE)?.let(::readText) ?: return null
-        val array = json.optJSONArray(FIELD_LINES) ?: JSONArray()
-
-        val lines = (0 until array.length()).mapNotNull { index ->
-            val entry = array.optJSONObject(index) ?: return@mapNotNull null
-            val text = entry.optJSONObject(FIELD_TEXT)?.let(::readText) ?: return@mapNotNull null
-            AssistantHistoryLine(
-                isUser = entry.optBoolean(FIELD_USER),
-                text = text,
-                tone = entry.optString(FIELD_TONE).let { name ->
-                    AssistantTone.entries.firstOrNull { it.name == name }
-                } ?: AssistantTone.NEUTRAL
-            )
-        }
-
-        return AssistantConversation(
-            id = json.optLong(FIELD_ID),
-            title = title,
-            lines = lines,
-            icon = json.optString(FIELD_ICON).takeIf { it.isNotBlank() }?.let(Assistant::icon),
-            topicId = json.optString(FIELD_TOPIC).takeIf { it.isNotBlank() },
-            topicQuery = json.optString(FIELD_QUERY)
-        )
-    }
-
-    private fun writeText(text: UiText): JSONObject = AssistantTextJson.write(text)
-
-    private fun readText(json: JSONObject): UiText? = AssistantTextJson.read(json)
 
     private companion object {
+        const val FORMER_FILE = "assistant_history"
 
-        /** The module's own file - it never touches the host's preferences. */
-        const val FILE = "assistant_history"
+        /** No conversation has this id. */
+        const val NONE = 0L
 
-        const val KEY_ITEMS = "conversations"
-        const val KEY_BUILD = "build"
-
-        /** How many conversations are kept. */
-        const val LIMIT = 20
-
-        const val FIELD_ID = "id"
-        const val FIELD_TITLE = "title"
-        const val FIELD_LINES = "lines"
-        const val FIELD_USER = "user"
-        const val FIELD_TEXT = "text"
-        const val FIELD_TONE = "tone"
-        const val FIELD_ICON = "icon"
-        const val FIELD_TOPIC = "topic"
-        const val FIELD_QUERY = "query"
+        /** SQLite hands out no row of more than two megabytes - and with it, none of the others. */
+        const val MOST_LETTERS = 100_000
     }
 }

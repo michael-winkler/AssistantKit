@@ -74,7 +74,8 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
   on top; the microphone only appears where a recognizer exists.
 - 🎓 **Learns from your answers** — what you choose when it asks back is remembered on the device, so
   the same sentence is not asked about again. Clearing the history clears that as well.
-- 🗂️ **History** — conversations are kept on the device and can be continued.
+- 🗂️ **History** — every conversation is kept on the device while it goes on, with what the answers
+  showed. It is found by any word that was said in it and can be continued at any time.
 - ⚡ **Quick** — a sentence is read in milliseconds and never on the main thread; what the model learns
   from your catalogue is learnt once and kept in the app's cache until the catalogue or the app
   changes.

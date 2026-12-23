@@ -1,19 +1,23 @@
 package com.nmd.assistantkit.ui
 
+import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
 import android.content.res.Resources
+import androidx.room.Room
 import androidx.lifecycle.ViewModelStore
 import com.nmd.assistantkit.core.Assistant
 import com.nmd.assistantkit.core.AssistantAbility
 import com.nmd.assistantkit.core.AssistantCatalogSource
+import com.nmd.assistantkit.core.AssistantDatabase
 import com.nmd.assistantkit.core.AssistantHistoryStore
 import com.nmd.assistantkit.core.AssistantHost
 import com.nmd.assistantkit.core.AssistantIndex
 import com.nmd.assistantkit.core.AssistantJobResult
 import com.nmd.assistantkit.core.AssistantLessonStore
 import com.nmd.assistantkit.core.AssistantSkill
+import com.nmd.assistantkit.core.AssistantStorage
 import com.nmd.assistantkit.core.AssistantUsageStore
 import com.nmd.assistantkit.corpus.CorpusCatalog
 import com.nmd.assistantkit.flow.AssistantFlow
@@ -22,6 +26,7 @@ import com.nmd.assistantkit.flow.AssistantSlotKind
 import com.nmd.assistantkit.flow.AssistantStep
 import com.nmd.assistantkit.flow.AssistantSummaryRow
 import com.nmd.assistantkit.text.UiText
+import com.nmd.assistantkit.ui.models.AssistantChipAction
 import com.nmd.assistantkit.ui.models.AssistantRole
 import com.nmd.assistantkit.ui.models.AssistantUiState
 import java.util.concurrent.ConcurrentHashMap
@@ -41,6 +46,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 /**
  * The main thread draws; it neither reads a sentence nor touches the disk.
@@ -48,6 +57,8 @@ import org.junit.Test
  * Everything that is watched here writes down the thread it is asked on: the words every reading
  * looks at, the operation that parses an answer, and the files the assistant keeps.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class AssistantMainThreadTest {
 
     private val executor = Executors.newSingleThreadExecutor { Thread(it, MAIN) }
@@ -56,18 +67,27 @@ class AssistantMainThreadTest {
     private val storedOn: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val opened = mutableListOf<AssistantViewModel>()
     private val files = ConcurrentHashMap<String, Preferences>()
-    private val context = object : ContextWrapper(null) {
+    private val context = object : ContextWrapper(RuntimeEnvironment.getApplication()) {
         override fun getApplicationContext(): Context = this
         override fun getSharedPreferences(name: String, mode: Int): SharedPreferences {
             storedOn += thread()
             return files.getOrPut(name) { Preferences(storedOn) }
         }
+        override fun deleteSharedPreferences(name: String): Boolean {
+            storedOn += thread()
+            return files.remove(name) != null
+        }
     }
+
+    /** The database of [context], writing down who asks it. */
+    private val database = Room.inMemoryDatabaseBuilder(context, AssistantDatabase::class.java)
+        .setQueryCallback(Dispatchers.Unconfined) { _, _ -> storedOn += thread() }.build()
 
     @Before
     fun setUp() {
         Dispatchers.setMain(main)
         readOn.clear()
+        opened(context to database)
         Assistant.install(Host())
         AssistantLeftConversation.take()
     }
@@ -75,7 +95,11 @@ class AssistantMainThreadTest {
     @After
     fun tearDown() {
         // One still open would take up what the next test leaves behind.
-        runBlocking { opened.forEach { it.onMain { close() } } }
+        runBlocking {
+            opened.forEach { it.onMain { close() } }
+            AssistantStorage.start { database.close() }.await()
+        }
+        opened(null)
         // The other tests run without a host.
         Assistant::class.java.getDeclaredField("host").apply { isAccessible = true }.set(Assistant, null)
         AssistantLeftConversation.take()
@@ -100,7 +124,8 @@ class AssistantMainThreadTest {
         viewModel.onMain { onHistoryOpen(kept.id) }
         viewModel.say("Zeig mir den Kalender")
         viewModel.onMain { onRestartClick() }
-        viewModel.await { state -> state.history.any { it.id != kept.id } }
+        viewModel.onMain { onHistorySearch("kalender") }
+        assertEquals(kept.id, viewModel.await { it.historyFound?.size == 1 }.historyFound?.single()?.id)
         viewModel.onMain { onHistoryClear() }
         viewModel.await { it.history.isEmpty() }
 
@@ -143,6 +168,44 @@ class AssistantMainThreadTest {
         assertFalse(MAIN in storedOn)
     }
 
+    /** Nothing has to be put away first: what the system closes says no goodbye. */
+    @Test
+    fun aConversationIsKeptWhileItGoesOn() = runBlocking {
+        open().say("Wie viele Notizen habe ich")
+        val store = AssistantHistoryStore(context)
+        withTimeout(TIMEOUT) { while (AssistantStorage.start { store.count() }.await() == 0) delay(20) }
+        assertFalse(MAIN in storedOn)
+    }
+
+    /** Opened again, it is the same conversation: what is said is added, and "it" is still known. */
+    @Test
+    fun aConversationOfTheHistoryIsCarriedOn() = runBlocking {
+        val viewModel = open()
+        viewModel.say("Setz Milch auf die Einkaufsliste")
+        viewModel.say("ja")
+        viewModel.onMain { onRestartClick() }
+        val first = viewModel.await { it.history.size == 1 }.history.single()
+        viewModel.say("Zeig mir den Kalender")
+        viewModel.onMain { onRestartClick() }
+        viewModel.await { it.historyCount == 2 }
+
+        // Only looked at, it stays where it was.
+        viewModel.onMain { onHistoryOpen(first.id) }
+        assertEquals(1, viewModel.await { it.historyCount == 1 }.history.size)
+        viewModel.onMain { onRestartClick() }
+        assertEquals(first.id, viewModel.await { it.historyCount == 2 }.history.last().id)
+
+        viewModel.onMain { onHistoryOpen(first.id) }
+        viewModel.say("und Butter")
+        val said = viewModel.state.value.messages
+        assertTrue("$said", said.last().chips.any { it.action is AssistantChipAction.RunSkill })
+        viewModel.onMain { onRestartClick() }
+        val now = viewModel.await { it.historyCount == 2 }.history.first()
+        assertEquals("one conversation, and the newest", first.id, now.id)
+        assertEquals("Setz Milch auf die Einkaufsliste", now.question)
+        assertEquals(said.map { it.role }, now.lines.map { it.role })
+    }
+
     /** Said twice before the first was read, it is said once. */
     @Test
     fun aSecondTapInBetweenDoesNothing() = runBlocking {
@@ -160,13 +223,17 @@ class AssistantMainThreadTest {
 
     // ------------------------------------------------------------------- helpers
 
+    /** What the app opens itself otherwise. */
+    private fun opened(database: Pair<Context, AssistantDatabase>?) =
+        AssistantDatabase::class.java.getDeclaredField("opened").apply { isAccessible = true }.set(null, database)
+
     private suspend fun open() = AssistantViewModel().apply {
         opened += this
         onMain {
             start(
                 index = INDEX,
                 canSpeak = false,
-                history = AssistantHistoryStore(context, buildStamp = 1),
+                history = AssistantHistoryStore(context),
                 usage = AssistantUsageStore(context),
                 lessons = AssistantLessonStore(context)
             )

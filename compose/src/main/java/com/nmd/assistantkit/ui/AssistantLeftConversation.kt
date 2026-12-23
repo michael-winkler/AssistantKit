@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.getAndUpdate
  *
  * Process-wide and in memory only: the screen and its ViewModel are gone the moment the assistant
  * opens one of the four places, and nothing of the conversation survived that. A process that dies
- * loses this - the history ([AssistantViewModel.onCleared] archives first) still has the lines.
+ * loses this - the history still has the lines.
  */
 internal object AssistantLeftConversation {
 
@@ -23,7 +23,6 @@ internal object AssistantLeftConversation {
         val context: AssistantContext,
         val conversationId: Long,
         val topic: UiText?,
-        val archivedId: Long,
         val at: Long
     )
 

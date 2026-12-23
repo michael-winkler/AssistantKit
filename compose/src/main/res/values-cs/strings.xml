@@ -40,8 +40,6 @@
     <string name="assistant_cancelled_one">Dobře, to vynechám.</string>
     <string name="assistant_cancelled_divider">Zrušeno: %1$s</string>
     <string name="assistant_cancelled_divider_plain">Akce zrušena</string>
-    <string name="assistant_transcript_row">%1$s: %2$s</string>
-    <string name="assistant_transcript_lines">%1$s\n%2$s</string>
     <string name="assistant_action_open">Otevřít</string>
     <string name="assistant_action_choose">Vybrat</string>
     <string name="assistant_action_pick_date">Vybrat datum</string>
@@ -106,7 +104,7 @@
     <string name="assistant_action_do">Ano, udělej to</string>
     <string name="assistant_action_more">Další možnosti</string>
     <string name="assistant_history_title">Historie</string>
-    <string name="assistant_history_empty">Jakmile začneš nový rozhovor, ten dosavadní se přesune sem – celý a znovu k přečtení.</string>
+    <string name="assistant_history_empty">Jakmile začneš nový rozhovor, ten dosavadní se přesune sem – celý a kdykoli v něm můžeš pokračovat.</string>
     <string name="assistant_history_clear">Smazat historii</string>
     <string name="assistant_history_delete_one">Smazat tento rozhovor</string>
     <string name="assistant_stale_step">To patří k dřívějšímu kroku. Odpověz na poslední otázku nebo se mě prostě zeptej znovu.</string>
@@ -156,7 +154,6 @@
     <string name="assistant_action_copy">Kopírovat odpověď</string>
     <string name="assistant_copied">Zkopírováno</string>
     <string name="assistant_history_search">Prohledat rozhovory</string>
-    <string name="assistant_history_older">Starší</string>
     <string name="assistant_history_no_match">K tomu není v historii nic.</string>
     <string name="assistant_help_title">Nápověda</string>
     <string name="assistant_help_subtitle">Jak asistenta používat</string>

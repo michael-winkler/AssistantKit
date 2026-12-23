@@ -191,7 +191,8 @@ open class ReadmeScreenshotTest(private val scene: Scene) {
     /** Every picture starts on a fresh install: no stored conversation, no "continue". */
     private fun forgetEarlierConversations() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        listOf(context.filesDir, context.noBackupFilesDir, context.cacheDir, File(context.applicationInfo.dataDir, "shared_prefs"))
+        val data = File(context.applicationInfo.dataDir)
+        listOf(context.filesDir, context.noBackupFilesDir, context.cacheDir, File(data, "shared_prefs"), File(data, "databases"))
             .forEach { dir -> dir.listFiles()?.forEach { it.deleteRecursively() } }
         // The conversation the previous scene left lives on in memory for a moment, so that the
         // assistant picks it up when it is opened again. Every scene starts without one.
@@ -201,9 +202,7 @@ open class ReadmeScreenshotTest(private val scene: Scene) {
             .apply { isAccessible = true }
             .invoke(instance)
         // Robolectric keeps preferences in memory across the scenes of one run.
-        listOf("assistant_history", "assistant_usage").forEach { name ->
-            context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
-        }
+        context.getSharedPreferences("assistant_usage", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     /** The page's focus manager, to close the field before a picture is taken. */

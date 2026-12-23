@@ -40,8 +40,6 @@
     <string name="assistant_cancelled_one">W porządku, to pomijam.</string>
     <string name="assistant_cancelled_divider">Anulowano: %1$s</string>
     <string name="assistant_cancelled_divider_plain">Operację anulowano</string>
-    <string name="assistant_transcript_row">%1$s: %2$s</string>
-    <string name="assistant_transcript_lines">%1$s\n%2$s</string>
     <string name="assistant_action_open">Otwórz</string>
     <string name="assistant_action_choose">Wybierz</string>
     <string name="assistant_action_pick_date">Wybierz datę</string>
@@ -106,7 +104,7 @@
     <string name="assistant_action_do">Tak, zrób to</string>
     <string name="assistant_action_more">Więcej opcji</string>
     <string name="assistant_history_title">Historia</string>
-    <string name="assistant_history_empty">Gdy zaczniesz nową rozmowę, poprzednia trafi tutaj – w całości i gotowa do ponownego przeczytania.</string>
+    <string name="assistant_history_empty">Gdy zaczniesz nową rozmowę, poprzednia trafi tutaj – w całości i w każdej chwili możesz ją kontynuować.</string>
     <string name="assistant_history_clear">Usuń historię</string>
     <string name="assistant_history_delete_one">Usuń tę rozmowę</string>
     <string name="assistant_stale_step">To należy do wcześniejszego kroku. Odpowiedz na ostatnie pytanie albo po prostu zapytaj mnie od nowa.</string>
@@ -156,7 +154,6 @@
     <string name="assistant_action_copy">Kopiuj odpowiedź</string>
     <string name="assistant_copied">Skopiowano</string>
     <string name="assistant_history_search">Przeszukaj rozmowy</string>
-    <string name="assistant_history_older">Starsze</string>
     <string name="assistant_history_no_match">Nic takiego nie ma w historii.</string>
     <string name="assistant_help_title">Pomoc</string>
     <string name="assistant_help_subtitle">Jak korzystać z asystenta</string>

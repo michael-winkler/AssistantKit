@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.androidx.room)
     id("maven-publish")
 }
 
@@ -35,11 +37,21 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
+    testOptions {
+        // The history writes down texts as they read on screen, so its test needs the real ones.
+        unitTests.isIncludeAndroidResources = true
+    }
+
     publishing {
         singleVariant("release") {
             withSourcesJar()
         }
     }
+}
+
+room {
+    // The shape of the database, version by version: a later change writes its migration against it.
+    schemaDirectory("$projectDir/schemas")
 }
 
 java { toolchain { languageVersion.set(JavaLanguageVersion.of(21)) } }
@@ -57,8 +69,9 @@ kotlin {
 }
 
 dependencies {
-    // Only Compose and lifecycle: the library brings no network layer, no image loader and no
-    // navigation library along. Everything app-specific reaches it through `AssistantHost`.
+    // Only Compose, lifecycle and Room for what is kept on the device: the library brings no network
+    // layer, no image loader and no navigation library along. Everything app-specific reaches it
+    // through `AssistantHost`.
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.compose.foundation.layout)
@@ -66,10 +79,14 @@ dependencies {
     api(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // The database needs a Context and SQLite; both come from here, without a device.
+    testImplementation(libs.robolectric)
 
     // `org.json` sits in android.jar only as a stub whose every method throws. The history writes
     // its JSON with it, so the JVM tests need the real library.

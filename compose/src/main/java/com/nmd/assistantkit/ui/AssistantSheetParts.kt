@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -114,6 +115,35 @@ internal fun AssistantGroup(
         modifier = modifier
             .fillMaxWidth()
             .clip(AssistantGroupShape)
+            .background(assistantCardBackgroundColor),
+        content = content
+    )
+}
+
+/**
+ * One row of a group that is too long to be composed as a whole: every row is an item of the lazy
+ * list then, and the card is put together from them - the round of its corners from the first and
+ * the last.
+ */
+@Composable
+internal fun AssistantGroupPart(
+    isFirst: Boolean,
+    isLast: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val square = CornerSize(0.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(
+                AssistantGroupShape.copy(
+                    topStart = if (isFirst) AssistantGroupShape.topStart else square,
+                    topEnd = if (isFirst) AssistantGroupShape.topEnd else square,
+                    bottomStart = if (isLast) AssistantGroupShape.bottomStart else square,
+                    bottomEnd = if (isLast) AssistantGroupShape.bottomEnd else square
+                )
+            )
             .background(assistantCardBackgroundColor),
         content = content
     )

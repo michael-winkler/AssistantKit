@@ -67,9 +67,7 @@ class DictationTest {
                 }
             }
         )
-        listOf("assistant_history", "assistant_usage").forEach { name ->
-            context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()
-        }
+        context.getSharedPreferences("assistant_usage", Context.MODE_PRIVATE).edit().clear().commit()
         compose.mainClock.autoAdvance = false
         compose.setContent { AssistantTheme { AssistantScreen() } }
         settle()

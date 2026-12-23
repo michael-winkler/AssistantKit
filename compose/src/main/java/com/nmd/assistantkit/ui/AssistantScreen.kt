@@ -296,7 +296,10 @@ fun AssistantScreen(
     // open at once" is a state the screen cannot reach (see AssistantSheet).
     when (state.sheet) {
         AssistantSheet.HISTORY -> AssistantHistorySheet(
-            conversations = state.history,
+            conversations = state.historyFound ?: state.history,
+            query = state.historyQuery,
+            onSearch = viewModel::onHistorySearch,
+            onEnd = viewModel::onHistoryEnd,
             onOpen = viewModel::onHistoryOpen,
             onAskAgain = viewModel::onHistoryAskAgain,
             onDelete = viewModel::onHistoryDelete,
@@ -484,7 +487,7 @@ private fun AssistantContent(
                             enabled = state.history.isNotEmpty(),
                             // The count answers "is there anything in there?" before the sheet has
                             // to be opened to find out.
-                            trailing = state.history.size
+                            trailing = state.historyCount
                                 .takeIf { it > 0 }
                                 ?.toString()
                         )
@@ -874,14 +877,8 @@ private class AssistantEquipment(
             return AssistantEquipment(
                 index = Assistant.host().buildIndex(resources),
                 canSpeak = AssistantDevice.hasSpeechInput(context),
-                // The store needs a Context and the host's build number: a stored transcript holds
-                // resource ids, and those mean something different after an update (see
-                // AssistantHistoryStore).
-                history = AssistantHistoryStore(context, build),
-                // What each turn costs, for whoever maintains the app. Counts only, never text -
-                // and it survives an update, because a number means the same thing in every build
-                // (unlike a stored transcript, which is why the history carries a build stamp and
-                // this does not).
+                history = AssistantHistoryStore(context),
+                // What each turn costs, for whoever maintains the app. Counts only, never text.
                 usage = AssistantUsageStore(context),
                 lessons = AssistantLessonStore(context)
             )
@@ -893,21 +890,12 @@ private class AssistantEquipment(
 }
 
 /**
- * The host's build number, as the history's stamp.
+ * When the app was last installed or updated: what the networks learnt belongs to one build (see
+ * [AssistantLearned]).
  *
- * A stored transcript holds resource ids, and an id means something different in the next build.
- * The stamp lets the store drop a history it can no longer read correctly rather than showing a
- * transcript with the wrong words in it.
- *
- * **Why the install time and not the version code.** The version code was the obvious choice and
- * the wrong one: it is raised when a release is cut, while the resource ids move every time the
- * app is built at all. Between two builds of the same version the stamp therefore matched, the old
- * history was kept, and every stored id pointed one string further along - the transcript came
- * back reading as somebody else's. `lastUpdateTime` changes whenever a new package is installed,
- * which is exactly when the ids can have moved.
- *
- * A package the system cannot find at all is not a case that happens in a running app; the zero is
- * there so that the failure is a history that starts empty and not a screen that does not open.
+ * Not the version code, which is raised when a release is cut, while the catalogue may change with
+ * every build. A package the system cannot find is not a case that happens in a running app; the
+ * zero is there so that the failure is not a screen that does not open.
  */
 private fun buildStampOf(context: Context): Long = runCatching {
     context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime

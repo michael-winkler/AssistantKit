@@ -40,8 +40,6 @@
     <string name="assistant_cancelled_one">In Ordnung, das lasse ich.</string>
     <string name="assistant_cancelled_divider">%1$s abgebrochen</string>
     <string name="assistant_cancelled_divider_plain">Vorgang abgebrochen</string>
-    <string name="assistant_transcript_row">%1$s: %2$s</string>
-    <string name="assistant_transcript_lines">%1$s\n%2$s</string>
     <string name="assistant_action_open">Öffnen</string>
     <string name="assistant_action_choose">Auswählen</string>
     <string name="assistant_action_pick_date">Datum wählen</string>
@@ -109,7 +107,7 @@
     <string name="assistant_action_do">Ja, machen</string>
     <string name="assistant_action_more">Weitere Optionen</string>
     <string name="assistant_history_title">Verlauf</string>
-    <string name="assistant_history_empty">Sobald du ein neues Gespräch beginnst, wandert das bisherige hierher – vollständig und nachlesbar.</string>
+    <string name="assistant_history_empty">Sobald du ein neues Gespräch beginnst, wandert das bisherige hierher – vollständig, und du kannst es jederzeit fortsetzen.</string>
     <string name="assistant_history_clear">Verlauf löschen</string>
     <string name="assistant_history_delete_one">Dieses Gespräch löschen</string>
     <string name="assistant_stale_step">Das gehört zu einem früheren Schritt. Antworte auf die letzte Frage oder frag mich einfach neu.</string>
@@ -155,7 +153,6 @@
     <string name="assistant_action_copy">Antwort kopieren</string>
     <string name="assistant_copied">Kopiert</string>
     <string name="assistant_history_search">Gespräche durchsuchen</string>
-    <string name="assistant_history_older">Älter</string>
     <string name="assistant_history_no_match">Dazu ist nichts im Verlauf.</string>
     <string name="assistant_help_title">Hilfe</string>
     <string name="assistant_help_subtitle">So nutzt du den Assistenten</string>

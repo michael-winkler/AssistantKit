@@ -11,13 +11,12 @@ import kotlinx.coroutines.async
  * Where everything the assistant keeps on the device is read and written: the history, the lessons
  * and the usage log.
  *
- * **Never the main thread.** A store is read, extended and written back as a whole - twenty
- * conversations or two hundred turns of JSON - and the first access waits for its file. On the main
- * thread that is a frame or several missed, right when an answer moves in.
+ * **Never the main thread.** The first access opens a file, and a search looks through years of
+ * conversations. On the main thread that is a frame or several missed, right when an answer moves in.
  *
- * **One after the other, in the order asked for.** Two of these at once would both start from the
- * same list, and the second would write the first one's change away. The order holds across
- * screens as well: a conversation put away by a screen that closes is there for the next one.
+ * **One after the other, in the order asked for.** The usage log is read, extended and written back
+ * as a whole: two at once would write each other's change away. The order holds across screens as
+ * well: a conversation put away by a screen that closes is there for the next one.
  *
  * **Not tied to a screen.** The conversation is put away exactly when its screen goes, and work
  * that ended with the screen would lose it.
