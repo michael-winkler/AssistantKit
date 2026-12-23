@@ -148,7 +148,7 @@ object AssistantPeriods {
                 R.string.assistant_date_yesterday
             )
 
-            names(lower, WORD_TODAY) -> day(
+            names(lower, WORD_TODAY) || TONIGHT.containsMatchIn(lower) -> day(
                 today,
                 R.string.assistant_date_today
             )
@@ -170,8 +170,10 @@ object AssistantPeriods {
      * **"Morgen" is two words.** Behind "heute", "gestern", "guten", "am" or a weekday it is the
      * morning and not the day after: "Guten Morgen, was steht heute an" asked about tomorrow.
      */
-    internal fun fold(text: String): String =
-        AssistantTimes.colons(AssistantDates.normalize(text)).replace(MORNING, "$1 frueh")
+    internal fun fold(text: String): String = AssistantTimes.colons(AssistantDates.normalize(text))
+        .replace(MORNING, "$1 frueh").replace(THIS_PART, "today $1")
+
+    private val THIS_PART = Regex("""\bthis\s+(morning|afternoon|evening)\b""")
 
     private val MORNING = Regex(
         """\b(heute|gestern|vorgestern|guten|am|jeden|diesen|montag|dienstag|mittwoch|donnerstag|""" +
@@ -458,6 +460,8 @@ object AssistantPeriods {
         val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
         return when {
+            before.startsWith(AFTER_NEXT) -> monday.plusWeeks(2).with(TemporalAdjusters.nextOrSame(day))
+
             WORD_NEXT.any { before.startsWith(it) } ->
                 monday.plusWeeks(1).with(TemporalAdjusters.nextOrSame(day))
 
@@ -531,7 +535,7 @@ object AssistantPeriods {
         text: String,
         today: LocalDate = Assistant.today()
     ): List<AssistantWrittenDay> {
-        val lower = fold(text)
+        val lower = AssistantWordedDays.written(fold(text), today)
         val shift = weekShift(lower)
         val tokens = lower
             // ISO first, into the notation with dots. The tokeniser keeps the dot and drops every
@@ -598,7 +602,7 @@ object AssistantPeriods {
     private fun find(text: String, today: LocalDate): Set<String> {
         val normalized = AssistantEngine.normalize(text)
         val tokens = normalized.split(TOKEN_SEPARATORS).filter { it.isNotBlank() }
-        val found = mutableSetOf<String>()
+        val found = AssistantWordedDays.words(fold(text), today).toMutableSet()
 
         // The wordings that are worked out: "in zwei Wochen" is three words and one date, and the
         // "Wochen" in it is no more a subject than the "letzte" in "letzte Woche".
@@ -631,7 +635,7 @@ object AssistantPeriods {
                     found += token
 
                 // "Naechsten" is a date word in front of a weekday and nothing at all on its own.
-                (WORD_NEXT + WORD_LAST).any { token.startsWith(AssistantEngine.normalize(it)) } &&
+                (WORD_NEXT + WORD_LAST + AFTER_NEXT).any { token.startsWith(AssistantEngine.normalize(it)) } &&
                         weekdayOf(next) != null -> found += token
 
                 day(token, today) != null -> found += token
@@ -743,7 +747,7 @@ object AssistantPeriods {
         // Whole word, not a prefix: "morgens" means in the morning and is not a day.
         if (WORD_AFTER_TOMORROW.any { token == it }) return today.plusDays(2)
         if (WORD_TOMORROW.any { token == it }) return today.plusDays(1)
-        if (WORD_TODAY.any { token.startsWith(it) }) return today
+        if (WORD_TODAY.any { token.startsWith(it) } || token == "heut" || token == "tonight") return today
         if (WORD_YESTERDAY.any { token.startsWith(it) }) return today.minusDays(1)
 
         runCatching { LocalDate.parse(token) }.getOrNull()?.let { return it }
@@ -841,6 +845,10 @@ object AssistantPeriods {
     /** What puts a weekday into the week after this one, or the one before. */
     private val WORD_NEXT = listOf("naechst", "kommend", "next", "pristi", "nastepn", "przyszl")
     private val WORD_LAST = listOf("letzt", "vergangen", "vorig", "last", "minul", "zeszl", "ubiegl")
+    private const val AFTER_NEXT = "uebernaechst"
+
+    /** The rest of today, which English does not call by its day: "tonight", "this evening". */
+    private val TONIGHT = Regex("""\b(?:heut|tonight|this\s+(?:morning|afternoon|evening))\b""")
 
     /**
      * The weekdays, in every language the app ships.

@@ -1,0 +1,64 @@
+package com.nmd.assistantkit.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.time.LocalDate
+
+/** Days that are described and not written down. */
+class AssistantWordedDaysTest {
+
+    /** A Wednesday. */
+    private val today = LocalDate.of(2026, 3, 11)
+
+    private fun check(vararg cases: Pair<String, String?>) {
+        val wrong = cases.mapNotNull { (said, day) ->
+            val got = AssistantPeriods.days(said, today).singleOrNull()?.toString()
+            if (got == day) null else "\"$said\" -> $got, meant $day"
+        }
+        assertEquals(wrong.joinToString("\n"), 0, wrong.size)
+    }
+
+    @Test
+    fun aWeekdayIsCountedWithinItsMonth() = check(
+        "am letzten Donnerstag im Monat" to "2026-03-26",
+        "der zweite Montag im Juni" to "2026-06-08",
+        "the last Thursday of the month" to "2026-03-26",
+        "the first Monday in April" to "2026-04-06",
+        "ostatni czwartek miesiąca" to "2026-03-26",
+        "poslední čtvrtek v měsíci" to "2026-03-26",
+        // The first Monday of March is over.
+        "der erste Montag im Monat" to "2026-04-06"
+    )
+
+    @Test
+    fun weeksAreCountedOnFromTheDayThatWasSaid() = check(
+        "morgen in einer Woche" to "2026-03-19",
+        "Samstag in zwei Wochen" to "2026-03-28",
+        "two weeks from tomorrow" to "2026-03-26",
+        "a week from Saturday" to "2026-03-21"
+    )
+
+    @Test
+    fun aDateInWordsIsADate() = check(
+        "am siebten Mai" to "2026-05-07",
+        "am einundzwanzigsten Juni" to "2026-06-21",
+        "on the ninth of May" to "2026-05-09",
+        "May ninth" to "2026-05-09",
+        "dziewiątego maja" to "2026-05-09",
+        "devátého května" to "2026-05-09",
+        "am 17." to "2026-03-17",
+        "on the 5th" to "2026-04-05",
+        "Ende Mai" to "2026-05-31",
+        "am Ende des Monats" to "2026-03-31",
+        "koniec miesiąca" to "2026-03-31"
+    )
+
+    @Test
+    fun whatIsCountedAndIsNoDayStaysAsItIs() = check(
+        "am dritten Tag" to null,
+        "zum zweiten Mal" to null,
+        "for the first time" to null,
+        "am einunddreißigsten April" to null,
+        "der erste Eindruck" to null
+    )
+}

@@ -268,4 +268,51 @@ class AssistantEntityTest {
             "2 Stunden 30 Minuten" to 150, "half an hour" to 30
         ).forEach { (text, minutes) -> assertEquals(text, minutes, AssistantDurations.target(text)) }
     }
+
+    // ------------------------------------------------------------------- in words
+
+    /** A recogniser writes numbers as it pleases, and a timer must not depend on it. */
+    @Test
+    fun `a length is read in words as in digits`() = listOf(
+        "Timer auf fünfundzwanzig Minuten" to 25,
+        "eineinhalb Stunden" to 90,
+        "dreieinhalb Stunden" to 210,
+        "eine Stunde und zehn Minuten" to 70,
+        "eine Dreiviertelstunde" to 45,
+        "forty minutes" to 40,
+        "two and a half hours" to 150,
+        "an hour and a quarter" to 75,
+        "czterdzieści minut" to 40,
+        "półtorej godziny" to 90,
+        "čtyřicet minut" to 40,
+        "hodinu a půl" to 90
+    ).forEach { (said, minutes) -> assertEquals(said, minutes, AssistantDurations.target(said)) }
+
+    @Test
+    fun `a time is read the way it is spoken`() = listOf(
+        "um fünf vor halb neun" to "08:25",
+        "um viertel vor acht" to "07:45",
+        "um drei viertel neun" to "08:45",
+        "um neun Uhr zwanzig" to "09:20",
+        "at twenty to nine" to "08:40",
+        "at half past eight" to "08:30",
+        "at nine twenty" to "09:20",
+        "za dziesięć ósma" to "07:50",
+        "o dziewiątej dwadzieścia" to "09:20",
+        "ve čtvrt na devět" to "08:15"
+    ).forEach { (said, time) -> assertEquals(said, listOf(time), AssistantTimes.times(said)) }
+
+    @Test
+    fun `a span may be said in words`() {
+        assertEquals(listOf("08:00", "10:00"), AssistantTimes.times("von acht bis zehn"))
+        assertEquals(listOf("14:00", "16:00"), AssistantTimes.times("zwischen vierzehn und sechzehn Uhr"))
+    }
+
+    /** What is said of the end of a span is said of its beginning. */
+    @Test
+    fun `an afternoon span is one from end to end`() {
+        assertEquals(listOf("14:00", "16:00"), AssistantTimes.times("from two to four pm"))
+        assertEquals(listOf("11:00", "13:00"), AssistantTimes.times("from 11 to 1 pm"))
+        assertEquals(listOf("09:00", "11:00"), AssistantTimes.times("between nine and eleven am"))
+    }
 }

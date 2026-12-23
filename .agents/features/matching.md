@@ -97,11 +97,16 @@
    clears the lessons.
 
 ## Dates and times
+- `AssistantNumbers` reads one to ninety-nine in words, in the four languages; lengths
+  (`AssistantDurations`) and times take them wherever they take digits.
+- `AssistantWordedDays` writes described days out as dates: "der letzte Freitag im Monat", "Freitag in
+  zwei Wochen", "am ersten April", "on the 15th", "Ende des Monats".
 - `AssistantPeriods.fold` is the one spelling dates are read in: accents dropped, "heute Morgen"
   read as the morning, "8.10 Uhr" as a time. Months and Slavic weekdays are listed in their forms;
   a beginning alone is no match ("3 Mails"). A week named beside a weekday decides which one.
-- `AssistantTimes.times`: a span first, then what is marked as a time ("um 9", "halb acht",
-  "3 pm"), and only without any of it a bare number that belongs to no date and no amount.
+- `AssistantTimes.times`: a span first ("von neun bis elf", "from two to four pm"), then what is
+  marked as a time ("um 9", "halb acht", "fünf nach halb acht", "ten to six", "3 pm"), and only
+  without any of it a bare number that belongs to no date and no amount.
 
 ## Context
 - `AssistantContext` keeps one turn: follow-ups ("und danach?", "den zweiten") refer to the last

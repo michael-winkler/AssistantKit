@@ -256,26 +256,58 @@ object AssistantTimes {
             }
         }
 
+        // "From two to four pm": what is said of the end is said of both.
+        lower = SPAN_OF_DAY.replace(lower) { match ->
+            val (from, to, half) = match.destructured
+            val (start, end) = listOf(from, to).map { hour(it)?.takeIf { hour -> hour in 1..HALF_DAY } ?: return@replace match.value }
+            // "From eleven to one pm" begins in the morning.
+            val isMorning = half == "a" || start % HALF_DAY > end % HALF_DAY
+            fun at(hour: Int, isMorning: Boolean) = "${hour % HALF_DAY + if (isMorning) 0 else HALF_DAY}:00"
+            "${at(start, isMorning)} - ${at(end, half == "a")}"
+        }
         rewrite(AM_PM) { m ->
-            val hour = m.groupValues[1].toInt().takeIf { it in 1..HALF_DAY } ?: return@rewrite null
+            val hour = hour(m.groupValues[1])?.takeIf { it in 1..HALF_DAY } ?: return@rewrite null
             (hour % HALF_DAY + if (m.groupValues[3] == "p") HALF_DAY else 0) to
                     (m.groupValues[2].toIntOrNull() ?: 0)
         }
+        rewrite(OFF_HALF) { m ->
+            val minutes = minutes(m.groupValues[1])?.takeIf { it < 30 } ?: return@rewrite null
+            hour(m.groupValues[3])?.let { before(it) to if (m.groupValues[2] in BEFORE) 30 - minutes else 30 + minutes }
+        }
         rewrite(HALF_TO) { m -> hour(m.groupValues[1])?.let { before(it) to 30 } }
         rewrite(HALF_PAST) { m -> hour(m.groupValues[1])?.let { it to 30 } }
+        rewrite(THREE_QUARTERS_TO) { m -> hour(m.groupValues[1])?.let { before(it) to 45 } }
         rewrite(MINUTES_OFF) { m ->
-            val minutes = OFF[m.groupValues[1]] ?: m.groupValues[1].toIntOrNull()?.takeIf { it in 1..59 }
-                ?: return@rewrite null
+            val minutes = minutes(m.groupValues[1]) ?: return@rewrite null
             val hour = hour(m.groupValues[3]) ?: return@rewrite null
             if (m.groupValues[2] in BEFORE) before(hour) to 60 - minutes else hour to minutes
         }
-        rewrite(OCLOCK) { m -> hour(m.groupValues[1])?.let { it to (m.groupValues[2].toIntOrNull() ?: 0) } }
-        rewrite(NAMED) { m -> (if (m.value == "noon") HALF_DAY else 0) to 0 }
+        rewrite(MINUTES_TO) { m ->
+            val minutes = minutes(m.groupValues[1]) ?: return@rewrite null
+            hour(m.groupValues[2])?.let { before(it) to 60 - minutes }
+        }
+        rewrite(QUARTER_TO) { m -> hour(m.groupValues[1])?.let { before(it) to 15 } }
+        rewrite(HOUR_MINUTES) { m ->
+            val minutes = AssistantNumbers.of(m.groupValues[2])?.takeIf { it in 10..59 } ?: return@rewrite null
+            hour(m.groupValues[1])?.let { it to minutes }
+        }
+        rewrite(OCLOCK) { m ->
+            hour(m.groupValues[1])?.let { it to (m.groupValues[2].takeIf(String::isNotEmpty)?.let(AssistantNumbers::of) ?: 0) }
+        }
+        rewrite(NAMED) { m -> (if (m.value in NOON) HALF_DAY else 0) to 0 }
+        // "von neun bis elf", "between nine and half past ten": both ends are hours, whatever stands behind them.
+        lower = SPAN.replace(lower) { match ->
+            val (from, to) = listOf(match.groupValues[1], match.groupValues[2]).map { end ->
+                if (':' in end) end else hour(end)?.let { "$it:00" } ?: return@replace match.value
+            }
+            "$from - $to"
+        }
         lower = AT.replace(lower) { match ->
             val word = match.groupValues[2]
             val hour = hour(word)
             // "O drugiej notatce" is about the second note: a spoken hour ends what it stands in.
-            val ends = word.all { it.isDigit() } || word in PLAIN_HOURS || SPOKEN_END.matchesAt(lower, match.range.last + 1)
+            val ends = word.all { it.isDigit() } || word in PLAIN_HOURS || SPOKEN_END.matchesAt(lower, match.range.last + 1) ||
+                match.groupValues[1] in CZECH_AT && word in CZECH_HOURS
             if (hour == null || !ends) match.value else "${match.groupValues[1]} $hour:00"
         }
         // "7 und 16 Uhr": the mark behind the second counts for both.
@@ -285,8 +317,20 @@ object AssistantTimes {
     /** An hour in digits or as a word. */
     private fun hour(word: String): Int? = (word.toIntOrNull() ?: HOURS[word])?.takeIf { it in 0..23 }
 
+    /** [text] as [clock] writes it. */
+    internal fun clocked(text: String): String = clock(text)
+
+    /** Whether [text] is one time of day and nothing else: "halb acht", "zehn vor sechs", "3 pm". */
+    internal fun isTime(text: String): Boolean =
+        listOf(text, "um $text").any { ONE_TIME.matches(clock(it).trim()) }
+
+    private val ONE_TIME = Regex("""(?:um\s+)?\d{1,2}:\d{2}(?:\s*uhr)?""")
+
     /** Whether [word] is the name of an hour - "acht", "nine", "ósmej" once its accents are gone. */
     internal fun isHour(word: String): Boolean = word in HOURS
+
+    /** The minutes before or after an hour: "Viertel", "zwanzig", "10". */
+    private fun minutes(word: String): Int? = if (word in QUARTERS) 15 else AssistantNumbers.of(word)?.takeIf { it in 1..59 }
 
     /** The hour before - "halb eins" is half past twelve. */
     private fun before(hour: Int): Int = when (hour) {
@@ -296,6 +340,7 @@ object AssistantTimes {
     }
 
     private const val HALF_DAY = 12
+    private const val FIRST_BEHIND_NOON = 13
 
     private val DOTTED_RANGE =
         Regex("""(?<![\d.])(\d{1,2})\.(\d{2})\s*(bis|-|–|to)\s*(\d{1,2})\.(\d{2})\s*uhr""")
@@ -308,7 +353,7 @@ object AssistantTimes {
 
     /** "3 pm", "7:30 a.m." - but not the German "um 7 am Montag". */
     private val AM_PM = Regex(
-        """(?<!\bum )\b(\d{1,2})(?:[:.](\d{2}))?\s*([ap])\.?m\b\.?""" +
+        """(?<!\bum )\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:[:.](\d{2}))?\s*([ap])\.?m\b\.?""" +
                 """(?!\s+(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|sonntag|\d|""" +
                 """morgen|frueh|abend|nachmittag|vormittag|wochenende|ende|anfang))"""
     )
@@ -323,11 +368,16 @@ object AssistantTimes {
         "ctyri ctvrte czwartej czwarta", "pet pate piatej piata", "sest seste szostej szosta", "sedm sedme siodmej siodma",
         "osm osme osmej osma", "devet devate dziewiatej dziewiata", "deset desate dziesiatej dziesiata",
         "jedenact jedenacte jedenastej jedenasta", "dvanact dvanacte dwunastej dwunasta"
-    ).flatMapIndexed { at, names -> names.split(' ').map { it to at + 1 } }.toMap()
+    ).flatMapIndexed { at, names -> names.split(' ').map { it to at + 1 } }.toMap() + listOf(
+        "dreizehn trzynastej trzynasta trinact", "vierzehn czternastej czternasta ctrnact", "fuenfzehn pietnastej pietnasta patnact",
+        "sechzehn szesnastej szesnasta sestnact", "siebzehn siedemnastej siedemnasta sedmnact",
+        "achtzehn osiemnastej osiemnasta osmnact", "neunzehn dziewietnastej dziewietnasta devatenact",
+        "zwanzig dwudziestej dwudziesta dvacet", "einundzwanzig", "zweiundzwanzig", "dreiundzwanzig"
+    ).flatMapIndexed { at, names -> names.split(' ').map { it to at + FIRST_BEHIND_NOON } }
 
     /** What makes the number before it an amount or a date and not an hour. */
     private const val UNIT =
-        """(?:tag|woche|monat|jahr|stunde|std|minute|min\b|h\b|day|week|month|year|hour|dn[iyu]|den\b|""" +
+        """(?:tag|woche|monat|jahr|stunde|std|minute|min\b|h\b|day|week|month|year|hour|dn[iyu]|""" +
                 """dzien|tyg|tyd|mies|mesic|hodin|godzin|minut|euro|eur\b|€|%|prozent|kg|km|mal\b|times\b|""" +
                 """punkt|zeile|person|leute|platz|stueck|[.,]\d)"""
     private val UNIT_BEHIND = Regex("""\s*$UNIT""")
@@ -335,24 +385,63 @@ object AssistantTimes {
 
     /** "halb acht", "v půl osmé", "wpół do ósmej" - half an hour before the hour named. */
     private val HALF_TO = Regex("""\b(?:halb|pul|wpol\s+do)\s+$HOUR(?!\s*$UNIT)""")
-    private val HALF_PAST = Regex("""\bhalf\s+past\s+$HOUR""")
+
+    /** "half past six" - and the British "at half six", which is the same and no German "halb sechs". */
+    private val HALF_PAST = Regex("""\b(?:half\s+past|(?<=\b(?:at|by|around|about|till|until|before|after)\s)half)\s+$HOUR(?!\s*$UNIT)""")
+
+    /** The words between a verb and the time in English: "ten to six" alone may be a range. */
+    private const val AT_TIME = """(?<=\b(?:at|by|around|about|till|until|before|after)\s)"""
+    private const val MINUTE_WORD = """(?:\s+(?:minuten?|minutes?|minut[ay]?))?"""
+
+    /** "fünf nach halb acht", "10 vor halb 9". */
+    private val OFF_HALF by lazy { Regex("""\b(${AssistantNumbers.PATTERN})$MINUTE_WORD\s+(vor|nach)\s+halb\s+$HOUR(?!\s*$UNIT)""") }
+
+    /** "drei viertel acht", "ve tři čtvrtě na sedm". */
+    private val THREE_QUARTERS_TO = Regex("""\b(?:drei\s?viertel|tri\s?ctvrte\s+na)\s+$HOUR(?!\s*$UNIT)""")
+
+    /** "viertel acht" as it is said in the south and the east, "ve čtvrt na sedm". */
+    private val QUARTER_TO = Regex("""\b(?:viertel|ctvrt\s+na)\s+$HOUR(?!\s*$UNIT)""")
 
     /** "Viertel nach 7", "zehn vor acht", "quarter to nine", "kwadrans po ósmej". */
-    private val MINUTES_OFF = Regex(
-        """\b(?:a\s+)?(viertel|quarter|kwadrans|fuenf|zehn|zwanzig|five|ten|twenty|\d{1,2})""" +
-                """(?:\s+(?:minuten|minutes))?\s+(vor|nach|past|po|(?<=quarter\s)to)\s+$HOUR(?!\s*$UNIT)"""
-    )
-    private val OFF = mapOf(
-        "viertel" to 15, "quarter" to 15, "kwadrans" to 15, "fuenf" to 5, "five" to 5,
-        "zehn" to 10, "ten" to 10, "zwanzig" to 20, "twenty" to 20
-    )
-    private val BEFORE = setOf("vor", "to")
+    private val MINUTES_OFF by lazy {
+        Regex(
+            """\b(?:a\s+)?(viertel|quarter|kwadrans|ctvrt(?=\s+hodiny)|${AssistantNumbers.PATTERN})(?:\s+hodiny)?""" +
+                """$MINUTE_WORD\s+(vor|nach|past|after|before|po|przed|pred|(?<=quarter\s)to)\s+$HOUR(?!\s*$UNIT)"""
+        )
+    }
 
-    /** "9 Uhr", "neun Uhr", "9 Uhr 15", "v 14 hodin", "o godzinie 9". */
-    private val OCLOCK = Regex(
-        """(?<![:\d.])\b(\d{1,2}|[a-z]+)\s*(?:uhr\b|o'?clock\b)(?:\s*([0-5]\d)\b(?!\s*[:.a-z]))?"""
+    /** "at ten to six", "za piętnaście siódma", "za pět minut sedm". */
+    private val MINUTES_TO by lazy {
+        Regex("""(?:$AT_TIME(?=\S+(?:\s\S+){0,2}\sto\s)|\bza\s+(?!\S+\s+to\s))(kwadrans|${AssistantNumbers.PATTERN})$MINUTE_WORD(?:\s+to)?\s+$HOUR(?!\s*$UNIT)""")
+    }
+
+    /** "at six forty-five", "o siódmej piętnaście", "v sedm třicet". */
+    private val HOUR_MINUTES by lazy {
+        Regex("""(?<=\b(?:um|auf|at|by|around|for|o|na|v|ve)\s)(\d{1,2}|[a-z]+)\s+(${AssistantNumbers.WORDS})(?!\s*$UNIT)""")
+    }
+    private val QUARTERS = setOf("viertel", "quarter", "kwadrans", "ctvrt")
+    private val BEFORE = setOf("vor", "to", "before", "przed", "pred")
+
+    /** "9 Uhr", "neun Uhr", "9 Uhr 15", "acht Uhr dreißig den Zahnarzt", "v 14 hodin". */
+    private val OCLOCK by lazy {
+        Regex(
+            """(?<![:\d.])\b(\d{1,2}|[a-z]+)\s*(?:uhr\b|o'?clock\b)(?:\s*([0-5]\d|${AssistantNumbers.WORDS})\b""" +
+                """(?:(?!\s*[:.a-z])|(?=\s+(?:den|die|das|der|dem|ein|eine|einen|an|ans|am|mit|zum|zur|beim|bei|im|in|fuer|auf|und|bis)\b)))?"""
+        )
+    }
+    private val NAMED = Regex("""\b(?:mitternacht|midnight|noon|(?<=\bw\s)poludnie|(?<=\bv\s)poledne|(?<=\bo\s)(?:polnocy|pulnoci))\b""")
+    private val NOON = setOf("noon", "poludnie", "poledne")
+
+    /** Two ends in words or already written as times, which [RANGE] reads only in digits. */
+    private val SPAN = Regex(
+        """\b(?:von|zwischen|from|between|od|miedzy|mezi)\s+(\d{1,2}(?::\d{2})?|[a-z]+)\s*(?:uhr\s+)?""" +
+            """(?:bis|to|till|until|und|and|do|a|i)\s+(\d{1,2}(?::\d{2})?|[a-z]+)\b(?![:.\d])(?!\s*$UNIT)"""
     )
-    private val NAMED = Regex("""\b(?:mitternacht|midnight|noon)\b""")
+    private val SPAN_OF_DAY = Regex(
+        """\b(?:from|between)\s+(\d{1,2}|[a-z]+)\s+(?:to|till|until|and)\s+(\d{1,2}|[a-z]+)\s*([ap])\.?m\b\.?"""
+    )
+    private val CZECH_AT = setOf("v", "ve", "kolem", "okolo")
+    private val CZECH_HOURS = "jednu jedne dve tri ctyri pet sest sedm osm devet deset jedenact dvanact".split(' ').toSet()
 
     /** "um 9", "at nine", "o 9", "v 9 hodin". */
     private val AT = Regex(
@@ -360,7 +449,7 @@ object AssistantTimes {
                 """(?:(\d{1,2}|[a-z]+)\b(?![:\d])(?!\.\d)(?:(?<=\b(?:v|ve|kolem|okolo)\s\d{1,2})\s+hodin\w*|(?!\.?\s*$UNIT)))"""
     )
     private val SPOKEN_END =
-        Regex("""\s*(?:$|[,.?!]|(?:rano|po|wieczorem|vecer|odpoledne|jutro|dzis|zitra|dnes|w|v|ve)\b)""")
+        Regex("""\s*(?:$|[,.?!]|(?:rano|po|wieczorem|vecer|odpoledne|jutro|dzis|zitra|dnes|w|v|ve|o|z|ze|zeby|na|do)\b)""")
     private val JOINED = Regex("""(?<![\d:.])(\d{1,2})(\s+(?:und|oder|and|or)\s+(?:um\s+|at\s+)?\d{1,2}:\d{2})""")
 
     /** The parts of a day behind noon. */
@@ -400,10 +489,10 @@ object AssistantTimes {
 object AssistantDurations {
 
     /** Source spans allow a follow-up to replace a target without discarding its date or topic. */
-    internal fun targetRanges(text: String): List<IntRange> =
-        (NAMED.findAll(text.lowercase()) + PREPOSITION.findAll(text.lowercase()))
-            .filter { minutes(it) != null }.map { it.range }.toList() +
-                (MINUTES.findAll(text.lowercase()) + SPOKEN.findAll(text.lowercase())).map { it.range }
+    internal fun targetRanges(text: String): List<IntRange> = text.lowercase().let { lower ->
+        (lengths(lower) + minutes(lower)).map { it.first } +
+            PREPOSITION.findAll(lower).filter { bounded(it) != null }.map { it.range }
+    }
 
     internal fun withoutTarget(text: String): String {
         val ranges = targetRanges(text)
@@ -423,24 +512,37 @@ object AssistantDurations {
         val lower = text.lowercase()
 
         // "2 Stunden 30 Minuten" is one length: the minutes belong to the hours before them.
-        val minutes = MINUTES.find(lower)?.groupValues?.get(1)?.toIntOrNull()
-        NAMED.find(lower)?.let { match -> minutes(match)?.let { return it + (minutes ?: 0) } }
-        SPOKEN.find(lower)?.let { match -> spoken(match)?.let { return it + (minutes ?: 0) } }
+        val minutes = minutes(lower).firstOrNull()?.second
+        lengths(lower).firstOrNull()?.let { return it.second + (minutes ?: 0) }
         minutes?.takeIf { it > 0 }?.let { return it }
 
-        return PREPOSITION.find(lower)?.let(::minutes)
+        return PREPOSITION.find(lower)?.let(::bounded)
     }
 
-    /** "eine halbe Stunde", "anderthalb Stunden", "two hours" in minutes. */
-    private fun spoken(match: MatchResult): Int? = match.groupValues[1].let { count ->
-        when {
-            count.isEmpty() -> if ("dreiviertel" in match.value) 45 else 15
-            else -> COUNTS.entries.firstOrNull { count in it.value }?.key
+    /** Whether [text] is a length of time and nothing else: "zwanzig Minuten", "half an hour". */
+    internal fun isLength(text: String): Boolean = text.lowercase().trim().let { lower ->
+        (lengths(lower) + minutes(lower)).any { it.first == lower.indices }
+    }
+
+    /** Every length counted in hours, with where it stands. */
+    private fun lengths(lower: String): List<Pair<IntRange, Int>> {
+        if (!HOURLY.containsMatchIn(lower)) return emptyList()
+        val found = mutableListOf<Pair<IntRange, Int>>()
+        SHAPES.forEach { (shape, minutes) ->
+            shape.findAll(lower).forEach { match ->
+                val isFree = found.none { (range, _) -> match.range.first <= range.last && range.first <= match.range.last }
+                minutes(match)?.takeIf { isFree && it in 1..MAX_HOURS * MINUTES_PER_HOUR }?.let { found += match.range to it }
+            }
         }
+        return found.sortedBy { it.first.first }
     }
 
-    /** One match as minutes, or `null` when it is out of range. */
-    private fun minutes(match: MatchResult): Int? {
+    private fun minutes(lower: String): List<Pair<IntRange, Int>> =
+        if (!MINUTELY.containsMatchIn(lower)) emptyList()
+        else MINUTES.findAll(lower).mapNotNull { match -> AssistantNumbers.of(match.groupValues[1])?.let { match.range to it } }.toList()
+
+    /** A number of hours in digits, or `null` when it is out of range. */
+    private fun bounded(match: MatchResult): Int? {
         val whole = match.groupValues[1].toIntOrNull() ?: return null
         val written = match.groupValues.getOrNull(2).orEmpty()
 
@@ -454,40 +556,72 @@ object AssistantDurations {
         return (hours * MINUTES_PER_HOUR).toInt()
     }
 
+    /** What the lengths of [SHAPES] are counted in, asked first: most sentences name none. */
+    private val HOURLY = Regex("""stunde|std|\dh\b|\bh\b|hour|hodin|godzin|kwadrans""")
+    private val MINUTELY = Regex("""min""")
+
+    private const val HOUR = """(?:stunden?|std\.?|h\b|hours?|hodin\w*|godzin\w*)(?!\p{L})"""
+    private const val START = """(?<![\p{L}\d])"""
+
     /**
-     * A number with a word beside it that makes it a span.
-     *
-     * The words of all four languages in one expression: a length of time is the same thing in
-     * each, and one list per language would be four places to forget "std" in.
+     * The ways a length is said, the longer before what they contain, each with the minutes it is
+     * worth. The words of all four languages in one expression: a length of time is the same thing
+     * in each, and one list per language would be four places to forget "std" in.
      */
-    private val NAMED = Regex(
-        """\b(\d{1,3})(?:[.,](\d{1,2}))?\s*""" +
-                """(?:stunden|stunde|std\.?|h\b|hours?|hodin\w*|godzin\w*)"""
-    )
+    private val SHAPES: List<Pair<Regex, (MatchResult) -> Int?>> by lazy {
+        val number = AssistantNumbers.PATTERN
+        val and = """\s+(?:und|and|i|a)\s+"""
+        // "zwei Stunden zehn" ends there; "zwei Stunden zehn Kollegen helfen" does not.
+        val end = """(?=\s*(?:$|[,.;!?]|(?:an|fuer|für|auf|ab|bitte|please|for|about|to|na|do|o|pro|und|and)\b))"""
+        val shapes = mutableListOf<Pair<Regex, (MatchResult) -> Int?>>()
+        fun shape(pattern: String, minutes: (MatchResult) -> Int?) {
+            shapes += Regex(START + pattern) to minutes
+        }
+        fun MatchResult.count(group: Int): Int? = groupValues[group].takeIf { it.isNotEmpty() }?.let(AssistantNumbers::of)
 
-    /** "30 Minuten", "10 min" - the same in all four languages. */
-    private val MINUTES = Regex("""\b(\d{1,3})\s*(?:minuten?|minutes?|mins?|minut[ayu]?)\b""")
+        // "eine Stunde und eine Viertelstunde", "an hour and a quarter", "hodinu a čtvrt".
+        shape("""(?:an?\s+)?($number|)\s*$HOUR$and(?:a\s+|eine\s+)?(?:quarter|viertelstunde|kwadrans|čtvrt|ctvrt)(?!\p{L})""") {
+            (it.count(1) ?: 1) * MINUTES_PER_HOUR + QUARTER
+        }
+        shape("""(?:an?\s+)?($number|)\s*$HOUR$and(?:a\s+|eine\s+)?(?:half|halbe|pół|pol|půl|pul)(?!\p{L})""") {
+            (it.count(1) ?: 1) * MINUTES_PER_HOUR + HALF
+        }
+        // "two and a half hours", "dwie i pół godziny", "zweieinhalb Stunden".
+        shape("""($number)$and(?:a\s+)?(?:half|pół|pol|půl|pul)\s+$HOUR""") {
+            it.count(1)?.let { hours -> hours * MINUTES_PER_HOUR + HALF }
+        }
+        shape("""(\p{L}+?)einhalb\s+$HOUR""") { it.count(1)?.let { hours -> hours * MINUTES_PER_HOUR + HALF } }
+        shape("""(?:anderthalb|półtorej|poltorej|půl\s+druhé|pul\s+druhe)\s+$HOUR""") { MINUTES_PER_HOUR + HALF }
+        shape(
+            """(?:drei\s?viertel\s?stunden?|three\s+quarters\s+of\s+an\s+hour|trzy\s+kwadranse|""" +
+                """t[řr]i\s?[čc]tvrt[ěe]\s?hodin\w*)(?!\p{L})"""
+        ) { 3 * QUARTER }
+        shape(
+            """(?:(?:ein(?:e|er)?\s+)?viertel\s?stunde|(?:a\s+)?quarter(?:\s+of\s+an)?\s+hour|kwadrans|[čc]tvrt\s?hodin\w*)(?!\p{L})"""
+        ) { QUARTER }
+        shape("""(?:(?:eine[rn]?\s+)?halben?\s+stunde|half\s+(?:an\s+)?hour|pół\s+godziny|pol\s+godziny|p[ůu]l\s?hodin\w*)(?!\p{L})""") { HALF }
+        shape("""(\d{1,3})(?:[.,](\d{1,2}))\s*$HOUR""", ::bounded)
+        // "2 Stunden 10", "zwei Stunden und zehn" - with its minutes named they are added in [target].
+        shape("""($number)\s*$HOUR\s+(?:und\s+|and\s+|i\s+|a\s+)?($number)$end""") {
+            val rest = it.count(2)?.takeIf { minutes -> minutes in 1 until MINUTES_PER_HOUR } ?: return@shape null
+            it.count(1)?.let { hours -> hours * MINUTES_PER_HOUR + rest }
+        }
+        shape("""($number)\s*$HOUR""") { it.count(1)?.let { hours -> hours * MINUTES_PER_HOUR } }
+        // Czech and Polish leave the "one" out.
+        shape("""(?:an?\s+hour|(?<=\b(?:na|za|o)\s)(?:godzinę|godzine|hodinu))(?!\p{L})""") { MINUTES_PER_HOUR }
+        shapes
+    }
 
-    /** A length written in words, by the minutes it is worth. */
-    private val COUNTS: Map<Int, Set<String>> = mapOf(
-        30 to setOf("halbe", "halben", "half an", "half", "pół", "pol", "půl", "pul"),
-        60 to setOf("eine", "einer", "an", "one"),
-        90 to setOf("anderthalb", "eineinhalb", "półtorej", "poltorej"),
-        120 to setOf("zwei", "two", "dwie", "dvě", "dve"),
-        150 to setOf("zweieinhalb"),
-        180 to setOf("drei", "three", "trzy", "tři", "tri"),
-        240 to setOf("vier", "four", "cztery", "čtyři", "ctyri")
-    )
-    private val SPOKEN = Regex(
-        """(?<!\p{L})(?:(""" + COUNTS.values.flatten().sortedByDescending { it.length }.joinToString("|") +
-                """)\s+(?:stunden?|hours?|hodin\w*|godzin\w*)|(?:drei)?viertelstunde)(?!\p{L})"""
-    )
+    /** "30 Minuten", "zehn min" - the same in all four languages. */
+    private val MINUTES by lazy {
+        Regex(START + "(" + AssistantNumbers.PATTERN + """)\s*(?:minuten?|minutes?|mins?|minut[ayu]?)\b""")
+    }
 
     /**
      * A number behind the word that makes it a target: "auf 40", "na 40", "to 40".
      *
      * Deliberately without a unit - that is exactly the wording this exists for, and the bounds in
-     * [minutes] are what keep a cost unit out of it.
+     * [bounded] are what keep a cost unit out of it.
      */
     private val PREPOSITION = Regex("""\b(?:auf|to|na)\s+(\d{1,3})(?:[.,](\d{1,2}))?\b""")
 
@@ -498,6 +632,8 @@ object AssistantDurations {
     private const val MAX_HOURS = 168
 
     private const val MINUTES_PER_HOUR = 60
+    private const val HALF = 30
+    private const val QUARTER = 15
 }
 
 /**

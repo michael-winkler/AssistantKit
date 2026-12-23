@@ -1,5 +1,6 @@
 package com.nmd.assistantkit.corpus
 
+import com.nmd.assistantkit.corpus.CorpusCatalog.ALARM_CREATE
 import com.nmd.assistantkit.corpus.CorpusCatalog.APPOINTMENT_CREATE
 import com.nmd.assistantkit.corpus.CorpusCatalog.APPOINTMENT_NEXT
 import com.nmd.assistantkit.corpus.CorpusCatalog.CALENDAR
@@ -18,6 +19,7 @@ import com.nmd.assistantkit.corpus.CorpusCatalog.SHOPPING
 import com.nmd.assistantkit.corpus.CorpusCatalog.TASKS
 import com.nmd.assistantkit.corpus.CorpusCatalog.TASK_CREATE
 import com.nmd.assistantkit.corpus.CorpusCatalog.TASK_OPEN
+import com.nmd.assistantkit.corpus.CorpusCatalog.TIMER_START
 
 /**
  * Sentences nobody wrote into the catalogue, and what each one means.
@@ -271,7 +273,11 @@ internal object CorpusCases {
         "Trag nächste Woche einen Termin ein" to APPOINTMENT_CREATE,
         "Leg für nächsten Montag einen Termin an" to APPOINTMENT_CREATE,
         "Nächste Woche einen Termin eintragen" to APPOINTMENT_CREATE,
-        "Kommende Woche Termin anlegen" to APPOINTMENT_CREATE
+        "Kommende Woche Termin anlegen" to APPOINTMENT_CREATE,
+        "Trag am letzten Donnerstag im Monat Stammtisch ein" to APPOINTMENT_CREATE,
+        "Erinnere mich Samstag in zwei Wochen an die Steuer" to REMINDER_CREATE,
+        "Weck mich um fünf vor halb sieben" to ALARM_CREATE,
+        "Timer auf eineinhalb Stunden" to TIMER_START
     )
 
     private val deSpoken = listOf(
