@@ -50,6 +50,13 @@ object AssistantContents {
     /** Whether [word] is done to a person: "ruf", "schreib", "tell" - they are named or were a moment ago. */
     internal fun isSaidToSomebody(word: String): Boolean = PERSONAL.any(word::startsWith)
 
+    /** Where "auf die Einkaufsliste" begins that ends with the word at [at] of [words] - or `null`. */
+    internal fun placeEndingAt(words: List<String>, at: Int): Int? {
+        val name = words.getOrNull(at) ?: return null
+        if (name !in LISTS && name !in THINGS && name !in CALENDARS && THING_ENDINGS.none(name::endsWith)) return null
+        return (at - 1 downTo maxOf(0, at - MOST_PLACE)).firstOrNull { words[it] in PLACES }
+    }
+
     /** Whether [word] is a part of the day: "abend", "morning", "rano". */
     internal fun isDayPart(word: String): Boolean = word in DAY_PARTS
 
@@ -400,6 +407,11 @@ object AssistantContents {
             "ukoly vedet"
     ) + "to do" + "to dos"
     private val LISTS = setOf("list", "liste", "listy", "liscie", "seznam", "seznamu")
+
+    /** Where an appointment is put: "in den Kalender", "to my calendar", "do kalendarza". */
+    private val CALENDARS = words(
+        "kalender terminkalender calendar diary agenda kalendarz kalendarza kalendarzu kalendar kalendare kalendari diare"
+    )
     private val THING_ENDINGS = LISTS + "zettel"
 
     /** What an infinitive adds to a thing named before: "Neue Aufgabe anlegen". */

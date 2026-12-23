@@ -1353,6 +1353,7 @@ object AssistantEngine {
     ): AssistantReading {
         val started = System.nanoTime()
         var counted = AssistantCount()
+        val query = AssistantSelfCorrection.settled(query, index, today)
 
         val result = several(query, index, today, isOffered, lessons) { counted += it }
             ?: one(query, index, today, isOffered, lessons) { counted = it }

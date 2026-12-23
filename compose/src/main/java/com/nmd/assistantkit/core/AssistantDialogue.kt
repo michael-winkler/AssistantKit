@@ -33,6 +33,8 @@ object AssistantDialogue {
         isOffered: (AssistantSkill) -> Boolean = { true }
     ): AssistantDialogueTurn {
         val started = System.nanoTime()
+        // What was taken back in the same breath is gone before anything reads the sentence.
+        val query = AssistantSelfCorrection.settled(query, index, today)
         // A correction belongs to the previous turn. Read its replacement as the request, while
         // leaving any negation inside that replacement intact for the normal safety policy.
         var requestText = if (context.topic != null || context.isWaiting || context.isRepairing) {

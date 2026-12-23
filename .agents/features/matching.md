@@ -96,11 +96,18 @@
    ich meinte ...") or a tap on another reading from the second time. No network is changed by it, writing stays confirmed, and clearing the history
    clears the lessons.
 
+## Taken back in the same breath
+- `AssistantSelfCorrection.settled` runs before anything else reads the sentence: "Dienstag, nein,
+  Mittwoch" is Wednesday, "Milch, ich meine Hafermilch" oat milk, an "äh" is gone. Only a value by one
+  of its kind or the thing just named; a "nein" that finds neither stays. The host's flow gets the
+  settled sentence.
+
 ## Dates and times
 - `AssistantNumbers` reads one to ninety-nine in words, in the four languages; lengths
   (`AssistantDurations`) and times take them wherever they take digits.
 - `AssistantWordedDays` writes described days out as dates: "der letzte Freitag im Monat", "Freitag in
   zwei Wochen", "am ersten April", "on the 15th", "Ende des Monats".
+- `AssistantWhen` answers the other way round: whether some words say when **and nothing else**.
 - `AssistantPeriods.fold` is the one spelling dates are read in: accents dropped, "heute Morgen"
   read as the morning, "8.10 Uhr" as a time. Months and Slavic weekdays are listed in their forms;
   a beginning alone is no match ("3 Mails"). A week named beside a weekday decides which one.

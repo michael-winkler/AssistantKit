@@ -16,6 +16,7 @@ import com.nmd.assistantkit.corpus.CorpusCatalog.REMINDER_CLEAR
 import com.nmd.assistantkit.corpus.CorpusCatalog.REMINDER_CREATE
 import com.nmd.assistantkit.corpus.CorpusCatalog.SETTINGS
 import com.nmd.assistantkit.corpus.CorpusCatalog.SHOPPING
+import com.nmd.assistantkit.corpus.CorpusCatalog.SHOPPING_ADD
 import com.nmd.assistantkit.corpus.CorpusCatalog.TASKS
 import com.nmd.assistantkit.corpus.CorpusCatalog.TASK_CREATE
 import com.nmd.assistantkit.corpus.CorpusCatalog.TASK_OPEN
@@ -399,7 +400,11 @@ internal object CorpusCases {
         "Wann steht der nächste Termin an" to APPOINTMENT_NEXT,
         "Wie mache ich eine Notiz" to NOTE_CREATE,
         "Wo finde ich die Einstellungen" to SETTINGS,
-        "Wie schalte ich den Dunkelmodus ein" to DARK_MODE
+        "Wie schalte ich den Dunkelmodus ein" to DARK_MODE,
+        "Trag Montag, nein, Dienstag Elternabend in den Kalender ein" to APPOINTMENT_CREATE,
+        "Weck mich um sechs, ach nee, um sieben" to ALARM_CREATE,
+        "Ruf Sabine, ich meine Markus an" to CONTACT_CALL,
+        "Setz Honig, äh, Marmelade auf die Einkaufsliste" to SHOPPING_ADD
     )
 
     private val deNegatedOther = listOf(
@@ -542,7 +547,8 @@ internal object CorpusCases {
         "How do I turn on dark mode" to DARK_MODE,
         "Where are the settings" to SETTINGS,
         "Add an appointment next week" to APPOINTMENT_CREATE,
-        "Create a meeting next Monday" to APPOINTMENT_CREATE
+        "Create a meeting next Monday" to APPOINTMENT_CREATE,
+        "Wake me at six, actually make that seven" to ALARM_CREATE
     )
 
     private val enNoise = listOf(
@@ -629,7 +635,8 @@ internal object CorpusCases {
         "Gdzie są ustawienia" to SETTINGS,
         "Gdzie leży notatka o urlopie" to NOTE_SEARCH,
         "Gdzie znajduje się notatka z przepisem" to NOTE_SEARCH,
-        "Dodaj spotkanie w następnym tygodniu" to APPOINTMENT_CREATE
+        "Dodaj spotkanie w następnym tygodniu" to APPOINTMENT_CREATE,
+        "Obudź mnie o szóstej, nie, o siódmej" to ALARM_CREATE
     )
 
     private val csPhrasing = listOf(
@@ -701,7 +708,8 @@ internal object CorpusCases {
         "Kde je nastavení" to SETTINGS,
         "Kde leží poznámka o dovolené" to NOTE_SEARCH,
         "Kde se nachází poznámka s receptem" to NOTE_SEARCH,
-        "Přidej schůzku příští týden" to APPOINTMENT_CREATE
+        "Přidej schůzku příští týden" to APPOINTMENT_CREATE,
+        "Vzbuď mě v šest, ne, v sedm" to ALARM_CREATE
     )
 
     // Sentences of everyday life no app like this can do anything about. None of them stands among the
