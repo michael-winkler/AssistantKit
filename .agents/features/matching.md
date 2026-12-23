@@ -22,7 +22,8 @@
    noun and no other capability's word; a Polish or Czech infinitive
    shares its stem with the imperative ("zanotować"/"zanotuj").
    "don't" is joined back into "dont"; a Czech verb with "ne" written on ("nemaž") refuses. A
-   refusal followed by "sondern"/"but"/"ale"/"nur" (or at the start of the sentence, by a comma)
+   refusal of what is gone refuses nothing ("Wir haben keine Butter mehr"), and neither does "bevor
+   ich's vergesse". A refusal followed by "sondern"/"but"/"ale"/"nur" (or at the start of the sentence, by a comma)
    is a correction: what follows is read on its own when it names something. So is an order to show
    or open something after the comma ("Ich will nicht in den Kalender, zeig mir die Notizen").
    A word that is only part of a date (the "nächste" of "nächste Woche", the "next" of "next
@@ -69,6 +70,14 @@
      is always confirmed; a destroying one without a verb for it is asked beside its list.
    - The networks learn the `outOfScopeExamples` as a class of their own; they are six, each with
      words left out while learning, and how many agree is evidence as well.
+   - To the networks every first name is the same name (`AssistantNames`) and every number only its
+     shape: which one it is says nothing about what is wanted. Names that are words as well ("Mark",
+     "Will") stay words.
+   - Where one word named a screen and nothing else speaks for it ("The meeting was dull"), the
+     screen is offered, not opened. "Zeig mir **alle** Notizen" is the list, whatever is weighed.
+   - A yes-or-no question ("Müssen die Blumen gegossen werden") is answered by the one thing of the
+     module that reads, never by writing - unless it asks a favour ("Kannst du ..."). An order to read
+     something out, or to delete, never ends in a skill that makes something.
    - The weights are per **kind of evidence**, never per word or skill. After a change to the
      networks, the vectors or the points, fit them again:
      `ASSISTANT_FIT=1 ./gradlew :compose:testDebugUnitTest --tests '*AssistantDecisionFitTest' --rerun`,

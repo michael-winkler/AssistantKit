@@ -261,7 +261,7 @@ object AssistantSemantics {
         words.forEachIndexed { at, word ->
             if (isNegation(word, index) &&
                 words.getOrNull(at + 1) !in PSEUDO &&
-                !remembers(words, at) && !stillNot(query, words, at, index.language)
+                !remembers(words, at) && !stillNot(query, words, at, index.language) && !isGone(words, at)
             ) {
                 taken[at] = true
                 tokens += AssistantSemanticToken(
@@ -374,9 +374,24 @@ object AssistantSemantics {
         val second = words.getOrNull(1) ?: return false
 
         return first in QUESTION_VERBS && second in QUESTION_PERSONS ||
+                first in THING_QUESTION_VERBS && second in THINGS ||
                 first in YES_NO_STARTS ||
-                first in OTHER_QUESTION_VERBS && second in OTHER_QUESTION_PERSONS
+                // "Did my meditation" tells what was done.
+                first in OTHER_QUESTION_VERBS && second in OTHER_QUESTION_PERSONS && !(first == "did" && second == "my")
     }
+
+    /**
+     * "**Müssen die** Blumen gegossen werden", "**Ist das** Paket da", "**Are the** bins out": the same
+     * order of words, asked about a thing. Only the verbs nobody gives an order with.
+     */
+    private val THING_QUESTION_VERBS = setOf(
+        "muss", "muessen", "ist", "sind", "war", "waren", "hat", "haben", "wird", "werden", "wurde", "wurden", "steht", "laeuft",
+        "is", "are", "was", "were", "has", "have", "does"
+    )
+    private val THINGS = setOf(
+        "der", "die", "das", "den", "mein", "meine", "unser", "unsere", "wir", "heute", "morgen", "noch", "schon",
+        "the", "my", "our", "any", "anyone", "anybody", "somebody", "someone", "we"
+    )
 
     /** Words that make a yes-or-no question of whatever follows: the Polish "czy". */
     private val YES_NO_STARTS = setOf("czy")
@@ -456,6 +471,21 @@ object AssistantSemantics {
         (words.getOrNull(at - 1) in STILL || words.getOrNull(at + 1) == "yet") &&
                 AssistantEngine.asksQuestion(query, language)
 
+    /**
+     * "Wir haben **keine** Butter **mehr**", "We have **no** milk **left**", "**Nie ma** już masła": says what
+     * is gone and refuses nothing. Only with a verb of having in the sentence - "Ich will keine
+     * Erinnerungen mehr" does refuse.
+     */
+    private fun isGone(words: List<String>, at: Int): Boolean =
+        words.any { it in HAVING } && (words.drop(at + 1).any { it in NO_LONGER } || words.take(at).any { it in NO_LONGER }) &&
+            words.none { it in WANTING }
+
+    private val HAVING = setOf(
+        "haben", "hab", "habe", "ist", "sind", "gibt", "have", "has", "got", "is", "there", "ma", "mam", "mamy", "mame", "je"
+    )
+    private val NO_LONGER = setOf("mehr", "left", "anymore", "more", "juz", "uz")
+    private val WANTING = setOf("will", "moechte", "brauche", "brauch", "want", "need", "chce", "chci", "potrzebuje", "potrebuji")
+
     /** "Still", in the four languages - what a "not yet" is said with. */
     private val STILL = setOf("noch", "still", "jeszcze", "jeste")
 
@@ -468,6 +498,8 @@ object AssistantSemantics {
             val word = words[at]
             // Czech writes the "not" onto the verb: "nezapomeň".
             FORGET.any { word.startsWith("ne$it") } ||
+                // "Bevor ich's vergesse", "Before I forget".
+                FORGET.any { word.startsWith(it) } && words.take(at).any { it in BEFORE } ||
                 FORGET.any { word.startsWith(it) } &&
                 (maxOf(0, at - FORGET_REACH)..minOf(words.lastIndex, at + FORGET_REACH))
                     .any { it != at && words[it] in NOT_FORGETTING }
@@ -504,8 +536,10 @@ object AssistantSemantics {
     /** The negations a word of forgetting is refused with, normalised. */
     private val NOT_FORGETTING = setOf("nicht", "nie", "not", "dont", "never", "ne")
 
+    private val BEFORE = setOf("bevor", "ehe", "before", "zanim", "nez")
+
     /** How far from the negation a word of forgetting still belongs to it. */
-    private const val FORGET_REACH = 3
+    private const val FORGET_REACH = 4
 
     /** The stems of "to forget", normalised (umlauts spelled out), in the four languages. */
     private val FORGET = listOf("vergiss", "vergess", "forget", "forgot", "zapomn", "zapome")

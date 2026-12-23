@@ -15,6 +15,8 @@ class AssistantTakingBackTest {
     @Test
     fun anOrderToTakeSomethingAway() {
         said("de", "Lösch die Notiz", "Wirf die letzte Notiz weg", "Streich den Termin am Montag", "Termin am Montag absagen", "und jetzt lösch sie")
+        said("en", "Take bread off the shopping list", "Take it out of my calendar")
+        notSaid("en", "I take Friday off", "Take a note")
         said("en", "Delete the note", "Get rid of my reminders", "Drop the meeting on Monday", "Cancel my appointment")
         said("pl", "Usuń notatkę", "Wyrzuć notatkę")
         said("cs", "Smaž poznámku", "Vyhoď poznámku")

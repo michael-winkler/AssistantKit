@@ -55,6 +55,7 @@ internal object AssistantTakingBack {
         // "Streich Milch kaufen durch" is done, not gone.
         if (words[first] in AT_THE_START[index.language].orEmpty() && words.last() != "durch") return first
         if (words[first] in TAKING && words.last() in AWAY) return first
+        if (words[first] == "take" && " ${words.joinToString(" ")} ".let { said -> OFF_FROM.any { " $it " in said } }) return first
         val verb = words.indexOfFirst { isOrder(it, index) }
         val before = AssistantEngine.tokenize(query.substringBefore(':', "")).size
         return verb.takeIf {
@@ -99,6 +100,9 @@ internal object AssistantTakingBack {
     /** "Wirf die letzte Notiz weg", "Nimm den Termin raus", "Sag das Treffen ab". */
     private val TAKING = words("wirf werf schmeiss nimm mach raeum tu sag sage blas")
     private val AWAY = words("weg raus runter fort ab")
+
+    /** "Take bread **off the** list", "take it **out of my** calendar" - and not "take Friday off". */
+    private val OFF_FROM = listOf("off the", "off my", "off our", "out of the", "out of my", "out of our", "it off", "that off", "them off")
 
     /** "Ich brauche keinen Wecker" - and "Ich will keinen Wecker **mehr**": without it, none was there. */
     private val NEEDING = words("brauche brauch brauchen benoetige need potrzebuje potrzebujemy nepotrebuju nepotrebuji potrebuju potrebuji")

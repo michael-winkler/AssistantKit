@@ -764,7 +764,7 @@ object AssistantEngine {
 
     /** Words a question of knowledge can be recognised by. */
     private val QUESTION_WORDS =
-        setOf("wie", "warum", "wieso", "weshalb", "erklaer", "erklare", "was", "wofuer", "wozu")
+        setOf("wie", "wies", "warum", "wieso", "weshalb", "erklaer", "erklare", "was", "wofuer", "wozu")
 
     /**
      * The same words in the other languages. Without them an English, Polish or Czech question was
@@ -774,20 +774,26 @@ object AssistantEngine {
      * not a paragraph about where they are kept.
      */
     private val QUESTION_WORDS_BY_LANGUAGE = mapOf(
-        "en" to setOf("what", "how", "why", "explain"),
-        "pl" to setOf("jak", "dlaczego", "czemu", "co", "ile", "wyjasn"),
-        "cs" to setOf("jak", "proc", "co", "kolik", "vysvetli")
+        "en" to setOf("what", "whats", "how", "hows", "why", "explain"),
+        "pl" to setOf("jak", "jaki", "jaka", "jakie", "jakich", "dlaczego", "czemu", "co", "ile", "ilu", "wyjasnij"),
+        "cs" to setOf("jak", "jaky", "jaka", "jake", "proc", "co", "kolik", "vysvetli")
     )
+
+    /** German question words that are ordinary words elsewhere: "It **was** a good day". */
+    private val NO_QUESTION_WORDS = mapOf("en" to setOf("was"))
 
     /**
      * How much longer than the question word the input's word may be.
      *
-     * Enough for "erklaere" and "erklaer mir", not enough for "Erklaervideo". A word start was
+     * Enough for "erklaere" and "erklaer mir", not enough for "Erklaervideo" - and only for the
+     * words long enough to be told by their beginning ([LONG_QUESTION_WORD]): "wash", "Wien" and
+     * "Jakub" ask for nothing. A word start was
      * taken as a question word outright once, so asking for a *video* that explains something was
      * read as asking for the explanation - and the video, which is what the sentence named, lost
      * to a help text by exactly the bonus the misreading handed out.
      */
     private const val QUESTION_WORD_SLACK = 2
+    private const val LONG_QUESTION_WORD = 6
 
     /**
      * The ranking behind an answer - for tests and for looking into a wrong one.
@@ -1032,14 +1038,24 @@ object AssistantEngine {
         if (!index.isTaught) return null
         val meaning = AssistantSemantics.read(query, index, today)
         if (!isOpen(ruled, query, index, meaning)) return null
+        if (ruled is AssistantUnderstanding.Act && showsAllOf(ruled.skill, tokenize(query), index)) return ruled
 
         val context = contextOf(ruled, query, index, today, meaning, isOffered)
         val refused = meaning.refuses || meaning.contradicts || AssistantSemanticCategory.NEGATION in meaning
         val found = (ruled as? AssistantUnderstanding.Act)?.skill
         // "Peter wird am dritten Mai vierzig, merk dir das": no screen keeps anything.
         val isKept = !meaning.isQuestion && !says(query, index, SHOWING + AssistantWordGroup.SEARCH) && ordersToKeep(query, index)
+        val takesBack = AssistantTakingBack.isMeant(query, index, today)
+        // "Read me my note about the move" writes none, whatever a note is mostly asked for.
+        val isRead = found != null && changesNothing(found, index) && tokenize(query).firstOrNull { it !in index.stopWords } in READING
         val skills = offered(index, isOffered).map { it.skill }.distinctBy { it.id }
-            .filterNot { isKept && it.ability == AssistantAbility.OPEN }
+            .filterNot { isKept && it.ability == AssistantAbility.OPEN || isRead && !changesNothing(it, index) }
+            // "Delete the task" ticks none off, makes none and deletes no note, where there is nothing to
+            // delete a task with.
+            .filterNot { skill ->
+                takesBack && skill.writes && (found?.module != null && found.module != skill.module ||
+                    TAKING_AWAY.none { isNamedAfter(skill, it, index) })
+            }
         if (skills.isEmpty()) return null
 
         val shares = AssistantDecision.weigh(skills, context)
@@ -1062,6 +1078,22 @@ object AssistantEngine {
                 candidates = listOf(door, best), doubt = AssistantDoubt.AMBIGUOUS, confidence = share
             )
         }
+
+        // "Do the flowers need water today" waters none: what answers it is the one thing in the same
+        // module that only looks. "Can you write something down" asks for it all the same.
+        val asksOnly = meaning.asksYesNo && meaning.categories.none { it.isCreating } && tokenize(query).none { it in ASKING_A_FAVOUR }
+        if (asksOnly && best.writes && best.module != null && !changesNothing(best, index)) {
+            skills.filter { it.module == best.module && !it.writes && it.ability != AssistantAbility.OPEN }.singleOrNull()
+                ?.let { return AssistantUnderstanding.Act(it, alternatives = listOf(best), confidence = maxOf(share, AssistantPolicy.SURE)) }
+        }
+        // The rules hesitate between two, the networks alone name a third, none of its words was said
+        // and more of them are heard outside: too little to write anything down for.
+        if (isNew && best.writes && ruled is AssistantUnderstanding.NeedsClarification && best.id !in context.asked &&
+            context.points[best.id] == null && context.outside > EVEN
+        ) return AssistantUnderstanding.NeedsClarification(
+            candidates = (listOf(best) + ruled.candidates).distinctBy { it.id }.take(MAX_ALTERNATIVES),
+            doubt = AssistantDoubt.AMBIGUOUS, confidence = share
+        )
 
         if (share >= DECIDED) {
             // The same skill by two ways. A reading becomes surer by that; what writes keeps the
@@ -1088,7 +1120,13 @@ object AssistantEngine {
         }
         val choices = likely.filter { shares[it] >= WORTH_OFFERING }.map { skills[it] }
             .filterNot { it.writes && refused }.take(MAX_ALTERNATIVES)
-            .ifEmpty { return null }
+            .ifEmpty {
+                // "The meeting was dull" names the calendar and wants nothing of it: the rules went by
+                // that one word, and everything else speaks for "none of these".
+                val isDoubted = found != null && !refused && none >= share &&
+                    skills.indexOf(found).let { it >= 0 && shares[it] < WORTH_OFFERING }
+                return if (isDoubted) AssistantUnderstanding.Unclear(suggestions = listOf(found), nearMiss = true) else null
+            }
         // A choice of one is no choice: it is offered as the nearest thing there is.
         return if (choices.size == 1) AssistantUnderstanding.Unclear(suggestions = choices, nearMiss = true)
         else AssistantUnderstanding.NeedsClarification(
@@ -1108,6 +1146,23 @@ object AssistantEngine {
         val verb = tokenize(part).firstOrNull { it !in index.stopWords } ?: return@any false
         AssistantContents.keeps(listOf(verb)) && !isPlace(verb, index)
     }
+
+    /** What only looks: a search asks for its word first, and writes as little as a screen. */
+    private fun changesNothing(skill: AssistantSkill, index: AssistantIndex): Boolean =
+        !skill.writes || isNamedAfter(skill, AssistantWordGroup.SEARCH, index)
+
+    /** "Czy możesz ...", "Can you ...": the shape of a question and an order. */
+    private val ASKING_A_FAVOUR = setOf(
+        "kannst", "koenntest", "koennen", "koennten", "wuerdest", "can", "could", "would", "mozesz", "moglbys", "moglabys", "muzes", "mohl", "mohla"
+    )
+
+    /** From here on more speaks for "outside" than against it. */
+    private const val EVEN = 0.5
+
+    private val TAKING_AWAY = setOf(AssistantWordGroup.CANCEL, AssistantWordGroup.STOP)
+
+    /** What asks to have something read out. */
+    private val READING = setOf("lies", "lese", "vorlesen", "read", "przeczytaj", "czytaj", "precti", "cti")
 
     /** Whether [word] is what a screen is called, or a German noun made of a verb: "Erinnerung", "Erinnerungsliste". */
     internal fun isPlace(word: String, index: AssistantIndex): Boolean = MADE_NOUN in word ||
@@ -1138,12 +1193,23 @@ object AssistantEngine {
                 ruled.skill.within == null && AssistantSemanticCategory.NEGATION !in meaning
             // Something to put down for a day, and the sentence does not say where: that is asked,
             // however likely one of the places is.
+            // With a time of day as well - "Put the dentist on Friday at ten" - what it is has a say.
             is AssistantUnderstanding.NeedsClarification -> ruled.doubt == AssistantDoubt.AMBIGUOUS &&
-                    undirectedCreate(index.skills, meaning, meaning.isQuestion) == null
+                    (AssistantSemanticCategory.TIME in meaning || undirectedCreate(index.skills, meaning, meaning.isQuestion) == null)
             is AssistantUnderstanding.Unclear -> true
             is AssistantUnderstanding.Explain -> false
         }
     }
+
+    /** "Zeig mir **alle** Notizen": every one of them is the list, and nothing else was said. */
+    private fun showsAllOf(skill: AssistantSkill, tokens: List<String>, index: AssistantIndex): Boolean {
+        if (skill.ability != AssistantAbility.OPEN) return false
+        val own = index.skills.filter { it.skill.id == skill.id }.flatMap { it.keywords }.flatMap { it.split(SPACE) }
+        return tokens.any { it in EVERY } &&
+            tokens.all { it in BESIDE_A_NOUN || it in index.stopWords || it in own || says(it, index, SHOWING) }
+    }
+
+    private val EVERY = setOf("alle", "alles", "saemtliche", "all", "wszystkie", "wszystkich", "vsechny", "vsechna", "vsech")
 
     /** Whether [query] is nearer in meaning to [rather] than to [than], by more than [by]. */
     private fun meansRather(
@@ -3702,9 +3768,11 @@ object AssistantEngine {
      * word of another - the Polish "co" would take the English "copy".
      */
     private fun isQuestionWord(token: String, language: String): Boolean =
-        (QUESTION_WORDS + QUESTION_WORDS_BY_LANGUAGE[language].orEmpty()).any { word ->
-            token.startsWith(word) && token.length <= word.length + QUESTION_WORD_SLACK
-        }
+        token !in NO_QUESTION_WORDS[language].orEmpty() &&
+            (QUESTION_WORDS + QUESTION_WORDS_BY_LANGUAGE[language].orEmpty()).any { word ->
+                token == word || word.length >= LONG_QUESTION_WORD && token.startsWith(word) &&
+                    token.length <= word.length + QUESTION_WORD_SLACK
+            }
 
     /**
      * Whether a sentence is nothing but a greeting - "Hallo", "Servus", "Guten Morgen".

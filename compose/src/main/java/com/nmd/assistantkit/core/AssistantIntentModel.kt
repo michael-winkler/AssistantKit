@@ -171,7 +171,7 @@ internal class AssistantIntentModel private constructor(
      */
     private fun read(query: String, parameterWords: Set<String>): List<String> {
         val words = AssistantEngine.tokenize(query)
-        return if (isTaught) words else words.filterNot { it in parameterWords }
+        return (if (isTaught) words else words.filterNot { it in parameterWords }).map(::plain)
     }
 
     /**
@@ -318,7 +318,7 @@ internal class AssistantIntentModel private constructor(
                     // word is not.
                     networks = AssistantSubwordModel.train(
                         (sentences + strangers).map { ofOne ->
-                            ofOne.map(AssistantEngine::tokenize).filter { it.isNotEmpty() }.distinct()
+                            ofOne.map { AssistantEngine.tokenize(it).map(::plain) }.filter { it.isNotEmpty() }.distinct()
                         }
                     ),
                     meanings = sentences.map(::meaningOf)
@@ -327,6 +327,17 @@ internal class AssistantIntentModel private constructor(
             return AssistantIntentModel(
                 classes, excluded, vocabulary, learned.networks, learned.meanings, isTaught = outside.isNotEmpty()
             )
+        }
+
+        /**
+         * A word as the networks read it: every name as the same name, every number as its shape -
+         * "23" and "47" as two digits. Which one it is has no say in what is wanted, and left as it is
+         * each would be a word nobody ever taught.
+         */
+        private fun plain(word: String): String = when {
+            AssistantNames.isName(word) -> AssistantNames.ANYBODY
+            word.any(Char::isDigit) -> word.map { if (it.isDigit()) '0' else it }.joinToString("")
+            else -> word
         }
 
         /** What a class means: the mean vector of its sentences (see [AssistantVectors]). */
@@ -342,7 +353,7 @@ internal class AssistantIntentModel private constructor(
         }
 
         private fun tokens(text: String, ignored: Set<String>): List<String> =
-            AssistantEngine.tokenize(text).filter {
+            AssistantEngine.tokenize(text).map(::plain).filter {
                 it.length in 3..MAX_WORD_LENGTH && it.all(Char::isLetter) && it !in ignored
             }.distinct()
 

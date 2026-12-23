@@ -209,7 +209,8 @@ internal object AssistantRequests {
             if (next.isNext) return false
             val isStated = isDuty(piece) || words(piece).first() == "mam" || !asksForItself(piece, skill)
             val isBare = content(next.text) == null || saying(next.text).count { it !in referring } < 2
-            return isStated && own.writes && (pointsBack(next.text) || isBare && (isDuty(piece) || next.isBesides)) ||
+            val pointsBack = pointsBack(next.text) && (own.writes || saying(next.text).none { it in showing })
+            return isStated && (pointsBack || own.writes && isBare && (isDuty(piece) || next.isBesides)) ||
                 isStated && next.isBesides && own.module == skill.module
         }
 
@@ -258,8 +259,11 @@ internal object AssistantRequests {
             return ((if (hasArticle) opening.take(verb + 1) else opening) + next).joinToString(" ")
         }
 
-        private val searching = AssistantVocabulary.groups(index.language)[AssistantWordGroup.SEARCH].orEmpty()
-            .flatMap(AssistantEngine::tokenize).toSet()
+        private val searching = wordsOf(AssistantWordGroup.SEARCH)
+        private val showing = wordsOf(AssistantWordGroup.SHOW) + wordsOf(AssistantWordGroup.OPEN) + searching
+
+        private fun wordsOf(group: AssistantWordGroup): Set<String> =
+            AssistantVocabulary.groups(index.language)[group].orEmpty().flatMap(AssistantEngine::tokenize).toSet()
     }
 
     private val WORD = Regex("""\S+""")
