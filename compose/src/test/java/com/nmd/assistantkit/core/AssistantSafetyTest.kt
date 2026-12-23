@@ -62,6 +62,30 @@ class AssistantSafetyTest {
         assertFalse(AssistantPolicy.confirms(AssistantFixture.open, confidence = 0f))
     }
 
+    /**
+     * A host without modules: the list of a feature and the action beside it share the screen, and
+     * the list is no second reading somebody has to be asked about.
+     */
+    @Test
+    fun `the screen an action belongs to is no rival of it`() {
+        fun confidence(routeOfTheList: String): Float {
+            val list = AssistantFixture.open.copy(module = null, route = routeOfTheList)
+            val request = AssistantFixture.request.copy(module = null, route = "vacation")
+            val result = AssistantEngine.understand(
+                "Urlaub im Mai",
+                index.copy(
+                    skills = listOf(
+                        AssistantSkillEntry(request, "Urlaub beantragen", "", listOf("urlaub mai", "urlaub")),
+                        AssistantSkillEntry(list, "Urlaub", "", listOf("urlaub"))
+                    )
+                )
+            )
+            return (result as AssistantUnderstanding.Act).confidence
+        }
+
+        assertTrue(confidence(routeOfTheList = "vacation") > confidence(routeOfTheList = "elsewhere"))
+    }
+
     // ------------------------------------------------------------------- refusals
 
     /** A refused instruction writes nothing - the strictest rule there is. */

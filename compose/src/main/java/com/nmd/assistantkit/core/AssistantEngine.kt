@@ -992,11 +992,14 @@ object AssistantEngine {
     /**
      * Whether two capabilities are about the same thing.
      *
-     * The module is what says so, and only when both have one: a skill without a module hangs on
-     * nothing, and two of those are two subjects however alike their names look.
+     * The module says so, or the screen: an action hangs on the screen of its feature, and a host
+     * without modules has nothing else to say it with. There "Erinnere mich morgen um 9" counted
+     * the list of the reminders as a rival, and a clear sentence was asked about once more before
+     * anything began. Two skills with neither in common are two subjects, however alike their
+     * names look.
      */
     private fun sameSubject(one: AssistantSkill, other: AssistantSkill): Boolean =
-        one.module != null && one.module == other.module
+        (one.module != null && one.module == other.module) || (one.route != null && one.route == other.route)
 
     /**
      * Matches an input.
