@@ -77,6 +77,14 @@ class AssistantCorpusRulesTest {
     }
 
     @Test
+    fun anOrderAfterARefusalIsReadOnItsOwn() {
+        assertEquals(CorpusCatalog.NOTES, actsOn("Ich will nicht in den Kalender, zeig mir die Notizen"))
+        assertEquals(CorpusCatalog.NOTES, actsOn("I don't need the calendar, show me my notes", english))
+        // No order after the comma: the refusal stands as it did.
+        assertFalse(understand("Ich mag keine Notizen, wirklich") is AssistantUnderstanding.Act)
+    }
+
+    @Test
     fun whereAsksForTheThingNotForAnExplanation() {
         // Found in a host: "kde" was read as a question word and the sentence went to help.
         assertFalse(AssistantEngine.asksQuestion("Kde jsou moje poznámky", "cs"))

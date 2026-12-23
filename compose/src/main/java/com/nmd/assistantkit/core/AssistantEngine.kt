@@ -1040,10 +1040,13 @@ object AssistantEngine {
         val started = System.nanoTime()
         var counted = AssistantCount()
 
+        // The part the rules went by is the part the model is asked about: what was said no to in
+        // front of it would only lead it astray.
+        val asked = corrected(query, tokenize(query), index) ?: query
         val result = shown(
             secondOpinion(
                 withinScope(read(query, index, today, isOffered) { counted = it }, query, index, isOffered),
-                query, index, today, isOffered
+                asked, index, today, isOffered
             ),
             query, index, isOffered
         )
@@ -2878,7 +2881,9 @@ object AssistantEngine {
      * A refusal followed by "sondern", "but", "ale", "nur" and their kind: the part after it. A
      * sentence that **starts** with its refusal ("Nicht die Notizen, die Aufgaben", "Not the notes,
      * the tasks") is corrected at its comma, too; in the middle of a sentence a comma is just a
-     * comma ("Ich kann nicht kommen, weil ich krank bin").
+     * comma ("Ich kann nicht kommen, weil ich krank bin") - unless an order to show something
+     * follows it: "Ich will nicht in den Kalender, zeig mir die Notizen" says no to the one and
+     * asks for the other.
      */
     private fun corrected(query: String, words: List<String>, index: AssistantIndex): String? {
         val refusal = words.indexOfFirst { AssistantSemantics.isNegation(it, index) }
@@ -2888,7 +2893,15 @@ object AssistantEngine {
         if (turn != null) {
             return words.drop(turn + 1).takeIf { it.isNotEmpty() }?.joinToString(SPACE)
         }
-        if (refusal != 0 || COMMA !in query) return null
+        if (COMMA !in query) return null
+        if (refusal != 0) {
+            val parts = query.split(COMMA)
+            val refused = parts.indexOfFirst { part -> tokenize(part).any { AssistantSemantics.isNegation(it, index) } }
+            val order = (refused + 1 until parts.size).firstOrNull { at ->
+                tokenize(parts[at]).firstOrNull { it !in index.stopWords }?.let { says(it, index, SHOWING) } == true
+            } ?: return null
+            return tokenize(parts.drop(order).joinToString(COMMA)).joinToString(SPACE)
+        }
         return tokenize(query.substringAfter(COMMA)).takeIf { it.isNotEmpty() }?.joinToString(SPACE)
     }
 
@@ -2897,6 +2910,8 @@ object AssistantEngine {
         "sondern", "aber", "nur", "lieber", "but", "rather", "instead", "only", "just",
         "ale", "lecz", "tylko", "raczej", "jen", "pouze", "spis"
     )
+
+    private val SHOWING = setOf(AssistantWordGroup.SHOW, AssistantWordGroup.OPEN)
 
     private const val COMMA = ","
 

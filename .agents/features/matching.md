@@ -23,7 +23,8 @@
    shares its stem with the imperative ("zanotować"/"zanotuj").
    "don't" is joined back into "dont"; a Czech verb with "ne" written on ("nemaž") refuses. A
    refusal followed by "sondern"/"but"/"ale"/"nur" (or at the start of the sentence, by a comma)
-   is a correction: what follows is read on its own when it names something.
+   is a correction: what follows is read on its own when it names something. So is an order to show
+   or open something after the comma ("Ich will nicht in den Kalender, zeig mir die Notizen").
    A word that is only part of a date (the "nächste" of "nächste Woche", the "next" of "next
    week") counts for no keyword; a word that is a date by itself ("heute") still does.
    The intent model reads concepts as features too, so a class taught "Termin" knows
