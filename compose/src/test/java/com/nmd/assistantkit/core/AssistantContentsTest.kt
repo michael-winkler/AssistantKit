@@ -134,4 +134,55 @@ class AssistantContentsTest {
         "Erinner mich jeden Abend ans Wasser trinken" to "Wasser trinken, jeden Abend",
         "Remind me every Monday to exercise" to "Exercise, every Monday"
     )
+
+    /** A message is written to somebody: the sentence it would be, not the clause it was said in. */
+    @Test
+    fun `what is told is written the way they would read it`() = check(
+        "Schreib Peter, dass ich im Bus sitze" to "Ich sitze im Bus",
+        "Sag Mama, dass ich sie morgen anrufe" to "Ich rufe sie morgen an",
+        "Schreib Jonas, dass das Auto fertig ist" to "Das Auto ist fertig",
+        "Gib Sabine Bescheid, dass wir später kommen" to "Wir kommen später",
+        "Tell Susan I'm on the bus" to "I'm on the bus",
+        "Let Mark know that the car is ready" to "The car is ready",
+        "Send Susan a message saying we're late" to "We're late",
+        "Napisz Oli, że jestem w pociągu" to "Jestem w pociągu",
+        "Napiš Petrovi, že jsem ve vlaku" to "Jsem ve vlaku",
+        // Who is told, and nothing yet of what.
+        "Schreib Peter" to null,
+        "Tell Susan" to null,
+        "Schreib Peter eine Nachricht" to null
+    )
+
+    @Test
+    fun `planned for a day needs no list`() = check(
+        "Schedule the dentist for Friday" to "Dentist",
+        "Put lunch with Mark in for tomorrow at noon" to "Lunch with Mark",
+        "Put the bins out" to null
+    )
+
+    @Test
+    fun `what is missing is the content`() = check(
+        "Wir brauchen noch Reis" to "Reis",
+        "We're out of rice" to "Rice"
+    )
+
+    @Test
+    fun `the calendar is where it goes and no part of it`() = check(
+        "Trag Chorprobe in den Kalender ein" to "Chorprobe",
+        "Trag Chorprobe für Freitag in meinen Kalender ein" to "Chorprobe",
+        "Put choir in my calendar" to "Choir",
+        "Add choir to the calendar for Friday at five pm" to "Choir",
+        "Dodaj próbę chóru do kalendarza" to "Próbę chóru",
+        "Přidej zkoušku sboru do kalendáře" to "Zkoušku sboru"
+    )
+
+    /** Whoever is told has a name or was named: no reminder and no note, whatever the verb. */
+    @Test
+    fun `somebody else is told and not the one who speaks`() {
+        assertEquals("Sabine", AssistantContents.tellsAnother("Gib Sabine Bescheid", today))
+        assertEquals("ihr", AssistantContents.tellsAnother("Schreib ihr, dass sie zurückrufen soll", today))
+        assertEquals("Susan", AssistantContents.tellsAnother("Ask Susan when she is coming", today))
+        listOf("Gib mir morgen Bescheid", "Let me know at five", "Schreib auf, dass Sabine kommt", "Schreib Milch auf die Liste")
+            .forEach { assertEquals(it, null, AssistantContents.tellsAnother(it, today)) }
+    }
 }

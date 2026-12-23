@@ -121,7 +121,9 @@ internal object AssistantConcepts {
         // A short text written to remember.
         "erinnerung,reminder,przypomnienie,pripominka",
         // Dark.
-        "dunkel,dunkle,dunkles,dark,ciemny,tmavy"
+        "dunkel,dunkle,dunkles,dark,ciemny,tmavy",
+        // Without a sound.
+        "leise,stumm,lautlos,lautlosmodus,tonlos,silent,mute,muted,quiet,cicho,wyciszony,wyciszenie,bezglosny,tise,ztlumeni,potichu"
     )
 
     /** Word and root to the concepts they belong to. */

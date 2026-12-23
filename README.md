@@ -62,11 +62,14 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
   was said a moment ago is put back in, and your app gets the full request.
 - ➕ **Two requests in one sentence** — "Wie viele Notizen habe ich und was ist mein nächster
   Termin?" gets both answers, one after the other; what writes is asked about before it is done.
+- 🗨️ **Understands how people talk** — "Dienstag, nein, Mittwoch" is Wednesday, "Die Milch ist alle"
+  goes on the list, "Schreib Lisa, dass ich später komme" sends "Ich komme später", and "ich bin
+  gleich im Kino, mach das Handy leise" is about the phone.
 - 🧭 **Three kinds of skills** — *open* a screen, *run* an action, or start a *flow* that asks for
   what is missing, step by step.
-- 📅 **Dates and times in plain words** — "morgen um 9", "ab Montag für drei Tage", "vom 21.12. bis
-  02.01." are read into values and pre-fill the flow - and so is the text: "Erinnere mich morgen
-  um 8 an den Zahnarzt" is asked nothing more.
+- 📅 **Dates and times in plain words** — "morgen um 9", "am letzten Freitag im Monat", "fünf nach
+  halb acht", "in anderthalb Stunden", "vom 21.12. bis 02.01." are read into values and pre-fill
+  the flow - and so is the text: "Erinnere mich morgen um 8 an den Zahnarzt" is asked nothing more.
 - ✅ **Safe by design** — writing actions are confirmed, destructive ones always asked about, and
   nothing is carried out on a guess.
 - 🎙️ **Speech input** — dictate in-app: the words appear while you speak, a pause ends nothing, and
@@ -126,7 +129,7 @@ stand for one another.
   these", is scored from all of them at once, the way a language model picks a tool. Clear enough,
   it acts; shared between two, it asks; mostly "none", it leaves the sentence alone. On 32,811
   training sentences held back from the model it acts rightly on 82 % and wrongly on 5 %.
-- **Corpus** - 1,108 of 1,128 everyday sentences and conversations reach the meant skill, or are
+- **Corpus** - 1,142 of 1,161 everyday sentences and conversations reach the meant skill, or are
   rightly left alone; no category may ever drop.
 
 ---

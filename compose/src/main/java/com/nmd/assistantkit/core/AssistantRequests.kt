@@ -63,6 +63,35 @@ internal object AssistantRequests {
         return requests + (piece.text to (grammar.read(piece.text) ?: return null))
     }
 
+    /**
+     * The order at the end of [sentence] where all that stands before it only says why: "Ich bin gleich
+     * im Kino, mach das Handy leise". `null` where it is said any other way.
+     *
+     * @param isWhole only an order that says all there is: "trag **das** ein" is about the reason.
+     * @param isAnyReason whatever stands in front is one, because nothing in it is asked for.
+     */
+    fun orderBehindReason(
+        sentence: String,
+        index: AssistantIndex,
+        today: LocalDate,
+        isWhole: Boolean = false,
+        isAnyReason: Boolean = false
+    ): String? {
+        val pieces = pieces(sentence, index.language).takeIf { it.size == 2 && it[1].isBesides } ?: return null
+        val (reason, order) = pieces.map { AssistantEngine.tokenize(it.text).filterNot { word -> word in BREATHS } }
+        val isReason = isAnyReason && reason.size > 1 && reason.none { AssistantEngine.isVerb(it, index) || it in ORDERING } ||
+            reason.firstOrNull() in SPEAKERS && reason.getOrNull(1) !in WANTING ||
+            reason.any { it in STATES || it == "nicht" || it == "not" }
+        if (isWhole && order.withIndex().any { (at, it) ->
+                it in REFERRING[index.language].orEmpty() && (it !in ARTICLES || at == order.lastIndex || order[at + 1] in index.stopWords)
+            }) return null
+        return pieces[1].text.takeIf {
+            isReason && order.size > 1 && (AssistantTakingBack.isMeant(it, index, today) || order.first().let { verb ->
+                AssistantEngine.isVerb(verb, index) || verb in ORDERING || AssistantContents.isSaidToSomebody(verb)
+            })
+        }
+    }
+
     /** The pieces of [sentence] in the order said; one where nothing is chained. */
     fun pieces(sentence: String, language: String): List<Piece> {
         val words = WORD.findAll(sentence.trim()).map { it.value }.toList()
@@ -85,7 +114,7 @@ internal object AssistantRequests {
             val plain = AssistantEngine.normalize(word).trim()
             when {
                 // "Hin- und Rückfahrt" is one thing.
-                plain in chains && at > 0 && !words[at - 1].endsWith('-') -> {
+                plain in chains && at > 0 && !words[at - 1].endsWith('-') && !isHalf(words, at) -> {
                     close()
                     link += "$word "
                 }
@@ -113,6 +142,11 @@ internal object AssistantRequests {
         }
     }
 
+    /** "an hour **and a half**", "hodinu a půl": what follows the "and" at [at] is part of the length. */
+    private fun isHalf(words: List<String>, at: Int): Boolean = AssistantEngine.normalize(words[at - 1]).trim()
+        .let { HOUR.matches(it) || AssistantNumbers.of(it) != null } &&
+        (1..2).any { more -> words.getOrNull(at + more)?.let { AssistantEngine.normalize(it).trim() in HALVES } == true }
+
     /**
      * Whether [piece] is a subordinate clause. "When" begins one only where the person goes on
      * about themselves - "when I am home" - and a question everywhere else: "when is the next".
@@ -120,8 +154,12 @@ internal object AssistantRequests {
     private fun isClause(piece: Piece, language: String): Boolean {
         val (first, second) = AssistantEngine.tokenize(piece.text).let { it.firstOrNull() to it.getOrNull(1) }
         return first in SUBORDINATE[language].orEmpty() && !(first == "after" && second == "that") ||
-            first == "when" && second in SPEAKERS
+            first == "when" && second in SPEAKERS || isRelative(piece, first, second)
     }
+
+    /** "das letzte Bild, **das ich gemacht habe**": says which one, and asks for nothing. */
+    private fun isRelative(piece: Piece, first: String?, second: String?): Boolean = piece.isBesides && (
+        first in RELATIVE && (second in WHO || AssistantEngine.tokenize(piece.text).last() in HAVING) || first in RELATIVE_ONLY)
 
     /** Whether the sentence begins with a clause; a "so" in front is only a breath: "so what's next". */
     private fun opens(piece: Piece, language: String): Boolean =
@@ -143,7 +181,7 @@ internal object AssistantRequests {
 
         private fun words(piece: String) = AssistantEngine.tokenize(piece)
         private fun isVerb(word: String) = AssistantEngine.isVerb(word, index)
-        private fun content(piece: String) = AssistantContents.text(piece, today = today)
+        private fun content(piece: String) = AssistantContents.asked(piece, today = today)
         private fun saying(piece: String) = words(piece).filterNot { it in index.stopWords }
 
         /**
@@ -152,6 +190,12 @@ internal object AssistantRequests {
          */
         fun after(piece: String, skill: AssistantSkill, next: Piece): String? {
             val own = read(next.text)?.skill
+            // "..., ich hab frei" says why.
+            if (next.isBesides && words(next.text).let { it.firstOrNull() in SPEAKERS && it.getOrNull(1) !in WANTING }) return null
+            // "Pack Bananen" and "Joghurt auf den Einkaufszettel": only together do they say where.
+            if (skill.writes && !next.isNext && content(piece) == null && isPutting(piece) && !hasVerb(next.text) &&
+                AssistantContents.namesPlace(words(next.text)) && content(piece + next.link + next.text) != null
+            ) return null
             if (own != null && isAbout(piece, skill, next, own)) return null
             // Two things with a comma between them and no verb at all: "Neue Notiz, Reifen wechseln".
             val isAsked = own != null && asksForItself(next.text, own)
@@ -195,6 +239,9 @@ internal object AssistantRequests {
                 it !in dates && it.none(Char::isDigit) && !AssistantTimes.isHour(it) && it !in SPANS
             }
         }
+
+        private fun isPutting(piece: String) = saying(piece).firstOrNull()?.let(AssistantContents::isVerbOfPutting) == true
+        private fun hasVerb(piece: String) = words(piece).any(::isVerb)
 
         /** Once more the same is said in two breaths; two notes are two when both say what to write. */
         private fun isAnother(piece: String, skill: AssistantSkill, next: String, own: AssistantSkill): Boolean =
@@ -266,6 +313,26 @@ internal object AssistantRequests {
             AssistantVocabulary.groups(index.language)[group].orEmpty().flatMap(AssistantEngine::tokenize).toSet()
     }
 
+    /** What a half or a quarter can belong to, and the words for one: "an hour and a half". */
+    private val HOUR = Regex("""stunden?|hours?|hodin[uya]?|godzin[eay]?""")
+    private val HALVES = setOf("half", "quarter", "halbe", "viertelstunde", "pol", "pul", "ctvrt", "kwadrans")
+
+    /** Verbs that ask for something with the word at the end of the sentence, and what is said before one. */
+    private val ORDERING = setOf(
+        "mach", "stell", "schalt", "dreh", "nimm", "turn", "put", "make", "switch", "shut", "take", "mute", "silence", "gib", "let", "daj", "dej",
+        "zrob", "wylacz", "wlacz", "ztlum", "vypni", "zapni", "udelej"
+    )
+    private val BREATHS = setOf("bitte", "also", "dann", "please", "so", "then", "prosze", "prosim")
+
+    /** What a German relative clause begins with, and what stands behind it there and not behind an article ... */
+    private val RELATIVE = setOf("der", "die", "das", "den", "dem", "denen")
+    private val WHO = setOf("ich", "du", "er", "sie", "es", "wir", "ihr", "man", "mir", "mich", "dir", "uns", "jemand", "sich", "auf", "mit")
+
+    /** ... or at its end. */
+    private val HAVING = setOf(
+        "hab", "habe", "hast", "hat", "haben", "hatte", "ist", "sind", "war", "waren", "wurde", "wurden", "wird", "kann", "soll", "muss"
+    )
+    private val RELATIVE_ONLY = setOf("welchen", "deren", "dessen", "whose", "ktora", "ktorego", "ktorej", "kterou", "ktereho", "jenz")
     private val WORD = Regex("""\S+""")
     private val SEPARATORS = charArrayOf(',', ';', '.', '!', '?')
 

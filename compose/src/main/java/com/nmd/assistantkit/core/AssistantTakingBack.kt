@@ -99,7 +99,7 @@ internal object AssistantTakingBack {
 
     /** "Wirf die letzte Notiz weg", "Nimm den Termin raus", "Sag das Treffen ab". */
     private val TAKING = words("wirf werf schmeiss nimm mach raeum tu sag sage blas")
-    private val AWAY = words("weg raus runter fort ab")
+    private val AWAY = words("weg raus runter fort ab leer")
 
     /** "Take bread **off the** list", "take it **out of my** calendar" - and not "take Friday off". */
     private val OFF_FROM = listOf("off the", "off my", "off our", "out of the", "out of my", "out of our", "it off", "that off", "them off")

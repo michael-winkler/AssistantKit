@@ -1355,8 +1355,9 @@ object AssistantEngine {
         var counted = AssistantCount()
         val query = AssistantSelfCorrection.settled(query, index, today)
 
-        val result = several(query, index, today, isOffered, lessons) { counted += it }
+        val read = several(query, index, today, isOffered, lessons) { counted += it }
             ?: one(query, index, today, isOffered, lessons) { counted = it }
+        val result = plainly(read, query, index, today) { one(it, index, today, isOffered, lessons) { more -> counted += more } }
         val micros = (System.nanoTime() - started) / NANOS_PER_MICRO
 
         return AssistantReading(
@@ -1410,6 +1411,63 @@ object AssistantEngine {
         )
         val named = named(narrowed(read, query, index, today, isOffered), query, index, isOffered)
         return taught(takenBack(named, query, index, today, isOffered), query, index, today, isOffered, lessons)
+    }
+
+    /**
+     * [found], or where that left the matter open, what the same thing means said more plainly:
+     *
+     * - "Zahnpasta ist leer" is "Wir brauchen Zahnpasta" (see [AssistantNeeds]).
+     * - "Tell Mike I'm running ten minutes late" is "Tell Mike", and no timer for ten minutes.
+     * - "Ich bin gleich im Kino, mach das Handy leise" is the order at its end; the rest is why.
+     *
+     * What writes is asked about first. The sentence itself stays what it was for the host.
+     */
+    private fun plainly(
+        found: AssistantUnderstanding,
+        query: String,
+        index: AssistantIndex,
+        today: LocalDate,
+        read: (String) -> AssistantUnderstanding
+    ): AssistantUnderstanding {
+        if (asksQuestion(query, index.language) || query.trimEnd().endsWith('?')) return found
+        val whole = listOfNotNull(AssistantRequests.orderBehindReason(query, index, today), query)
+        val told = whole.firstNotNullOfOrNull { AssistantContents.tellsAnother(it, today) }?.let { AssistantContents.tell(it, index.language) }
+        if (found is AssistantUnderstanding.Act) {
+            val isElse = told != null && found.requests.isEmpty() || !found.skill.writes && AssistantNeeds.isLacking(query, today)
+            if (isElse) return (listOfNotNull(told) + AssistantNeeds.plainly(query, index.language, today)).asSequence().map(read)
+                .filterIsInstance<AssistantUnderstanding.Act>().firstOrNull { it.skill.writes }
+                ?.takeIf { it.skill.id != found.skill.id }?.let { it.copy(confidence = minOf(it.confidence, LEARNED_WRITE_CONFIDENCE)) } ?: found
+            // "I've got a meeting, put the phone on silent": what is written only on a guess may be the
+            // reason, and the order behind it something else.
+            if (!found.skill.writes || found.confidence >= AssistantPolicy.SURE || found.requests.isNotEmpty()) return found
+            val order = AssistantRequests.orderBehindReason(query, index, today, isWhole = true)?.let(read) as? AssistantUnderstanding.Act
+            return order?.takeIf { it.skill.id != found.skill.id && it.confidence > found.confidence } ?: found
+        }
+        if (found is AssistantUnderstanding.Explain) return found
+        val missing = AssistantNeeds.plainly(
+            query, index.language, today, isUnheard = found is AssistantUnderstanding.Unclear
+        ).asSequence().map { plain ->
+            // Said in the plainest way it is still only close: then what puts something there is meant.
+            when (val it = if (plain == query) found else read(plain)) {
+                is AssistantUnderstanding.Unclear -> it.suggestions.firstOrNull()
+                    ?.takeIf { skill -> it.nearMiss && skill.writes && isNamedAfter(skill, AssistantWordGroup.CREATE, index) }
+                    ?.let { skill -> AssistantUnderstanding.Act(skill, confidence = LEARNED_WRITE_CONFIDENCE) }
+                is AssistantUnderstanding.NeedsClarification -> it.candidates.singleOrNull()
+                    ?.takeIf { skill -> skill.writes && isNamedAfter(skill, AssistantWordGroup.CREATE, index) }
+                    ?.let { skill -> AssistantUnderstanding.Act(skill, confidence = LEARNED_WRITE_CONFIDENCE) }
+                else -> it
+            }
+        }
+        val others = (AssistantContents.beforeTold(query, index.language, today) + listOfNotNull(
+            AssistantRequests.orderBehindReason(query, index, today, isAnyReason = found is AssistantUnderstanding.Unclear)
+        ))
+            .asSequence().filter { it != query }.map(read)
+        return (missing + others).filterIsInstance<AssistantUnderstanding.Act>().firstOrNull()?.let {
+            it.copy(
+                requests = emptyList(),
+                confidence = if (it.skill.writes) minOf(it.confidence, LEARNED_WRITE_CONFIDENCE) else it.confidence
+            )
+        } ?: found
     }
 
     /**

@@ -55,16 +55,21 @@ object AssistantDialogue {
         }
         // "Lösch sie", "und schick ihr eine Nachricht", "und Butter": what was said a moment ago goes
         // in where the short word stands, and the sentence is read once more in full.
-        val mention = changed(context, query, reading, index, today) ?: mentioned(context, requestText, query, reading, index, today) {
-            AssistantEngine.interpret(it, index, today, isOffered, conversation, lessons)
-        }
+        fun read(text: String) = AssistantEngine.interpret(text, index, today, isOffered, conversation, lessons)
+        val mention = changed(context, query, reading, index, today) ?: mentioned(context, requestText, query, reading, index, today, ::read)
+            // "Die geht nicht ran, schreib ihr": the order is at the end, and "ihr" is in there.
+            ?: AssistantRequests.orderBehindReason(requestText, index, today)
+                ?.takeIf { (reading.result as? AssistantUnderstanding.Act)?.requests?.isEmpty() != false }
+                ?.let { order -> mentioned(context, order, order, read(order), index, today, ::read) }
         if (mention != null) {
             requestText = mention.request
             reading = mention.reading
         }
         // The value an action just asked for goes back to it - before the stricter reading of an
         // ordinary follow-up, and passed on the same way (see AssistantContextResolver.supplied).
-        val inherited = if (mention != null) null else (AssistantContextResolver.supplied(context, requestText, index, today)
+        // "Reis ist auch leer" says all there is to it, and nothing about the list named before.
+        val isWhole = mention != null || reading.result is AssistantUnderstanding.Act && AssistantNeeds.isLacking(requestText, today)
+        val inherited = if (isWhole) null else (AssistantContextResolver.supplied(context, requestText, index, today)
             ?: AssistantContextResolver.followUp(context, requestText, index, today))
             ?.takeIf { isOffered(it.skill) }
         val answer = AssistantContextResolver.answer(context, requestText, index, today)
@@ -117,7 +122,7 @@ object AssistantDialogue {
         }
         // A short follow-up the matcher read on its own: the next one, the same question about
         // another subject, the same subject with another verb (see AssistantContextResolver.carried).
-        val carried = if (inherited == null && !explicit && mention == null) {
+        val carried = if (inherited == null && !explicit && !isWhole) {
             AssistantContextResolver.carried(context, requestText, base, index, today, isOffered)
                 ?.takeIf { isOffered(it.first.skill) }
         } else null

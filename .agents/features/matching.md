@@ -96,6 +96,15 @@
    ich meinte ...") or a tap on another reading from the second time. No network is changed by it, writing stays confirmed, and clearing the history
    clears the lessons.
 
+10. **Said another way** (`AssistantEngine.plainly`): where the steps above left it open, the same
+   is read once more in plainer words, and what comes of it is confirmed before it writes:
+   - `AssistantNeeds`: "Zahnpasta ist leer", "We're out of milk", "Kończy się mleko" is "Wir brauchen
+     ...". What nobody buys (battery, time, help) is none.
+   - `AssistantContents.beforeTold`: "Tell Mike I'm running ten minutes late" is "Tell Mike", and no
+     timer. Somebody else told is always a message ("Gib Lena Bescheid"), oneself a reminder.
+   - `AssistantRequests.orderBehindReason`: "Ich bin gleich im Kino, mach das Handy leise" is the order
+     at its end.
+
 ## Taken back in the same breath
 - `AssistantSelfCorrection.settled` runs before anything else reads the sentence: "Dienstag, nein,
   Mittwoch" is Wednesday, "Milch, ich meine Hafermilch" oat milk, an "äh" is gone. Only a value by one
@@ -136,7 +145,9 @@
   Kalender" - "trag morgen Zahnarzt ein").
 - Flows (`AssistantFlow`) collect slots; `prefill` takes what the first sentence already said.
 - `AssistantContents.text` reads the free text for it: the request is taken off the front and the
-  end, with the day and the time unless `keepsDates`; no content is `null`, never a guess.
+  end, with the day and the time unless `keepsDates`; no content is `null`, never a guess. What is
+  told to somebody is written the way they would read it: "Schreib Lisa, dass ich später komme" is
+  "Ich komme später" (`AssistantClause`).
 
 ## Speed
 - A sentence is held against several thousand keywords, made of a few hundred words. What hangs on

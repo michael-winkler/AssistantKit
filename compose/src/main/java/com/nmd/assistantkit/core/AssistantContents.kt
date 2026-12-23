@@ -33,11 +33,16 @@ object AssistantContents {
         keepsDates: Boolean = false,
         today: LocalDate = Assistant.today()
     ): String? {
-        val reading = Reading(sentence, keepsDates, today)
-        val content = reading.quoted() ?: reading.behindColon() ?: reading.leftOver() ?: return null
+        val content = asked(sentence, keepsDates, today) ?: AssistantNeeds.of(sentence, today) ?: return null
         return content.trim { it.isWhitespace() || it in EDGES }
             .takeIf { it.count(Char::isLetter) > 1 }
             ?.replaceFirstChar { it.titlecase() }
+    }
+
+    /** The same for what is asked to be written down, and not for what somebody only runs out of. */
+    internal fun asked(sentence: String, keepsDates: Boolean = false, today: LocalDate): String? {
+        val reading = Reading(sentence, keepsDates, today)
+        return reading.quoted() ?: reading.behindColon() ?: reading.told() ?: if (reading.isOnlyAddressed) null else reading.leftOver()
     }
 
     /** Whether one of [words] says that something is to be kept: "erinnere", "write", "zapisz". */
@@ -46,6 +51,9 @@ object AssistantContents {
 
     /** Whether [word] is such a verb as it stands, and not only begins like one: "note", not "reminders". */
     internal fun isVerbOfKeeping(word: String): Boolean = word in KEEPING_EXACT
+
+    /** Whether [word] puts a thing somewhere, and needs to say where: "pack", "put", "dodaj". */
+    internal fun isVerbOfPutting(word: String): Boolean = word in PUTTING
 
     /** Whether [word] is done to a person: "ruf", "schreib", "tell" - they are named or were a moment ago. */
     internal fun isSaidToSomebody(word: String): Boolean = PERSONAL.any(word::startsWith)
@@ -57,13 +65,50 @@ object AssistantContents {
         return (at - 1 downTo maxOf(0, at - MOST_PLACE)).firstOrNull { words[it] in PLACES }
     }
 
+    /** Whether [word] is a thing that is kept in an app itself: "Notiz", "reminder", "liste". */
+    internal fun isKept(word: String): Boolean = word in THINGS || word in LISTS
+
+    /**
+     * How [sentence] begins that tells somebody something, without what they are told: the "Tell Mike"
+     * of "Tell Mike I'm running ten minutes late" - and the plainest way to say as much. Empty where it
+     * tells nobody anything.
+     */
+    internal fun beforeTold(sentence: String, language: String, today: LocalDate): List<String> =
+        Reading(sentence, keepsDates = true, today).let { reading ->
+            if (reading.told() == null) return emptyList()
+            listOfNotNull(
+                sentence.substring(0, reading.words[reading.toldFrom].range.first).trim(',', ' ', ':'),
+                // "Frag Tom, ob ..." is a message to Tom, where no other way of asking him is known.
+                tell(reading.toldTo, language)
+            )
+        }
+
+    /**
+     * Whether [sentence] is to reach somebody else, whatever else it sounds like: "Gib Lena Bescheid" is
+     * no reminder as "Gib mir Bescheid" is, "schreib ihm, dass er zurückrufen soll" no note.
+     */
+    internal fun tellsAnother(sentence: String, today: LocalDate): String? = Reading(sentence, keepsDates = true, today).let { reading ->
+        val told = reading.told()
+        reading.toldTo.takeIf { it.isNotEmpty() && (reading.isGiven || told != null && reading.isToldInClause) }
+    }
+
+    /** [tellsAnother] and nothing more: "Schreib Lena eine Nachricht". */
+    internal fun tell(receiver: String, language: String): String? = TELL[language]?.format(receiver)
+
+    private val TELL = mapOf(
+        "de" to "Schreib %s eine Nachricht", "en" to "Send %s a message", "pl" to "Napisz %s wiadomość", "cs" to "Napiš %s zprávu"
+    )
+
+    /** Whether [words] say where something is to be put: "auf den Einkaufszettel". */
+    internal fun namesPlace(words: List<String>): Boolean = words.indices.any { placeEndingAt(words, it) != null }
+
     /** Whether [word] is a part of the day: "abend", "morning", "rano". */
     internal fun isDayPart(word: String): Boolean = word in DAY_PARTS
 
     /** One word of the sentence, where it stands and the way it is compared. */
     private class Word(val range: IntRange, val plain: String)
 
-    private class Reading(val sentence: String, val keepsDates: Boolean, today: LocalDate) {
+    private class Reading(val sentence: String, val keepsDates: Boolean, val today: LocalDate) {
 
         val words: List<Word> = NOT_SPACE.findAll(sentence)
             .map { Word(it.range, AssistantEngine.normalize(it.value)) }
@@ -80,6 +125,12 @@ object AssistantContents {
         /** Only a "put" or an "add" was found, which needs to say where: "Setz Milch auf die Liste". */
         private var isPut = false
 
+        /** What was found is a verb of planning: "Book lunch with Karen for Friday". */
+        private var isPlanned = false
+
+        /** A day or a time was taken off. */
+        private var isDated = false
+
         fun quoted(): String? = QUOTED.find(sentence)?.groupValues?.get(1)?.takeIf { asksToKeep(words) }
 
         /** "Notiz: Milch kaufen" - a colon says outright where the text begins. "8:30" is none. */
@@ -91,10 +142,80 @@ object AssistantContents {
             return cut()
         }
 
+        /** The first word of what is told. */
+        var toldFrom = 0
+            private set
+
+        /** "Schreib Peter eine Nachricht": who is told is said, and not what. */
+        var isOnlyAddressed = false
+            private set
+
+        /** "Gib Lena Bescheid", and "..., dass er zurückrufen soll". */
+        var isGiven = false
+            private set
+        var isToldInClause = false
+            private set
+
+        /** Who is told, by the word they are called. */
+        var toldTo = ""
+            private set
+
+        /**
+         * "Schreib Lisa, dass ich später komme", "Tell Mike I'm running late": what is to be told, the
+         * way it would be written to them, whole with its day. `null` where nobody is named.
+         */
+        fun told(): String? {
+            var at = words.indexOfFirst { it.plain in GIVING || !isFiller(it.plain) && it.plain !in OPENERS }
+            if (at < 0) return null
+            val gives = words[at].plain in GIVING
+            if (!gives && TELLING.none(words[at].plain::startsWith)) return null
+            val isAsking = ASKING.any(words[at].plain::startsWith)
+            at++
+            // "Gib mir morgen Bescheid" is about the one who speaks.
+            if (gives && words.getOrNull(at)?.plain in ONESELF) return null
+            while (at < last && words[at].plain in FILLERS && words[at].plain !in ARTICLES) at++
+            val isTheirs = words.getOrNull(at)?.plain in OF_MINE
+            if (isTheirs) at++
+            val receiver = words.getOrNull(at)?.plain ?: return null
+            // "Let Mark know": whoever stands there is told, whatever else the word may be.
+            val next = words.getOrNull(at + 1)?.plain
+            val isNamed = receiver.length > 2 && sentence[words[at].range.first].isUpperCase()
+            val isBetween = receiver !in ONESELF && !AssistantWhen.isWhen(receiver, today) && (gives && next in KNOWN ||
+                !gives && isNamed && (next in CLAUSES || isAsking && next in WHETHER))
+            if (!isTheirs && !isBetween && !AssistantNames.isName(receiver) && receiver !in PEOPLE) return null
+            if (gives && next !in KNOWN) return null
+            isGiven = gives
+            toldTo = words[at].let { sentence.substring(it.range).trim { mark -> mark in EDGES } }
+            at++
+            // "eine Nachricht", "Bescheid", "a message".
+            val message = if (words.getOrNull(at)?.plain in ARTICLES) at + 1 else at
+            if (words.getOrNull(message)?.plain in MESSAGES) at = message + 1
+            isOnlyAddressed = at > last
+            val isClause = words.getOrNull(at)?.plain in CLAUSES
+            if (isClause) at++
+            // "Frag Tom, ob er Zeit hat": what is asked begins with it.
+            if (!isClause && isAsking && words.getOrNull(at)?.plain !in WHETHER) return null
+            isToldInClause = isClause || isAsking
+            if (at >= last && !isClause || at > last || words[last].plain == "auf") return null
+            // "a message saying ...", "mit dem Text ...".
+            if (words[at].plain in SAYING && at < last) at++
+            first = at
+            toldFrom = at
+            if ((first..last).all { isFiller(words[it].plain) }) return null
+            return cut()?.let { if (isClause) AssistantClause.asSaid(it, today) else it }
+        }
+
         fun leftOver(): String? {
             takeRequest()
             var isClause = takeMark()
             takeRequestBehind()
+            // "Schedule the workshop for Friday", "Put dinner in for tonight": the day says where.
+            if (!isRequest && isPlanned && last >= first && words[last].plain !in AWAY) {
+                trimDates()
+                isRequest = isDated
+                // "... in the calendar for Friday".
+                takeRequestBehind()
+            }
             if (!isRequest) return null
             // "Schreib Anna, dass ich später komme": what stands before the clause is the receiver.
             if (!isClause && TELLING.any(words[0].plain::startsWith)) {
@@ -134,14 +255,20 @@ object AssistantContents {
                 val place = placeAt(first)
                 when {
                     takeEvery() -> continue
-                    behind > first && (!keepsDates || words.getOrNull(behind)?.plain in MARKS) -> first = behind - 1
+                    behind > first && (!keepsDates || words.getOrNull(behind)?.plain in MARKS) -> {
+                        isDated = true
+                        first = behind - 1
+                    }
                     place != null -> {
                         isRequest = true
                         first = place - 1
                     }
                     isStarted && word in MARKS -> break
                     isKeeping(word) || word in THINGS || isPut && word == "fest" -> isRequest = true
-                    !isRequest && word in PUTTING -> isPut = true
+                    !isRequest && (word in PUTTING || word in PLANNING) -> {
+                        isPut = true
+                        isPlanned = word in PLANNING
+                    }
                     isStarted && word in MAKING -> Unit
                     !isStarted && word.split(' ').all { it in OPENERS || it in FILLERS } ->
                         isOwn = isOwn || word.split(' ').any { it in OWN }
@@ -242,7 +369,7 @@ object AssistantContents {
         }
 
         private fun isPlaceName(at: Int) =
-            words[at].plain.let { word -> word in THINGS || THING_ENDINGS.any(word::endsWith) }
+            words[at].plain.let { word -> word in THINGS || word in CALENDARS || THING_ENDINGS.any(word::endsWith) || word in OF_LISTS && words[at - 1].plain in LISTS }
 
         /** Where "erinnere mich bitte daran", or behind a place "add it", begins at the end. */
         private fun verbBehind(isPlaced: Boolean): Int? {
@@ -277,7 +404,10 @@ object AssistantContents {
 
         private fun trimDates() {
             if (keepsDates) return
-            first = behindDate(first)
+            behindDate(first).let {
+                isDated = isDated || it > first
+                first = it
+            }
             trimDatesBehind()
         }
 
@@ -285,7 +415,10 @@ object AssistantContents {
             if (keepsDates || first > last) return
             val before = beforeDate(last)
             // "Müll rausbringen jeden Montag": half of that would be a lie.
-            if (before < first || words[before].plain !in EVERY) last = before
+            if (before < first || words[before].plain !in EVERY) {
+                isDated = isDated || before < last
+                last = before
+            }
         }
 
         private fun startsWith(wanted: List<String>): Boolean =
@@ -296,6 +429,11 @@ object AssistantContents {
 
         /** The word behind the day and the time that begin at [at] - or [at] when none does. */
         private fun behindDate(at: Int): Int {
+            if (at !in 0..last) return at
+            // As much as says when and nothing else: "in einer halben Stunde", "am letzten Freitag im Monat".
+            (minOf(last, at + MOST_WHEN) downTo at).firstOrNull { end ->
+                AssistantWhen.isWhen(sentence.substring(words[at].range.first, words[end].range.last + 1), today)
+            }?.let { return it + 1 }
             var end = at
             var next = at
             var isDate = false
@@ -371,6 +509,9 @@ object AssistantContents {
     /** How many words the receiver of a message takes: "Schreib meiner Schwester Anna, dass". */
     private const val MOST_RECEIVER = 3
 
+    /** How many words more than its first a day with its time takes: "am letzten Freitag im Monat um halb acht". */
+    private const val MOST_WHEN = 8
+
     /** How many words before its last a place takes: "to my shopping list". */
     private const val MOST_PLACE = 4
 
@@ -390,7 +531,30 @@ object AssistantContents {
         words("merk merke merken denk denke trag trage note remember forget write jot ping nudge napisz napis")
 
     /** The verbs of telling somebody something, which name the receiver first. */
-    private val TELLING = words("schreib schick sag tell write text napis")
+    private val TELLING = words("schreib schick send sag tell write text message napis wyslij powiedz posli rekni frag ask zapytaj spytaj zeptej")
+    private val ASKING = words("frag ask zapytaj spytaj zeptej")
+    private val WHETHER = words("ob if whether czy jestli zda wann wo was wie when where what how kiedy gdzie co jak kdy kde")
+
+    /** "Gib Lisa Bescheid", "let my boss know", "daj mamie znać". */
+    private val GIVING = words("gib let daj dej")
+    private val KNOWN = words("bescheid know znac vedet")
+    private val ONESELF = words("mir mich uns me us mi nam mne")
+
+    /** Who they are when they have no name: "Schreib Mama", "tell my boss", "napiš jí". */
+    private val PEOPLE = words(
+        "mama mami mutti papa papi vati oma opa omi opi tante onkel chef chefin ihr ihm ihnen " +
+            "mum mom mommy dad daddy grandma grandpa boss her him them everyone " +
+            "mamie tacie babci dziadkowi szefowi szefowej jej jemu mu im mame tate babicce dedovi sefovi sefove ji jim"
+    )
+    private val OF_MINE = words("mein meine meinen meinem meiner unser unsere unserem unserer my our mojej mojemu moje memu me nasemu nasi")
+    private val SAYING = words("saying says")
+    private val MESSAGES = words("nachricht sms mail bescheid message text note word wiadomosc zprave zpravu znac know vedet")
+
+    /** Verbs that put something on a day: with one beside them they need no list to put it on. */
+    private val PLANNING = words("schedule book plan plane buch buche put pencil zaplanuj umow naplanuj objednej")
+
+    /** "Put the bins out tomorrow" plans nothing. */
+    private val AWAY = words("out off on away weg aus raus")
 
     /** Verbs that put a thing somewhere; alone they may mean a lamp. */
     private val PUTTING = words(
@@ -412,6 +576,9 @@ object AssistantContents {
     private val CALENDARS = words(
         "kalender terminkalender calendar diary agenda kalendarz kalendarza kalendarzu kalendar kalendare kalendari diare"
     )
+
+    /** What a Slavic list is of: "do listy zakupów". */
+    private val OF_LISTS = words("zakupow sprawunkow nakupu nakupy")
     private val THING_ENDINGS = LISTS + "zettel"
 
     /** What an infinitive adds to a thing named before: "Neue Aufgabe anlegen". */

@@ -1,12 +1,15 @@
 package com.nmd.assistantkit.corpus
 
 import com.nmd.assistantkit.corpus.CorpusCatalog.ALARM_CREATE
+import com.nmd.assistantkit.corpus.CorpusCatalog.ALARM_OFF
+import com.nmd.assistantkit.corpus.CorpusCatalog.APPOINTMENT_CANCEL
 import com.nmd.assistantkit.corpus.CorpusCatalog.APPOINTMENT_CREATE
 import com.nmd.assistantkit.corpus.CorpusCatalog.APPOINTMENT_NEXT
 import com.nmd.assistantkit.corpus.CorpusCatalog.CALENDAR
 import com.nmd.assistantkit.corpus.CorpusCatalog.CONTACTS
 import com.nmd.assistantkit.corpus.CorpusCatalog.CONTACT_CALL
 import com.nmd.assistantkit.corpus.CorpusCatalog.DARK_MODE
+import com.nmd.assistantkit.corpus.CorpusCatalog.MESSAGE_SEND
 import com.nmd.assistantkit.corpus.CorpusCatalog.NOTES
 import com.nmd.assistantkit.corpus.CorpusCatalog.NOTE_COUNT
 import com.nmd.assistantkit.corpus.CorpusCatalog.NOTE_CREATE
@@ -17,6 +20,8 @@ import com.nmd.assistantkit.corpus.CorpusCatalog.REMINDER_CREATE
 import com.nmd.assistantkit.corpus.CorpusCatalog.SETTINGS
 import com.nmd.assistantkit.corpus.CorpusCatalog.SHOPPING
 import com.nmd.assistantkit.corpus.CorpusCatalog.SHOPPING_ADD
+import com.nmd.assistantkit.corpus.CorpusCatalog.SHOPPING_CLEAR
+import com.nmd.assistantkit.corpus.CorpusCatalog.SILENT_MODE
 import com.nmd.assistantkit.corpus.CorpusCatalog.TASKS
 import com.nmd.assistantkit.corpus.CorpusCatalog.TASK_CREATE
 import com.nmd.assistantkit.corpus.CorpusCatalog.TASK_OPEN
@@ -238,7 +243,14 @@ internal object CorpusCases {
         "Zu den Einstellungen" to SETTINGS,
         "Optionen öffnen" to SETTINGS,
         "Wo liegt meine Notiz zum Urlaub" to NOTE_SEARCH,
-        "Wo befindet sich die Notiz mit dem Rezept" to NOTE_SEARCH
+        "Wo befindet sich die Notiz mit dem Rezept" to NOTE_SEARCH,
+        "Der Senf ist leer" to SHOPPING_ADD,
+        "Wir haben keine Zwiebeln mehr" to SHOPPING_ADD,
+        "Uns geht der Reis aus" to SHOPPING_ADD,
+        "Sag Jonas, dass ich zehn Minuten später komme" to MESSAGE_SEND,
+        "Frag Sabine, ob sie Freitag kommt" to MESSAGE_SEND,
+        "Mach die Einkaufsliste leer" to SHOPPING_CLEAR,
+        "Gib Sabine Bescheid" to MESSAGE_SEND
     )
 
     private val deTime = listOf(
@@ -411,7 +423,10 @@ internal object CorpusCases {
         "Ich kann heute nicht kommen, zeig mir den Kalender" to CALENDAR,
         "Ich komme heute nicht dazu, zeig mir meine Aufgaben" to TASKS,
         "Ich finde nichts, öffne die Einstellungen" to SETTINGS,
-        "Ich weiß es nicht mehr, zeig mir meine Notizen" to NOTES
+        "Ich weiß es nicht mehr, zeig mir meine Notizen" to NOTES,
+        "Ich sitze gleich im Konzert, mach das Handy leise" to SILENT_MODE,
+        "Bin schon auf, mach den Wecker aus" to ALARM_OFF,
+        "Das Treffen am Freitag klappt nicht, sag den Termin ab" to APPOINTMENT_CANCEL
     )
 
     private val enPhrasing = listOf(
@@ -548,7 +563,15 @@ internal object CorpusCases {
         "Where are the settings" to SETTINGS,
         "Add an appointment next week" to APPOINTMENT_CREATE,
         "Create a meeting next Monday" to APPOINTMENT_CREATE,
-        "Wake me at six, actually make that seven" to ALARM_CREATE
+        "We're out of rice" to SHOPPING_ADD,
+        "The mustard is almost gone" to SHOPPING_ADD,
+        "We could use some onions" to SHOPPING_ADD,
+        "Tell Susan I'll be twenty minutes late" to MESSAGE_SEND,
+        "Let Mark know that the car is ready" to MESSAGE_SEND,
+        "We don't have any rice left" to SHOPPING_ADD,
+        "Ask Susan if she is coming on Friday" to MESSAGE_SEND,
+        "Wake me at six, actually make that seven" to ALARM_CREATE,
+        "I'm in the cinema, put the phone on silent" to SILENT_MODE
     )
 
     private val enNoise = listOf(
@@ -636,6 +659,8 @@ internal object CorpusCases {
         "Gdzie leży notatka o urlopie" to NOTE_SEARCH,
         "Gdzie znajduje się notatka z przepisem" to NOTE_SEARCH,
         "Dodaj spotkanie w następnym tygodniu" to APPOINTMENT_CREATE,
+        "Skończył się ryż" to SHOPPING_ADD,
+        "Kończy się masło" to SHOPPING_ADD,
         "Obudź mnie o szóstej, nie, o siódmej" to ALARM_CREATE
     )
 
@@ -709,6 +734,8 @@ internal object CorpusCases {
         "Kde leží poznámka o dovolené" to NOTE_SEARCH,
         "Kde se nachází poznámka s receptem" to NOTE_SEARCH,
         "Přidej schůzku příští týden" to APPOINTMENT_CREATE,
+        "Došla nám rýže" to SHOPPING_ADD,
+        "Dochází nám máslo" to SHOPPING_ADD,
         "Vzbuď mě v šest, ne, v sedm" to ALARM_CREATE
     )
 

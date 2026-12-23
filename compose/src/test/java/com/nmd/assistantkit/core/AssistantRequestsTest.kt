@@ -2,6 +2,7 @@ package com.nmd.assistantkit.core
 
 import com.nmd.assistantkit.corpus.CorpusCatalog
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
 
@@ -89,4 +90,25 @@ class AssistantRequestsTest {
     }
 
     private fun pieces(sentence: String, language: String) = AssistantRequests.pieces(sentence, language).map { it.text }
+
+    /** "An hour and a half", a relative clause and a reason ask for nothing of their own. */
+    @Test
+    fun whatBelongsToTheRequestStaysWithIt() {
+        assertEquals(1, pieces("Set a timer for two and a half hours", "en").size)
+        assertEquals(1, pieces("Nastav minutku na hodinu a půl", "cs").size)
+        assertEquals(1, pieces("Zeig die Notiz, die ich gestern geschrieben habe", "de").size)
+        assertEquals(emptyList<String>(), act("Zeig mir den Kalender, ich hab gleich Pause").requests)
+        assertEquals(emptyList<String>(), act("Pack Nudeln, Reis und Senf auf die Einkaufsliste").requests)
+    }
+
+    @Test
+    fun theOrderStandsBehindItsReason() {
+        fun order(said: String, language: String = "de", isWhole: Boolean = false) =
+            AssistantRequests.orderBehindReason(said, CorpusCatalog.index(language), today, isWhole)
+        assertEquals("mach das Handy leise", order("Ich sitze im Konzert, mach das Handy leise"))
+        assertEquals("tell Mark", order("I'm on the train, tell Mark", "en"))
+        // What it is about stands in the reason.
+        assertNull(order("Ich hab am Freitag Friseur, trag das ein", isWhole = true))
+        listOf("Bitte, mach das Licht aus", "Ich will Kaffee, Tee", "Kalender", ",").forEach { assertNull(it, order(it)) }
+    }
 }
