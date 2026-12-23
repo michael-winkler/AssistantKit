@@ -1,0 +1,92 @@
+package com.nmd.assistantkit.core
+
+import com.nmd.assistantkit.corpus.CorpusCatalog
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.time.LocalDate
+
+/** Where a sentence may ask for a second thing, and what each request then says. */
+class AssistantRequestsTest {
+
+    private val today = LocalDate.of(2026, 3, 11)
+
+    @Test
+    fun aSentenceIsCutAtTheWordsOfItsOwnLanguage() {
+        assertEquals(listOf("Zeig den Kalender", "die Aufgaben"), pieces("Zeig den Kalender und die Aufgaben", "de"))
+        assertEquals(listOf("Plan a meeting"), pieces("Plan a meeting", "en"))
+        assertEquals(listOf("Do I have meetings"), pieces("Do I have meetings", "en"))
+        assertEquals(listOf("Otevři kontakty", "nastavení"), pieces("Otevři kontakty a nastavení", "cs"))
+        assertEquals(listOf("Otwórz kontakty", "ustawienia"), pieces("Otwórz kontakty i ustawienia", "pl"))
+    }
+
+    @Test
+    fun theWordOfTheOrderSaysNothing() {
+        assertEquals(listOf("Ruf Anna an", "zeig die Termine"), pieces("Ruf Anna an und dann zeig die Termine", "de"))
+        assertEquals(listOf("Call Anna", "open the calendar"), pieces("Call Anna, then open the calendar", "en"))
+    }
+
+    @Test
+    fun aSubordinateClauseStaysWithWhatItHangsOn() {
+        assertEquals(1, pieces("Schreib Oma, dass das Training ausfällt", "de").size)
+        assertEquals(1, pieces("When I get home, remind me about the laundry", "en").size)
+        assertEquals(1, pieces("Bylo by fajn, kdybys mi zítra připomněl", "cs").size)
+        assertEquals(1, pieces("Byłoby miło, gdyby aplikacja była ciemna", "pl").size)
+        assertEquals(2, pieces("Open the calendar and when is my next meeting", "en").size)
+    }
+
+    @Test
+    fun aFullStopEndsARequestAndADateDoesNot() {
+        assertEquals(2, pieces("Zeig den Kalender. Lösch die Notiz.", "de").size)
+        assertEquals(1, pieces("Termin am 12. Dezember", "de").size)
+        assertEquals(1, pieces("Hin- und Rückfahrt buchen", "de").size)
+    }
+
+    @Test
+    fun joinedAgainNothingIsLost() {
+        val said = "Notier Mehl, Zucker und auch Eier"
+        assertEquals(said, AssistantRequests.pieces(said, "de").reduce { all, next -> all + next }.text)
+    }
+
+    @Test
+    fun eachRequestKeepsItsOwnWords() {
+        val act = act("Trag morgen um zehn einen Termin ein und erinnere mich am Freitag an die Wäsche")
+        assertEquals(CorpusCatalog.APPOINTMENT_CREATE, act.skill.id)
+        assertEquals(CorpusCatalog.REMINDER_CREATE, act.also?.id)
+        assertEquals(
+            listOf("Trag morgen um zehn einen Termin ein", "erinnere mich am Freitag an die Wäsche"), act.requests
+        )
+    }
+
+    @Test
+    fun oneVerbServesTwoNouns() {
+        val act = act("Lösch die Erinnerungen und die Einkaufsliste")
+        assertEquals(listOf("reminder_clear", "shopping_clear"), listOf(act.skill.id, act.also?.id))
+        assertEquals("Lösch die Einkaufsliste", act.requests.last())
+    }
+
+    @Test
+    fun whatIsWrittenDownIsNoSecondRequest() {
+        listOf(
+            "Erinnere mich an Milch und Brot",
+            "Erinnere mich daran, Milch zu holen und Anna anzurufen",
+            "Schick Jonas eine Nachricht, dass das Training ausfällt",
+            "Ich muss morgen zur Post, sag mir Bescheid",
+            "Ich muss um fünf raus, stell einen Wecker",
+            "Ich möchte wissen, wie viele Notizen ich habe",
+            "In zwanzig Minuten, erinnere mich an die Nudeln"
+        ).forEach { assertEquals(it, null, act(it).also) }
+    }
+
+    @Test
+    fun twoNotesAreTwo() {
+        val act = act("Erinnere mich morgen an die Milch und erinnere mich am Freitag an die Wäsche")
+        assertEquals(listOf(CorpusCatalog.REMINDER_CREATE, CorpusCatalog.REMINDER_CREATE), listOf(act.skill.id, act.also?.id))
+    }
+
+    private fun act(sentence: String): AssistantUnderstanding.Act {
+        val result = AssistantEngine.understand(sentence, CorpusCatalog.index("de"), today)
+        return result as? AssistantUnderstanding.Act ?: throw AssertionError("$sentence -> $result")
+    }
+
+    private fun pieces(sentence: String, language: String) = AssistantRequests.pieces(sentence, language).map { it.text }
+}

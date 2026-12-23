@@ -1,0 +1,352 @@
+package com.nmd.assistantkit.core
+
+import java.time.LocalDate
+
+/**
+ * Tells the requests of one sentence apart: "Stell den Timer und zeig mir die Termine" are two,
+ * "Erinnere mich an Milch und Brot" is one.
+ *
+ * **In two steps.** The sentence is cut wherever another request may begin ([pieces]) - that is
+ * grammar: at the "and" of its language, a comma, a full stop, and not in front of a subordinate
+ * clause. Then the pieces are read one by one, and what asks for nothing of its own goes back to
+ * the piece before ([of]).
+ *
+ * **Per language.** The words are short and mean something else next door: the Polish "i" is the
+ * English "I", the Czech "a" the English "a" - read as an "and" in every language, "Plan a meeting"
+ * was a plan and a meeting, and opened the plants.
+ */
+internal object AssistantRequests {
+
+    /**
+     * One piece of the sentence.
+     *
+     * @property link what stood between it and the piece before - put back when they are joined.
+     * @property isNext it was said to come after: "und **dann** ...". That is a new request.
+     */
+    data class Piece(val text: String, val link: String = "", val isNext: Boolean = false) {
+
+        /** Only a comma stood before it, no "and". */
+        val isBesides: Boolean get() = !isNext && link.isNotEmpty() && link.none(Char::isLetter)
+
+        operator fun plus(next: Piece) = Piece(text + next.link + next.text, link, isNext)
+    }
+
+    /**
+     * What [sentence] asks for, in the order said: the words of each request and what [read] makes
+     * of them - or `null` where it asks for one thing, or where one of the pieces means nothing to
+     * the app: "Trag mir Urlaub ein, aber nicht für Montag" is read whole.
+     */
+    fun of(
+        sentence: String,
+        index: AssistantIndex,
+        today: LocalDate,
+        read: (String) -> AssistantUnderstanding.Act?
+    ): List<Pair<String, AssistantUnderstanding.Act>>? {
+        val pieces = pieces(sentence, index.language)
+        if (pieces.size < 2) return null
+
+        val known = mutableMapOf<String, AssistantUnderstanding.Act?>()
+        val grammar = Grammar(index, today) { text -> known.getOrPut(text) { read(text) } }
+        val requests = mutableListOf<Pair<String, AssistantUnderstanding.Act>>()
+        var piece = pieces.first()
+        for (next in pieces.drop(1)) {
+            val before = piece.text.takeIf(grammar::asks)?.let(grammar.read)
+            val follows = before?.let { grammar.after(piece.text, it.skill, next) }
+            if (follows == null) {
+                piece += next
+            } else {
+                requests += piece.text to before
+                piece = next.copy(text = follows)
+            }
+        }
+        if (requests.isEmpty()) return null
+        return requests + (piece.text to (grammar.read(piece.text) ?: return null))
+    }
+
+    /** The pieces of [sentence] in the order said; one where nothing is chained. */
+    fun pieces(sentence: String, language: String): List<Piece> {
+        val words = WORD.findAll(sentence.trim()).map { it.value }.toList()
+        val pieces = mutableListOf<Piece>()
+        val chains = CHAINS[language].orEmpty()
+        var link = ""
+        var isNext = false
+        var said = mutableListOf<String>()
+
+        fun close() {
+            if (said.isNotEmpty()) {
+                pieces += Piece(said.joinToString(" ").trimEnd(*SEPARATORS), link, isNext)
+                isNext = false
+                link = if (said.last().last() in SEPARATORS) said.last().takeLast(1) + " " else " "
+                said = mutableListOf()
+            }
+        }
+
+        words.forEachIndexed { at, word ->
+            val plain = AssistantEngine.normalize(word).trim()
+            when {
+                // "Hin- und Rückfahrt" is one thing.
+                plain in chains && at > 0 && !words[at - 1].endsWith('-') -> {
+                    close()
+                    link += "$word "
+                }
+                // The word of the order, and only in front of something: "und dann".
+                said.isEmpty() && pieces.isNotEmpty() && (plain in THEN || plain in TOO) && at < words.lastIndex -> {
+                    link += "$word "
+                    isNext = isNext || plain in THEN
+                }
+                else -> {
+                    said += word
+                    if (at < words.lastIndex && ends(word)) close()
+                }
+            }
+        }
+        close()
+
+        return pieces.foldIndexed(mutableListOf()) { at, joined, piece ->
+            // "Schreib Oma, dass ich komme" and "Wenn ich zu Hause bin, erinnere mich".
+            if (at > 0 && (isClause(piece, language) || at == 1 && opens(joined[0], language))) {
+                joined[joined.lastIndex] = joined.last() + piece
+            } else {
+                joined += piece
+            }
+            joined
+        }
+    }
+
+    /**
+     * Whether [piece] is a subordinate clause. "When" begins one only where the person goes on
+     * about themselves - "when I am home" - and a question everywhere else: "when is the next".
+     */
+    private fun isClause(piece: Piece, language: String): Boolean {
+        val (first, second) = AssistantEngine.tokenize(piece.text).let { it.firstOrNull() to it.getOrNull(1) }
+        return first in SUBORDINATE[language].orEmpty() && !(first == "after" && second == "that") ||
+            first == "when" && second in SPEAKERS
+    }
+
+    /** Whether the sentence begins with a clause; a "so" in front is only a breath: "so what's next". */
+    private fun opens(piece: Piece, language: String): Boolean =
+        isClause(piece, language) && AssistantEngine.tokenize(piece.text).first() != "so"
+
+    /** A comma and a semicolon always, a full stop where it is none of "12." or "Dr.". */
+    private fun ends(word: String): Boolean = when (word.last()) {
+        ',', ';' -> true
+        '.', '!', '?' -> word.count(Char::isLetter) > SHORT
+        else -> false
+    }
+
+    /** Whether a piece asks for something, by the way it is said. */
+    private class Grammar(
+        val index: AssistantIndex,
+        val today: LocalDate,
+        val read: (String) -> AssistantUnderstanding.Act?
+    ) {
+
+        private fun words(piece: String) = AssistantEngine.tokenize(piece)
+        private fun isVerb(word: String) = AssistantEngine.isVerb(word, index)
+        private fun content(piece: String) = AssistantContents.text(piece, today = today)
+        private fun saying(piece: String) = words(piece).filterNot { it in index.stopWords }
+
+        /**
+         * The words of the second request, where [next] is one after [piece], which asked for
+         * [skill] - or `null` where it only goes on with it.
+         */
+        fun after(piece: String, skill: AssistantSkill, next: Piece): String? {
+            val own = read(next.text)?.skill
+            if (own != null && isAbout(piece, skill, next, own)) return null
+            // Two things with a comma between them and no verb at all: "Neue Notiz, Reifen wechseln".
+            val isAsked = own != null && asksForItself(next.text, own)
+            if (next.isBesides && !isAsked && !asksForItself(piece, skill)) return null
+            if (own != null && (next.isNext || isAsked)) {
+                return next.text.takeIf { isAnother(piece, skill, it, own) }
+            }
+
+            // One more noun. After a note or a search it is more of what to write down or look for.
+            val takesWords = skill.ability == AssistantAbility.FLOW &&
+                (content(piece) != null || next.isBesides || words(piece).any { it in searching })
+            // And an order nobody understands alone - "streich ihn" - is about what was said before.
+            val isOrder = own == null && (pointsBack(next.text) || saying(next.text).firstOrNull()?.let(::isVerb) == true)
+            if (takesWords || isOrder || words(next.text).any { it in STATES }) return null
+
+            // One verb for two nouns: "Lösch die Notizen und die Einkaufsliste".
+            val borrowed = borrowed(piece, skill, next.text)
+            read(borrowed)?.takeIf { borrowed != next.text && isAnother(piece, skill, borrowed, it.skill) }
+                ?.let { return borrowed }
+
+            // A single word is a request only where it names a place: "Medikament erledigt, abhaken".
+            return next.text.takeIf {
+                own != null && isAnother(piece, skill, it, own) &&
+                    (own.ability == AssistantAbility.OPEN || words(it).size > 1)
+            }
+        }
+
+        /**
+         * Whether [piece] asks for anything: "At six today, remind me ..." begins with a time, and
+         * "Ich bin im Laden, zeig mir die Liste" with the reason.
+         */
+        fun asks(piece: String): Boolean {
+            val words = words(piece)
+            if (words.firstOrNull() in ASKING || AssistantEngine.asksQuestion(piece, index.language)) return true
+            if (words.firstOrNull() in SPEAKERS && words.getOrNull(1) !in WANTING) return false
+            if (saying(piece).firstOrNull()?.let(::isVerb) == true) return true
+            // "Ich möchte wissen, wie viele Notizen ich habe" - what it is about comes behind it.
+            if (words.any { it in STATES } || words.lastOrNull() in KNOWING) return false
+            val dates = AssistantPeriods.words(piece, today)
+            return saying(AssistantDurations.withoutTarget(piece)).any {
+                it !in dates && it.none(Char::isDigit) && !AssistantTimes.isHour(it) && it !in SPANS
+            }
+        }
+
+        /** Once more the same is said in two breaths; two notes are two when both say what to write. */
+        private fun isAnother(piece: String, skill: AssistantSkill, next: String, own: AssistantSkill): Boolean =
+            own.id != skill.id ||
+                own.writes && asksForItself(next, own) && content(piece) != null && content(next) != null
+
+        /**
+         * Whether [next] says what to do with what was said before it: "Ich muss morgen zur Post, sag
+         * mir Bescheid", "Mam wizytę jutro, zapisz to", "Makaron gotowy, zatrzymaj minutnik".
+         */
+        private fun isAbout(piece: String, skill: AssistantSkill, next: Piece, own: AssistantSkill): Boolean {
+            if (next.isNext) return false
+            val isStated = isDuty(piece) || words(piece).first() == "mam" || !asksForItself(piece, skill)
+            val isBare = content(next.text) == null || saying(next.text).count { it !in referring } < 2
+            return isStated && own.writes && (pointsBack(next.text) || isBare && (isDuty(piece) || next.isBesides)) ||
+                isStated && next.isBesides && own.module == skill.module
+        }
+
+        /** "Trag **das** ein" points back, "das dunkle Design" does not. */
+        private fun pointsBack(piece: String): Boolean = words(piece).let { words ->
+            words.indices.any { at ->
+                words[at] in referring &&
+                    (words[at] !in ARTICLES || at == words.lastIndex || words[at + 1] in index.stopWords)
+            }
+        }
+
+        private val referring = REFERRING[index.language].orEmpty()
+
+        private fun isDuty(piece: String): Boolean =
+            words(piece).let { it.take(2) in DUTIES || it.firstOrNull() in DUTY_VERBS }
+
+        /**
+         * Whether [piece], read as [skill], is a request with a verb or a question of its own.
+         *
+         * The verbs are those of the library and those the skill is called with - "ruf", "zavolej"
+         * - but not in the infinitive: "Erinnere mich daran, Milch zu holen und Anna anzurufen".
+         */
+        private fun asksForItself(piece: String, skill: AssistantSkill): Boolean {
+            val first = words(piece).firstOrNull() ?: return false
+            if (first in ASKING || first in SPEAKERS || AssistantEngine.asksQuestion(piece, index.language)) return true
+            val verb = saying(piece).firstOrNull() ?: return false
+            if (isVerb(verb)) return true
+            if (INFINITIVE[index.language]?.containsMatchIn(verb) == true) return false
+            return index.skills.any { entry ->
+                entry.skill.id == skill.id && entry.keywords.any { it.substringBefore(' ') == verb }
+            } && index.skills.none { entry ->
+                entry.skill.ability == AssistantAbility.OPEN && entry.keywords.any { verb in it.split(' ') }
+            }
+        }
+
+        /** Whether [word] is what [skill] does and no name of a place: the "loeschen" of "notizen loeschen". */
+        private fun isCalledWith(word: String, skill: AssistantSkill): Boolean {
+            fun says(entry: AssistantSkillEntry) = entry.keywords.any { keyword ->
+                keyword.split(' ').any { AssistantEngine.isSameWord(it, word) }
+            }
+            return index.skills.any { it.skill.id == skill.id && says(it) } &&
+                index.skills.none { it.skill.ability == AssistantAbility.OPEN && says(it) }
+        }
+
+        /** [next] with the opening of [piece]: "Zeig mir meine Termine" lends "Zeig" to "die Aufgaben". */
+        private fun borrowed(piece: String, skill: AssistantSkill, next: String): String {
+            val opening = piece.split(' ').takeWhile { word ->
+                words(word).all {
+                    it in index.stopWords || isVerb(it) || isCalledWith(it, skill) ||
+                        AssistantEngine.asksQuestion(it, index.language)
+                }
+            }
+            val verb = opening.indexOfLast { word -> words(word).none { it in index.stopWords } }
+            val hasArticle = words(next).firstOrNull() in index.stopWords
+            return ((if (hasArticle) opening.take(verb + 1) else opening) + next).joinToString(" ")
+        }
+
+        private val searching = AssistantVocabulary.groups(index.language)[AssistantWordGroup.SEARCH].orEmpty()
+            .flatMap(AssistantEngine::tokenize).toSet()
+    }
+
+    private val WORD = Regex("""\S+""")
+    private val SEPARATORS = charArrayOf(',', ';', '.', '!', '?')
+
+    /** How many letters an abbreviation has at most. */
+    private const val SHORT = 3
+
+    private val CHAINS = mapOf(
+        "de" to setOf("und"), "en" to setOf("and"), "pl" to setOf("i", "oraz", "a"), "cs" to setOf("a", "i")
+    )
+
+    /** The words that say that something comes after ... */
+    private val THEN = setOf(
+        "dann", "danach", "anschliessend", "then", "afterwards", "potem", "nastepnie", "pak", "potom"
+    )
+
+    /** ... and those that say that it comes on top. */
+    private val TOO = setOf(
+        "ausserdem", "auch", "noch", "zusaetzlich", "also", "tez", "takze", "take", "jeste"
+    )
+
+    private val SUBORDINATE = mapOf(
+        "de" to setOf("dass", "weil", "wenn", "damit", "falls", "sobald", "bevor", "nachdem", "obwohl", "bis", "ob"),
+        "en" to setOf("that", "because", "if", "so", "as", "before", "after", "until", "once", "whether"),
+        "pl" to setOf("ze", "zeby", "zebym", "bo", "jesli", "jezeli", "gdy", "aby", "abym", "zanim", "gdyby", "gdybys"),
+        "cs" to setOf("ze", "aby", "abych", "abys", "protoze", "kdyz", "nez", "az", "pokud", "kdyby", "kdybys", "jestli", "zda")
+    )
+
+    /** Who begins a sentence of their own: "... und ich brauche einen Wecker" ... */
+    private val SPEAKERS = setOf("ich", "wir", "i", "we")
+
+    /** ... and what they say when they want something by it. */
+    private val WANTING = setOf(
+        "will", "moechte", "brauche", "muss", "soll", "darf", "wuerde", "haette", "kann", "wollte",
+        "wollen", "brauchen", "muessen", "want", "need", "would", "d", "have", "must", "should", "wanna", "can"
+    )
+
+    /** What a question or a polite request begins with, beside the words of [AssistantEngine.asksQuestion]. */
+    private val ASKING = setOf(
+        "wo", "wann", "wer", "wen", "wem", "welche", "welcher", "welches", "welchen",
+        "habe", "hab", "hast", "gibt", "kannst", "koenntest", "koennen", "koennten", "wuerdest",
+        "where", "when", "who", "which", "do", "does", "did", "have", "is", "are", "can", "could", "would",
+        "gdzie", "kiedy", "kto", "ktore", "ktory", "czy", "mozesz",
+        "kde", "kdy", "kdo", "ktere", "ktery", "muzes", "mohl", "mohla", "mam"
+    )
+
+    /** What has its question behind it. */
+    private val KNOWING = setOf("wissen", "know", "wiedziec", "vedet")
+
+    /** What says how something is, instead of asking for it: "die Nudeln **sind** fertig". */
+    private val STATES = setOf("ist", "sind", "war", "hat", "is", "are", "was", "has", "jest", "sa", "je", "jsou", "jsem")
+
+    /** What a length of time is counted in: "In twenty minutes, remind me ..." only says when. */
+    private val SPANS = setOf(
+        "minute", "minuten", "stunde", "stunden", "sekunden", "fuenfzehn", "zwanzig", "dreissig",
+        "minutes", "hour", "hours", "seconds", "fifteen", "twenty", "thirty", "forty",
+        "minut", "minuty", "godzine", "godziny", "godzin", "trzydziesci", "hodinu", "hodiny", "hodin", "tricet"
+    )
+
+    /** "I have to ..." - what is said next is about that. */
+    private val DUTIES = setOf(
+        listOf("ich", "muss"), listOf("ich", "soll"), listOf("ich", "darf"), listOf("ich", "kann"),
+        listOf("i", "have"), listOf("i", "need"), listOf("i", "must"), listOf("i", "should")
+    )
+    private val DUTY_VERBS = setOf("musze", "musim")
+
+    /** What points back at the words before: "put **it** in my calendar". */
+    private val REFERRING = mapOf(
+        "de" to setOf("es", "das", "ihn", "daran"), "en" to setOf("it", "them", "this"),
+        "pl" to setOf("to", "ja", "je", "go"), "cs" to setOf("to", "ji", "je", "ho")
+    )
+
+    /** Those of them that also stand in front of a noun. */
+    private val ARTICLES = setOf("das", "this", "to")
+
+    /** How a verb ends that is said as a thing to do and not as an order; English has no such form. */
+    private val INFINITIVE = mapOf(
+        "de" to Regex("(en|ern|eln)$"), "pl" to Regex("[aeiyuos]c$"), "cs" to Regex("[aeiyus]t$")
+    )
+}

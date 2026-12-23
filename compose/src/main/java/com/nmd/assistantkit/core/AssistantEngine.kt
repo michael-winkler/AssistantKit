@@ -342,11 +342,13 @@ sealed interface AssistantUnderstanding {
      * ([AssistantPolicy]), and it is the one number worth reading when an answer was wrong.
      * @property scores the whole ranking, best first. Nothing in the assistant decides by it; it
      * is there for the diagnosis and for the tests.
-     * @property also the **second** thing the sentence asked for, where it asked for two - see
-     * [AssistantEngine.second]. It is offered, never carried out: two actions off one sentence is
-     * one more than anybody agreed to.
-     * @property further the third and later things, where it asked for more than two - offered
-     * like [also], never carried out.
+     * @property also the **second** thing the sentence asked for, where it asked for two. What only
+     * reads is answered as well; what writes is asked about once the first is finished - two actions
+     * off one sentence is one more than anybody agreed to.
+     * @property further the third and later things, where it asked for more than two.
+     * @property requests what the sentence said about each of them, in the order [skill], [also],
+     * [further] - so that the day of the one does not end up in the other. Empty where it asked for
+     * one thing.
      */
     data class Act(
         val skill: AssistantSkill,
@@ -354,7 +356,8 @@ sealed interface AssistantUnderstanding {
         val confidence: Float = 1f,
         val scores: List<AssistantScore> = emptyList(),
         val also: AssistantSkill? = null,
-        val further: List<AssistantSkill> = emptyList()
+        val further: List<AssistantSkill> = emptyList(),
+        val requests: List<String> = emptyList()
     ) : AssistantUnderstanding
 
     /**
@@ -702,15 +705,6 @@ object AssistantEngine {
     private const val ALTERNATIVE_SHARE = 2
 
     /**
-     * The words a sentence is chained at when it asks for two things.
-     *
-     * Only the plain "and". Everything adversative ("aber", "sondern") belongs to the scope of a
-     * refusal and is handled there (see `AssistantSemantics`); everything else is punctuation this
-     * matcher throws away before it ever gets here.
-     */
-    private val CHAINS = setOf("und", "and", "oraz", "i", "a")
-
-    /**
      * How close the runner-up has to be before a writing action is asked about rather than started.
      *
      * One point: that is a single rung of the scoring ladder (see [SCORE_KEYWORD_PREFIX]), and two
@@ -844,7 +838,6 @@ object AssistantEngine {
         val asks = asksQuestion(query, index.language) || asksYesOrNo(query, index.language)
         val all = index.intentModel.predict(query, parameters, within = door).filter { isOffered(it.skill) }
         if (door && !asks) writerBehindDoor(ruled, all, query, index, today)?.let { return it }
-        if (ruled.also != null) return ruled
         // What the writers held is shared out among the rest: in a question they were never an option.
         val ruledOut = if (asks) all.filter { it.skill.writes }.sumOf { it.support } else 0.0
         val predictions = all.filterNot { asks && it.skill.writes }
@@ -890,7 +883,7 @@ object AssistantEngine {
         index: AssistantIndex,
         isOffered: (AssistantSkill) -> Boolean
     ): AssistantUnderstanding {
-        if (read !is AssistantUnderstanding.Act || !read.skill.writes || read.also != null) return read
+        if (read !is AssistantUnderstanding.Act || !read.skill.writes) return read
         if (!says(query, index, setOf(AssistantWordGroup.SHOW)) || says(query, index, WRITING)) return read
         val door = offered(index, isOffered).map { it.skill }.firstOrNull {
             it.module == read.skill.module && it.ability == AssistantAbility.OPEN && it.within == null
@@ -1052,7 +1045,7 @@ object AssistantEngine {
      * Whether [ruled] leaves anything to decide.
      *
      * What the grammar of a sentence settled stays settled: a refusal, a contradiction, a question
-     * that wants an explanation, two requests in one, a correction. A noun by itself has no context
+     * that wants an explanation, a correction. A noun by itself has no context
      * to weigh - "Alle Erinnerungen" is the list, whatever is said about them elsewhere - and small
      * talk and sums are no requests at all. And what a "nicht" reaches is a matter of clauses: the
      * rules follow it there, the networks only know that it was said.
@@ -1068,8 +1061,7 @@ object AssistantEngine {
         if (CALCULATION.containsMatchIn(normalize(query)) || corrected(query, tokens, index) != null) return false
         return when (ruled) {
             is AssistantUnderstanding.Act ->
-                ruled.also == null && ruled.further.isEmpty() && ruled.skill.within == null &&
-                        AssistantSemanticCategory.NEGATION !in meaning
+                ruled.skill.within == null && AssistantSemanticCategory.NEGATION !in meaning
             // Something to put down for a day, and the sentence does not say where: that is asked,
             // however likely one of the places is.
             is AssistantUnderstanding.NeedsClarification -> ruled.doubt == AssistantDoubt.AMBIGUOUS &&
@@ -1220,15 +1212,8 @@ object AssistantEngine {
         val started = System.nanoTime()
         var counted = AssistantCount()
 
-        val ruled = read(query, index, today, isOffered) { counted = it }
-        // The part the rules went by is the part the model is asked about: what was said no to in
-        // front of it would only lead it astray.
-        val asked = corrected(query, tokenize(query), index) ?: query
-        val read = weighed(ruled, query, index, today, isOffered) ?: shown(
-            secondOpinion(withinScope(ruled, query, index, isOffered), asked, index, today, isOffered),
-            query, index, isOffered
-        )
-        val result = named(narrowed(read, query, index, today, isOffered), query, index, isOffered)
+        val result = several(query, index, today, isOffered) { counted += it }
+            ?: one(query, index, today, isOffered) { counted = it }
         val micros = (System.nanoTime() - started) / NANOS_PER_MICRO
 
         return AssistantReading(
@@ -1261,6 +1246,25 @@ object AssistantEngine {
                 }
             )
         )
+    }
+
+    /** Reads [query] as one request, whatever stands in it. */
+    private fun one(
+        query: String,
+        index: AssistantIndex,
+        today: LocalDate,
+        isOffered: (AssistantSkill) -> Boolean,
+        count: (AssistantCount) -> Unit
+    ): AssistantUnderstanding {
+        val ruled = read(query, index, today, isOffered, count)
+        // The part the rules went by is the part the model is asked about: what was said no to in
+        // front of it would only lead it astray.
+        val asked = corrected(query, tokenize(query), index) ?: query
+        val read = weighed(ruled, query, index, today, isOffered) ?: shown(
+            secondOpinion(withinScope(ruled, query, index, isOffered), asked, index, today, isOffered),
+            query, index, isOffered
+        )
+        return named(narrowed(read, query, index, today, isOffered), query, index, isOffered)
     }
 
     /**
@@ -1334,6 +1338,35 @@ object AssistantEngine {
     )
 
     /**
+     * Every thing a chained sentence asks for, in the order said - or `null` when it asks for one.
+     *
+     * **Why.** "Trag mir morgen einen Termin ein und zeig mir meine Aufgaben" read as one sentence
+     * was a third thing that was neither: the points of both halves landed on whichever capability
+     * shared words with both. Now each request is read by itself, with everything that is known -
+     * see [AssistantRequests] for where one ends and the next begins.
+     */
+    private fun several(
+        query: String,
+        index: AssistantIndex,
+        today: LocalDate,
+        isOffered: (AssistantSkill) -> Boolean,
+        count: (AssistantCount) -> Unit
+    ): AssistantUnderstanding.Act? {
+        if (corrected(query, tokenize(query), index) != null) return null
+        val requests = AssistantRequests.of(query, index, today) { piece ->
+            one(piece, index, today, isOffered, count) as? AssistantUnderstanding.Act
+        } ?: return null
+        val skills = requests.map { it.second.skill }
+        return requests.first().second.copy(
+            also = skills[1], further = skills.drop(2), requests = requests.map { it.first }
+        )
+    }
+
+    /** Whether [word] is one of the verbs a sentence orders something with, in any of its forms. */
+    internal fun isVerb(word: String, index: AssistantIndex): Boolean =
+        index.commandWords.any { it == word || (shares(it, word) && isEnding(it, word)) }
+
+    /**
      * What one reading looked at.
      *
      * A small carrier rather than four parameters handed back through a callback each: the reading
@@ -1345,7 +1378,12 @@ object AssistantEngine {
         val semanticTokens: Int = 0,
         val comparedPhrases: Int = 0,
         val comparedTexts: Int = 0
-    )
+    ) {
+        operator fun plus(other: AssistantCount) = AssistantCount(
+            inputTokens + other.inputTokens, semanticTokens + other.semanticTokens,
+            comparedPhrases + other.comparedPhrases, comparedTexts + other.comparedTexts
+        )
+    }
 
     /**
      * Two numbers joined by an arithmetic word, normalised - a calculation in any of the four
@@ -1499,14 +1537,6 @@ object AssistantEngine {
             ?.let { best -> dateTaker(best, skillScores, available, meaning, isQuestion) }
         val bestHelp = helpScores.firstOrNull()
 
-        // **Two requests in one sentence.** "Trag mir morgen Urlaub ein und zeig mir meine Stunden"
-        // is two things, and scoring it as one produced a third that was neither: the points of
-        // both halves landed on whichever capability happened to share words with both. Split at
-        // the "und", read each half on its own, and the sentence says what it says. The second one
-        // is **offered**, never carried out - see [requests].
-        val requests = requests(query, index, today, isOffered)
-        val chained = requests?.let { it[0] to it[1] }
-
         // **A sentence that says "no" starts nothing, and one that says both starts even less.**
         // "Ich will keinen Urlaub beantragen" carries every word the request is recognised by -
         // the one place where being wrong costs more than an unhelpful answer. The winner used to
@@ -1658,30 +1688,10 @@ object AssistantEngine {
                     more = related(bestHelp.first, helpScores)
                 )
 
-            // The halves said two different things and the whole sentence produced a third. Then
-            // the blend is the wrong answer however many points it scored, and the first half is
-            // what the person started the sentence with.
-            chained != null &&
-                    bestSkill?.first?.skill?.id !in listOf(chained.first.id, chained.second.id) ->
-                AssistantUnderstanding.Act(
-                    skill = chained.first,
-                    confidence = confidenceOf(skillPoints, 0),
-                    also = chained.second,
-                    further = requests.drop(2)
-                )
-
             bestSkill != null && skillPoints >= SKILL_THRESHOLD -> {
-                // **What was asked first is done first.** The whole sentence carries the words of
-                // both halves, and which of the two scored a point more on them is no reason to
-                // carry out the second and only offer the first. The other half is no rival
-                // either: it is the thing offered next to the answer, not a doubt about it.
-                val halves = chained?.toList().orEmpty().map { it.id }
-                val winner = chained?.first
-                    ?.takeIf { bestSkill.first.skill.id == chained.second.id }
-                    ?: bestSkill.first.skill
+                val winner = bestSkill.first.skill
                 val runnerUp = skillScores.firstOrNull {
-                    it.first.skill.id != winner.id && it.first.skill.id !in halves &&
-                            !sameSubject(it.first.skill, winner)
+                    it.first.skill.id != winner.id && !sameSubject(it.first.skill, winner)
                 }
                 val confidence = confidenceOf(skillPoints, runnerUp?.second ?: 0)
 
@@ -1725,12 +1735,7 @@ object AssistantEngine {
                             .take(MAX_ALTERNATIVES)
                             .map { it.first.skill },
                         confidence = confidence,
-                        scores = scores(skillScores),
-                        // The half the winner is **not** - where the sentence asked for two.
-                        also = chained
-                            ?.let { (first, next) -> if (winner.id == first.id) next else first }
-                            ?.takeIf { it.id != winner.id },
-                        further = requests.orEmpty().drop(2).filter { it.id != winner.id }
+                        scores = scores(skillScores)
                     )
                 }
             }
@@ -1919,50 +1924,6 @@ object AssistantEngine {
      * "outside" costs a request that was meant, a wrong "inside" only a weak answer.
      */
     private const val OUT_OF_SCOPE = 0.9
-
-    /**
-     * Every thing a chained sentence asks for, in the order said - or `null` when it asks for one.
-     *
-     * **Commas and every "und" now.** "Zeig meine Stunden, meinen Urlaub und die Spesen" is three
-     * requests, and the old rule split only at the first "und". A sentence is cut at each comma and
-     * each chaining word; **every** piece has to reach a capability on its own, or the sentence is
-     * read whole - "Trag mir Urlaub ein, aber nicht für Montag" has a piece that reaches nothing
-     * and stays one sentence. Pieces that reach the same capability are one request said twice.
-     * The first piece is acted on as before; every other one is only offered.
-     */
-    private fun requests(
-        query: String,
-        index: AssistantIndex,
-        today: LocalDate,
-        isOffered: (AssistantSkill) -> Boolean
-    ): List<AssistantSkill>? {
-        val words = query.trim().split(WHITESPACE).filter { it.isNotBlank() }
-        val pieces = mutableListOf(mutableListOf<String>())
-        words.forEachIndexed { at, word ->
-            val chain = normalize(word) in CHAINS
-            if (chain && at > 0 && words[at - 1].endsWith(HYPHEN)) {
-                pieces.last().add(word)
-            } else if (chain) {
-                pieces.add(mutableListOf())
-            } else {
-                pieces.last().add(word.trimEnd(*SEPARATORS))
-                if (word.last() in SEPARATORS && at < words.size - 1) pieces.add(mutableListOf())
-            }
-        }
-        val said = pieces.filter { it.isNotEmpty() }
-        if (said.size < 2) return null
-
-        val skills = said.map { piece ->
-            rank(piece.joinToString(SPACE), index, today, isOffered).firstOrNull()
-                ?.takeIf { it.points >= SKILL_THRESHOLD }?.skill ?: return null
-        }.distinctBy { it.id }
-
-        return skills.takeIf { it.size >= 2 }
-    }
-
-    /** A comma or a semicolon ends a request as an "und" does. */
-    private val SEPARATORS = charArrayOf(',', ';')
-
 
     /**
      * The further answers offered under an explanation: only ones about the same part of the app.

@@ -126,6 +126,9 @@ object AssistantDialogue {
                 if (merged == requestText) (context.query + " " + requestText).trim() else merged
             }
 
+            // Of two requests in one sentence, each keeps the words it was made with.
+            result is AssistantUnderstanding.Act && result.requests.isNotEmpty() -> result.requests.first()
+
             else -> requestText
         }
         val usage = reading.usage.copy(

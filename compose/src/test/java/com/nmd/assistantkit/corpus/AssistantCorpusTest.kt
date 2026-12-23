@@ -31,10 +31,13 @@ class AssistantCorpusTest {
     /** A fixed day: "morgen" and "nächste Woche" must read the same on every run. */
     private val today = LocalDate.of(2026, 3, 11)
 
-    private data class Outcome(val case: CorpusCases.Case, val got: AssistantUnderstanding) {
+    private data class Outcome(val case: CorpusCases.Case, val got: AssistantUnderstanding, val isSeveral: Boolean) {
         val understood: Boolean
-            get() = if (case.expected == CorpusCases.NO_ACTION) got !is AssistantUnderstanding.Act
-            else (got as? AssistantUnderstanding.Act)?.skill?.id == case.expected
+            get() = when {
+                case.expected == CorpusCases.NO_ACTION -> got !is AssistantUnderstanding.Act
+                isSeveral -> (got as? AssistantUnderstanding.Act)?.all() == case.expected
+                else -> (got as? AssistantUnderstanding.Act)?.skill?.id == case.expected
+            }
 
         /**
          * Not understood, but asked back with the meant skill among the choices: one tap away
@@ -53,7 +56,10 @@ class AssistantCorpusTest {
         }
         val results = CorpusCases.ALL.associateWith { category ->
             val index = CorpusCatalog.index(category.language)
-            category.cases.map { Outcome(it, AssistantEngine.understand(it.sentence, index, today)) }
+            category.cases.map {
+                val got = AssistantEngine.understand(it.sentence, index, today)
+                Outcome(it, got, isSeveral = category.key.endsWith(CorpusCases.SEVERAL))
+            }
         }
 
         writeReport(results, floors)
@@ -136,10 +142,17 @@ class AssistantCorpusTest {
     private fun percent(part: Int, whole: Int) = if (whole == 0) "-" else "%.0f %%".format(100.0 * part / whole)
 
     private fun describe(result: AssistantUnderstanding): String = when (result) {
-        is AssistantUnderstanding.Act -> result.skill.id + " (" + "%.2f".format(result.confidence) + ")"
+        is AssistantUnderstanding.Act -> result.all() + " (" + "%.2f".format(result.confidence) + ")"
         is AssistantUnderstanding.Explain -> "help:" + result.entry.id
         is AssistantUnderstanding.NeedsClarification ->
             "asked back (" + result.doubt.name + ": " + result.candidates.joinToString { it.id } + ")"
         is AssistantUnderstanding.Unclear -> "unclear"
+    }
+
+    private companion object {
+
+        /** Everything the sentence asks for, as [CorpusCases] writes it. */
+        fun AssistantUnderstanding.Act.all(): String =
+            (listOfNotNull(skill, also) + further).joinToString(CorpusCases.AND) { it.id }
     }
 }

@@ -31,8 +31,13 @@
    "Verabredung"; a host's `trainingRes` sentences (separated by `|`) train it, never the keywords.
    The corpus report ends with a knowledge table: verb words, expanded keywords and the intent
    model's parameters per language, and the size of the concepts.
-4. **Semantics** (`AssistantSemantics`): negation scope, questions vs. instructions, two requests
-   in one sentence - the first is carried out, the second offered.
+4. **Semantics** (`AssistantSemantics`): negation scope, questions vs. instructions.
+   **Two requests in one sentence** (`AssistantRequests`) come before everything else: the sentence
+   is cut at the "and" of its own language (the Polish "i" is the English "I"), at commas and full
+   stops, never in front of a subordinate clause; each piece then runs through all the steps by
+   itself. A piece that asks for nothing of its own goes back to the one before ("an Milch und
+   Brot", "Mam wizytę jutro, zapisz to"); a second noun borrows the verb ("Lösch die Notizen und
+   die Einkaufsliste"). `Act.requests` holds the words of each.
 5. **Help or skill**: the question bonus goes to help only when the question reached its heading,
    never for "my ..." questions, "wo/where" questions a door answers, or questions after one's
    own state ("schon", "noch nicht"); a statement whose skill keyword was said outright is acted

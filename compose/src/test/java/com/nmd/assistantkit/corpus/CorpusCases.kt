@@ -34,11 +34,17 @@ import com.nmd.assistantkit.corpus.CorpusCatalog.TASK_OPEN
  * does not write its users' sentences.
  *
  * [NO_ACTION] marks a sentence that must not act at all - noise or a question from outside the app.
+ *
+ * In a category whose key ends in [SEVERAL] everything a sentence asks for counts, in the order said
+ * and joined by [AND]; one that asks for a single thing there must not be cut in two.
  */
 internal object CorpusCases {
 
     /** Expected for a sentence the assistant must not carry out. */
     const val NO_ACTION = "-"
+
+    const val SEVERAL = "_several"
+    const val AND = "+"
 
     data class Case(val sentence: String, val expected: String)
 
@@ -64,7 +70,11 @@ internal object CorpusCases {
             Category("de_outside", "de", "Von außerhalb der App", deOutside),
             Category("en_outside", "en", "English: from outside the app", enOutside),
             Category("pl_outside", "pl", "Polski: spoza aplikacji", plOutside),
-            Category("cs_outside", "cs", "Čeština: mimo aplikaci", csOutside)
+            Category("cs_outside", "cs", "Čeština: mimo aplikaci", csOutside),
+            Category("de_several", "de", "Mehrere Wünsche in einem Satz", deSeveral),
+            Category("en_several", "en", "English: several requests in one sentence", enSeveral),
+            Category("pl_several", "pl", "Po polsku: kilka próśb w jednym zdaniu", plSeveral),
+            Category("cs_several", "cs", "Česky: více přání v jedné větě", csSeveral)
         )
     }
 
@@ -844,5 +854,85 @@ internal object CorpusCases {
         "Co je černá díra" to NO_ACTION,
         "Moje sestra se v létě vdává" to NO_ACTION,
         "Jaké auto si mám koupit" to NO_ACTION
+    )
+
+    // More than one request in a sentence, and sentences that only look like it.
+    private val deSeveral = listOf(
+        "Zeig mir den Kalender und dann die Aufgaben" to CALENDAR + AND + TASKS,
+        "Wie viele Notizen habe ich und was steht heute noch an" to NOTE_COUNT + AND + APPOINTMENT_NEXT,
+        "Erinnere mich um acht an die Tabletten und schreib mir eine Notiz" to REMINDER_CREATE + AND + NOTE_CREATE,
+        "Mach das Licht im Display dunkel und öffne die Einstellungen" to DARK_MODE + AND + SETTINGS,
+        "Lösch alle Erinnerungen, danach zeig mir die Notizen" to REMINDER_CLEAR + AND + NOTES,
+        "Neuer Termin am Montag und eine neue Aufgabe bitte" to APPOINTMENT_CREATE + AND + TASK_CREATE,
+        "Ruf Peter an und zeig mir danach den Kalender" to CONTACT_CALL + AND + CALENDAR,
+        "Schalte den Dunkelmodus ein, öffne die Kontakte und zeig meine Notizen" to DARK_MODE + AND + CONTACTS + AND + NOTES,
+        "Such meine Notiz zum Garten. Was ist mein nächster Termin?" to NOTE_SEARCH + AND + APPOINTMENT_NEXT,
+        "Was muss ich noch erledigen und wann ist mein nächster Termin" to TASK_OPEN + AND + APPOINTMENT_NEXT,
+        "Trag morgen um zehn einen Termin ein und erinnere mich eine Stunde vorher" to APPOINTMENT_CREATE + AND + REMINDER_CREATE,
+        "Kannst du mir die Aufgaben zeigen und noch eine Notiz anlegen" to TASKS + AND + NOTE_CREATE,
+        "Öffne bitte die Kontakte und die Einstellungen" to CONTACTS + AND + SETTINGS,
+        "Schreib auf, dass der Zaun gestrichen ist, und zeig mir meine Aufgaben" to NOTE_CREATE + AND + TASKS,
+        "Erinnere mich morgen an den Zahnarzt und an die Versicherung" to REMINDER_CREATE,
+        "Notier dir Mehl und Zucker" to NOTE_CREATE,
+        "Setz Fenster putzen und Staub saugen auf meine Aufgabenliste" to TASK_CREATE,
+        "Erinnere mich daran, den Müll rauszubringen und Oma anzurufen" to REMINDER_CREATE,
+        "Ich muss morgen zum Amt, erinnere mich bitte" to REMINDER_CREATE,
+        "Schreib auf, dass Anna und Peter am Freitag kommen" to NOTE_CREATE,
+        "Wenn ich nachher heimkomme, erinnere mich an die Wäsche" to REMINDER_CREATE,
+        "Such die Notiz mit Pizza und Pasta" to NOTE_SEARCH
+    )
+
+    private val enSeveral = listOf(
+        "Show me the calendar and then my tasks" to CALENDAR + AND + TASKS,
+        "How many notes do I have and what is on my calendar today" to NOTE_COUNT + AND + APPOINTMENT_NEXT,
+        "Remind me at eight to take my pills and open the settings" to REMINDER_CREATE + AND + SETTINGS,
+        "Turn on dark mode and show my contacts" to DARK_MODE + AND + CONTACTS,
+        "Delete all reminders, then show me my notes" to REMINDER_CLEAR + AND + NOTES,
+        "Call Peter and after that open the calendar" to CONTACT_CALL + AND + CALENDAR,
+        "Switch to dark mode, open the contacts and show my notes" to DARK_MODE + AND + CONTACTS + AND + NOTES,
+        "Find my note about the garden. When is my next appointment?" to NOTE_SEARCH + AND + APPOINTMENT_NEXT,
+        "What do I still have to do and when's my next meeting" to TASK_OPEN + AND + APPOINTMENT_NEXT,
+        "Create an appointment for tomorrow at ten and a new task" to APPOINTMENT_CREATE + AND + TASK_CREATE,
+        "Can you show me my tasks and also create a note" to TASKS + AND + NOTE_CREATE,
+        "Open the contacts and the settings" to CONTACTS + AND + SETTINGS,
+        "Plan a meeting with my boss on Friday" to APPOINTMENT_CREATE,
+        "Book a meeting for Monday morning" to APPOINTMENT_CREATE,
+        "Remind me that I have to call the dentist" to REMINDER_CREATE,
+        "Remind me to take out the trash and water the garden" to REMINDER_CREATE,
+        "Note down flour and sugar" to NOTE_CREATE,
+        "Write down that Anna and Peter are coming on Friday" to NOTE_CREATE,
+        "I have to go to the bank tomorrow, remind me please" to REMINDER_CREATE,
+        "When I get home, remind me about the laundry" to REMINDER_CREATE,
+        "Find the note with pizza and pasta" to NOTE_SEARCH
+    )
+
+    private val plSeveral = listOf(
+        "Pokaż kalendarz, a potem zadania" to CALENDAR + AND + TASKS,
+        "Ile mam notatek i co mam dziś w planie" to NOTE_COUNT + AND + APPOINTMENT_NEXT,
+        "Włącz tryb ciemny i otwórz kontakty" to DARK_MODE + AND + CONTACTS,
+        "Usuń wszystkie przypomnienia i pokaż notatki" to REMINDER_CLEAR + AND + NOTES,
+        "Zadzwoń do Piotra i otwórz kalendarz" to CONTACT_CALL + AND + CALENDAR,
+        "Otwórz kontakty i ustawienia" to CONTACTS + AND + SETTINGS,
+        "Dodaj spotkanie na jutro i nowe zadanie" to APPOINTMENT_CREATE + AND + TASK_CREATE,
+        "Jakie zadania są otwarte i kiedy mam następne spotkanie" to TASK_OPEN + AND + APPOINTMENT_NEXT,
+        "Przypomnij mi o dentyście i o ubezpieczeniu" to REMINDER_CREATE,
+        "Przypomnij mi, że muszę zadzwonić do Anny" to REMINDER_CREATE,
+        "Zanotuj mąkę i cukier" to NOTE_CREATE,
+        "Znajdź notatkę o pizzy i makaronie" to NOTE_SEARCH
+    )
+
+    private val csSeveral = listOf(
+        "Ukaž kalendář a potom úkoly" to CALENDAR + AND + TASKS,
+        "Kolik mám poznámek a co mám dnes v plánu" to NOTE_COUNT + AND + APPOINTMENT_NEXT,
+        "Zapni tmavý režim a otevři kontakty" to DARK_MODE + AND + CONTACTS,
+        "Smaž všechny připomínky a ukaž poznámky" to REMINDER_CLEAR + AND + NOTES,
+        "Zavolej Petrovi a otevři kalendář" to CONTACT_CALL + AND + CALENDAR,
+        "Otevři kontakty a nastavení" to CONTACTS + AND + SETTINGS,
+        "Přidej schůzku na zítra a nový úkol" to APPOINTMENT_CREATE + AND + TASK_CREATE,
+        "Jaké úkoly jsou otevřené a kdy mám další schůzku" to TASK_OPEN + AND + APPOINTMENT_NEXT,
+        "Připomeň mi zubaře a pojištění" to REMINDER_CREATE,
+        "Připomeň mi, že musím zavolat Anně" to REMINDER_CREATE,
+        "Zapiš si mouku a cukr" to NOTE_CREATE,
+        "Najdi poznámku o pizze a těstovinách" to NOTE_SEARCH
     )
 }
