@@ -37,6 +37,7 @@
     <string name="assistant_location_unavailable">Für diesen Bereich kenne ich keinen Menüpfad. Nutze den Vorschlag zum Öffnen, falls er angezeigt wird.</string>
     <string name="assistant_confirm_question">Passt das so?</string>
     <string name="assistant_cancelled">Was kann ich sonst für dich tun?</string>
+    <string name="assistant_cancelled_one">In Ordnung, das lasse ich.</string>
     <string name="assistant_cancelled_divider">%1$s abgebrochen</string>
     <string name="assistant_cancelled_divider_plain">Vorgang abgebrochen</string>
     <string name="assistant_transcript_row">%1$s: %2$s</string>
@@ -104,6 +105,7 @@
     <string name="assistant_action_to_end">Zum Ende springen</string>
     <string name="assistant_not_understood_twice">Das bekomme ich nicht zusammen. Im Hilfekatalog steht es ausführlich – und wenn auch das nicht weiterhilft, melde dich bei einem Ansprechpartner.</string>
     <string name="assistant_confirm_run">Soll ich das jetzt erledigen: %1$s?</string>
+    <string name="assistant_confirm_next">Dann noch: %1$s. Soll ich das jetzt erledigen?</string>
     <string name="assistant_action_do">Ja, machen</string>
     <string name="assistant_action_more">Weitere Optionen</string>
     <string name="assistant_history_title">Verlauf</string>

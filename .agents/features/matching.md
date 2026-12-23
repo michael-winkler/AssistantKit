@@ -37,7 +37,8 @@
    stops, never in front of a subordinate clause; each piece then runs through all the steps by
    itself. A piece that asks for nothing of its own goes back to the one before ("an Milch und
    Brot", "Mam wizytę jutro, zapisz to"); a second noun borrows the verb ("Lösch die Notizen und
-   die Einkaufsliste"). `Act.requests` holds the words of each.
+   die Einkaufsliste"). `Act.requests` holds the words of each. The conversation takes the next one
+   up when the one before is finished: reading is answered at once, writing is asked about first.
 5. **Help or skill**: the question bonus goes to help only when the question reached its heading,
    never for "my ..." questions, "wo/where" questions a door answers, or questions after one's
    own state ("schon", "noch nicht"); a statement whose skill keyword was said outright is acted

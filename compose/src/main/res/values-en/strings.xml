@@ -37,6 +37,7 @@
     <string name="assistant_location_unavailable">I do not know a menu path for this area. Use the open suggestion if it is shown.</string>
     <string name="assistant_confirm_question">Does this look right?</string>
     <string name="assistant_cancelled">What else can I do for you?</string>
+    <string name="assistant_cancelled_one">All right, I will leave that.</string>
     <string name="assistant_cancelled_divider">%1$s canceled</string>
     <string name="assistant_cancelled_divider_plain">Operation canceled</string>
     <string name="assistant_transcript_row">%1$s: %2$s</string>
@@ -101,6 +102,7 @@
     <string name="assistant_action_to_end">Jump to the end</string>
     <string name="assistant_not_understood_twice">I cannot make sense of that. The help catalog explains it in full – and if that does not help either, get in touch with a contact person.</string>
     <string name="assistant_confirm_run">Shall I do this now: %1$s?</string>
+    <string name="assistant_confirm_next">Then there is this: %1$s. Shall I do it now?</string>
     <string name="assistant_action_do">Yes, do it</string>
     <string name="assistant_action_more">More options</string>
     <string name="assistant_history_title">History</string>

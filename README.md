@@ -56,8 +56,10 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
 
 - 💬 **A complete assistant screen** — welcome, suggestions, a searchable list of all functions,
   conversation, history and help sheet, in one composable: `AssistantScreen()`.
-- 🧠 **Robust on-device matching** — typos, inflections, sound-alikes, negations ("nicht"), two
-  requests in one sentence and follow-ups ("und danach?") are understood without a model.
+- 🧠 **Robust on-device matching** — typos, inflections, sound-alikes, negations ("nicht") and
+  follow-ups ("und danach?") are understood without a model.
+- ➕ **Two requests in one sentence** — "Wie viele Notizen habe ich und was ist mein nächster
+  Termin?" gets both answers, one after the other; what writes is asked about before it is done.
 - 🧭 **Three kinds of skills** — *open* a screen, *run* an action, or start a *flow* that asks for
   what is missing, step by step.
 - 📅 **Dates and times in plain words** — "morgen um 9", "ab Montag für drei Tage", "vom 21.12. bis

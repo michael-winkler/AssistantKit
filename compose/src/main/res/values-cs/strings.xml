@@ -37,6 +37,7 @@
     <string name="assistant_location_unavailable">Pro tuto oblast neznám cestu v nabídce. Pokud vidíš návrh na otevření, použij ho.</string>
     <string name="assistant_confirm_question">Je to takto správně?</string>
     <string name="assistant_cancelled">Co pro tebe můžu udělat jiného?</string>
+    <string name="assistant_cancelled_one">Dobře, to vynechám.</string>
     <string name="assistant_cancelled_divider">Zrušeno: %1$s</string>
     <string name="assistant_cancelled_divider_plain">Akce zrušena</string>
     <string name="assistant_transcript_row">%1$s: %2$s</string>
@@ -101,6 +102,7 @@
     <string name="assistant_action_to_end">Skočit na konec</string>
     <string name="assistant_not_understood_twice">Tomu nerozumím. Katalog nápovědy to popisuje podrobně – a pokud ani to nepomůže, obrať se na kontaktní osobu.</string>
     <string name="assistant_confirm_run">Mám to teď udělat: %1$s?</string>
+    <string name="assistant_confirm_next">Ještě zbývá: %1$s. Mám to teď udělat?</string>
     <string name="assistant_action_do">Ano, udělej to</string>
     <string name="assistant_action_more">Další možnosti</string>
     <string name="assistant_history_title">Historie</string>

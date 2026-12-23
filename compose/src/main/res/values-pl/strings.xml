@@ -37,6 +37,7 @@
     <string name="assistant_location_unavailable">Nie znam ścieżki menu do tego obszaru. Użyj podpowiedzi otwarcia, jeśli jest widoczna.</string>
     <string name="assistant_confirm_question">Czy tak jest dobrze?</string>
     <string name="assistant_cancelled">Co jeszcze mogę zrobić?</string>
+    <string name="assistant_cancelled_one">W porządku, to pomijam.</string>
     <string name="assistant_cancelled_divider">Anulowano: %1$s</string>
     <string name="assistant_cancelled_divider_plain">Operację anulowano</string>
     <string name="assistant_transcript_row">%1$s: %2$s</string>
@@ -101,6 +102,7 @@
     <string name="assistant_action_to_end">Przejdź na koniec</string>
     <string name="assistant_not_understood_twice">Nie potrafię tego rozgryźć. Katalog pomocy opisuje to szczegółowo – a jeśli i to nie pomoże, skontaktuj się z osobą kontaktową.</string>
     <string name="assistant_confirm_run">Czy mam to teraz zrobić: %1$s?</string>
+    <string name="assistant_confirm_next">Zostało jeszcze: %1$s. Czy mam to teraz zrobić?</string>
     <string name="assistant_action_do">Tak, zrób to</string>
     <string name="assistant_action_more">Więcej opcji</string>
     <string name="assistant_history_title">Historia</string>

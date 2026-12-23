@@ -147,6 +147,12 @@ class AssistantViewModel : ViewModel() {
     /** The exact request awaiting an action confirmation, including its parameters. */
     private var pendingRun: Pair<AssistantSkill, String>? = null
 
+    /**
+     * What the last sentence asked for besides, in the order said, each with the words about it -
+     * see [AssistantUnderstanding.Act.also]. Taken up once the thing before is finished ([goOn]).
+     */
+    private val waiting = ArrayDeque<Pair<AssistantSkill, String>>()
+
     /** Cursor within the most recently shown result; cleared when a different answer is posted. */
     private var selectedResult: AssistantReplyResolver.Reply.Row? = null
 
@@ -309,6 +315,7 @@ class AssistantViewModel : ViewModel() {
     fun onRestartClick() {
         archiveCurrent()
         reset()
+        waiting.clear()
         misses = 0
         context = context.forgotten()
         conversationId = 0L
@@ -451,6 +458,7 @@ class AssistantViewModel : ViewModel() {
 
         archiveCurrent()
         reset()
+        waiting.clear()
         misses = 0
         context = context.forgotten()
         conversationId = 0L
@@ -754,6 +762,7 @@ class AssistantViewModel : ViewModel() {
                     }
 
                     val said = context
+                    waiting.clear()
                     if (echo) addUser(UiText.StringResource(skill.titleRes))
                     viewModelScope.launch {
                         val request = when {
@@ -1103,6 +1112,9 @@ class AssistantViewModel : ViewModel() {
         val index = index
         val said = context
         pendingRun = null
+        // The value an answer asked for ("which period?") completes the first request; what the
+        // sentence asked for besides is still to come.
+        if (!said.asking) waiting.clear()
 
         // The first sentence names the conversation the counting runs under - see [conversationId].
         if (conversationId == 0L) conversationId = System.currentTimeMillis()
@@ -1149,13 +1161,14 @@ class AssistantViewModel : ViewModel() {
                 misses = 0
                 val request = turn.request
                 context = said.about(result.skill, request)
+                (listOfNotNull(result.also) + result.further).forEachIndexed { at, skill ->
+                    waiting += skill to result.requests.getOrElse(at + 1) { "" }
+                }
                 act(
                     skill = result.skill,
                     alternatives = result.alternatives,
                     spokenText = request,
-                    confidence = result.confidence,
-                    also = result.also,
-                    further = result.further
+                    confidence = result.confidence
                 )
             }
 
@@ -1296,51 +1309,17 @@ class AssistantViewModel : ViewModel() {
         alternatives: List<AssistantSkill> = emptyList(),
         spokenText: String = "",
         confirmed: Boolean = false,
-        confidence: Float = CERTAIN,
-        also: AssistantSkill? = null,
-        further: List<AssistantSkill> = emptyList()
+        confidence: Float = CERTAIN
     ) {
         if (!skill.isOffered(isDemo)) return
         val before = resets
         context = context.about(skill, spokenText)
-        // **The second request is offered for what answers at once, and dropped for an
-        // operation.** An operation takes over the conversation with its own questions; an offer
-        // pushed in beside them reads as one of them. What was asked for second is then lost - and
-        // that is the better of two bad options: interrupting somebody in the middle of booking
-        // their leave is worse than making them ask again (see [AssistantUnderstanding.Act.also]).
-
         // Whatever writes is asked about first, and so is anything the matcher was not sure about.
         // "Arbeitszeit starten" hit next to the target would otherwise be a booking nobody wanted -
         // and somebody has to delete it again by hand. The rule itself is in one place, because it
         // is one rule (see AssistantPolicy).
         if (AssistantPolicy.confirms(skill, confidence) && !confirmed) {
-            pendingRun = skill to spokenText
-            // A question that names the direction rather than the skill, where the host knows it
-            // (see AssistantHost.confirmationFor).
-            val question = skill.job?.let { job ->
-                think(UiText.StringResource(R.string.assistant_thinking))
-                Assistant.host().confirmationFor(job).also { stopThinking() }
-            }
-            if (before != resets) return
-            post(
-                AssistantMessage(
-                    id = nextId++,
-                    role = AssistantRole.BOT,
-                    text = question ?: UiText.StringResource(
-                        R.string.assistant_confirm_run,
-                        UiText.StringResource(skill.titleRes)
-                    ),
-                    icon = skill.icon,
-                    chips = listOf(
-                        AssistantChip(
-                            id = skill.id + CHIP_RUN,
-                            label = UiText.StringResource(R.string.assistant_action_do),
-                            action = AssistantChipAction.RunSkill(skill.id)
-                        ),
-                        cancelChip()
-                    )
-                )
-            )
+            askToRun(skill, spokenText, R.string.assistant_confirm_run)
             return
         }
 
@@ -1359,17 +1338,13 @@ class AssistantViewModel : ViewModel() {
                         icon = skill.icon,
                         chips = buildList {
                             add(openChip(skill))
-                            // The second thing the sentence asked for stands next to the first, not
-                            // among the alternatives: it is not another reading of what was said, it
-                            // is the other half of it (see [AssistantUnderstanding.Act.also]).
-                            also?.let { add(skillChip(it)) }
-                            addAll(further.map { skillChip(it) })
                             moduleHelpChip(skill)?.let(::add)
                             addAll(alternatives.map { skillChip(it) })
                         }
                     )
                 )
                 loadPreview(skill, offer)
+                goOn()
             }
 
             AssistantAbility.RUN -> {
@@ -1391,10 +1366,59 @@ class AssistantViewModel : ViewModel() {
                 // (see AssistantContextResolver.supplied).
                 if (result.asks) context = context.asked()
 
-                postResult(skill, result, also, further)
+                postResult(skill, result)
+                if (before == resets && !result.asks) goOn()
             }
 
             AssistantAbility.FLOW -> startFlow(skill, spokenText)
+        }
+    }
+
+    /** Asks whether [skill] is to be carried out with what [said] says; a "ja" or a tap does it. */
+    private suspend fun askToRun(skill: AssistantSkill, said: String, wording: Int) {
+        val before = resets
+        pendingRun = skill to said
+        // A question that names the direction rather than the skill, where the host knows it
+        // (see AssistantHost.confirmationFor).
+        val question = skill.job?.takeIf { wording == R.string.assistant_confirm_run }?.let { job ->
+            think(UiText.StringResource(R.string.assistant_thinking))
+            Assistant.host().confirmationFor(job).also { stopThinking() }
+        }
+        if (before != resets) return
+        post(
+            AssistantMessage(
+                id = nextId++,
+                role = AssistantRole.BOT,
+                text = question ?: UiText.StringResource(
+                    wording,
+                    UiText.StringResource(skill.titleRes)
+                ),
+                icon = skill.icon,
+                chips = listOf(
+                    AssistantChip(
+                        id = skill.id + CHIP_RUN,
+                        label = UiText.StringResource(R.string.assistant_action_do),
+                        action = AssistantChipAction.RunSkill(skill.id)
+                    ),
+                    cancelChip()
+                )
+            )
+        )
+    }
+
+    /**
+     * Takes up the next thing the sentence asked for, once the one before is finished.
+     *
+     * "Wie viele Aufgaben sind offen und was ist mein nächster Termin?" gets both answers. What
+     * writes is asked about first: it was only the other half of a sentence, and an operation of
+     * its own should not begin while the person still looks at the last one.
+     */
+    private suspend fun goOn() {
+        val (skill, said) = waiting.removeFirstOrNull() ?: return
+        when {
+            !skill.isOffered(isDemo) -> goOn()
+            skill.writes -> askToRun(skill, said, R.string.assistant_confirm_next)
+            else -> act(skill, spokenText = said)
         }
     }
 
@@ -1402,12 +1426,7 @@ class AssistantViewModel : ViewModel() {
      * The answer of [skill]'s job in the conversation - from [act], and from the host's own answer
      * to a sentence nothing was reached with (see [AssistantHost.answerUnmatched]).
      */
-    private fun postResult(
-        skill: AssistantSkill,
-        result: AssistantJobResult,
-        also: AssistantSkill? = null,
-        further: List<AssistantSkill> = emptyList()
-    ) {
+    private fun postResult(skill: AssistantSkill, result: AssistantJobResult) {
         // **The answer stays in the conversation, and so do its first rows.** The sheet
         // used to open by itself, and on the phone it covered the sentence that answered
         // the question and the input line under it - "Und die Unterweisungen?" could not
@@ -1430,8 +1449,6 @@ class AssistantViewModel : ViewModel() {
                     if (result.success) {
                         result.route?.let { add(openTargetChip(it)) }
                             ?: add(openChip(skill))
-                        also?.let { add(skillChip(it)) }
-                        addAll(further.map { skillChip(it) })
                     } else {
                         // A failed call is the most common case without reception - the
                         // catalogue helps on from there, and it needs no network.
@@ -1456,15 +1473,18 @@ class AssistantViewModel : ViewModel() {
         if (before != resets) return
 
         when (start) {
-            is AssistantFlowStart.Failed -> post(
-                AssistantMessage(
-                    id = nextId++,
-                    role = AssistantRole.BOT,
-                    text = start.text,
-                    tone = AssistantTone.ERROR,
-                    chips = listOfNotNull(openChip(skill), helpCatalogChip())
+            is AssistantFlowStart.Failed -> {
+                post(
+                    AssistantMessage(
+                        id = nextId++,
+                        role = AssistantRole.BOT,
+                        text = start.text,
+                        tone = AssistantTone.ERROR,
+                        chips = listOfNotNull(openChip(skill), helpCatalogChip())
+                    )
                 )
-            )
+                goOn()
+            }
 
             is AssistantFlowStart.Ready -> {
                 flow = started
@@ -1838,7 +1858,10 @@ class AssistantViewModel : ViewModel() {
                 )
             )
 
-            if (result.success) reset()
+            if (result.success) {
+                reset()
+                goOn()
+            }
         }
     }
 
@@ -1932,12 +1955,16 @@ class AssistantViewModel : ViewModel() {
                     )
                 }
                     ?: UiText.StringResource(R.string.assistant_cancelled_divider_plain),
-                text = UiText.StringResource(R.string.assistant_cancelled),
+                // Only this one was called off, not what the sentence asked for besides.
+                text = UiText.StringResource(
+                    if (waiting.isEmpty()) R.string.assistant_cancelled else R.string.assistant_cancelled_one
+                ),
                 chips = catalog.starters
-                    .filter { it.isOffered(isDemo) }
+                    .filter { waiting.isEmpty() && it.isOffered(isDemo) }
                     .map { skillChip(it) }
             )
         )
+        viewModelScope.launch { goOn() }
     }
 
     /** Shows an answer from the help catalogue. */

@@ -1,0 +1,175 @@
+package com.nmd.assistantkit.ui
+
+import android.content.res.Resources
+import com.nmd.assistantkit.R
+import com.nmd.assistantkit.core.Assistant
+import com.nmd.assistantkit.core.AssistantAbility
+import com.nmd.assistantkit.core.AssistantCatalogSource
+import com.nmd.assistantkit.core.AssistantHost
+import com.nmd.assistantkit.core.AssistantIndex
+import com.nmd.assistantkit.core.AssistantJobResult
+import com.nmd.assistantkit.core.AssistantSkill
+import com.nmd.assistantkit.corpus.CorpusCatalog
+import com.nmd.assistantkit.flow.AssistantFlow
+import com.nmd.assistantkit.flow.AssistantFlowStart
+import com.nmd.assistantkit.flow.AssistantSlotKind
+import com.nmd.assistantkit.flow.AssistantStep
+import com.nmd.assistantkit.flow.AssistantSummaryRow
+import com.nmd.assistantkit.text.UiText
+import com.nmd.assistantkit.ui.models.AssistantChipAction
+import com.nmd.assistantkit.ui.models.AssistantMessage
+import com.nmd.assistantkit.ui.models.AssistantRole
+import java.util.concurrent.Executors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/** Whole conversations through the view model: what is said, what is asked, what is carried out. */
+class AssistantConversationTest {
+
+    private val main = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    private val host = Host()
+    private lateinit var viewModel: AssistantViewModel
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(main)
+        Assistant.install(host)
+        viewModel = AssistantViewModel()
+        // `start` needs a history and that a Context, which a JVM test has none of.
+        AssistantViewModel::class.java.getDeclaredField("index").apply { isAccessible = true }
+            .set(viewModel, CorpusCatalog.index("de"))
+    }
+
+    @After
+    fun tearDown() {
+        // The other tests run without a host.
+        Assistant::class.java.getDeclaredField("host").apply { isAccessible = true }.set(Assistant, null)
+        Dispatchers.resetMain()
+        main.close()
+    }
+
+    @Test
+    fun twoQuestionsGetTwoAnswers() = runBlocking {
+        say("Wie viele Notizen habe ich und was ist mein nächster Termin")
+        assertEquals(listOf(CorpusCatalog.NOTE_COUNT, CorpusCatalog.APPOINTMENT_NEXT), host.done.map { it.first })
+        assertEquals("was ist mein nächster Termin", host.done.last().second)
+    }
+
+    @Test
+    fun theSecondRequestComesWhenTheFirstIsFinished() = runBlocking {
+        say("Erinnere mich an die Wäsche und zeig mir die Kontakte")
+        assertEquals("not while the first is still open", R.string.assistant_confirm_question, last().resource)
+        assertTrue(messages().none { it.opens(CorpusCatalog.CONTACTS) })
+
+        say("ja")
+        assertEquals("Erinnere mich an die Wäsche", host.done.single().second)
+        assertTrue("the contacts were forgotten", last().opens(CorpusCatalog.CONTACTS))
+    }
+
+    @Test
+    fun whatWritesIsAskedAboutFirst() = runBlocking {
+        say("Wie viele Notizen habe ich und lösch alle Erinnerungen")
+        assertEquals(R.string.assistant_confirm_next, last().resource)
+        assertEquals(listOf(CorpusCatalog.NOTE_COUNT), host.done.map { it.first })
+
+        say("ja")
+        assertEquals(CorpusCatalog.REMINDER_CLEAR, host.done.last().first)
+    }
+
+    @Test
+    fun callingOneOffKeepsTheOther() = runBlocking {
+        say("Erinnere mich an die Wäsche und wie viele Notizen habe ich")
+        say("nein")
+        assertEquals(listOf(CorpusCatalog.NOTE_COUNT), host.done.map { it.first })
+        assertTrue(messages().any { it.resource == R.string.assistant_cancelled_one })
+    }
+
+    @Test
+    fun aNewSentenceLetsTheRestGo() = runBlocking {
+        say("Wie viele Notizen habe ich, lösch alle Erinnerungen und zeig mir die Kontakte")
+        assertEquals(R.string.assistant_confirm_next, last().resource)
+        say("Was ist mein nächster Termin")
+        assertEquals(CorpusCatalog.APPOINTMENT_NEXT, host.done.last().first)
+        assertTrue(messages().none { it.opens(CorpusCatalog.CONTACTS) })
+    }
+
+    // ------------------------------------------------------------------- helpers
+
+    private suspend fun say(sentence: String) {
+        val before = messages().size
+        withContext(main) {
+            viewModel.onInputChange(sentence)
+            viewModel.onSend()
+        }
+        settle { messages().size > before + 1 }
+    }
+
+    /** Waits until something was answered and nothing is at work any more. */
+    private suspend fun settle(answered: () -> Boolean) = withTimeout(TIMEOUT) {
+        var quiet = 0
+        while (quiet < QUIET) {
+            delay(STEP)
+            quiet = if (answered() && !viewModel.state.value.isThinking) quiet + 1 else 0
+        }
+    }
+
+    private fun messages() = viewModel.state.value.messages
+    private fun last() = messages().last { it.role == AssistantRole.BOT }
+    private val AssistantMessage.resource: Int? get() = (text as? UiText.StringResource)?.resId
+    private fun AssistantMessage.opens(skillId: String) =
+        chips.any { (it.action as? AssistantChipAction.OpenSkill)?.skillId == skillId }
+
+    /** A host that keeps what it was asked to do. */
+    private class Host : AssistantHost {
+        val done = mutableListOf<Pair<String, String>>()
+
+        override val catalog = object : AssistantCatalogSource {
+            override val skills = CorpusCatalog.index("de").skills.map { entry ->
+                entry.skill.let { if (it.ability == AssistantAbility.OPEN) it else it.copy(job = it.id) }
+            }
+            override val starters = emptyList<AssistantSkill>()
+            override fun byId(id: String) = skills.firstOrNull { it.id == id }
+            override fun byJob(job: String) = skills.firstOrNull { it.job == job }
+            override fun byModule(module: Any) = skills.filter { it.module == module }
+        }
+
+        override fun buildIndex(resources: Resources) = AssistantIndex()
+
+        override suspend fun runJob(job: String, query: String): AssistantJobResult {
+            done += job to query
+            return AssistantJobResult(success = true, text = UiText.DynamicString(job))
+        }
+
+        override fun flowFor(job: String): AssistantFlow = object : AssistantFlow {
+            override val job = job
+            private val step = AssistantStep("text", UiText.DynamicString("?"), AssistantSlotKind.TEXT)
+            override suspend fun prepare() = AssistantFlowStart.Ready(UiText.DynamicString("!"), step)
+            override fun prefill(text: String) = if (text.isBlank()) emptyMap() else mapOf("text" to text)
+            override fun parse(step: AssistantStep, input: String) = input
+            override fun next(values: Map<String, String>) = step.takeIf { "text" !in values }
+            override fun summary(values: Map<String, String>) =
+                values.map { AssistantSummaryRow(UiText.DynamicString(it.key), UiText.DynamicString(it.value), it.key) }
+            override suspend fun submit(values: Map<String, String>): AssistantJobResult {
+                done += job to values.getValue("text")
+                return AssistantJobResult(success = true, text = UiText.DynamicString(job))
+            }
+        }
+    }
+
+    private companion object {
+        const val TIMEOUT = 40_000L
+        const val STEP = 20L
+        const val QUIET = 15
+    }
+}
