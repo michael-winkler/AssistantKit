@@ -589,7 +589,13 @@ object AssistantPeriods {
      * Returned normalised the way [AssistantEngine.tokenize] writes words, so that a caller can
      * compare them with the input's own words without normalising twice.
      */
-    fun words(text: String, today: LocalDate = Assistant.today()): Set<String> {
+    fun words(text: String, today: LocalDate = Assistant.today()): Set<String> = found[text to today]
+
+    /** One sentence is asked about a dozen times on its way through; the last few are enough. */
+    private val found by lazy { AssistantMemo<Pair<String, LocalDate>, Set<String>>(MOST_TEXTS) { find(it.first, it.second) } }
+    private const val MOST_TEXTS = 64
+
+    private fun find(text: String, today: LocalDate): Set<String> {
         val normalized = AssistantEngine.normalize(text)
         val tokens = normalized.split(TOKEN_SEPARATORS).filter { it.isNotBlank() }
         val found = mutableSetOf<String>()

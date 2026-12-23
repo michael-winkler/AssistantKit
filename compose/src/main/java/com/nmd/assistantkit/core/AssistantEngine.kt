@@ -20,6 +20,7 @@ import com.nmd.assistantkit.core.AssistantEngine.shares
 import com.nmd.assistantkit.core.AssistantEngine.stem
 import java.text.Normalizer
 import java.time.LocalDate
+import java.util.concurrent.ConcurrentHashMap
 
 
 /**
@@ -40,7 +41,31 @@ data class AssistantSkillEntry(
      * catalogue's own sentence about the skill and the only one a skill without training has.
      */
     val trainingPhrases: List<String> = keywords
-)
+) {
+
+    @Volatile
+    private var read: Wordings? = null
+
+    /**
+     * The keywords and the title taken apart into the words that carry evidence.
+     *
+     * Every sentence is held against all of them, and what they consist of never changes - only
+     * the words left out do, with the language.
+     */
+    internal fun wordings(stopWords: Set<String>): Wordings =
+        read?.takeIf { it.stopWords === stopWords } ?: Wordings(
+            stopWords = stopWords,
+            keywords = keywords.map { AssistantEngine.keywordWords(it, stopWords) },
+            title = AssistantEngine.textWords(title, stopWords)
+        ).also { read = it }
+
+    /** What [wordings] found: the words of each keyword, in their order, and those of the title. */
+    internal class Wordings(
+        val stopWords: Set<String>,
+        val keywords: List<List<String>>,
+        val title: Set<String>
+    )
+}
 
 /**
  * An answer from the help catalogue with its texts already resolved.
@@ -269,6 +294,31 @@ internal class AssistantWords(
     override val size: Int get() = all.size
 
     override fun get(index: Int): String = all[index]
+
+    /**
+     * What the words of the catalogue found in this input - see [Found].
+     *
+     * A few hundred words make up several thousand keywords, and one sentence is held against them
+     * more than once on its way through.
+     */
+    val found: Found = lately[Key(all, spoken, exact, dated)]
+
+    /** Which word of an input each word of a keyword answered to; worked out by the matcher, once. */
+    class Found {
+        val carried = ConcurrentHashMap<String, Match>()
+        val best = ConcurrentHashMap<String, Match>()
+    }
+
+    /** The [token] that was found, `null` when there is none, and what it scored. */
+    class Match(val token: String?, val points: Int)
+
+    private data class Key(val all: List<String>, val spoken: Set<String>, val exact: Set<String>, val dated: Set<String>)
+
+    private companion object {
+        /** The last few inputs: a sentence, its parts, and the ones put together from it. */
+        const val MOST_INPUTS = 16
+        val lately = AssistantMemo<Key, Found>(MOST_INPUTS) { Found() }
+    }
 }
 
 /**
@@ -1607,6 +1657,7 @@ object AssistantEngine {
                 }
             }
         val scored = clause ?: tokens
+        val weights = weightsFor(query, index, today)
 
         val skillScores = available
             .map { entry ->
@@ -1615,7 +1666,7 @@ object AssistantEngine {
                     scored,
                     normalized,
                     index.stopWords,
-                    weightsFor(query, index, today)
+                    weights
                 )
             }
             .filter { it.second > 0 }
@@ -2486,9 +2537,7 @@ object AssistantEngine {
         entry: AssistantSkillEntry,
         tokens: List<String>,
         stopWords: Set<String>
-    ): Boolean = entry.keywords.any { keyword ->
-        val words = keywordWords(keyword, stopWords)
-
+    ): Boolean = entry.wordings(stopWords).keywords.any { words ->
         when {
             words.isEmpty() -> false
             words.size > 1 -> words.all { carriedBy(it, tokens) }
@@ -2518,7 +2567,7 @@ object AssistantEngine {
     ): Int {
         var score = scoreKeywords(entry, tokens, normalized, stopWords, weights)
 
-        score += matchWords(entry.title, tokens, stopWords) * SCORE_TITLE
+        score += matchWords(entry.wordings(stopWords).title, tokens) * SCORE_TITLE
 
         return score
     }
@@ -2542,8 +2591,7 @@ object AssistantEngine {
      * the word itself, the other merely begins with it, and a draw was decided by whichever stood
      * first in the catalogue.
      */
-    private fun scoreWord(word: String, tokens: List<String>): Int =
-        tokens.maxOfOrNull { matchIn(word, it, tokens) } ?: 0
+    private fun scoreWord(word: String, tokens: List<String>): Int = best(word, tokens).points
 
     /**
      * What one word of a keyword is worth against one word of the input.
@@ -2788,20 +2836,24 @@ object AssistantEngine {
      * the end are short words the other rules already handle - and the German corpus was measured
      * with it switched on: not one sentence moved.
      */
-    private fun slavicStem(word: String): String {
+    private fun slavicStem(word: String): String = slavicStems[word]
+
+    private val slavicStems = AssistantMemo<String, String>(MOST_WORDS) { word ->
         val ending = SLAVIC_ENDINGS.firstOrNull {
             word.endsWith(it) && word.length - it.length >= MIN_SLAVIC_STEM
         }
-        return if (ending == null) word else word.dropLast(ending.length)
+        if (ending == null) word else word.dropLast(ending.length)
     }
 
     /** One verb ending off the end, longest first, and never below [MIN_PREFIX_LENGTH]. */
-    private fun stem(word: String): String {
+    private fun stem(word: String): String = stems[word]
+
+    private val stems = AssistantMemo<String, String>(MOST_WORDS) { word ->
         val ending = STEM_ENDINGS.firstOrNull {
             word.endsWith(it) && word.length - it.length >= MIN_PREFIX_LENGTH
         }
 
-        return if (ending == null) word else word.dropLast(ending.length)
+        if (ending == null) word else word.dropLast(ending.length)
     }
 
     /**
@@ -2849,8 +2901,9 @@ object AssistantEngine {
         // exactly that reason, while the leave screen, which is what the word means, came second.
         val earned = mutableMapOf<String, Int>()
 
-        entry.keywords.forEach { keyword ->
-            val words = keywordWords(keyword, stopWords)
+        val wordings = entry.wordings(stopWords)
+        entry.keywords.forEachIndexed { at, keyword ->
+            val words = wordings.keywords[at]
 
             when {
                 words.isEmpty() -> Unit
@@ -2945,7 +2998,7 @@ object AssistantEngine {
      * front of the verb (see [words]), so the keyword is read the same way: "ansteht" against
      * "ansteht", and "aufsteht" is something else.
      */
-    private fun keywordWords(keyword: String, stopWords: Set<String>): List<String> {
+    internal fun keywordWords(keyword: String, stopWords: Set<String>): List<String> {
         val all = keyword.split(SPACE).filterNot { it.isBlank() }
         val words = all.filterNot { it in stopWords }
         val particle = all.lastOrNull()
@@ -2984,8 +3037,11 @@ object AssistantEngine {
      * counted as one of three words the user supposedly said. That line is the score itself: every
      * rung above [SCORE_KEYWORD_PREFIX] counts, the last one does not.
      */
-    private fun carriedToken(word: String, tokens: List<String>): String? = tokens.firstOrNull {
-        matchIn(word, it, tokens, inPhrase = true) >= SCORE_KEYWORD_TYPO
+    private fun carriedToken(word: String, tokens: List<String>): String? {
+        fun find() = tokens.firstOrNull { matchIn(word, it, tokens, inPhrase = true) >= SCORE_KEYWORD_TYPO }
+        if (tokens !is AssistantWords) return find()
+        val known = tokens.found.carried
+        return (known[word] ?: AssistantWords.Match(find(), 0).also { known[word] = it }).token
     }
 
     /**
@@ -3007,9 +3063,26 @@ object AssistantEngine {
         carriedToken(word, tokens) != null
 
     /** Which word of the input a keyword word answered to best - `null` when none did. */
-    private fun matchedToken(word: String, tokens: List<String>): String? = tokens
-        .filter { matchIn(word, it, tokens) > 0 }
-        .maxByOrNull { matchIn(word, it, tokens) }
+    private fun matchedToken(word: String, tokens: List<String>): String? = best(word, tokens).token
+
+    /** The word of the input that answers best to [word], the first of several alike. */
+    private fun best(word: String, tokens: List<String>): AssistantWords.Match {
+        fun find(): AssistantWords.Match {
+            var token: String? = null
+            var points = 0
+            tokens.forEach { said ->
+                val scored = matchIn(word, said, tokens)
+                if (scored > points) {
+                    token = said
+                    points = scored
+                }
+            }
+            return AssistantWords.Match(token, points)
+        }
+        if (tokens !is AssistantWords) return find()
+        val known = tokens.found.best
+        return known[word] ?: find().also { known[word] = it }
+    }
 
     /**
      * [match] for a word of this input. A word the matcher joined itself - the parts of a
@@ -3123,10 +3196,15 @@ object AssistantEngine {
      * to a thank-you with the safety passport. [MIN_PREFIX_LENGTH] is asked of the answer's word
      * too now, which leaves the compounds and drops the coincidences.
      */
-    private fun matchWords(text: String, tokens: List<String>, stopWords: Set<String>): Int {
-        val words = tokenize(text)
-            .filterNot { it in stopWords || it.length < MIN_PREFIX_LENGTH }
-            .toSet()
+    private fun matchWords(text: String, tokens: List<String>, stopWords: Set<String>): Int =
+        matchWords(textWords(text, stopWords), tokens)
+
+    /** The words of a text that are long enough to be compared, and say something. */
+    internal fun textWords(text: String, stopWords: Set<String>): Set<String> = tokenize(text)
+        .filterNot { it in stopWords || it.length < MIN_PREFIX_LENGTH }
+        .toSet()
+
+    private fun matchWords(words: Set<String>, tokens: List<String>): Int {
         if (words.isEmpty()) return 0
 
         return tokens.count { token ->
@@ -3701,7 +3779,19 @@ object AssistantEngine {
      * Umlauts are spelled out, because nobody on a building site switches the keyboard to type
      * "Fuehrerschein" with a U-umlaut - "fuehrerschein" and "fuhrerschein" should both match.
      */
-    fun normalize(text: String): String = buildString {
+    fun normalize(text: String): String = if (text.length > MOST_REMEMBERED) spelled(text) else spellings[text]
+
+    // Lazy, like [MARKS_REGEX]: a word may be normalised before this line is reached.
+    private val spellings by lazy { AssistantMemo(MOST_TEXTS, ::spelled) }
+    private const val MOST_TEXTS = 2_048
+
+    /** A longer text is an answer of the help and not worth the room. */
+    private const val MOST_REMEMBERED = 80
+
+    /** How many words are kept with what was worked out about them - more than a catalogue has. */
+    private const val MOST_WORDS = 8_192
+
+    private fun spelled(text: String): String = buildString {
         text.lowercase().forEach { character ->
             when (character) {
                 'ä' -> append("ae")

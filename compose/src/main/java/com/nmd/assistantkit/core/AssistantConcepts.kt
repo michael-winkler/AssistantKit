@@ -37,9 +37,9 @@ internal object AssistantConcepts {
     }
 
     /** The concepts a word belongs to, as written or by its root. */
-    fun conceptsOf(word: String): Set<Int> =
-        if (word.length < MIN_LENGTH) emptySet()
-        else index[word] ?: index[root(word)] ?: emptySet()
+    fun conceptsOf(word: String): Set<Int> = if (word.length < MIN_LENGTH) emptySet() else known[word]
+
+    private val known = AssistantMemo<String, Set<Int>>(MOST_WORDS) { index[it] ?: index[root(it)] ?: emptySet() }
 
     /**
      * The word with one ending off, never shorter than [MIN_LENGTH]: enough to find the plural
@@ -56,6 +56,9 @@ internal object AssistantConcepts {
     val words: Int get() = FAMILIES.sumOf { family -> AssistantVocabulary.words(family).count { it.length >= MIN_LENGTH } }
 
     private const val MIN_LENGTH = 4
+
+    /** How many words are kept with their concepts - more than a catalogue has. */
+    private const val MOST_WORDS = 8_192
 
     private val ENDINGS = listOf(
         "owie", "ami", "ach", "ych", "ich", "ego", "emu", "en", "er", "es", "em", "ow",

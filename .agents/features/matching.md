@@ -112,6 +112,14 @@
 - `AssistantContents.text` reads the free text for it: the request is taken off the front and the
   end, with the day and the time unless `keepsDates`; no content is `null`, never a guess.
 
+## Speed
+- A sentence is held against several thousand keywords, made of a few hundred words. What hangs on
+  a word alone - its stem, its concepts, its plain spelling - is worked out once (`AssistantMemo`),
+  and so is which word of the sentence a keyword word answered to (`AssistantWords.found`).
+- The words of a keyword are taken apart once per skill (`AssistantSkillEntry.wordings`).
+- A memo only ever holds what follows from its key. Anything that depends on the day, the index or
+  the conversation has that in its key or is not kept.
+
 ## Dictation
 - `AssistantDictation` (pure text) joins the utterances; `AssistantSpeech` opens the recogniser
   again after each pause. A tick puts the text into the field, the arrow sends it, the cross drops

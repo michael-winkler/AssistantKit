@@ -31,6 +31,29 @@ internal class AssistantIntentModel private constructor(
     val parameters: Int
         get() = ranking.parameters
 
+    /**
+     * What each class has to say about one word: the word of its own that means the same, and
+     * those that look like it, the closest first.
+     *
+     * Hangs on the word alone, and finding it means holding the word against every word that was
+     * ever taught - so it is worked out once for a word, not for every sentence it stands in.
+     */
+    private class Kin(val isKnown: Boolean, val synonyms: List<String?>, val near: List<List<String>>)
+
+    private val kin = AssistantMemo<String, Kin>(MOST_WORDS) { token ->
+        val parts = grams(token)
+        Kin(
+            isKnown = classes.any { it.knows(token, parts) },
+            synonyms = classes.map { it.synonymOf(token) },
+            near = classes.map { intent ->
+                intent.grams.map { (known, grams) -> known to similarity(parts, grams) }
+                    .filter { it.second >= MIN_SIMILARITY }
+                    .sortedByDescending { it.second }
+                    .map { it.first }
+            }
+        )
+    }
+
     /** Relative model support, not a calibrated probability of understanding or permission. */
     data class Prediction(val skill: AssistantSkill, val support: Double)
 
@@ -74,7 +97,7 @@ internal class AssistantIntentModel private constructor(
     internal fun abstention(query: String, parameterWords: Set<String> = emptySet()): String? {
         val tokens = tokens(query, ignored + parameterWords)
         if (tokens.isEmpty()) return "short"
-        tokens.firstOrNull { token -> classes.none { it.knows(token, grams(token)) } }
+        tokens.firstOrNull { !kin[it].isKnown }
             ?.let { return "unknown: $it" }
         return if (predict(query, parameterWords).isEmpty()) "weak" else null
     }
@@ -181,10 +204,7 @@ internal class AssistantIntentModel private constructor(
         val features = features(tokens).filterKeys { it in vocabulary }
         if (features.isEmpty()) return emptyList()
 
-        val queryGrams = tokens.associateWith(::grams)
-        if (!within && tokens.any { token -> classes.none { it.knows(token, queryGrams.getValue(token)) } }) {
-            return emptyList()
-        }
+        if (!within && tokens.any { !kin[it].isKnown }) return emptyList()
 
         // The order of the classes comes from the pieces of the whole sentence, its small words
         // and pairs included - see [AssistantSubwordModel]; the checks above and below decide
@@ -196,17 +216,9 @@ internal class AssistantIntentModel private constructor(
             val support = shares[k]
             val evidence = tokens.filter { it in intent.words }.toMutableSet()
             tokens.filterNot { it in intent.words }.forEach { token ->
-                intent.synonymOf(token)?.takeIf { it !in evidence }?.let {
-                    evidence.add(it)
-                    return@forEach
-                }
-                val parts = queryGrams.getValue(token)
-                val word = intent.grams.keys
-                    .filterNot { it in evidence }
-                    .map { known -> known to similarity(parts, intent.grams.getValue(known)) }
-                    .maxByOrNull { it.second }
-                    ?.takeIf { it.second >= MIN_SIMILARITY }
-                    ?.first
+                val related = kin[token]
+                val word = related.synonyms[k]?.takeIf { it !in evidence }
+                    ?: related.near[k].firstOrNull { it !in evidence }
                 if (word != null) evidence.add(word)
             }
             val covered = evidence.size
@@ -223,6 +235,9 @@ internal class AssistantIntentModel private constructor(
     companion object {
         private const val MAX_QUERY_LENGTH = 2_048
         private const val MAX_WORD_LENGTH = 48
+
+        /** How many words of what people typed are kept with their [Kin]. */
+        private const val MOST_WORDS = 1_024
         private const val MIN_EVIDENCE = 2
         private const val MIN_COVERAGE = 0.65
 
@@ -347,7 +362,7 @@ internal class AssistantIntentModel private constructor(
 
         /** How much two words share, as the Jaccard index over their character trigrams. */
         private fun similarity(left: Set<String>, right: Set<String>): Double {
-            val shared = left.intersect(right).size
+            val shared = left.count { it in right }
             return shared.toDouble() / (left.size + right.size - shared)
         }
     }
