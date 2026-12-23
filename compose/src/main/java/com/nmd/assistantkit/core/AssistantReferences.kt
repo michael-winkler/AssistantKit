@@ -18,8 +18,10 @@ object AssistantReferences {
      */
     fun confirms(text: String): Boolean = normalized(text) in CONFIRM
 
-    /** The whole input is a refusal ("nein", "abbrechen", "cancel"). */
-    fun cancels(text: String): Boolean = normalized(text) in CANCEL
+    /** The whole input is a refusal ("nein", "abbrechen", "never mind"), or several ("ach nein, vergiss es"). */
+    fun cancels(text: String): Boolean = normalized(text) in CANCEL ||
+        text.split(',', '.', '!').map { normalized(it) }.filter { it.isNotEmpty() }
+            .let { said -> said.size > 1 && said.all { it.removePrefix(SIGH) in CANCEL } }
 
     /** Refers only to a place offered by the last visible answer. */
     fun asksLocation(text: String): Boolean = normalized(text) in LOCATION
@@ -196,6 +198,22 @@ object AssistantReferences {
     private val CANCEL = setOf(
         "nein",
         "abbrechen",
+        "doch nicht",
+        "vergiss es",
+        "lass es",
+        "lass mal",
+        "lass gut sein",
+        "schon gut",
+        "never mind",
+        "nevermind",
+        "forget it",
+        "leave it",
+        "zapomnij o tym",
+        "niewazne",
+        "daj spokoj",
+        "zapomen na to",
+        "nech to byt",
+        "nevadi",
         "stop",
         "no",
         "cancel",
@@ -205,6 +223,7 @@ object AssistantReferences {
         "zrusit",
         "zrušit"
     ).normalizedWords()
+    private const val SIGH = "ach "
     private val LOCATION = setOf(
         "wo finde ich das", "wo finde ich es", "wo ist das", "wo kann ich das finden",
         "where can i find that", "where do i find it", "where is that",

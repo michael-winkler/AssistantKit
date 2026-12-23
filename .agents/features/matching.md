@@ -97,6 +97,17 @@
 ## Context
 - `AssistantContext` keeps one turn: follow-ups ("und danach?", "den zweiten") refer to the last
   answer; a word with a subject of its own starts a new question.
+- `AssistantMentions` writes out what a sentence leaves out because it was said a moment ago, and
+  the full sentence runs through all the steps above. Only the last request is looked at:
+  - "lösch **sie**", "schick **ihr** ...", "wirf **die** weg": the thing or the person it was about. An
+    "es" that stands for nothing ("wie spät ist es") and a polite "Sie" point at nothing.
+  - "und Butter", "nein, Lisa": the last request with another thing or person.
+  - "lieber halb acht", "make it eight", "mach morgen draus": the last request with another value.
+  - Kept only where it leads to what the talk is about; a sentence clear by itself stays what it is
+    ("mach es dunkel"). What cannot be deleted there deletes nothing elsewhere. The host gets the full
+    request, and what writes and was not named by the sentence itself is confirmed.
+- Of several readings, the one that belongs to what the talk is about is taken ("Öffne den
+  Kalender" - "trag morgen Zahnarzt ein").
 - Flows (`AssistantFlow`) collect slots; `prefill` takes what the first sentence already said.
 - `AssistantContents.text` reads the free text for it: the request is taken off the front and the
   end, with the day and the time unless `keepsDates`; no content is `null`, never a guess.
@@ -111,4 +122,5 @@
 - `AssistantFixture` is the test host's catalogue; extend it rather than building ad-hoc ones.
 - The corpus (`compose/src/test/.../corpus`) measures how much natural speech the core understands
   against a neutral catalogue in four languages; `corpus-floor.properties` keeps every figure from
-  dropping. Skill `improve-matching` is the way to raise it.
+  dropping. Skill `improve-matching` is the way to raise it. Conversations are in
+  `CorpusDialogues`: the last sentence has to reach the skill **and** carry what it is about.

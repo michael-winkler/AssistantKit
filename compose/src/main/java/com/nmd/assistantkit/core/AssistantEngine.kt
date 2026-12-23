@@ -1341,6 +1341,10 @@ object AssistantEngine {
         )
     }
 
+    /** Whether [skill] is named after a verb of [group]: "delete note" after taking something away. */
+    internal fun isNamedAfter(skill: AssistantSkill, group: AssistantWordGroup, index: AssistantIndex): Boolean =
+        index.skills.any { it.skill.id == skill.id && isCalledBy(it, group, index) }
+
     /** Whether one of the names of [entry] carries a verb of [group]: the "delete" of "delete note". */
     private fun isCalledBy(entry: AssistantSkillEntry, group: AssistantWordGroup, index: AssistantIndex): Boolean {
         val verbs = AssistantVocabulary.groups(index.language)[group].orEmpty().map { " ${normalize(it)} " }

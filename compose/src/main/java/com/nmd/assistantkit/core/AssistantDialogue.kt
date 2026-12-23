@@ -51,9 +51,18 @@ object AssistantDialogue {
                 reading = AssistantEngine.interpret(combined, index, today, isOffered, conversation, lessons)
             }
         }
+        // "Lösch sie", "und schick ihr eine Nachricht", "und Butter": what was said a moment ago goes
+        // in where the short word stands, and the sentence is read once more in full.
+        val mention = changed(context, query, reading, today) ?: mentioned(context, requestText, query, reading, index, today) {
+            AssistantEngine.interpret(it, index, today, isOffered, conversation, lessons)
+        }
+        if (mention != null) {
+            requestText = mention.request
+            reading = mention.reading
+        }
         // The value an action just asked for goes back to it - before the stricter reading of an
         // ordinary follow-up, and passed on the same way (see AssistantContextResolver.supplied).
-        val inherited = (AssistantContextResolver.supplied(context, requestText, index, today)
+        val inherited = if (mention != null) null else (AssistantContextResolver.supplied(context, requestText, index, today)
             ?: AssistantContextResolver.followUp(context, requestText, index, today))
             ?.takeIf { isOffered(it.skill) }
         val answer = AssistantContextResolver.answer(context, requestText, index, today)
@@ -106,11 +115,11 @@ object AssistantDialogue {
         }
         // A short follow-up the matcher read on its own: the next one, the same question about
         // another subject, the same subject with another verb (see AssistantContextResolver.carried).
-        val carried = if (inherited == null && !explicit) {
+        val carried = if (inherited == null && !explicit && mention == null) {
             AssistantContextResolver.carried(context, requestText, base, index, today, isOffered)
                 ?.takeIf { isOffered(it.first.skill) }
         } else null
-        val result = carried?.first ?: base
+        val result = carried?.first ?: narrowed(base, context)
         val request = when {
             carried != null -> carried.second
 
@@ -150,4 +159,116 @@ object AssistantDialogue {
         )
         return AssistantDialogueTurn(reading.copy(result = result, usage = usage), request)
     }
+
+    /** "Lieber halb acht", "make it eight": the last request with the new value in it. */
+    private fun changed(
+        context: AssistantContext,
+        query: String,
+        own: AssistantReading,
+        today: LocalDate
+    ): AssistantDialogueTurn? {
+        val topic = context.topic?.takeUnless { context.isWaiting || context.asking } ?: return null
+        val request = AssistantMentions.changed(query, context.query, today) ?: return null
+        val confidence = if (topic.writes) AssistantContextResolver.INHERITED else 1f
+        return AssistantDialogueTurn(own.copy(result = AssistantUnderstanding.Act(topic, confidence = confidence)), request)
+    }
+
+    /**
+     * The turn with the words it points back at written out (see [AssistantMentions]) - or `null`
+     * to keep it as it was said.
+     *
+     * Kept only where that leads to the same skill, now with its name or thing in it, or to one of
+     * the module the talk is about. A sentence that is clear by itself about something else stays
+     * what it is: "Mach es dunkel" after the notes is about the light.
+     *
+     * What writes and was not named by the sentence itself is asked about, as in
+     * [AssistantContextResolver.followUp].
+     *
+     * @param query the turn without what takes the last one back, [whole] with it: "nein, Lisa".
+     */
+    private fun mentioned(
+        context: AssistantContext,
+        query: String,
+        whole: String,
+        own: AssistantReading,
+        index: AssistantIndex,
+        today: LocalDate,
+        read: (String) -> AssistantReading
+    ): AssistantDialogueTurn? {
+        val topic = context.topic?.takeUnless { context.isWaiting || context.asking } ?: return null
+        val said = own.result as? AssistantUnderstanding.Act
+        val isSure = said != null && said.confidence >= AssistantPolicy.SURE
+        // Looking for something again and again changes nothing, although it asks for a word first.
+        val looksUp = !topic.writes || AssistantEngine.isNamedAfter(topic, AssistantWordGroup.SEARCH, index)
+        val isRepeatable = looksUp && (topic.ability != AssistantAbility.RUN ||
+            AssistantSemantics.read(context.query, index, today).let { it.isQuestion || it.asksYesNo })
+        val takesBack = AssistantTakingBack.isMeant(query, index, today)
+        val looks = AssistantSemantics.read(query, index, today).categories.let { categories ->
+            categories.any { it in LOOKING } && categories.none { it.isCreating }
+        }
+
+        fun turn(request: String, isFitting: (AssistantSkill) -> Boolean): AssistantDialogueTurn? {
+            val reading = read(request)
+            val act = when (val result = reading.result) {
+                is AssistantUnderstanding.Act -> result.takeIf { it.requests.isEmpty() }
+                // "Read it to me": of what the whole sentence might be, the search the talk is about.
+                is AssistantUnderstanding.NeedsClarification -> topic.takeIf { looksUp && it in result.candidates }
+                    ?.let { AssistantUnderstanding.Act(it, confidence = AssistantPolicy.SURE) }
+                else -> null
+            } ?: return null
+            if (!isFitting(act.skill) || looks && act.skill.writes && act.skill.id != topic.id) return null
+            // "Mach es heller" after the shopping list does not empty it, and "lösch ihn" after a
+            // contact does not look it up again.
+            val takesAway = AssistantEngine.isNamedAfter(act.skill, AssistantWordGroup.CANCEL, index)
+            val stops = AssistantEngine.isNamedAfter(act.skill, AssistantWordGroup.STOP, index)
+            val isGuessed = act.confidence < AssistantPolicy.SURE && !AssistantTakingBack.isMeant(request, index, today)
+            if (act.skill.id != said?.skill?.id && (takesBack && !takesAway && !stops || takesAway && isGuessed)) return null
+            val confidence = if (act.skill.writes && act.skill.id != said?.skill?.id) {
+                minOf(act.confidence, AssistantContextResolver.INHERITED)
+            } else act.confidence
+            return AssistantDialogueTurn(reading.copy(result = act.copy(confidence = confidence)), request)
+        }
+
+        val resolved = AssistantMentions.resolved(query, context.query, topic, index, today)
+        resolved?.requests?.firstNotNullOfOrNull { request ->
+            turn(request) { skill ->
+                // Writing the same thing once more is not what "leer sie" after "Setz Eier drauf" is for.
+                skill.id == said?.skill?.id || !isSure && resolved.isToPerson ||
+                    isAbout(skill, topic) && (isRepeatable || skill.id != topic.id) &&
+                    (!isSure || resolved.isBare && said?.skill?.let { isAbout(it, topic) } != true)
+            }
+        }?.let { return it }
+
+        // "Lösch ihn", and nothing of what the talk is about can be: then it is not something else
+        // that goes, only because the verb is known from there.
+        if (resolved?.isBare == true && said != null && !isAbout(said.skill, topic) && takesBack) {
+            return AssistantDialogueTurn(own.copy(result = AssistantUnderstanding.Unclear(emptyList())), query)
+        }
+
+        if (isSure && said?.skill?.id != topic.id) return null
+        return AssistantMentions.more(whole, context.query, topic, index, today)
+            ?.let { request -> turn(request) { it.id == topic.id } }
+    }
+
+    /**
+     * "Öffne den Kalender" - "trag morgen Zahnarzt ein": of several readings the one that belongs to
+     * what the talk is about. The others stay offered, and what writes is still asked about.
+     */
+    private fun narrowed(result: AssistantUnderstanding, context: AssistantContext): AssistantUnderstanding {
+        if (result !is AssistantUnderstanding.NeedsClarification || result.doubt != AssistantDoubt.AMBIGUOUS) return result
+        val topic = context.topic?.takeUnless { context.isWaiting } ?: return result
+        val meant = result.candidates.singleOrNull { isAbout(it, topic) } ?: return result
+        return AssistantUnderstanding.Act(
+            skill = meant,
+            alternatives = result.candidates - meant,
+            confidence = if (meant.writes) AssistantContextResolver.INHERITED else AssistantPolicy.SURE
+        )
+    }
+
+    private fun isAbout(skill: AssistantSkill, topic: AssistantSkill): Boolean =
+        skill.id == topic.id || topic.module != null && skill.module == topic.module
+
+    private val LOOKING = setOf(
+        AssistantSemanticCategory.SHOW, AssistantSemanticCategory.OPEN, AssistantSemanticCategory.SEARCH
+    )
 }

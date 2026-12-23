@@ -31,9 +31,12 @@ class AssistantCorpusTest {
     /** A fixed day: "morgen" and "nächste Woche" must read the same on every run. */
     private val today = LocalDate.of(2026, 3, 11)
 
-    private data class Outcome(val case: CorpusCases.Case, val got: AssistantUnderstanding, val isSeveral: Boolean) {
+    private data class Outcome(
+        val case: CorpusCases.Case, val got: AssistantUnderstanding, val request: String, val isSeveral: Boolean
+    ) {
         val understood: Boolean
             get() = when {
+                !request.contains(case.carries, ignoreCase = true) -> false
                 case.expected == CorpusCases.NO_ACTION -> got !is AssistantUnderstanding.Act
                 isSeveral -> (got as? AssistantUnderstanding.Act)?.all() == case.expected
                 else -> (got as? AssistantUnderstanding.Act)?.skill?.id == case.expected
@@ -57,8 +60,13 @@ class AssistantCorpusTest {
         val results = CorpusCases.ALL.associateWith { category ->
             val index = CorpusCatalog.index(category.language)
             category.cases.map {
-                val got = AssistantEngine.understand(it.sentence, index, today)
-                Outcome(it, got, isSeveral = category.key.endsWith(CorpusCases.SEVERAL))
+                if (category.key.endsWith(CorpusCases.DIALOGUE)) {
+                    val turn = CorpusDialogues.lastTurn(it.sentence, index, today)
+                    Outcome(it, turn.reading.result, turn.request, isSeveral = false)
+                } else {
+                    val got = AssistantEngine.understand(it.sentence, index, today)
+                    Outcome(it, got, it.sentence, isSeveral = category.key.endsWith(CorpusCases.SEVERAL))
+                }
             }
         }
 
@@ -133,7 +141,10 @@ class AssistantCorpusTest {
                 appendLine()
                 appendLine("## ${category.title} - not understood")
                 appendLine()
-                missed.forEach { appendLine("- \"${it.case.sentence}\" -> ${describe(it.got)}, meant: ${it.case.expected}") }
+                missed.forEach {
+                    val request = it.request.takeIf { request -> request != it.case.sentence }?.let { said -> " with \"$said\"" }.orEmpty()
+                    appendLine("- \"${it.case.sentence}\" -> ${describe(it.got)}$request, meant: ${it.case.expected}")
+                }
             }
         }
         File("build/reports/assistant-corpus.md").apply { parentFile?.mkdirs() }.writeText(report)

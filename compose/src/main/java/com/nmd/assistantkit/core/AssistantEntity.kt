@@ -319,10 +319,10 @@ object AssistantTimes {
         "acht eight", "neun nine", "zehn ten", "elf eleven", "zwoelf twelve"
     ).flatMapIndexed { at, names -> names.split(' ').map { it to at + 1 } }.toMap()
     private val HOURS: Map<String, Int> = PLAIN_HOURS + listOf(
-        "ein one jedna jedne pierwszej", "dve druhe drugiej", "tri treti trzeciej",
-        "ctyri ctvrte czwartej", "pet pate piatej", "sest seste szostej", "sedm sedme siodmej",
-        "osm osme osmej", "devet devate dziewiatej", "deset desate dziesiatej",
-        "jedenact jedenacte jedenastej", "dvanact dvanacte dwunastej"
+        "ein one jedna jedne pierwszej pierwsza", "dve druhe drugiej druga", "tri treti trzeciej trzecia",
+        "ctyri ctvrte czwartej czwarta", "pet pate piatej piata", "sest seste szostej szosta", "sedm sedme siodmej siodma",
+        "osm osme osmej osma", "devet devate dziewiatej dziewiata", "deset desate dziesiatej dziesiata",
+        "jedenact jedenacte jedenastej jedenasta", "dvanact dvanacte dwunastej dwunasta"
     ).flatMapIndexed { at, names -> names.split(' ').map { it to at + 1 } }.toMap()
 
     /** What makes the number before it an amount or a date and not an hour. */

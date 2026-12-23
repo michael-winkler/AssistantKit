@@ -126,6 +126,34 @@ class AssistantConversationTest {
         assertEquals(1, messages().count { it.resource == R.string.assistant_clarify_ambiguous })
     }
 
+    /** "Sie" is the note that was looked for, and it goes only after a yes. */
+    @Test
+    fun itIsWhatWasSpokenAbout() = runBlocking {
+        say("Ruf Anna an")
+        say("schick ihr eine Nachricht")
+        assertTrue("the message is for nobody: ${noted()}", "Anna" in noted())
+    }
+
+    @Test
+    fun oneMoreOfTheSameIsAskedAboutAgain() = runBlocking {
+        say("Setz Milch auf die Einkaufsliste")
+        say("ja")
+        say("und Butter")
+        assertEquals(R.string.assistant_confirm_run, last().resource)
+        assertEquals("written without a yes", 1, host.done.size)
+        say("ja")
+        assertEquals("Setz Butter auf die Einkaufsliste", noted())
+        say("ja")
+        assertEquals("Setz Butter auf die Einkaufsliste", host.done.last().second)
+    }
+
+    @Test
+    fun forgetItEndsWhatWasBegun() = runBlocking {
+        say("Erinnere mich an die Wäsche")
+        say("ach nein, vergiss es")
+        assertTrue("written after all", host.done.isEmpty())
+    }
+
     // ------------------------------------------------------------------- helpers
 
     private suspend fun tap(skillId: String) {

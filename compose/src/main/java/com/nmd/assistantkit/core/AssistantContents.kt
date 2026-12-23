@@ -50,6 +50,9 @@ object AssistantContents {
     /** Whether [word] is done to a person: "ruf", "schreib", "tell" - they are named or were a moment ago. */
     internal fun isSaidToSomebody(word: String): Boolean = PERSONAL.any(word::startsWith)
 
+    /** Whether [word] is a part of the day: "abend", "morning", "rano". */
+    internal fun isDayPart(word: String): Boolean = word in DAY_PARTS
+
     /** One word of the sentence, where it stands and the way it is compared. */
     private class Word(val range: IntRange, val plain: String)
 

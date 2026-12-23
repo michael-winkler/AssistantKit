@@ -422,12 +422,14 @@ object AssistantContextResolver {
             .dropWhile { AssistantEngine.normalize(it) in JOINS }
             .joinToString(" ")
         if (rest.isBlank()) return null
-        val combined = "$subject $rest"
-        val reread = AssistantEngine.understand(combined, index, today, isOffered)
-                as? AssistantUnderstanding.Act ?: return null
-        val home = topic.module?.let { reread.skill.module == it } ?: (reread.skill.id == topic.id)
-        if (!home || reread.confidence < AssistantPolicy.SURE) return null
-        return inherit(reread.skill) to combined
+        // What was just written down is named itself: "Neue Aufgabe: Fenster putzen" - "ist erledigt".
+        val made = AssistantMentions.thing(context.query, topic, index, today)?.replace(":", "")?.takeIf { topic.writes }
+        return listOfNotNull(made, subject).firstNotNullOfOrNull { named ->
+            val combined = "$named $rest"
+            (AssistantEngine.understand(combined, index, today, isOffered) as? AssistantUnderstanding.Act)
+                ?.takeIf { inModule(it.skill, topic) && it.confidence >= AssistantPolicy.SURE }
+                ?.let { inherit(it.skill) to combined }
+        }
     }
 
     /** Whether [skill] belongs to the same module as [topic] - or is the topic, without one. */
@@ -455,8 +457,11 @@ object AssistantContextResolver {
             val dates = AssistantPeriods.words(retained, today)
             val targets = AssistantDurations.targetRanges(retained)
             val parts = Regex("\\S+").findAll(retained).toList()
+            val hasDayPart = AssistantEngine.tokenize(replacement).any(AssistantContents::isDayPart)
             fun isDate(index: Int): Boolean {
                 val part = parts[index]
+                // "Heute Abend" gives way to "morgen Abend" as a whole.
+                if (hasDayPart && AssistantContents.isDayPart(AssistantEngine.normalize(part.value))) return true
                 val target = targets.any { part.range.first in it || part.range.last in it }
                 return !target && (AssistantEngine.tokenize(part.value).any { it in dates } ||
                         AssistantDates.days(part.value, today).isNotEmpty())
@@ -492,7 +497,7 @@ object AssistantContextResolver {
      * one sentence ago and not in this one, which is good enough to read something out and not good
      * enough to write anything without asking.
      */
-    private const val INHERITED = 0.4f
+    internal const val INHERITED = 0.4f
 
     /** The categories that make an input carry something new. */
     private val VALUES = setOf(

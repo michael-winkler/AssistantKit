@@ -36,7 +36,8 @@ import com.nmd.assistantkit.corpus.CorpusCatalog.TASK_OPEN
  * [NO_ACTION] marks a sentence that must not act at all - noise or a question from outside the app.
  *
  * In a category whose key ends in [SEVERAL] everything a sentence asks for counts, in the order said
- * and joined by [AND]; one that asks for a single thing there must not be cut in two.
+ * and joined by [AND]; one that asks for a single thing there must not be cut in two. One whose key
+ * ends in [DIALOGUE] holds whole conversations, of which the last sentence is measured.
  */
 internal object CorpusCases {
 
@@ -44,9 +45,11 @@ internal object CorpusCases {
     const val NO_ACTION = "-"
 
     const val SEVERAL = "_several"
+    const val DIALOGUE = "_dialogue"
     const val AND = "+"
 
-    data class Case(val sentence: String, val expected: String)
+    /** @property carries what the request handed to the host has to say - see [CorpusDialogues]. */
+    data class Case(val sentence: String, val expected: String, val carries: String = "")
 
     /** One group of sentences, measured and floored on its own. */
     data class Category(val key: String, val language: String, val title: String, val cases: List<Case>)
@@ -74,7 +77,11 @@ internal object CorpusCases {
             Category("de_several", "de", "Mehrere Wünsche in einem Satz", deSeveral),
             Category("en_several", "en", "English: several requests in one sentence", enSeveral),
             Category("pl_several", "pl", "Po polsku: kilka próśb w jednym zdaniu", plSeveral),
-            Category("cs_several", "cs", "Česky: více přání v jedné větě", csSeveral)
+            Category("cs_several", "cs", "Česky: více přání v jedné větě", csSeveral),
+            Category("de_dialogue", "de", "Gespräche über mehrere Sätze", CorpusDialogues.german),
+            Category("en_dialogue", "en", "English: conversations", CorpusDialogues.english),
+            Category("pl_dialogue", "pl", "Po polsku: rozmowy", CorpusDialogues.polish),
+            Category("cs_dialogue", "cs", "Česky: rozhovory", CorpusDialogues.czech)
         )
     }
 
