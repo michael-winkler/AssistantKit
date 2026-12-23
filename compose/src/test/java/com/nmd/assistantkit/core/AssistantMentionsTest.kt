@@ -117,6 +117,67 @@ class AssistantMentionsTest {
         }
     }
 
+    @Test
+    fun aDayAndATimeChangeTogether() {
+        assertEquals(
+            "Trag um neun Friseur ein am Samstag", changed("am Samstag aber erst um neun", "Trag am Freitag um zehn Friseur ein")
+        )
+        assertEquals("Trag morgen um elf Zahnarzt ein", changed("verschieb das auf elf", "Trag morgen um zehn Zahnarzt ein"))
+    }
+
+    @Test
+    fun theLengthOfTimeIsTakenFromTheLastQuestion() {
+        assertEquals("Wie viel habe ich ausgegeben letzten Monat", changed("und letzten?", "Wie viel habe ich diesen Monat ausgegeben"))
+        assertNull(changed("und letzten?", "Zeig mir meine Notizen"))
+    }
+
+    // ------------------------------------------------------------------- less than a sentence
+
+    @Test
+    fun theOtherWayRound() {
+        assertEquals("Mach hell", AssistantMentions.opposite("doch lieber wieder hell", "Mach dunkel"))
+        assertEquals("Turn the sound on", AssistantMentions.opposite("and back on again", "Turn the sound off"))
+        assertNull(AssistantMentions.opposite("hell", "Zeig mir meine Notizen"))
+        assertNull(AssistantMentions.opposite("die helle Lampe", "Mach dunkel"))
+    }
+
+    @Test
+    fun howMuchOfItIsWanted() {
+        val said = "Setz Milch auf die Einkaufsliste"
+        assertEquals("Setz zwei Liter Milch auf die Einkaufsliste", amount("zwei Liter", said, CorpusCatalog.SHOPPING_ADD))
+        assertNull(amount("zwei Liter", "Setz 3 Liter Milch auf die Einkaufsliste", CorpusCatalog.SHOPPING_ADD))
+        assertNull(amount("zwei Hunde", said, CorpusCatalog.SHOPPING_ADD))
+        assertNull(amount("zwei Liter", "Wie viele Notizen habe ich", CorpusCatalog.NOTE_COUNT))
+    }
+
+    @Test
+    fun anOrderAloneIsForWhatWasSaidLast() {
+        assertTrue(mention("lies mal vor", "Such die Notiz über den Urlaub", CorpusCatalog.NOTE_SEARCH)!!.isVerbAlone)
+        assertEquals(CorpusCatalog.TIMER_STOP, skill("Stell einen Timer auf 10 Minuten > stopp"))
+    }
+
+    @Test
+    fun whatIsOnItAsksForTheList() {
+        assertEquals(CorpusCatalog.SHOPPING, skill("Setz Milch auf die Einkaufsliste > was steht da jetzt alles drauf"))
+    }
+
+    @Test
+    fun anHourBeforeIsBeforeWhatWasPutDown() {
+        val turn = talk("Trag Freitag um zehn Zahnarzt ein > erinnere mich eine Stunde vorher")
+        assertEquals(CorpusCatalog.REMINDER_CREATE, (turn.reading.result as AssistantUnderstanding.Act).skill.id)
+        assertTrue(turn.request, "Zahnarzt" in turn.request && "Freitag" in turn.request)
+    }
+
+    /** What the networks take the new word for by itself has no say. */
+    @Test
+    fun oneMoreOfTheSameStaysWhereItWas() {
+        val turn = talk("Setz Milch auf die Einkaufsliste > und Winterreifen")
+        val act = turn.reading.result as AssistantUnderstanding.Act
+        assertEquals(CorpusCatalog.SHOPPING_ADD, act.skill.id)
+        assertTrue("written down without a question", act.confidence < AssistantPolicy.SURE)
+        assertEquals("Setz Winterreifen auf die Einkaufsliste", turn.request)
+    }
+
     // ------------------------------------------------------------------- what comes of it
 
     @Test
@@ -156,6 +217,11 @@ class AssistantMentionsTest {
     private fun more(query: String, said: String, topic: String, language: String = "de"): String? {
         val index = CorpusCatalog.index(language)
         return AssistantMentions.more(query, said, skillOf(topic, index), index, today)
+    }
+
+    private fun amount(query: String, said: String, topic: String): String? {
+        val index = CorpusCatalog.index("de")
+        return AssistantMentions.amount(query, said, skillOf(topic, index), index, today)
     }
 
     private fun changed(query: String, said: String) = AssistantMentions.changed(query, said, today)

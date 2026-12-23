@@ -102,7 +102,12 @@
   - "lösch **sie**", "schick **ihr** ...", "wirf **die** weg": the thing or the person it was about. An
     "es" that stands for nothing ("wie spät ist es") and a polite "Sie" point at nothing.
   - "und Butter", "nein, Lisa": the last request with another thing or person.
-  - "lieber halb acht", "make it eight", "mach morgen draus": the last request with another value.
+  - "lieber halb acht", "make it eight", "mach morgen draus", "am Samstag aber erst um neun", "und
+    letzten?", "verschieb das auf elf": the last request with another value.
+  - "zwei Liter": how much of what was just written down. "Doch lieber wieder hell": the other way round.
+  - "stopp", "lies nochmal vor": an order alone is for what was said last. "Was steht da jetzt drauf"
+    is the list it went to, "eine Stunde vorher" is before what was put down.
+  - One more of the same stays in the list it was for, whatever the new word would be by itself.
   - Kept only where it leads to what the talk is about; a sentence clear by itself stays what it is
     ("mach es dunkel"). What cannot be deleted there deletes nothing elsewhere. The host gets the full
     request, and what writes and was not named by the sentence itself is confirmed.

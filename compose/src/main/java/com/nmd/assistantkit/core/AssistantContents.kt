@@ -481,7 +481,7 @@ object AssistantContents {
     )
     private val DAY_PARTS = words(
         "frueh morgens vormittag vormittags mittag mittags nachmittag nachmittags abend abends nachts " +
-            "morning afternoon evening noon tonight midnight rano wieczorem poludnie poludniu " +
+            "morning afternoon evening night noon tonight midnight rano wieczorem poludnie poludniu " +
             "vecer odpoledne dopoledne poledne " +
             // Not said when, but no part of the thing either.
             "nachher spaeter later pozniej pozdeji"

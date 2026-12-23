@@ -315,7 +315,9 @@ internal object CorpusCatalog {
                     "příští schůzka,co mě čeká,co mám dnes"
                 ),
                 exampleRes = t("Wann ist mein nächster Termin?", "When is my next appointment?", "Kiedy jest moje następne spotkanie?", "Kdy je moje příští schůzka?"),
-                execution = Run(APPOINTMENT_NEXT)
+                execution = Run(APPOINTMENT_NEXT),
+                // One after the other: "und danach?" asks for the one behind it.
+                continues = true
             )
             action(
                 id = APPOINTMENT_CANCEL,
