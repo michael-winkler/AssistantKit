@@ -231,4 +231,19 @@ class AssistantMentionsTest {
     private fun skill(turns: String) = (talk(turns).reading.result as? AssistantUnderstanding.Act)?.skill?.id
 
     private fun skillOf(id: String, index: AssistantIndex) = index.skills.first { it.skill.id == id }.skill
+
+    /** "Ten minutes earlier" is a new time, though it does not say which. */
+    @Test
+    fun aTimeAndALengthAreMovedByAsMuchAsWasSaid() {
+        fun changed(said: String, before: String) = AssistantMentions.changed(said, before, today)
+        assertEquals("Stell den Wecker auf 06:45", changed("eine Viertelstunde früher", "Stell den Wecker auf sieben")?.replace("um ", ""))
+        assertEquals("Stell den Timer auf 25 Minuten", changed("noch zehn Minuten dazu", "Stell den Timer auf 15 Minuten"))
+        assertEquals("Set a timer for 12 minutes", changed("two minutes longer", "Set a timer for ten minutes"))
+        assertNull(changed("ein Kaffee mehr", "Stell den Timer auf 15 Minuten"))
+    }
+
+    @Test
+    fun aNameIsWhoWasMeantWhereverItStands() = assertEquals(
+        "ruf Sabine an", resolved("ruf sie an", "Hast du die Adresse von Sabine", CorpusCatalog.CONTACT_SEARCH)
+    )
 }

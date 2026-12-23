@@ -134,6 +134,7 @@
   - "und Butter", "nein, Lisa": the last request with another thing or person.
   - "lieber halb acht", "make it eight", "mach morgen draus", "am Samstag aber erst um neun", "und
     letzten?", "verschieb das auf elf": the last request with another value.
+  - "zehn Minuten früher", "add another five": the last request with its value moved by as much.
   - "zwei Liter": how much of what was just written down. "Doch lieber wieder hell": the other way round.
   - "stopp", "lies nochmal vor": an order alone is for what was said last. "Was steht da jetzt drauf"
     is the list it went to, "eine Stunde vorher" is before what was put down.

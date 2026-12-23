@@ -53,6 +53,7 @@ internal object AssistantMentions {
         // "Und erinnere mich eine Stunde vorher" - before what, was said last.
         val says = AssistantContents.text(query, today = today)?.let(::wordsOf).orEmpty()
         if (topic.writes && words.last().plain in BEFOREHAND &&
+            words.any { it.plain in UNITS || AssistantContents.keeps(listOf(it.plain)) } &&
             says.all { isValue(it.plain) || it.plain in UNITS || it.plain in BEFOREHAND || it.plain in ARTICLES || it.plain in CLOCK_WORDS }
         ) {
             return earlier.occasion?.let { Resolved(listOf("$query ${OF.getValue(index.language)} $it"), isBare = false) }
@@ -148,7 +149,7 @@ internal object AssistantMentions {
 
         val earlier = Earlier(said, topic, index, today)
         val linked = left.takeWhile { it.plain in LINKS }
-        val rest = left.drop(linked.size)
+        val rest = left.drop(linked.size).dropWhile { it.plain in SOME }
         val hasArticle = rest.firstOrNull()?.plain in ARTICLES
         val noun = (if (hasArticle) rest.drop(1) else rest).joinToString(" ") { it.text }.trim(*MARKS).replace(OWNED, "")
         // "Und das Wetter" after the shopping list is as little for it as it was before.
@@ -201,6 +202,7 @@ internal object AssistantMentions {
      * still about the bins.
      */
     fun changed(query: String, said: String, today: LocalDate): String? {
+        shifted(query, said)?.let { return changed(it, said, today) }
         val all = wordsOf(query)
         // "Am Samstag aber erst um neun" changes the day and the time.
         val days = AssistantPeriods.words(query, today)
@@ -237,6 +239,43 @@ internal object AssistantMentions {
             .joinToString(" ")
     }
 
+    /**
+     * The new value where [query] only says how far it is from the old one: "zehn Minuten früher"
+     * after "Stell den Wecker auf halb sieben" is "um 06:20", "verlänger um fünf" after ten minutes
+     * "15 Minuten". `null` where it says something else or there is nothing to move.
+     */
+    private fun shifted(query: String, said: String): String? {
+        val words = wordsOf(query)
+        val signs = words.mapNotNull { SHIFTS[it.plain] }.distinct()
+        val sign = signs.singleOrNull() ?: return null
+        val isLater = words.any { it.plain in ON_THE_CLOCK }
+        val known = wordsOf(said).map { it.plain }
+        val by = AssistantDurations.targetRanges(query).firstOrNull()?.let { query.substring(it) }
+        val counted = by?.let(::wordsOf).orEmpty().map { it.plain }
+        val isOnlyThat = words.all { word ->
+            val plain = word.plain
+            plain in counted || plain in SHIFTS || plain in CHANGING || plain in UNITS || plain in SHIFT_LINKS ||
+                isValue(plain) || plain in known
+        }
+        if (!isOnlyThat) return null
+        val time = AssistantTimes.times(said).ifEmpty {
+            // "Stell den Wecker auf sieben": an hour alone, and it is a time because it is one of an alarm.
+            wordsOf(said).zipWithNext().filter { (link, hour) -> link.plain in CLOCK_LINKS && AssistantTimes.isHour(hour.plain) }
+                .flatMap { (_, hour) -> AssistantTimes.times("um ${hour.plain}") }
+        }.singleOrNull()
+        val length = AssistantDurations.targetRanges(said).takeIf { it.isNotEmpty() }?.let { AssistantDurations.target(said) }
+        val minutes = by?.let(AssistantDurations::target)
+            // "Noch fünf dazu": minutes, as the length it belongs to was counted in them.
+            ?: words.mapNotNull { AssistantNumbers.of(it.plain) }.singleOrNull()?.takeIf { length != null && !isLater } ?: return null
+        return when {
+            isLater && time != null -> java.time.LocalTime.parse(time).plusMinutes(sign * minutes.toLong()).let { "um $it" }
+            !isLater && length != null -> (length + sign * minutes).takeIf { it > 0 }?.let {
+                "$it " + (MINUTES_AS_SAID.find(query) ?: MINUTES_AS_SAID.find(said))?.value.orEmpty().ifEmpty { "Minuten" }
+            }
+            else -> null
+        }
+    }
+
     /** The same for a day: "Erinnere mich heute Abend an die Tabletten" - "mach morgen draus", "und morgen Abend auch". */
     private fun changedDay(all: List<Word>, query: String, said: String, today: LocalDate): String? {
         // "Wie viel habe ich diesen Monat ausgegeben" - "und letzten?"
@@ -259,7 +298,8 @@ internal object AssistantMentions {
         words[at].plain in CLOCK_JOINTS && at > 0 && (words[at - 1].plain in CLOCK_WORDS || isValue(words[at - 1].plain))
 
     /** Whether [word] is a number or a time: "15", "7:30", "acht". */
-    private fun isValue(word: String) = word.firstOrNull()?.isDigit() == true || AssistantTimes.isHour(word) || word in NUMBERS
+    private fun isValue(word: String) =
+        word.firstOrNull()?.isDigit() == true || AssistantTimes.isHour(word) || word in NUMBERS || AssistantNumbers.isNumber(word) && word !in ARTICLES
 
     /** One word of a sentence, the way it was written, the way it is compared and the mark behind it. */
     private class Word(val text: String, val plain: String) {
@@ -351,7 +391,11 @@ internal object AssistantMentions {
         /** Whom it was about: the "Anna" of "Ruf Anna an", the "meine Schwester" of "Schreib meiner Schwester". */
         val person: String? = run {
             val end = words.indexOfFirst { it.plain in CLAUSES || ':' in it.mark }.let { if (it < 0) words.size else it }
-            val start = (0 until end).firstOrNull { at ->
+            // A name is one wherever it stands: "Hast du die Nummer von Peter".
+            val named = (0 until end).firstOrNull { AssistantNames.isName(words[it].plain) && isStrange(words[it]) }
+            val start = named?.let { at ->
+                (at downTo 1).firstOrNull { !isStrange(words[it - 1]) || !words[it - 1].text.first().isUpperCase() } ?: 0
+            } ?: (0 until end).firstOrNull { at ->
                 isStrange(words[at]) && (at == 0 || words[at - 1].plain !in ABOUT && words.getOrNull(at - 2)?.plain !in ABOUT)
             } ?: return@run null
             val last = (start until end).takeWhile { isStrange(words[it]) }.last()
@@ -474,6 +518,21 @@ internal object AssistantMentions {
 
     private fun pairs(some: Set<String>, others: Set<String>) = some.map { it to others }
 
+    /** Which way a value goes, for a time of day ... */
+    private val CLOCK_SHIFTS = mapOf(
+        -1 to "frueher eher earlier sooner wczesniej driv drive", 1 to "spaeter later pozniej pozdeji"
+    )
+
+    /** ... and for a length of time. */
+    private val LENGTH_SHIFTS = mapOf(
+        1 to "laenger mehr dazu drauf verlaenger verlaengere longer more extra extend add dluzej wiecej dodaj przedluz dele vic prodluz pridej",
+        -1 to "kuerzer weniger verkuerz verkuerze shorter less shorten krocej mniej skroc kratsi min zkrat"
+    )
+    private val ON_THE_CLOCK = words(CLOCK_SHIFTS.values.joinToString(" "))
+    private val SHIFTS: Map<String, Int> =
+        (CLOCK_SHIFTS.entries + LENGTH_SHIFTS.entries).flatMap { (sign, list) -> words(list).map { it to sign } }.toMap()
+    private val SHIFT_LINKS = words("um by o za the den die der noch jeszcze jeste ihn sie it")
+    private val MINUTES_AS_SAID = Regex("""\b(?:minutes?|minut[ay]?|minuten)\b""", RegexOption.IGNORE_CASE)
     private val CLOCK_LINKS = words("um auf gegen at for o na v ve in za")
     private val CLOCK_WORDS = words("halb viertel dreiviertel uhr half quarter oclock o'clock am pm wpol pul godzinie hodin")
     private val CLOCK_JOINTS = words("to past nach vor do po na")
@@ -491,6 +550,7 @@ internal object AssistantMentions {
             "becher glas glaeser beutel pack packs packet packets bottle bottles can cans box boxes piece pieces dozen dutzend " +
             "litry litr butelka butelki paczka paczki sztuk sztuki lahev lahve kus kusy baleni"
     )
+    private val SOME = words("some more any etwas bisschen troche trochu")
     private val OF_IT = words("davon of it them tego toho")
 
     /** Numbers above the hours of a clock, as they are said. */
@@ -525,7 +585,7 @@ internal object AssistantMentions {
 
     /** What a question or a statement is built with and what is no part of the thing. */
     private val AUXILIARY = words(
-        "ist sind war habe hab hat haben ich wir mir mich gibt es do does i we me have has is are was there " +
+        "ist sind war habe hab hast hat haben kennst weisst ich du wir mir mich gibt es do does i we me have has is are was there " +
             "mam jest sa mi mnie je jsou jsem mne"
     )
     private val NEW = words("neue neuen neuer neues neu new nowa nowy nowe nova novy nove novou")

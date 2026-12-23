@@ -241,7 +241,11 @@ internal object CorpusDialogues {
         "Schreib Nina, dass ich später komme > und Carla auch" to CorpusCatalog.MESSAGE_SEND about "Carla",
         "Wann hat Carla Geburtstag > und Nina" to CorpusCatalog.BIRTHDAY_NEXT about "Nina",
         "Neue Aufgabe Winterreifen > und Fenster putzen" to CorpusCatalog.TASK_CREATE about "Fenster",
-        "Wann ist mein nächster Termin > sag den ab" to CorpusCatalog.APPOINTMENT_CANCEL
+        "Wann ist mein nächster Termin > sag den ab" to CorpusCatalog.APPOINTMENT_CANCEL,
+        "Stell den Wecker auf sieben > eine Viertelstunde früher" to CorpusCatalog.ALARM_CREATE about "06:45",
+        "Timer auf 15 Minuten > noch zehn Minuten dazu" to CorpusCatalog.TIMER_START about "25 Minuten",
+        "Hast du die Nummer von Markus > ruf ihn an" to CorpusCatalog.CONTACT_CALL about "Markus",
+        "Ruf Sabine an > die ist nicht da, schreib ihr eine Nachricht" to CorpusCatalog.MESSAGE_SEND about "Sabine"
     )
 
     val english = listOf(
@@ -331,7 +335,10 @@ internal object CorpusDialogues {
         "Find the note with the cake recipe > delete it" to CorpusCatalog.NOTE_DELETE,
         "How much did I spend this month > and last week" to CorpusCatalog.EXPENSE_MONTH about "last week",
         "Twelve minute timer > actually fifteen" to CorpusCatalog.TIMER_START about "fifteen",
-        "When is Carla's birthday > and Nina's" to CorpusCatalog.BIRTHDAY_NEXT about "Nina"
+        "When is Carla's birthday > and Nina's" to CorpusCatalog.BIRTHDAY_NEXT about "Nina",
+        "Set the alarm for seven > five minutes later" to CorpusCatalog.ALARM_CREATE about "07:05",
+        "Set a timer for ten minutes > two minutes longer" to CorpusCatalog.TIMER_START about "12 minutes",
+        "Put bread on the shopping list > and some mustard" to CorpusCatalog.SHOPPING_ADD about "mustard"
     )
 
     val polish = listOf(
