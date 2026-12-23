@@ -119,7 +119,7 @@ stand for one another.
   these", is scored from all of them at once, the way a language model picks a tool. Clear enough,
   it acts; shared between two, it asks; mostly "none", it leaves the sentence alone. On 32,811
   training sentences held back from the model it acts rightly on 82 % and wrongly on 5 %.
-- **Corpus** - 771 of 791 everyday sentences reach the meant skill, or are rightly left alone; no
+- **Corpus** - 772 of 791 everyday sentences reach the meant skill, or are rightly left alone; no
   category may ever drop.
 
 ---

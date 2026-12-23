@@ -1041,6 +1041,12 @@ object AssistantEngine {
         )
     }
 
+    /** Whether [word] is what a screen is called, or a German noun made of a verb: "Erinnerung", "Erinnerungsliste". */
+    internal fun isPlace(word: String, index: AssistantIndex): Boolean = MADE_NOUN in word ||
+        index.skills.any { entry -> entry.skill.ability == AssistantAbility.OPEN && entry.keywords.any { word in it.split(SPACE) } }
+
+    private const val MADE_NOUN = "ung"
+
     /**
      * Whether [ruled] leaves anything to decide.
      *
@@ -1268,7 +1274,59 @@ object AssistantEngine {
             query, index, isOffered
         )
         val named = named(narrowed(read, query, index, today, isOffered), query, index, isOffered)
-        return taught(named, query, index, today, isOffered, lessons)
+        return taught(takenBack(named, query, index, today, isOffered), query, index, today, isOffered, lessons)
+    }
+
+    /**
+     * "Cancel my next appointment" is no question about the next one, "Morgen brauche ich keinen
+     * Wecker" none for the list of alarms, and "The meeting on Thursday is off" does not open the
+     * calendar.
+     *
+     * Nearly every word of such a sentence speaks for what reads or shows the thing, so no weighing
+     * finds it: the one that takes it away is grammar (see [AssistantTakingBack]). Where the module
+     * has exactly one action for that, it is meant - and what writes is always asked about first.
+     */
+    private fun takenBack(
+        read: AssistantUnderstanding,
+        query: String,
+        index: AssistantIndex,
+        today: LocalDate,
+        isOffered: (AssistantSkill) -> Boolean
+    ): AssistantUnderstanding {
+        val found = when (read) {
+            is AssistantUnderstanding.Act -> listOf(read.skill)
+            is AssistantUnderstanding.NeedsClarification -> read.candidates
+            is AssistantUnderstanding.Unclear -> if (read.nearMiss) read.suggestions else emptyList()
+            is AssistantUnderstanding.Explain -> emptyList()
+        }
+        if (found.isEmpty() || !AssistantTakingBack.isMeant(query, index, today)) return read
+
+        val entries = offered(index, isOffered)
+        // What makes something new was found by its own verb: "Neue Notiz: Termin absagen".
+        if (read is AssistantUnderstanding.Act && read.skill.writes &&
+            entries.none { it.skill.id == read.skill.id && isCalledBy(it, AssistantWordGroup.SEARCH, index) }
+        ) return read
+
+        fun taker(module: Any, group: AssistantWordGroup): AssistantSkill? = entries.filter {
+            it.skill.module == module && it.skill.ability != AssistantAbility.OPEN && isCalledBy(it, group, index)
+        }.singleOrNull()?.skill
+        // An alarm is switched off where an appointment is cancelled - at once, so only where it was
+        // found by its name, and not because an event will not be.
+        val switchesOff = read !is AssistantUnderstanding.Unclear && !AssistantTakingBack.isNoMore(query)
+        val taker = found.mapNotNull { it.module }.distinct().firstNotNullOfOrNull {
+            taker(it, AssistantWordGroup.CANCEL) ?: if (switchesOff) taker(it, AssistantWordGroup.STOP) else null
+        } ?: return read
+        return AssistantUnderstanding.Act(
+            skill = taker,
+            alternatives = found.filterNot { it.id == taker.id }.take(MAX_ALTERNATIVES),
+            confidence = if (taker.writes) LEARNED_WRITE_CONFIDENCE else AssistantPolicy.SURE
+        )
+    }
+
+    /** Whether one of the names of [entry] carries a verb of [group]: the "delete" of "delete note". */
+    private fun isCalledBy(entry: AssistantSkillEntry, group: AssistantWordGroup, index: AssistantIndex): Boolean {
+        val verbs = AssistantVocabulary.groups(index.language)[group].orEmpty().map { " ${normalize(it)} " }
+        return entry.keywords.any { keyword -> verbs.any { it in " $keyword " } }
     }
 
     /**
@@ -1402,7 +1460,19 @@ object AssistantEngine {
 
     /** Whether [word] is one of the verbs a sentence orders something with, in any of its forms. */
     internal fun isVerb(word: String, index: AssistantIndex): Boolean =
-        index.commandWords.any { it == word || (shares(it, word) && isEnding(it, word)) }
+        index.commandWords.any { isFormOf(it, word) }
+
+    /** Whether [word] is [verb] in one of its forms: "lösch" and "löschst" are "lösche". */
+    internal fun isFormOf(verb: String, word: String): Boolean = verb == word || shares(verb, word) && isEnding(verb, word)
+
+    /** Whether [word] is what [skill] does and no name of a place: the "loeschen" of "notizen loeschen". */
+    internal fun isCalledWith(word: String, skill: AssistantSkill, index: AssistantIndex): Boolean {
+        fun says(entry: AssistantSkillEntry) = entry.keywords.any { keyword ->
+            keyword.split(SPACE).any { isSameWord(it, word) }
+        }
+        return index.skills.any { it.skill.id == skill.id && says(it) } &&
+            index.skills.none { it.skill.ability == AssistantAbility.OPEN && says(it) }
+    }
 
     /**
      * What one reading looked at.

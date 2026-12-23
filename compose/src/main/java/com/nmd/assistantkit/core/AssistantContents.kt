@@ -40,6 +40,16 @@ object AssistantContents {
             ?.replaceFirstChar { it.titlecase() }
     }
 
+    /** Whether one of [words] says that something is to be kept: "erinnere", "write", "zapisz". */
+    internal fun keeps(words: List<String>): Boolean =
+        words.any { word -> KEEPING.any(word::startsWith) || word in KEEPING_EXACT }
+
+    /** Whether [word] is such a verb as it stands, and not only begins like one: "note", not "reminders". */
+    internal fun isVerbOfKeeping(word: String): Boolean = word in KEEPING_EXACT
+
+    /** Whether [word] is done to a person: "ruf", "schreib", "tell" - they are named or were a moment ago. */
+    internal fun isSaidToSomebody(word: String): Boolean = PERSONAL.any(word::startsWith)
+
     /** One word of the sentence, where it stands and the way it is compared. */
     private class Word(val range: IntRange, val plain: String)
 
@@ -353,6 +363,12 @@ object AssistantContents {
 
     /** How many words before its last a place takes: "to my shopping list". */
     private const val MOST_PLACE = 4
+
+    /** What is done to a person, by the beginnings of the verbs. */
+    private val PERSONAL = words(
+        "ruf anruf anzuruf schreib schick send frag sag gratulier call phone ring text write message tell ask email " +
+            "zadzwon dzwon napisz wyslij powiedz zapytaj spytaj zavol volej napis posli rekni zeptej"
+    )
 
     /** Verbs that say by themselves that something is to be kept, by their beginnings. */
     private val KEEPING = words(

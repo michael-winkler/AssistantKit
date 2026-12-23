@@ -245,20 +245,11 @@ internal object AssistantRequests {
             }
         }
 
-        /** Whether [word] is what [skill] does and no name of a place: the "loeschen" of "notizen loeschen". */
-        private fun isCalledWith(word: String, skill: AssistantSkill): Boolean {
-            fun says(entry: AssistantSkillEntry) = entry.keywords.any { keyword ->
-                keyword.split(' ').any { AssistantEngine.isSameWord(it, word) }
-            }
-            return index.skills.any { it.skill.id == skill.id && says(it) } &&
-                index.skills.none { it.skill.ability == AssistantAbility.OPEN && says(it) }
-        }
-
         /** [next] with the opening of [piece]: "Zeig mir meine Termine" lends "Zeig" to "die Aufgaben". */
         private fun borrowed(piece: String, skill: AssistantSkill, next: String): String {
             val opening = piece.split(' ').takeWhile { word ->
                 words(word).all {
-                    it in index.stopWords || isVerb(it) || isCalledWith(it, skill) ||
+                    it in index.stopWords || isVerb(it) || AssistantEngine.isCalledWith(it, skill, index) ||
                         AssistantEngine.asksQuestion(it, index.language)
                 }
             }
