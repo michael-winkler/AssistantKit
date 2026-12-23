@@ -14,6 +14,7 @@ import com.nmd.assistantkit.corpus.CorpusCatalog.REMINDERS
 import com.nmd.assistantkit.corpus.CorpusCatalog.REMINDER_CLEAR
 import com.nmd.assistantkit.corpus.CorpusCatalog.REMINDER_CREATE
 import com.nmd.assistantkit.corpus.CorpusCatalog.SETTINGS
+import com.nmd.assistantkit.corpus.CorpusCatalog.SHOPPING
 import com.nmd.assistantkit.corpus.CorpusCatalog.TASKS
 import com.nmd.assistantkit.corpus.CorpusCatalog.TASK_CREATE
 import com.nmd.assistantkit.corpus.CorpusCatalog.TASK_OPEN
@@ -68,6 +69,8 @@ internal object CorpusCases {
     }
 
     private val dePhrasing = listOf(
+        "Einkaufsliste" to SHOPPING,
+        "Meine Einkaufsliste bitte" to SHOPPING,
         "Was habe ich noch zu erledigen" to TASK_OPEN,
         "Setz Kaffee mit Ben in den Kalender" to APPOINTMENT_CREATE,
         "Zeig mir alle Erinnerungen" to REMINDERS,
@@ -570,6 +573,7 @@ internal object CorpusCases {
         "Nowa notatka proszę" to NOTE_CREATE,
         "Policz moje notatki" to NOTE_COUNT,
         "Szukaj w notatkach przepisu" to NOTE_SEARCH,
+        "Pokaż moje notatki dotyczące podatków" to NOTE_SEARCH,
         "Przypomnij mi za godzinę" to REMINDER_CREATE,
         "Nie zapomnij mi przypomnieć o kluczach" to REMINDER_CREATE,
         "Wyczyść przypomnienia" to REMINDER_CLEAR,
@@ -640,6 +644,7 @@ internal object CorpusCases {
         "Nová poznámka prosím" to NOTE_CREATE,
         "Spočítej moje poznámky" to NOTE_COUNT,
         "Hledej v poznámkách recept" to NOTE_SEARCH,
+        "Ukaž moje poznámky k daním" to NOTE_SEARCH,
         "Připomeň mi to za hodinu" to REMINDER_CREATE,
         "Nezapomeň mi připomenout klíče" to REMINDER_CREATE,
         "Vymaž připomínky" to REMINDER_CLEAR,

@@ -1224,10 +1224,11 @@ object AssistantEngine {
         // The part the rules went by is the part the model is asked about: what was said no to in
         // front of it would only lead it astray.
         val asked = corrected(query, tokenize(query), index) ?: query
-        val result = weighed(ruled, query, index, today, isOffered) ?: shown(
+        val read = weighed(ruled, query, index, today, isOffered) ?: shown(
             secondOpinion(withinScope(ruled, query, index, isOffered), asked, index, today, isOffered),
             query, index, isOffered
         )
+        val result = named(narrowed(read, query, index, today, isOffered), query, index, isOffered)
         val micros = (System.nanoTime() - started) / NANOS_PER_MICRO
 
         return AssistantReading(
@@ -1261,6 +1262,76 @@ object AssistantEngine {
             )
         )
     }
+
+    /**
+     * "Die Einkaufsliste" and nothing else is the list, not something to put on it.
+     *
+     * The matcher compares without the small words, and without them the "auf die Einkaufsliste" of
+     * the action is the same as the list's own name. Where the whole sentence is the name of a
+     * place, as the catalogue writes it, and nothing the action is called stands there as written,
+     * the place is meant - opening it changes nothing.
+     */
+    private fun named(
+        read: AssistantUnderstanding,
+        query: String,
+        index: AssistantIndex,
+        isOffered: (AssistantSkill) -> Boolean
+    ): AssistantUnderstanding {
+        val action = (read as? AssistantUnderstanding.Act)?.skill?.takeIf { it.writes } ?: return read
+        val words = tokenize(query)
+        val content = words.filterNot { it in index.stopWords }
+        val said = " ${words.joinToString(SPACE)} "
+        fun isCalled(entry: AssistantSkillEntry, isAll: Boolean) = entry.keywords.any { keyword ->
+            " $keyword " in said && (!isAll || keyword.split(SPACE).filterNot { it in index.stopWords } == content)
+        }
+        val entries = offered(index, isOffered)
+        if (content.isEmpty() || entries.any { it.skill.id == action.id && isCalled(it, isAll = false) }) return read
+        val door = entries.firstOrNull {
+            it.skill.ability == AssistantAbility.OPEN && it.skill.module == action.module && isCalled(it, isAll = true)
+        }?.skill ?: return read
+        return read.copy(skill = door, alternatives = (listOf(action) + read.alternatives - door).take(MAX_ALTERNATIVES))
+    }
+
+    /**
+     * "Zeig mir alle Notizen über Kochen" - a list with what it is to be about is a search for it.
+     *
+     * Everything in the sentence but one small word speaks for the list, so no weighing finds it: it
+     * is grammar. Right behind the door's own word stands one that says "about", and behind that
+     * something that is no day - "die Notizen für morgen" are no topic.
+     */
+    private fun narrowed(
+        read: AssistantUnderstanding,
+        query: String,
+        index: AssistantIndex,
+        today: LocalDate,
+        isOffered: (AssistantSkill) -> Boolean
+    ): AssistantUnderstanding {
+        val door = (read as? AssistantUnderstanding.Act)?.skill ?: return read
+        if (door.ability != AssistantAbility.OPEN || door.within != null || door.module == null) return read
+        val words = tokenize(query)
+        val about = ABOUT[index.language].orEmpty()
+        val dates = AssistantPeriods.words(query, today)
+        val entries = offered(index, isOffered)
+        val named = entries.firstOrNull { it.skill.id == door.id } ?: return read
+        val isNarrowed = words.indices.any { at ->
+            words[at] in about && at > 0 && hasStrongKeyword(named, listOf(words[at - 1]), index.stopWords) &&
+                words.drop(at + 1).any { it !in index.stopWords && it !in dates && it.none(Char::isDigit) }
+        }
+        if (!isNarrowed) return read
+        val searching = AssistantVocabulary.groups(index.language)[AssistantWordGroup.SEARCH].orEmpty()
+            .flatMap(::tokenize).toSet()
+        val search = entries.firstOrNull { entry ->
+            entry.skill.module == door.module && entry.skill.ability != AssistantAbility.OPEN && !entry.skill.destroys &&
+                entry.keywords.any { keyword -> keyword.split(SPACE).any { it in searching } }
+        }?.skill ?: return read
+        return read.copy(skill = search, alternatives = (listOf(door) + read.alternatives).take(MAX_ALTERNATIVES))
+    }
+
+    /** What stands between a list and what it is to be about. */
+    private val ABOUT = mapOf(
+        "de" to setOf("ueber", "mit", "zu", "zum", "zur"), "en" to setOf("about", "with", "on", "regarding"),
+        "pl" to setOf("o", "z", "ze", "dotyczace"), "cs" to setOf("o", "s", "se", "k", "ohledne")
+    )
 
     /**
      * What one reading looked at.
