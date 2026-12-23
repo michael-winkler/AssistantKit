@@ -209,8 +209,10 @@ internal object AssistantUsageJson {
  */
 class AssistantUsageStore(context: Context) {
 
-    private val prefs: SharedPreferences =
+    // Opened on first use, so that a store may be made anywhere: opening it touches the disk.
+    private val prefs: SharedPreferences by lazy {
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    }
 
     /** The turns that were recorded, newest first. */
     fun read(): List<AssistantTurnUsage> = prefs.getString(KEY_ITEMS, null)

@@ -148,8 +148,10 @@ fun assistantDayBucket(
  */
 class AssistantHistoryStore(context: Context, private val buildStamp: Long) {
 
-    private val prefs: SharedPreferences =
+    // Opened on first use, so that a store may be made anywhere: opening it touches the disk.
+    private val prefs: SharedPreferences by lazy {
         context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    }
 
     /**
      * The stored conversations, newest first.

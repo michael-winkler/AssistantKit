@@ -6,6 +6,11 @@ For API usage and setup examples, see: [compose/README.md](../../compose/README.
 - `AssistantViewModel` holds plain data (`UiText`, strings, booleans) and no `Context`; the index
   is built in the screen (`AssistantHost.buildIndex`) on `Dispatchers.IO` and handed in once.
 - Favor stateless composables; lift state into the ViewModel.
+- **Nothing that reads a sentence or touches the disk runs on the main thread.** Text is read on
+  `Dispatchers.Default` - what a line says to the conversation in `AssistantLine`, what it asks for
+  in `AssistantViewModel.understand` - and the stores are used through `AssistantStorage.start` only,
+  one after the other. The host is asked on the main thread, except `buildIndex`, `clock` and the
+  text of a flow (`prefill`, `parse`). `AssistantMainThreadTest` watches all of it.
 
 ## Patterns
 - **Previews**: `internal`/`private`, rendered with `AssistantTheme` and `AssistantPreviewIcons`

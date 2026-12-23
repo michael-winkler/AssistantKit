@@ -113,11 +113,18 @@ interface AssistantHost {
      * of its help catalogue. It happens once per language and not on every recomposition, so the
      * work of reading a few hundred strings is done where it belongs and not in the ViewModel,
      * which must stay free of a `Context`.
+     *
+     * Called away from the main thread.
      */
     fun buildIndex(resources: android.content.res.Resources): AssistantIndex
 
     /**
      * Carries out an immediate action.
+     *
+     * Called on the main thread, like everything here except [buildIndex] and [clock]: a host may
+     * read the state of its screens. What takes time - the network, a database, a file - belongs on a
+     * dispatcher of its own (`withContext(Dispatchers.IO)`); the assistant shows that it is
+     * working until the result is there.
      *
      * @param job The id from [AssistantSkill.job].
      * @param query What the user said, unchanged - a job may read a period or a date out of it.

@@ -26,6 +26,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -74,6 +75,8 @@ import com.nmd.assistantkit.ui.assistantSoftBrandColor
 import com.nmd.assistantkit.ui.assistantStatusNegativeColor
 import com.nmd.assistantkit.ui.assistantTextSecondaryColor
 import java.util.Calendar
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * The conversations that have ended.
@@ -152,15 +155,20 @@ internal fun AssistantHistoryContent(
             .map { it.asString() }
     }
 
-    val shown = remember(query, texts) {
-        conversations.filter { conversation ->
-            conversation.matches(query) { text ->
-                // The resolved string of exactly this text; the order is the one built above.
-                val all = listOf(conversation.title) + conversation.lines.map { it.text }
-                texts[conversation.id]?.getOrNull(all.indexOf(text)).orEmpty()
+    // Beside the main thread: every line of twenty conversations is spelled out for the comparison,
+    // with every letter typed. Without a search there is nothing to wait for.
+    val found by produceState(conversations, query, texts) {
+        value = if (query.isBlank()) conversations else withContext(Dispatchers.Default) {
+            conversations.filter { conversation ->
+                conversation.matches(query) { text ->
+                    // The resolved string of exactly this text; the order is the one built above.
+                    val all = listOf(conversation.title) + conversation.lines.map { it.text }
+                    texts[conversation.id]?.getOrNull(all.indexOf(text)).orEmpty()
+                }
             }
         }
     }
+    val shown = if (query.isBlank()) conversations else found
 
     val grouped = remember(shown) { shown.groupBy { assistantDayBucket(it.id) } }
 

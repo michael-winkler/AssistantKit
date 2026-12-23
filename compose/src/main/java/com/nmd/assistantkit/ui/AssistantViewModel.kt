@@ -10,6 +10,7 @@ import com.nmd.assistantkit.core.AssistantContextResolver
 import com.nmd.assistantkit.core.AssistantConversation
 import com.nmd.assistantkit.core.AssistantDetail
 import com.nmd.assistantkit.core.AssistantDialogue
+import com.nmd.assistantkit.core.AssistantDialogueTurn
 import com.nmd.assistantkit.core.AssistantDictation
 import com.nmd.assistantkit.core.AssistantDoubt
 import com.nmd.assistantkit.core.AssistantEngine
@@ -24,17 +25,15 @@ import com.nmd.assistantkit.core.AssistantLessons
 import com.nmd.assistantkit.core.AssistantPolicy
 import com.nmd.assistantkit.core.AssistantReferences
 import com.nmd.assistantkit.core.AssistantReplyResolver
-import com.nmd.assistantkit.core.AssistantSemanticCategory
-import com.nmd.assistantkit.core.AssistantSemantics
 import com.nmd.assistantkit.core.AssistantSkill
 import com.nmd.assistantkit.core.AssistantSmallTalk
+import com.nmd.assistantkit.core.AssistantStorage
 import com.nmd.assistantkit.core.AssistantUnderstanding
 import com.nmd.assistantkit.core.AssistantUsageStore
 import com.nmd.assistantkit.core.ID_CONTACT
 import com.nmd.assistantkit.core.ID_HELP_CATALOG
 import com.nmd.assistantkit.core.isOffered
 import com.nmd.assistantkit.flow.AssistantFlow
-import com.nmd.assistantkit.flow.AssistantFlowCorrection
 import com.nmd.assistantkit.flow.AssistantFlowStart
 import com.nmd.assistantkit.flow.AssistantSlotKind
 import com.nmd.assistantkit.flow.AssistantStep
@@ -54,6 +53,8 @@ import com.nmd.assistantkit.ui.models.AssistantVoiceStatus
 import java.time.LocalTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -167,9 +168,25 @@ class AssistantViewModel : ViewModel() {
      */
     private class Choice(val sentence: String, val skills: List<AssistantSkill>, val isAsked: Boolean)
 
-    /** What earlier choices taught; kept by [lessonStore] where the screen handed one in. */
+    /**
+     * What earlier choices taught; kept by [lessonStore] where the screen handed one in. Changed
+     * in the queue of [AssistantStorage] alone (see [remember]), read from everywhere.
+     */
+    @Volatile
     private var lessons = AssistantLessons.NONE
     private var lessonStore: AssistantLessonStore? = null
+
+    /** The last change of [lessons], for a sentence that has to be read with it. */
+    private var remembering: Job? = null
+
+    /**
+     * A line is being read for what it says to the conversation (see [handle]) - a moment too short
+     * to be shown, in which nothing else may answer the question it may answer itself.
+     */
+    private var isReading = false
+
+    /** Whether something is at work that a second input would get in the way of. */
+    private val isBusy get() = isReading || !_state.value.isInputEnabled
 
     /** Cursor within the most recently shown result; cleared when a different answer is posted. */
     private var selectedResult: AssistantReplyResolver.Reply.Row? = null
@@ -243,10 +260,9 @@ class AssistantViewModel : ViewModel() {
         if (isStarted || !index.isReady) return
         isStarted = true
 
-        _state.update {
-            it.copy(starters = starterSuggestions(), history = history.read())
-        }
-        if (lessons != null) this.lessons = lessons.read()
+        _state.update { it.copy(starters = starterSuggestions()) }
+        updateHistory()
+        if (lessons != null) remember { lessons.read() }
 
         // The models learn while the welcome pane is read and the first sentence is typed or spoken,
         // instead of after it. A moment later, so that the screen has moved in by then.
@@ -259,7 +275,7 @@ class AssistantViewModel : ViewModel() {
         // later - is taken up (see AssistantLeftConversation.left).
         viewModelScope.launch {
             AssistantLeftConversation.left.collect { left ->
-                if (left != null && _state.value.messages.isEmpty()) resumeLeftConversation(history)
+                if (left != null && _state.value.messages.isEmpty()) resumeLeftConversation()
             }
         }
     }
@@ -271,17 +287,15 @@ class AssistantViewModel : ViewModel() {
      * buttons that only open or show something. Older, it stays where [onCleared] already put it -
      * in the history.
      */
-    private fun resumeLeftConversation(store: AssistantHistoryStore) {
+    private fun resumeLeftConversation() {
         val left = AssistantLeftConversation.take() ?: return
         if (System.currentTimeMillis() - left.at > RESUME_WINDOW_MILLIS) return
 
-        store.remove(left.archivedId)
+        updateHistory { it.remove(left.archivedId) }
         context = left.context
         conversationId = left.conversationId
         nextId = left.messages.maxOfOrNull { it.id + 1 } ?: nextId
-        _state.update {
-            it.copy(messages = left.messages, topic = left.topic, history = store.read())
-        }
+        _state.update { it.copy(messages = left.messages, topic = left.topic) }
     }
 
     /**
@@ -353,7 +367,6 @@ class AssistantViewModel : ViewModel() {
                 datePicker = false,
                 timePicker = false,
                 sheet = null,
-                history = history?.read() ?: it.history,
                 exampleSeed = it.exampleSeed + 1
             )
         }
@@ -515,8 +528,7 @@ class AssistantViewModel : ViewModel() {
                 pickerSelected = null,
                 datePicker = false,
                 timePicker = false,
-                sheet = null,
-                history = history?.read() ?: it.history
+                sheet = null
             )
         }
     }
@@ -534,14 +546,10 @@ class AssistantViewModel : ViewModel() {
     }
 
     /** Removes one conversation from the history. */
-    fun onHistoryDelete(id: Long) {
-        val store = history ?: return
-        store.remove(id)
-        val left = store.read()
+    fun onHistoryDelete(id: Long) = updateHistory(
         // The last one gone is a history cleared, conversation by conversation.
-        if (left.isEmpty()) forgetLessons()
-        _state.update { it.copy(history = left) }
-    }
+        then = { left -> if (left.isEmpty()) forgetLessons() }
+    ) { it.remove(id) }
 
     /**
      * Removes the whole history, and with it what was learnt from it: a lesson holds the sentence
@@ -551,52 +559,85 @@ class AssistantViewModel : ViewModel() {
      * is on screen is what "new conversation" is for.
      */
     fun onHistoryClear() {
-        val store = history ?: return
-        store.clear()
+        updateHistory { it.clear() }
         forgetLessons()
-        _state.update { it.copy(history = emptyList()) }
+    }
+
+    /**
+     * Changes what is kept and shows what is there afterwards - away from the main thread, in the
+     * order asked for (see [AssistantStorage]).
+     *
+     * The change itself does not hang on this screen: the conversation of a screen that goes is
+     * put away after it is gone. Only showing it does.
+     */
+    private fun updateHistory(
+        then: (List<AssistantConversation>) -> Unit = {},
+        change: (AssistantHistoryStore) -> Unit = {}
+    ) {
+        val store = history ?: return
+        val changed = AssistantStorage.start {
+            change(store)
+            store.read()
+        }
+        viewModelScope.launch {
+            val kept = changed.await()
+            _state.update { it.copy(history = kept) }
+            then(kept)
+        }
+    }
+
+    /** Changes what was learnt from choices - one change after the other, so that none is lost. */
+    private fun remember(change: (AssistantLessons) -> AssistantLessons) {
+        remembering = AssistantStorage.start { lessons = change(lessons) }
     }
 
     private fun forgetLessons() {
-        lessonStore?.clear()
-        lessons = AssistantLessons.NONE
+        val store = lessonStore
+        remember {
+            store?.clear()
+            AssistantLessons.NONE
+        }
     }
 
     /** Puts what is on screen into the history - if there is anything the user said. */
     private fun archiveCurrent(): Long? {
-        val store = history ?: return null
+        if (history == null) return null
         val messages = _state.value.messages
         val firstUser = messages.firstOrNull { it.role == AssistantRole.USER } ?: return null
         val id = System.currentTimeMillis()
 
-        store.add(
-            AssistantConversation(
-                id = id,
-                title = firstUser.text,
-                // The line across the conversation comes along as a line of its own: without it
-                // the transcript went from a question straight to "Was kann ich sonst für dich tun?".
-                lines = messages.flatMap { message ->
-                    listOfNotNull(
-                        message.divider?.let { AssistantHistoryLine(isUser = false, text = it) },
-                        AssistantHistoryLine(
-                            isUser = message.role == AssistantRole.USER,
-                            text = message.text,
-                            tone = message.tone
-                        ),
-                        // The card itself is not stored, but what it said is: without it the
-                        // transcript went from "Passt das so?" straight to "ja" and never said what
-                        // had been confirmed.
-                        message.summaryTranscript()
-                            ?.let { AssistantHistoryLine(isUser = false, text = it) }
-                    )
-                },
-                // The subject the conversation began with - the one its title asks about.
-                icon = messages.firstOrNull { it.role == AssistantRole.BOT && it.icon != null }?.icon
-                    ?: context.topic?.icon,
-                topicId = context.topic?.id,
-                topicQuery = context.query
+        val context = context
+
+        updateHistory { store ->
+            store.add(
+                AssistantConversation(
+                    id = id,
+                    title = firstUser.text,
+                    // The line across the conversation comes along as a line of its own: without it
+                    // the transcript went from a question straight to "Was kann ich sonst für dich tun?".
+                    lines = messages.flatMap { message ->
+                        listOfNotNull(
+                            message.divider?.let { AssistantHistoryLine(isUser = false, text = it) },
+                            AssistantHistoryLine(
+                                isUser = message.role == AssistantRole.USER,
+                                text = message.text,
+                                tone = message.tone
+                            ),
+                            // The card itself is not stored, but what it said is: without it the
+                            // transcript went from "Passt das so?" straight to "ja" and never said what
+                            // had been confirmed.
+                            message.summaryTranscript()
+                                ?.let { AssistantHistoryLine(isUser = false, text = it) }
+                        )
+                    },
+                    // The subject the conversation began with - the one its title asks about.
+                    icon = messages.firstOrNull { it.role == AssistantRole.BOT && it.icon != null }?.icon
+                        ?: context.topic?.icon,
+                    topicId = context.topic?.id,
+                    topicQuery = context.query
+                )
             )
-        )
+        }
         return id
     }
 
@@ -606,7 +647,7 @@ class AssistantViewModel : ViewModel() {
     /** Send whatever stands in the input field. */
     fun onSend() {
         val text = _state.value.input.trim()
-        if (text.isBlank() || !_state.value.isInputEnabled) return
+        if (text.isBlank() || isBusy) return
 
         _state.update { it.copy(input = "") }
         handle(text)
@@ -716,7 +757,7 @@ class AssistantViewModel : ViewModel() {
     fun onSuggestionClick(suggestion: AssistantSuggestion) {
         // Like the input and the chips: a second tap while the first is still being carried out
         // would run the same action twice.
-        if (!_state.value.isInputEnabled) return
+        if (isBusy) return
         val skill = catalog.byId(suggestion.skillId) ?: return
 
         if (skill.ability == AssistantAbility.OPEN) {
@@ -738,7 +779,7 @@ class AssistantViewModel : ViewModel() {
     fun onChipClick(chip: AssistantChip) = dispatchChip(chip, echo = true)
 
     private fun dispatchChip(chip: AssistantChip, echo: Boolean) {
-        if (!_state.value.isInputEnabled) return
+        if (isBusy) return
         // A button of an earlier step stays on screen in the conversation above. Tapped, it used
         // to do nothing at all - or, for an answer, to answer the question that stands **now**
         // with a value meant for another one. It now says so and does nothing.
@@ -787,7 +828,7 @@ class AssistantViewModel : ViewModel() {
                 catalog.byId(action.skillId)?.let { skill ->
                     if (!skill.isOffered(isDemo)) return
                     val chosen = choice?.takeIf { asked -> asked.skills.any { it.id == skill.id } }
-                    if (chosen != null) learn(chosen.sentence, skill, chosen.isAsked)
+                    if (chosen != null) learn(chosen.sentence, skill) { chosen.isAsked }
                     // A tapped opener leads straight there. The follow-up question "shall I open
                     // that?" is only in order for free text, where the assistant has guessed -
                     // whoever taps the suggestion has already chosen.
@@ -887,7 +928,7 @@ class AssistantViewModel : ViewModel() {
      */
     fun onSummaryRowClick(slot: String) {
         // While the operation is being sent its values are no longer to be changed.
-        if (!_state.value.isInputEnabled) return
+        if (isBusy) return
         val running = flow ?: return postStaleStepHint()
 
         values.remove(slot)?.let { replaced[slot] = it }
@@ -934,41 +975,65 @@ class AssistantViewModel : ViewModel() {
     /** Start the conversation over. */
     // ------------------------------------------------------------------- running the conversation
 
-    /** Something the user entered - typed, spoken, or tapped as a suggestion. */
+    /**
+     * Something the user entered - typed, spoken, or tapped as a suggestion.
+     *
+     * What it says to the conversation is read on [Dispatchers.Default] and decided here (see
+     * [AssistantLine]). Put away or called off in between, the line is answered no more.
+     */
     private fun handle(text: String) {
-        if (!_state.value.isInputEnabled) return
+        if (isBusy) return
         addUser(UiText.DynamicString(text))
 
+        isReading = true
+        viewModelScope.launch {
+            val before = resets
+            val last = currentAnswer()
+            val line = try {
+                read(text, last)
+            } finally {
+                isReading = false
+            }
+            if (before == resets) answer(text, line, last)
+        }
+    }
+
+    private suspend fun read(text: String, last: AssistantMessage?): AssistantLine {
+        val selection = selectedResult
+        val index = index
+        val operation = flow?.takeIf { step != null || awaitingConfirm }?.let {
+            AssistantLine.Operation(it, step, values.toMap(), answered.toList())
+        }
+        return withContext(Dispatchers.Default) {
+            AssistantLine.read(text, last, selection, operation, index)
+        }
+    }
+
+    private suspend fun answer(text: String, line: AssistantLine, last: AssistantMessage?) {
         val current = step
+        val pending = pendingRun
 
         when {
-            (current != null || awaitingConfirm) && AssistantReferences.cancels(text) -> cancel()
-            (current != null || awaitingConfirm) && AssistantReferences.goesBack(text) -> goBack()
-            AssistantReferences.repeats(text) && replyToMessage(text) -> Unit
-            current != null -> applyInput(current, text)
-            awaitingConfirm -> confirmFromText(text)
-            pendingRun != null && AssistantReferences.confirms(text) -> {
-                val pending = pendingRun ?: return
+            (current != null || awaitingConfirm) && line.cancels -> cancel()
+            (current != null || awaitingConfirm) && line.goesBack -> goBack()
+            line.repeats && replyToMessage(line.reply, last) -> Unit
+            current != null -> applyInput(current, line)
+            awaitingConfirm -> confirmFromText(line)
+            pending != null && line.confirms -> {
                 pendingRun = null
-                viewModelScope.launch {
-                    act(
-                        pending.first,
-                        spokenText = pending.second,
-                        confirmed = true
-                    )
-                }
+                act(pending.first, spokenText = pending.second, confirmed = true)
             }
 
-            (pendingRun != null || context.isWaiting) && AssistantReferences.cancels(text) -> cancel()
-            replyToMessage(text) -> Unit
-            else -> viewModelScope.launch { understand(text) }
+            (pending != null || context.isWaiting) && line.cancels -> cancel()
+            replyToMessage(line.reply, last) -> Unit
+            else -> understand(text)
         }
     }
 
     /** Resolve against what is on screen before an isolated word reaches the global matcher. */
-    private fun replyToMessage(text: String): Boolean {
-        val last = currentAnswer() ?: return false
-        return when (val reply = AssistantReplyResolver.resolve(text, last, selectedResult)) {
+    private fun replyToMessage(reply: AssistantReplyResolver.Reply?, last: AssistantMessage?): Boolean {
+        if (last == null) return false
+        return when (reply) {
             is AssistantReplyResolver.Reply.Choice -> {
                 dispatchChip(reply.chip, echo = false)
                 true
@@ -1142,45 +1207,54 @@ class AssistantViewModel : ViewModel() {
     private suspend fun understand(text: String) {
         val before = resets
         think(UiText.StringResource(R.string.assistant_thinking))
-        delay(THINKING_MILLIS.milliseconds)
-        if (before != resets) return stopThinking()
 
         val index = index
         val said = context
+        // The first sentence names the conversation the counting runs under - see [conversationId].
+        if (conversationId == 0L) conversationId = System.currentTimeMillis()
+        val conversation = conversationId
+        val isOffered = offeredSnapshot()
+        val remembering = remembering
+
+        val heard = atLeast(THINKING_MILLIS) {
+            withContext(Dispatchers.Default) {
+                AssistantEngine.smallTalk(text, index)?.let { return@withContext Heard(smallTalk = it) }
+                remembering?.join()
+                val turn = AssistantDialogue.interpret(
+                    context = said,
+                    query = text,
+                    index = index,
+                    conversation = conversation,
+                    lessons = lessons,
+                    isOffered = isOffered
+                )
+                Heard(
+                    turn = turn,
+                    needsTopic = turn.reading.result is AssistantUnderstanding.Unclear &&
+                            AssistantContextResolver.needsTopic(text, index)
+                )
+            }
+        }
+        // Written while the answer is already moving in: nobody waits for the log.
+        val usage = usage
+        val counted = heard.turn?.reading?.usage
+        if (usage != null && counted != null) AssistantStorage.start { usage.add(counted) }
+        stopThinking()
+        if (before != resets) return
+
         pendingRun = null
         // The value an answer asked for ("which period?") completes the first request; what the
         // sentence asked for besides is still to come.
         if (!said.asking) waiting.clear()
 
-        // The first sentence names the conversation the counting runs under - see [conversationId].
-        if (conversationId == 0L) conversationId = System.currentTimeMillis()
-
-        AssistantEngine.smallTalk(text, index)?.let { kind ->
-            stopThinking()
-            if (kind == AssistantSmallTalk.GREETING) greet() else answerSmallTalk(kind)
+        if (heard.smallTalk != null) {
+            if (heard.smallTalk == AssistantSmallTalk.GREETING) greet() else answerSmallTalk(heard.smallTalk)
             return
         }
-
-        val conversation = conversationId
-        val isOffered = offeredSnapshot()
-        val lessons = lessons
         choice = null
-        val turn = withContext(Dispatchers.Default) {
-            AssistantDialogue.interpret(
-                context = said,
-                query = text,
-                index = index,
-                conversation = conversation,
-                lessons = lessons,
-                isOffered = isOffered
-            )
-        }
+        val turn = heard.turn ?: return
         val reading = turn.reading
         val result = reading.result
-        // The log is read, extended and written back as a whole - two hundred turns of JSON.
-        usage?.let { store -> withContext(Dispatchers.IO) { store.add(reading.usage) } }
-        stopThinking()
-        if (before != resets) return
 
         // The line under the title says what the conversation is about **now**. It was set by the
         // answers that compute something and by nothing else, so after "Wie viele Überstunden?"
@@ -1234,7 +1308,7 @@ class AssistantViewModel : ViewModel() {
             }
 
             is AssistantUnderstanding.Unclear -> {
-                val needsTopic = AssistantContextResolver.needsTopic(text, index)
+                val needsTopic = heard.needsTopic
                 val repairing = needsTopic || said.isRepairing
 
                 // **The host may know what the catalogue does not.** In a warehouse a bare name is
@@ -1274,9 +1348,7 @@ class AssistantViewModel : ViewModel() {
                 // only place where the catalogue is demonstrably missing a word, and until now it
                 // went by unremarked. The words go into a tally - words, never the sentence (see
                 // `AssistantUsageStore.addUnknown`).
-                usage?.let { store ->
-                    viewModelScope.launch(Dispatchers.IO) { store.addUnknown(reading.unknownWords) }
-                }
+                usage?.let { store -> AssistantStorage.start { store.addUnknown(reading.unknownWords) } }
 
                 post(
                     AssistantMessage(
@@ -1314,6 +1386,22 @@ class AssistantViewModel : ViewModel() {
         }
     }
 
+    /** What [understand] found in a sentence: a greeting, or what it asks for. */
+    private class Heard(
+        val smallTalk: AssistantSmallTalk? = null,
+        val turn: AssistantDialogueTurn? = null,
+        val needsTopic: Boolean = false
+    )
+
+    /**
+     * Does [work] and comes back after [millis] at the earliest. The pause runs beside the work, not
+     * in front of it: what takes longer than the pause is not made to wait for it as well.
+     */
+    private suspend fun <T> atLeast(millis: Long, work: suspend () -> T): T = coroutineScope {
+        val pause = launch { delay(millis.milliseconds) }
+        work().also { pause.join() }
+    }
+
     /**
      * Asks which of several readings was meant.
      *
@@ -1348,13 +1436,20 @@ class AssistantViewModel : ViewModel() {
         )
     }
 
-    /** Remembers that [sentence] was for [skill], for the next time it is said. */
-    private fun learn(sentence: String, skill: AssistantSkill, isSure: Boolean) {
+    /**
+     * Remembers that [sentence] was for [skill], for the next time it is said.
+     *
+     * @param isSure asked where the rest is worked out; `null` is nothing to remember after all.
+     */
+    private fun learn(sentence: String, skill: AssistantSkill, isSure: () -> Boolean?) {
         choice = null
-        val learnt = lessons.with(sentence, skill.id, isSure, index)
-        if (learnt === lessons) return
-        lessons = learnt
-        lessonStore?.let { store -> viewModelScope.launch(Dispatchers.IO) { store.write(learnt) } }
+        val index = index
+        val store = lessonStore
+        remember { known ->
+            val learnt = isSure()?.let { known.with(sentence, skill.id, it, index) } ?: known
+            if (learnt !== known) store?.write(learnt)
+            learnt
+        }
     }
 
     /**
@@ -1367,10 +1462,10 @@ class AssistantViewModel : ViewModel() {
         when {
             // A whole sentence may as well be a new request that happens to be for one of them.
             wasAsked && said.pending.any { it.id == skill.id } ->
-                learn(said.query, skill, isSure = AssistantEngine.tokenize(text).size <= SHORT_REPLY)
+                learn(said.query, skill) { AssistantEngine.tokenize(text).size <= SHORT_REPLY }
 
-            topic != null && !said.isWaiting && topic.id != skill.id && AssistantReferences.correction(text) != null ->
-                learn(said.query, skill, isSure = false)
+            topic != null && !said.isWaiting && topic.id != skill.id ->
+                learn(said.query, skill) { AssistantReferences.correction(text)?.let { false } }
         }
     }
 
@@ -1541,6 +1636,12 @@ class AssistantViewModel : ViewModel() {
         val before = resets
         think(UiText.StringResource(R.string.assistant_preparing))
         val start = started.prepare()
+        // Whatever the first sentence already said is not asked about again.
+        val prefilled = if (start is AssistantFlowStart.Ready) {
+            withContext(Dispatchers.Default) { started.prefill(spokenText) }
+        } else {
+            emptyMap()
+        }
         stopThinking()
         if (before != resets) return
 
@@ -1574,8 +1675,6 @@ class AssistantViewModel : ViewModel() {
                     )
                 )
 
-                // Whatever the first sentence already said is not asked about again.
-                val prefilled = started.prefill(spokenText)
                 values.putAll(prefilled)
                 answered.addAll(prefilled.keys)
                 val next = started.next(values)
@@ -1706,54 +1805,30 @@ class AssistantViewModel : ViewModel() {
     }
 
     /** A typed or spoken answer to the open question. */
-    private fun applyInput(current: AssistantStep, text: String) {
-        val correction = AssistantReferences.correction(text)
-        if (correction != null && applyCorrection(current, correction)) return
-        // Explicit corrections must not silently become the answer to the next question.
-        if (correction == null) {
-            flow?.parse(current, text)?.let { parsed ->
-                applyAnswer(current, parsed)
-                return
-            }
-            if (current.kind == AssistantSlotKind.CHOICE) {
-                AssistantReferences.position(text, current.options.size)?.let {
-                    applyAnswer(current, current.options[it].value)
-                    return
-                }
-            }
-
-            if (applyCorrection(current, text)) return
-        }
-
-        post(
-            AssistantMessage(
-                id = nextId++,
-                role = AssistantRole.BOT,
-                text = UiText.StringResource(R.string.assistant_value_not_understood),
-                tone = AssistantTone.ERROR,
-                chips = stepChips(current)
+    private fun applyInput(current: AssistantStep, line: AssistantLine) {
+        when (val answer = line.answer) {
+            is AssistantLine.Answer.Value -> applyAnswer(current, answer.value)
+            is AssistantLine.Answer.Correction -> applyCorrection(current, answer)
+            null -> post(
+                AssistantMessage(
+                    id = nextId++,
+                    role = AssistantRole.BOT,
+                    text = UiText.StringResource(R.string.assistant_value_not_understood),
+                    tone = AssistantTone.ERROR,
+                    chips = stepChips(current)
+                )
             )
-        )
+        }
     }
 
     /**
-     * Reads an explicit correction before the current slot, otherwise only after it rejected input.
-     * Previously answered slots are probed newest first without changing the draft. A correction
-     * during confirmation produces a fresh summary; it never submits. Negated values stay unresolved.
+     * Takes over another value for a question answered before. During the confirmation that
+     * produces a fresh summary; it never submits.
      */
-    private fun applyCorrection(current: AssistantStep?, text: String): Boolean {
-        val running = flow ?: return false
-        if (AssistantSemantics.read(
-                text,
-                index
-            ).categories.contains(AssistantSemanticCategory.NEGATION)
-        ) return false
-
-        val correction = AssistantFlowCorrection.find(running, values, answered, current, text)
-            ?: return false
-
-        val (step, value) = correction
-        values[step.slot] = value
+    private fun applyCorrection(current: AssistantStep?, correction: AssistantLine.Answer.Correction) {
+        val running = flow ?: return
+        val step = correction.step
+        values[step.slot] = correction.value
 
         // The summary knows how a value is written for a reader - "10.09.2026", not "2026-09-10".
         val row = running.summary(values).firstOrNull { it.slot == step.slot }
@@ -1773,7 +1848,6 @@ class AssistantViewModel : ViewModel() {
 
         // The question that was open stays open - the correction answered a different one.
         if (current != null) ask(current) else askConfirmation()
-        return true
     }
 
     /** Takes a value over and asks the next question - or the confirmation question. */
@@ -1851,13 +1925,12 @@ class AssistantViewModel : ViewModel() {
     }
 
     /** "Ja", "speichern", "passt" - or the opposite. */
-    private fun confirmFromText(text: String) {
-        AssistantReferences.correction(text)?.let {
-            if (applyCorrection(null, it)) return
-        }
+    private fun confirmFromText(line: AssistantLine) {
+        val correction = line.answer as? AssistantLine.Answer.Correction
         when {
-            AssistantReferences.confirms(text) -> confirm()
-            AssistantReferences.cancels(text) -> cancel()
+            correction != null -> applyCorrection(null, correction)
+            line.confirms -> confirm()
+            line.cancels -> cancel()
 
             else -> post(
                 AssistantMessage(
@@ -2466,10 +2539,11 @@ class AssistantViewModel : ViewModel() {
          * A short pause before the answer.
          *
          * Not decoration: an answer appearing in the same frame as the question reads as a fault -
-         * the user never sees their own sentence being sent. A quarter of a second later the same
-         * text reads as an answer.
+         * the user never sees their own sentence being sent. A moment later the same text reads as
+         * an answer. It is the least a reading takes, not something added to it (see [atLeast]),
+         * and short enough to feel immediate.
          */
-        const val THINKING_MILLIS = 260L
+        const val THINKING_MILLIS = 150L
 
         /** How long the screen has to itself before the models start learning. */
         const val WARM_UP_MILLIS = 600L

@@ -1,7 +1,9 @@
 package com.nmd.assistantkit.ui
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -162,26 +164,15 @@ fun AssistantScreen(
     // recomposition - and on Dispatchers.IO, because building it may read the host's help texts and
     // resolves every title and keyword of the catalogue. On the main thread that was a
     // frozen first frame. Until it is there the welcome pane stands without its suggestions and the
-    // input waits - the same state the screen has while the ViewModel is not started.
-    val index by produceState<AssistantIndex?>(null, resources.configuration) {
-        value = withContext(Dispatchers.IO) { Assistant.host().buildIndex(resources) }
+    // input waits - the same state the screen has while the ViewModel is not started. Everything
+    // else that asks the disk or another process comes along with it.
+    val equipment by produceState<AssistantEquipment?>(null, context, resources.configuration) {
+        value = withContext(Dispatchers.IO) { AssistantEquipment.of(context, resources) }
     }
-    val canSpeak = remember(context) { AssistantDevice.hasSpeechInput(context) }
+    val index = equipment?.index
 
-    // The store needs a Context and the host's build number: a stored transcript holds resource
-    // ids, and those mean something different after an update (see AssistantHistoryStore).
-    val history = remember(context) {
-        AssistantHistoryStore(context, buildStampOf(context))
-    }
-
-    // What each turn costs, for whoever maintains the app. Counts only, never text - and it
-    // survives an update, because a number means the same thing in every build (unlike a stored
-    // transcript, which is why the history above carries a build stamp and this does not).
-    val usage = remember(context) { AssistantUsageStore(context) }
-    val lessons = remember(context) { AssistantLessonStore(context) }
-
-    LaunchedEffect(index, canSpeak) {
-        index?.let { viewModel.start(it, canSpeak, history, usage, lessons) }
+    LaunchedEffect(equipment) {
+        equipment?.let { viewModel.start(it.index, it.canSpeak, it.history, it.usage, it.lessons) }
     }
 
     // The gesture and the arrow at the top left do the same thing: unwind one step, and only
@@ -864,6 +855,37 @@ private fun AssistantScreenPreview() {
     }
 }
 
+/** What the ViewModel needs of the device and has no Context to get itself. */
+private class AssistantEquipment(
+    val index: AssistantIndex,
+    val canSpeak: Boolean,
+    val history: AssistantHistoryStore,
+    val usage: AssistantUsageStore,
+    val lessons: AssistantLessonStore
+) {
+
+    companion object {
+
+        fun of(context: Context, resources: Resources): AssistantEquipment {
+            val build = buildStampOf(context)
+            return AssistantEquipment(
+                index = Assistant.host().buildIndex(resources),
+                canSpeak = AssistantDevice.hasSpeechInput(context),
+                // The store needs a Context and the host's build number: a stored transcript holds
+                // resource ids, and those mean something different after an update (see
+                // AssistantHistoryStore).
+                history = AssistantHistoryStore(context, build),
+                // What each turn costs, for whoever maintains the app. Counts only, never text -
+                // and it survives an update, because a number means the same thing in every build
+                // (unlike a stored transcript, which is why the history carries a build stamp and
+                // this does not).
+                usage = AssistantUsageStore(context),
+                lessons = AssistantLessonStore(context)
+            )
+        }
+    }
+}
+
 /**
  * The host's build number, as the history's stamp.
  *
@@ -881,6 +903,6 @@ private fun AssistantScreenPreview() {
  * A package the system cannot find at all is not a case that happens in a running app; the zero is
  * there so that the failure is a history that starts empty and not a screen that does not open.
  */
-private fun buildStampOf(context: android.content.Context): Long = runCatching {
+private fun buildStampOf(context: Context): Long = runCatching {
     context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
 }.getOrDefault(0L)

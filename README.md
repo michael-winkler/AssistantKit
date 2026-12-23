@@ -75,6 +75,7 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
 - 🎓 **Learns from your answers** — what you choose when it asks back is remembered on the device, so
   the same sentence is not asked about again. Clearing the history clears that as well.
 - 🗂️ **History** — conversations are kept on the device and can be continued.
+- ⚡ **Quick** — a sentence is read in milliseconds and never on the main thread.
 - 🎨 **Looks like your app** — colors come from your `MaterialTheme`, measures (button height,
   column width) from your design through `AssistantStyle`.
 - 📱 **Phones, tablets and foldables** — one centered column, two columns on wide windows,

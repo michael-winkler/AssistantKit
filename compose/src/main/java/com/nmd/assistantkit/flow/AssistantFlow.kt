@@ -87,6 +87,11 @@ sealed interface AssistantFlowStart {
  * The sequence in the ViewModel is always the same:
  * `prepare()` -> ask -> `parse()` -> remember the value -> `next()` -> ... -> `summary()` ->
  * `submit()`.
+ *
+ * **What reads text is called away from the main thread**: [prefill], [parse] and, while a
+ * correction is looked for, [next]. Reading a sentence is work, and the screen keeps moving
+ * meanwhile. They only compute; whatever touches the interface belongs nowhere in here.
+ * One call follows the other, never two at once.
  */
 interface AssistantFlow {
 
