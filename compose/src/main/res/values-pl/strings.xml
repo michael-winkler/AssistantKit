@@ -80,6 +80,27 @@
     <string name="assistant_thanks_reply">Nie ma za co! Mogę jeszcze w czymś pomóc?</string>
     <string name="assistant_thanks_reply_2">Bardzo proszę! Daj znać, jeśli czegoś potrzebujesz.</string>
     <string name="assistant_thanks_reply_3">Zawsze chętnie!</string>
+    <!-- What a telephone knows by itself: the time, the date, the days until one, the week. -->
+    <string name="assistant_fact_time">Jest %1$s.</string>
+    <string name="assistant_fact_time_in">W %1$s jest %2$s.</string>
+    <string name="assistant_fact_today">Dziś jest %1$s.</string>
+    <string name="assistant_fact_day">To %1$s.</string>
+    <string name="assistant_fact_until_today">To dziś.</string>
+    <string name="assistant_fact_week">Jest %1$d. tydzień roku.</string>
+    <string name="assistant_fact_week_of">Tydzień %1$d, %2$d</string>
+    <string name="assistant_fact_week_short">TYDZ.</string>
+    <plurals name="assistant_fact_days">
+        <item quantity="one">DZIEŃ</item>
+        <item quantity="few">DNI</item>
+        <item quantity="many">DNI</item>
+        <item quantity="other">DNIA</item>
+    </plurals>
+    <plurals name="assistant_fact_until">
+        <item quantity="one">Został %1$d dzień: %2$s.</item>
+        <item quantity="few">Zostały %1$d dni: %2$s.</item>
+        <item quantity="many">Zostało %1$d dni: %2$s.</item>
+        <item quantity="other">Zostało %1$d dnia: %2$s.</item>
+    </plurals>
     <string name="assistant_greeting_reply">Cześć! W czym mogę pomóc?</string>
     <string name="assistant_greeting_reply_name">Cześć %1$s! W czym mogę pomóc?</string>
     <string name="assistant_stop_words">jak,co,gdzie,dlaczego,ja,mi,mnie,moj,mój,moje,moja,moją,moich,moim,mojego,mojej,ten,ta,to,i,lub,ale,prosze,proszę,moge,mogę,musi,jest,sa,są,dla,od,do,na,w,z,sie,się,nie,ze,że,pod,nad</string>

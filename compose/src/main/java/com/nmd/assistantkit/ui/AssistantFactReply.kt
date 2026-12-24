@@ -1,0 +1,119 @@
+package com.nmd.assistantkit.ui
+
+import com.nmd.assistantkit.R
+import com.nmd.assistantkit.core.AssistantFacts
+import com.nmd.assistantkit.core.AssistantFacts.Fact
+import com.nmd.assistantkit.core.AssistantHighlight
+import com.nmd.assistantkit.core.AssistantIcon
+import com.nmd.assistantkit.text.UiText
+import com.nmd.assistantkit.ui.models.AssistantMessage
+import com.nmd.assistantkit.ui.models.AssistantRole
+import com.nmd.assistantkit.ui.models.AssistantTone
+import java.math.BigDecimal
+import java.text.NumberFormat
+import java.time.Clock
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.format.TextStyle
+import java.time.temporal.IsoFields
+import java.time.temporal.TemporalAdjusters
+import java.util.Locale
+
+/**
+ * What a telephone knows by itself ([AssistantFacts]), said the way the language of the app writes it.
+ *
+ * The one value stands on a card of its own, as the balance or the date of a host's answer does. The
+ * sentence says the same: it is what is read aloud, copied and kept in the history.
+ */
+internal object AssistantFactReply {
+
+    /** @param clock the one of the host, whose hour everything else here goes by as well. */
+    fun message(id: Long, fact: Fact, language: String, clock: Clock): AssistantMessage {
+        val locale = Locale.getDefault().takeIf { it.language == language } ?: Locale.forLanguageTag(language)
+        val (text, highlight) = when (fact) {
+            is Fact.Time -> time(fact, LocalDateTime.now(fact.zone?.let(clock::withZone) ?: clock), locale)
+            is Fact.Day -> UiText.StringResource(
+                if (fact.isToday) R.string.assistant_fact_today else R.string.assistant_fact_day, full(fact.date, locale)
+            ) to leaf(fact.date, locale)
+            is Fact.Until -> until(fact, locale)
+            is Fact.Week -> week(fact, LocalDate.now(clock), locale)
+            is Fact.Sum -> sum(fact, locale)
+        }
+        return AssistantMessage(
+            id = id,
+            role = AssistantRole.BOT,
+            text = text,
+            tone = AssistantTone.ANSWER,
+            highlight = highlight,
+            icon = when (fact) {
+                is Fact.Time -> AssistantIcon.CLOCK
+                is Fact.Sum -> AssistantIcon.SUM
+                else -> AssistantIcon.CALENDAR
+            }
+        )
+    }
+
+    private fun time(fact: Fact.Time, now: LocalDateTime, locale: Locale): Pair<UiText, AssistantHighlight> {
+        val time = now.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
+        // Elsewhere it may be another day already.
+        val day = said(full(now.toLocalDate(), locale))
+        return if (fact.place == null) UiText.StringResource(R.string.assistant_fact_time, time) to AssistantHighlight(said(time), day)
+        else UiText.StringResource(R.string.assistant_fact_time_in, fact.place, time) to AssistantHighlight(said(time), said(fact.place), subtitle = day)
+    }
+
+    /** A leaf of a calendar: the month over the day, and the weekday beside it. */
+    private fun leaf(date: LocalDate, locale: Locale) = AssistantHighlight(
+        lead = said(date.dayOfMonth.toString()),
+        caption = said(date.format(DateTimeFormatter.ofPattern("LLL", locale)).uppercase(locale)),
+        title = said(date.dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }),
+        subtitle = UiText.StringResource(R.string.assistant_fact_week_of, date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR), date.year)
+    )
+
+    private fun until(fact: Fact.Until, locale: Locale): Pair<UiText, AssistantHighlight> =
+        if (fact.days == 0) UiText.StringResource(R.string.assistant_fact_until_today) to leaf(fact.date, locale)
+        else UiText.PluralResource(R.plurals.assistant_fact_until, fact.days, fact.days, full(fact.date, locale)) to AssistantHighlight(
+            lead = said(NumberFormat.getIntegerInstance(locale).format(fact.days)),
+            caption = UiText.PluralResource(R.plurals.assistant_fact_days, fact.days),
+            title = said(full(fact.date, locale))
+        )
+
+    private fun week(fact: Fact.Week, today: LocalDate, locale: Locale): Pair<UiText, AssistantHighlight> {
+        val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        val short = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+        return UiText.StringResource(R.string.assistant_fact_week, fact.number) to AssistantHighlight(
+            lead = said(fact.number.toString()),
+            caption = UiText.StringResource(R.string.assistant_fact_week_short),
+            title = said(monday.format(short) + " – " + monday.plusDays(LAST_DAY).format(short))
+        )
+    }
+
+    /** "17 × 23 = 391", and "10 ÷ 3 ≈ 3,3333" where the decimals go on. */
+    private fun sum(sum: Fact.Sum, locale: Locale): Pair<UiText, AssistantHighlight> {
+        val numbers = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = MOST_DECIMALS }
+        val asked = sum.said.joinToString("") { part ->
+            when (part) {
+                is BigDecimal -> numbers.format(part)
+                // Fifteen percent of eighty.
+                PERCENT -> " % × "
+                AssistantFacts.ROOT_SIGN, POWER -> part.toString()
+                else -> " $part "
+            }
+        }
+        val result = numbers.format(sum.result)
+        val sign = if (sum.isExact) "=" else "≈"
+        return said("$asked $sign $result") to AssistantHighlight(lead = said(if (sum.isExact) result else "$sign $result"), title = said(asked))
+    }
+
+    private fun full(date: LocalDate, locale: Locale): String =
+        date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+
+    private fun said(text: String): UiText = UiText.DynamicString(text)
+
+    private const val LAST_DAY = 6L
+    private const val PERCENT = '%'
+    private const val POWER = '^'
+    private const val MOST_DECIMALS = 6
+}

@@ -80,6 +80,23 @@
     <string name="assistant_thanks_reply">You are welcome! Anything else I can do for you?</string>
     <string name="assistant_thanks_reply_2">My pleasure! Let me know if you need anything else.</string>
     <string name="assistant_thanks_reply_3">Any time!</string>
+    <!-- What a telephone knows by itself: the time, the date, the days until one, the week. -->
+    <string name="assistant_fact_time">It is %1$s.</string>
+    <string name="assistant_fact_time_in">In %1$s it is %2$s.</string>
+    <string name="assistant_fact_today">Today is %1$s.</string>
+    <string name="assistant_fact_day">That is %1$s.</string>
+    <string name="assistant_fact_until_today">That is today.</string>
+    <string name="assistant_fact_week">It is week %1$d of the year.</string>
+    <string name="assistant_fact_week_of">Week %1$d of %2$d</string>
+    <string name="assistant_fact_week_short">WEEK</string>
+    <plurals name="assistant_fact_days">
+        <item quantity="one">DAY</item>
+        <item quantity="other">DAYS</item>
+    </plurals>
+    <plurals name="assistant_fact_until">
+        <item quantity="one">%1$d day to go: %2$s.</item>
+        <item quantity="other">%1$d days to go: %2$s.</item>
+    </plurals>
     <string name="assistant_greeting_reply">Hi! What can I help you with?</string>
     <string name="assistant_greeting_reply_name">Hi %1$s! What can I help you with?</string>
     <string name="assistant_stop_words">how,what,where,why,i,you,me,my,the,a,an,and,or,but,please,can,must,should,will,is,are,have,has,for,from,to,on,in,at,it,with,that,not,do,does,under,over,about</string>

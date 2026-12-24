@@ -167,6 +167,13 @@ class AssistantConversationTest {
         assertTrue("written after all", host.done.isEmpty())
     }
 
+    @Test
+    fun aFactStandsOnACard() = runBlocking {
+        say("Was sind 15 Prozent von 80")
+        assertEquals(UiText.DynamicString("12"), last().highlight?.lead)
+        assertTrue("the host was asked for it", host.done.isEmpty())
+    }
+
     /** "Nicht gemeint?": what was meant instead is done, and known the next time. */
     @Test
     fun whatWasNotMeantIsAskedForAndLearnt() = runBlocking {
@@ -191,6 +198,19 @@ class AssistantConversationTest {
         say(sentence)
         assertEquals("not forgotten", CorpusCatalog.NOTE_COUNT, host.done.last().first)
         assertEquals(2, host.done.size)
+    }
+
+    /** What a sentence means to the person goes before what everybody means by it. */
+    @Test
+    fun evenAFactMayBeMeantOtherwise() = runBlocking {
+        val sentence = "Welcher Tag ist heute"
+        say(sentence)
+        assertTrue(last().highlight != null)
+        notMeant()
+        val meant = last().chips.firstNotNullOf { (it.action as? AssistantChipAction.StartSkill)?.skillId }
+        tap(meant)
+        say(sentence)
+        assertEquals("told the date again", null, last().highlight)
     }
 
     @Test

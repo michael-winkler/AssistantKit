@@ -80,6 +80,23 @@
     <string name="assistant_thanks_reply">Gern geschehen! Kann ich noch etwas für dich tun?</string>
     <string name="assistant_thanks_reply_2">Sehr gern! Sag Bescheid, wenn du noch etwas brauchst.</string>
     <string name="assistant_thanks_reply_3">Immer gern!</string>
+    <!-- Was ein Telefon von sich aus weiss: Uhrzeit, Datum, Tage bis zu einem Tag, Kalenderwoche. -->
+    <string name="assistant_fact_time">Es ist %1$s Uhr.</string>
+    <string name="assistant_fact_time_in">In %1$s ist es %2$s Uhr.</string>
+    <string name="assistant_fact_today">Heute ist %1$s.</string>
+    <string name="assistant_fact_day">Das ist %1$s.</string>
+    <string name="assistant_fact_until_today">Das ist heute.</string>
+    <string name="assistant_fact_week">Wir haben Kalenderwoche %1$d.</string>
+    <string name="assistant_fact_week_of">Kalenderwoche %1$d, %2$d</string>
+    <string name="assistant_fact_week_short">KW</string>
+    <plurals name="assistant_fact_days">
+        <item quantity="one">TAG</item>
+        <item quantity="other">TAGE</item>
+    </plurals>
+    <plurals name="assistant_fact_until">
+        <item quantity="one">Noch %1$d Tag: %2$s.</item>
+        <item quantity="other">Noch %1$d Tage: %2$s.</item>
+    </plurals>
     <string name="assistant_greeting_reply">Hallo! Wobei kann ich dir helfen?</string>
     <string name="assistant_greeting_reply_name">Hallo %1$s! Wobei kann ich dir helfen?</string>
     <string name="assistant_stop_words">wie,was,wo,warum,wieso,weshalb,ich,du,mir,mich,dir,der,die,das,den,dem,ein,eine,einen,einem,und,oder,aber,bitte,mal,noch,mein,meine,meinen,kann,muss,soll,will,ist,sind,habe,hat,fuer,von,zu,zum,zur,auf,in,im,am,an,es,sich,man,mit,bei,dass,nicht,denn,bin,werden,wird,unter,ueber,über</string>

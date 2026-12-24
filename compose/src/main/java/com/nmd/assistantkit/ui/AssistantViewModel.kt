@@ -15,6 +15,7 @@ import com.nmd.assistantkit.core.AssistantDialogueTurn
 import com.nmd.assistantkit.core.AssistantDictation
 import com.nmd.assistantkit.core.AssistantDoubt
 import com.nmd.assistantkit.core.AssistantEngine
+import com.nmd.assistantkit.core.AssistantFacts
 import com.nmd.assistantkit.core.AssistantHistoryStore
 import com.nmd.assistantkit.core.AssistantIcon
 import com.nmd.assistantkit.core.AssistantIndex
@@ -1411,6 +1412,10 @@ class AssistantViewModel : ViewModel() {
             withContext(Dispatchers.Default) {
                 AssistantEngine.smallTalk(text, index)?.let { return@withContext Heard(smallTalk = it) }
                 remembering?.join()
+                // Whoever once said what a sentence means is not told the date instead.
+                if (lessons.same(text, Assistant.today()) == null) {
+                    AssistantFacts.of(text, index, Assistant.today())?.let { return@withContext Heard(fact = it) }
+                }
                 val turn = AssistantDialogue.interpret(
                     context = said,
                     query = text,
@@ -1440,6 +1445,13 @@ class AssistantViewModel : ViewModel() {
 
         if (found.smallTalk != null) {
             if (found.smallTalk == AssistantSmallTalk.GREETING) greet() else answerSmallTalk(found.smallTalk)
+            return
+        }
+        // Like small talk it interrupts nothing: what was spoken of before still is.
+        if (found.fact != null) {
+            misses = 0
+            heard = AssistantHeard(text, skillId = "")
+            post(AssistantFactReply.message(nextId++, found.fact, index.language, Assistant.clock()))
             return
         }
         choice = null
@@ -1580,9 +1592,10 @@ class AssistantViewModel : ViewModel() {
         }
     }
 
-    /** What [understand] found in a sentence: a greeting, or what it asks for. */
+    /** What [understand] found in a sentence: a greeting, a question for the time, or what it asks for. */
     private class Heard(
         val smallTalk: AssistantSmallTalk? = null,
+        val fact: AssistantFacts.Fact? = null,
         val turn: AssistantDialogueTurn? = null,
         val needsTopic: Boolean = false
     )

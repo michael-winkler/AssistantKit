@@ -80,6 +80,27 @@
     <string name="assistant_thanks_reply">Rádo se stalo! Můžu pro tebe udělat ještě něco?</string>
     <string name="assistant_thanks_reply_2">Moc rádo! Dej vědět, kdybys ještě něco potřeboval.</string>
     <string name="assistant_thanks_reply_3">Kdykoli rádo!</string>
+    <!-- What a telephone knows by itself: the time, the date, the days until one, the week. -->
+    <string name="assistant_fact_time">Je %1$s.</string>
+    <string name="assistant_fact_time_in">V %1$s je %2$s.</string>
+    <string name="assistant_fact_today">Dnes je %1$s.</string>
+    <string name="assistant_fact_day">To je %1$s.</string>
+    <string name="assistant_fact_until_today">To je dnes.</string>
+    <string name="assistant_fact_week">Je %1$d. týden v roce.</string>
+    <string name="assistant_fact_week_of">%1$d. týden, %2$d</string>
+    <string name="assistant_fact_week_short">TÝDEN</string>
+    <plurals name="assistant_fact_days">
+        <item quantity="one">DEN</item>
+        <item quantity="few">DNY</item>
+        <item quantity="many">DNE</item>
+        <item quantity="other">DNÍ</item>
+    </plurals>
+    <plurals name="assistant_fact_until">
+        <item quantity="one">Zbývá %1$d den: %2$s.</item>
+        <item quantity="few">Zbývají %1$d dny: %2$s.</item>
+        <item quantity="many">Zbývá %1$d dne: %2$s.</item>
+        <item quantity="other">Zbývá %1$d dní: %2$s.</item>
+    </plurals>
     <string name="assistant_greeting_reply">Ahoj! S čím ti můžu pomoct?</string>
     <string name="assistant_greeting_reply_name">Ahoj %1$s! S čím ti můžu pomoct?</string>
     <string name="assistant_stop_words">jak,co,kde,proc,proč,ja,já,mi,me,mě,muj,můj,moje,moji,mojí,mou,mých,mým,mého,ten,ta,to,a,nebo,ale,prosim,prosím,muze,může,musi,musí,ma,má,je,jsou,pro,od,do,na,v,se,s,ne,že,ze,pod,nad</string>

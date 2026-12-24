@@ -3,6 +3,9 @@ package com.nmd.assistantkit.core
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.WavingHand
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -31,7 +34,8 @@ enum class AssistantAbility {
  * **The app brings its own.** The module knows no subject - not working time, not a pallet, not a
  * ticket. Every app wears the symbols of its own modules, so it hands them in here, with the skills
  * of its catalogue and the details of its answers. Only what the conversation itself says stands in
- * the module: [HELP] for an answer that leads on, [GREETING] for a greeting, [SEARCH] for a search.
+ * the module: [HELP] for an answer that leads on, [GREETING] for a greeting, [SEARCH] for a search -
+ * and a clock, a calendar and a calculator for what it answers by itself (see [AssistantFacts]).
  *
  * @property key A stable name. The history stores it and finds the icon again by it (see
  * [Assistant.icon]); two icons of one key are one and the same icon.
@@ -56,8 +60,13 @@ class AssistantIcon(val key: String, val vector: ImageVector) {
         /** The answer to a greeting - a waving hand, not the question mark of "not understood". */
         val GREETING = AssistantIcon("GREETING", Icons.Outlined.WavingHand)
 
+        /** What a telephone knows by itself: the time, a day, a sum (see [AssistantFacts]). */
+        internal val CLOCK = AssistantIcon("FACT_TIME", Icons.Outlined.Schedule)
+        internal val CALENDAR = AssistantIcon("FACT_DAY", Icons.Outlined.CalendarToday)
+        internal val SUM = AssistantIcon("FACT_SUM", Icons.Outlined.Calculate)
+
         /** The module's own icons - everything else comes from the app ([AssistantHost.icons]). */
-        val entries: List<AssistantIcon> = listOf(HELP, SEARCH, GREETING)
+        val entries: List<AssistantIcon> = listOf(HELP, SEARCH, GREETING, CLOCK, CALENDAR, SUM)
     }
 }
 

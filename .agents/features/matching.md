@@ -107,6 +107,13 @@
    - `AssistantRequests.orderBehindReason`: "Ich bin gleich im Kino, mach das Handy leise" is the order
      at its end - without the comma as well, which a recogniser leaves out.
 
+## What a phone knows by itself
+- `AssistantFacts`: the time (also in large cities), the date, the days until a day, the week, sums.
+  Every word of the question has to be known for it: one too many, and the sentence is read like any
+  other. A skill of the app whose keywords ask for the same thing goes first, and so does a lesson.
+- `AssistantBigNumbers` reads numbers of any size in words, `AssistantNamedDays` the holidays that
+  move and those that do not; `AssistantFactReply` words the answer as a card.
+
 ## Taken back in the same breath
 - `AssistantSelfCorrection.settled` runs before anything else reads the sentence: "Dienstag, nein,
   Mittwoch" is Wednesday, "Milch, ich meine Hafermilch" oat milk, an "äh" is gone. Only a value by one
