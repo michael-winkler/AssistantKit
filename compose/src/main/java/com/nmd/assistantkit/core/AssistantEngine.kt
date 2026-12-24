@@ -194,6 +194,7 @@ data class AssistantIndex(
         scopeModel
         outsideMeanings
         subjects
+        helpRanker
     }
 
     /** Without an index nothing can be matched - the screen is then still building it. */

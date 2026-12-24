@@ -213,6 +213,16 @@ class AssistantMainThreadTest {
         assertEquals(said.map { it.role }, now.lines.map { it.role })
     }
 
+    /** Turned, or back from another screen, it has a new index - and the next sentence does not wait for that one. */
+    @Test
+    fun everyIndexIsLearntAheadOfTime() = runBlocking {
+        val viewModel = open()
+        val another = INDEX.copy()
+        val learnt = AssistantIndex::class.java.getDeclaredField("subjects\$delegate").apply { isAccessible = true }.get(another) as Lazy<*>
+        viewModel.onMain { start(another, canSpeak = false, history = AssistantHistoryStore(context)) }
+        withTimeout(TIMEOUT) { while (!learnt.isInitialized()) delay(20) }
+    }
+
     /** Said twice before the first was read, it is said once. */
     @Test
     fun aSecondTapInBetweenDoesNothing() = runBlocking {

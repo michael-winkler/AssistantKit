@@ -177,6 +177,10 @@ class AssistantViewModel : ViewModel() {
      */
     private val waiting = ArrayDeque<Pair<AssistantSkill, String>>()
 
+    /** The index that is learnt already, or being learnt - see [warmUp]. */
+    private var warmed: AssistantIndex? = null
+    private var warming: Job? = null
+
     /** The question the person may still answer by a choice - see [learn]. */
     private var choice: Choice? = null
 
@@ -298,19 +302,13 @@ class AssistantViewModel : ViewModel() {
             )
         }
 
+        warmUp(index)
         if (isStarted || !index.isReady) return
         isStarted = true
 
         _state.update { it.copy(starters = starterSuggestions()) }
         updateHistory()
         if (lessons != null) remember { lessons.read() }
-
-        // The models learn while the welcome pane is read and the first sentence is typed or spoken,
-        // instead of after it. A moment later, so that the screen has moved in by then.
-        viewModelScope.launch(Dispatchers.Default) {
-            delay(WARM_UP_MILLIS.milliseconds)
-            index.warmUp()
-        }
 
         // Kept as it goes on, not when it is put away: an app the system closes says no goodbye.
         viewModelScope.launch {
@@ -326,6 +324,22 @@ class AssistantViewModel : ViewModel() {
             AssistantLeftConversation.left.collect { left ->
                 if (left != null && _state.value.messages.isEmpty()) resumeLeftConversation()
             }
+        }
+    }
+
+    /**
+     * The models learn while the welcome pane is read and the first sentence is typed or spoken, instead of
+     * after it. A moment later, so that the screen has moved in by then.
+     *
+     * Every index anew: the screen brings another one when it comes back, is turned or speaks another language.
+     */
+    private fun warmUp(index: AssistantIndex) {
+        if (!index.isReady || index === warmed) return
+        warmed = index
+        warming?.cancel()
+        warming = viewModelScope.launch(Dispatchers.Default) {
+            delay(WARM_UP_MILLIS.milliseconds)
+            index.warmUp()
         }
     }
 
