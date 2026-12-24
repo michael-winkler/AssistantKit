@@ -45,6 +45,25 @@ object AssistantContents {
         return reading.quoted() ?: reading.behindColon() ?: reading.told() ?: if (reading.isOnlyAddressed) null else reading.leftOver()
     }
 
+    /**
+     * What an answer says besides a day and a time: the "Zahnarzt" of "morgen um neun, Zahnarzt". `null`
+     * where the rest is only how the day was said - "ich denke am Freitag", "Friday would be good".
+     */
+    internal fun besides(answer: String, today: LocalDate): String? = (clause(answer, today) ?: Reading(answer, keepsDates = false, today).besides())
+        ?.trim { it.isWhitespace() || it in EDGES }?.takeIf { it.count(Char::isLetter) > 1 }?.replaceFirstChar { it.titlecase() }
+
+    /**
+     * An answer that begins in the middle of its sentence, the way it would be written: "dass ich später
+     * komme", to the question what to write, is "ich komme später". `null` for any other.
+     */
+    internal fun clause(answer: String, today: LocalDate): String? {
+        val said = answer.trim { it.isWhitespace() || it in EDGES }
+        val first = said.substringBefore(' ')
+        if (first == said || AssistantEngine.normalize(first).trim() !in SAID_AS_CLAUSE) return null
+        return AssistantClause.asSaid(said.substringAfter(' ').trim(), today).replaceFirstChar { it.titlecase() }
+    }
+    private val SAID_AS_CLAUSE = setOf("dass", "that", "ze")
+
     /** Whether one of [words] says that something is to be kept: "erinnere", "write", "zapisz". */
     internal fun keeps(words: List<String>): Boolean =
         words.any { word -> KEEPING.any(word::startsWith) || word in KEEPING_EXACT }
@@ -131,6 +150,26 @@ object AssistantContents {
         /** A day or a time was taken off. */
         private var isDated = false
 
+        fun besides(): String? {
+            val left = mutableListOf<Word>()
+            var at = 0
+            while (at <= last) {
+                val behind = behindDate(at)
+                if (behind > at) at = behind else left += words[at++]
+            }
+            val said = left.dropWhile { it.isLoose() }.dropLastWhile { it.isLoose() || it.plain in ROUGHLY }
+            // "An hour and a half": what is counted in time says when or how long, whatever else it says.
+            val isTimed = said.any { it.plain in UNITS } || said.all { AssistantTimes.isHour(it.plain) || AssistantNumbers.of(it.plain) != null }
+            if (said.isEmpty() || isTimed || said.any { it.plain in HEDGES } || said.all { isFiller(it.plain) }) return null
+            val isWhole = said.last().range.last - said.first().range.first < said.sumOf { it.range.last - it.range.first + 2 }
+            return if (isWhole) sentence.substring(said.first().range.first, said.last().range.last + 1)
+            else said.joinToString(" ") { sentence.substring(it.range) }
+        }
+
+        /** A word that only leads to what is said or follows it: "beim Friseur", "..., bitte". */
+        private fun Word.isLoose() = plain in LEADING || plain in TAILS || plain in ARTICLES || plain in MARKS || plain in DATE_LINKS ||
+            plain in OPENERS || plain in FILLERS && plain !in HEDGES
+
         fun quoted(): String? = QUOTED.find(sentence)?.groupValues?.get(1)?.takeIf { asksToKeep(words) }
 
         /** "Notiz: Milch kaufen" - a colon says outright where the text begins. "8:30" is none. */
@@ -210,7 +249,7 @@ object AssistantContents {
             var isClause = takeMark()
             takeRequestBehind()
             // "Schedule the workshop for Friday", "Put dinner in for tonight": the day says where.
-            if (!isRequest && isPlanned && last >= first && words[last].plain !in AWAY) {
+            if (!isRequest && (isPlanned || isPut) && last >= first && words[last].plain !in AWAY) {
                 trimDates()
                 isRequest = isDated
                 // "... in the calendar for Friday".
@@ -270,6 +309,7 @@ object AssistantContents {
                         isPlanned = word in PLANNING
                     }
                     isStarted && word in MAKING -> Unit
+                    isStarted && isMade(first) -> isRequest = true
                     !isStarted && word.split(' ').all { it in OPENERS || it in FILLERS } ->
                         isOwn = isOwn || word.split(' ').any { it in OWN }
                     !isFiller(word) -> break
@@ -278,6 +318,13 @@ object AssistantContents {
             }
             isLed = isRequest || isPut
         }
+
+        /**
+         * "Trag einen Termin ein" is about nothing yet, and "Add an appointment tomorrow, dentist" about
+         * the dentist. "Trag den Termin mit Peter ein" says itself what it is.
+         */
+        private fun isMade(at: Int): Boolean = words[at].plain in MADE &&
+            (at == last || words[at + 1].plain in PARTICLES || behindDate(at + 1) > at + 1 || words[at + 1].plain !in OF_MADE)
 
         /** Takes "jeden Montag um 8" off the front. */
         private fun takeEvery(): Boolean {
@@ -395,7 +442,7 @@ object AssistantContents {
         /** Whether what is left says something. "Notier das", "Merk dir folgendes" do not yet. */
         private fun isContent(): Boolean {
             val left = (first..last).map { words[it].plain }
-            if (left.all { isFiller(it) || it in OPENERS || it in MARKS || it in VAGUE || it in LEFTOVERS }) return false
+            if (left.all { isFiller(it) || it in OPENERS || it in MARKS || it in VAGUE || it in LEFTOVERS || it in HEDGES }) return false
             // A second "note" in what is left means the sentence was no "note, and here it is".
             if (!isMarked && left.any { it in THINGS }) return false
             // With the request at the end the front may be anything: "Gib mir morgen eine ...".
@@ -570,6 +617,14 @@ object AssistantContents {
             "zadan znac poznamku poznamka poznamky poznamek poznamkach pripominku pripominka upominku ukol ukolu " +
             "ukoly vedet"
     ) + "to do" + "to dos"
+
+    /** What is made as well, and is the content where more is said of it: "Termin beim Zahnarzt". */
+    private val MADE = words(
+        "termin nachricht appointment event message spotkanie wizyte wydarzenie wiadomosc schuzku udalost zpravu"
+    )
+    private val OF_MADE = words(
+        "mit bei beim zum zur fuer wegen von vom im in am an ans bezueglich with at for about to on of z ze u w we na do o s se v ve k ke"
+    )
     private val LISTS = setOf("list", "liste", "listy", "liscie", "seznam", "seznamu")
 
     /** Where an appointment is put: "in den Kalender", "to my calendar", "do kalendarza". */
@@ -638,6 +693,20 @@ object AssistantContents {
 
     /** What stands before the verb or the thing at the end: "zu erinnern", "meinen Notizen". */
     private val BEFORE_REQUEST = words("zu nicht mein meine meinen meiner")
+
+    /** What leads from the day to the thing: "am Freitag und zwar beim Friseur". */
+    private val LEADING = words("so und zwar beim bei zum zur zwecks thema and it s its at with u do i to a je")
+
+    /** Behind a time it says that it is not meant to the minute: "so um halb sechs rum". */
+    private val ROUGHLY = words("rum herum ish or so")
+
+    /** Who says this says how sure they are of the day, and not what it is about. */
+    private val HEDGES = words(
+        "ich denke denk glaube glaub schaetze waere wuerde gut passt geht ginge kann koennte vielleicht eventuell etwa ungefaehr circa besten egal weiss " +
+            "keine ahnung sagen sag erst schon nur wir das ist wohl nehmen nimm lieber eher mir oder wenn moeglich spaetestens irgendwann " +
+            "i think guess maybe perhaps probably would be good works fine best suits about roughly let say don know not sure if possible or " +
+            "mysle chyba moze bedzie dobrze pasuje najlepiej nie wiem lub albo myslim asi mozna bude dobre nejlepe nevim nebo hodi"
+    )
 
     /** Politeness and leftovers at the end. */
     private val TAILS = words("bitte danke please thanks prosze prosim mal werden dziekuje diky und and")

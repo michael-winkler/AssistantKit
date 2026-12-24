@@ -185,4 +185,20 @@ class AssistantContentsTest {
         listOf("Gib mir morgen Bescheid", "Let me know at five", "Schreib auf, dass Sabine kommt", "Schreib Milch auf die Liste")
             .forEach { assertEquals(it, null, AssistantContents.tellsAnother(it, today)) }
     }
+
+    /** What was only asked for has no content yet: it is what the operation asks next. */
+    @Test
+    fun `a new entry is about nothing yet`() {
+        listOf("Trag einen Termin ein", "Trag morgen einen Termin ein").forEach { assertEquals(it, null, AssistantContents.asked(it, today = today)) }
+        assertEquals("dentist", AssistantContents.asked("Add dentist tomorrow at nine", today = today))
+    }
+
+    @Test
+    fun `an answer is more than the way its day was said`() {
+        fun besides(answer: String) = AssistantContents.besides(answer, today)
+        assertEquals("Zahnarzt", besides("morgen um neun, Zahnarzt"))
+        assertEquals("Friseur", besides("am Freitag um drei beim Friseur"))
+        assertEquals("Ich komme später", besides("dass ich später komme"))
+        listOf("ich denke am Freitag", "so gegen elf", "Friday would be good", "in anderthalb Stunden", "acht").forEach { assertEquals(it, null, besides(it)) }
+    }
 }
