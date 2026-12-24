@@ -268,6 +268,19 @@ class ReminderCreateFlow : AssistantFlow {
 Slot kinds: `DATE` and `TIME` (with pickers), `CHOICE` (chips, optionally `searchable` in a
 sheet), `TEXT` and `NUMBER`. Every row of the summary can be edited before saving.
 
+**What comes back.** "Every other Monday at eight" names a day as well, and a flow that only asks
+`AssistantDates` writes down one Monday. `AssistantRepeats` reads how often:
+
+```kotlin
+val repeat = AssistantRepeats.of(text)               // repeat?.rule == "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO"
+val day = AssistantRepeats.first(text)               // the first of them
+val rest = AssistantRepeats.without(text)            // what is left for the time and the text
+```
+
+Put what was said (`repeat.said`) into a slot of its own and a row into the summary. The flow need not
+ask for it - `next` never returns that step - but it can be changed there once `stepFor(slot, values)`
+returns the step for it.
+
 ---
 
 ## Match your design

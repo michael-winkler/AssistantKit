@@ -10,6 +10,7 @@ import com.nmd.assistantkit.core.AssistantDates
 import com.nmd.assistantkit.core.AssistantHost
 import com.nmd.assistantkit.core.AssistantIndex
 import com.nmd.assistantkit.core.AssistantJobResult
+import com.nmd.assistantkit.core.AssistantRepeats
 import com.nmd.assistantkit.core.AssistantSkill
 import com.nmd.assistantkit.core.AssistantTimes
 import com.nmd.assistantkit.corpus.CorpusCatalog
@@ -135,6 +136,29 @@ class AssistantOperationTalkTest {
         }
     }
 
+    /** How often something comes back is no question of its own, and changes with the day that is said. */
+    @Test
+    fun howOftenItComesBackIsHeardWhereverItIsSaid() {
+        talk("de", "Trag jeden Montag um acht Müll rausbringen ein") gives "2026-03-16 08:00 Müll rausbringen, jeden Montag"
+        talk("de", "Trag jeden Montag um acht Müll rausbringen ein", "nein, jeden Dienstag") gives
+            "2026-03-17 08:00 Müll rausbringen, jeden Dienstag"
+        talk("de", "Neuer Termin", "alle zwei Wochen am Freitag um zehn") gives "2026-03-13 10:00 -, alle zwei Wochen am Freitag"
+        talk("de", DENTIST, "jeden Monat") gives "2026-03-12 09:00 Zahnarzt, jeden Monat"
+        talk("en", "New appointment", "every Saturday at nine", "yoga") gives "2026-03-14 09:00 yoga, every Saturday"
+        talk("de", DENTIST, "am Freitag") gives "2026-03-13 09:00 Zahnarzt"
+    }
+
+    /** What nobody asked for can be changed by a tap like everything else. */
+    @Test
+    fun whatWasNeverAskedForIsAskedAboutByATap() = runBlocking {
+        talk("de", "Trag jeden Montag um acht Müll rausbringen ein")
+        withContext(main) { viewModel.onSummaryRowClick(OFTEN) }
+        assertEquals(OFTEN, openQuestion())
+        say("alle zwei Wochen")
+        assertTrue(summaryOnScreen())
+        assertEquals("alle zwei Wochen", values()[OFTEN])
+    }
+
     private infix fun Unit.gives(expected: String) = assertEquals(said, expected, host.written(values()))
 
     private var said = ""
@@ -152,7 +176,7 @@ class AssistantOperationTalkTest {
         }
     }
 
-    private fun say(line: String) = runBlocking {
+    private fun say(line: String) = runBlocking<Unit> {
         val before = viewModel.state.value.messages.size
         withContext(main) {
             viewModel.onInputChange(line)
@@ -183,7 +207,7 @@ class AssistantOperationTalkTest {
         val sent = mutableListOf<String>()
         val jobs = mutableListOf<String>()
 
-        fun written(values: Map<String, String>) = SLOTS.joinToString(" ") { values[it] ?: "-" }
+        fun written(values: Map<String, String>) = SLOTS.joinToString(" ") { values[it] ?: "-" } + values[OFTEN]?.let { ", $it" }.orEmpty()
 
         override val clock: Clock = Clock.fixed(LocalDateTime.of(2026, 3, 11, 10, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC)
         override val catalog = object : AssistantCatalogSource {
@@ -201,14 +225,17 @@ class AssistantOperationTalkTest {
             override val job = job
             override suspend fun prepare() = AssistantFlowStart.Ready(UiText.DynamicString("!"), step(SLOTS.first()))
             override fun next(values: Map<String, String>) = SLOTS.firstOrNull { it !in values }?.let(::step)
+            override fun stepFor(slot: String, values: Map<String, String>) = step(slot)
             override fun prefill(text: String): Map<String, String> = listOfNotNull(
-                AssistantDates.day(text)?.let { "date" to it.toString() },
+                (AssistantRepeats.first(text) ?: AssistantDates.day(text))?.let { "date" to it.toString() },
                 AssistantTimes.time(text)?.let { "time" to it },
-                AssistantContents.text(text)?.let { "text" to it }
+                AssistantRepeats.of(text)?.let { OFTEN to it.said },
+                AssistantContents.text(AssistantRepeats.without(text))?.let { "text" to it }
             ).toMap()
 
             override fun parse(step: AssistantStep, input: String): String? = when (step.kind) {
-                AssistantSlotKind.DATE -> AssistantDates.day(input)?.toString()
+                AssistantSlotKind.CHOICE -> AssistantRepeats.of(input)?.said
+                AssistantSlotKind.DATE -> (AssistantRepeats.first(input) ?: AssistantDates.day(input))?.toString()
                 AssistantSlotKind.TIME -> AssistantTimes.time(input)
                 else -> input.trim().ifBlank { null }
             }
@@ -228,6 +255,7 @@ class AssistantOperationTalkTest {
             when (slot) {
                 "date" -> AssistantSlotKind.DATE
                 "time" -> AssistantSlotKind.TIME
+                OFTEN -> AssistantSlotKind.CHOICE
                 else -> AssistantSlotKind.TEXT
             }
         )
@@ -239,6 +267,7 @@ class AssistantOperationTalkTest {
         const val TICK = 10L
         const val QUIET = 12
         val SLOTS = listOf("date", "time", "text")
+        const val OFTEN = "often"
         val YES = mapOf("de" to "ja", "en" to "yes")
     }
 }

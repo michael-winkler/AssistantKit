@@ -156,6 +156,17 @@ interface AssistantFlow {
     fun next(values: Map<String, String>): AssistantStep?
 
     /**
+     * The question for one value that was given before - to ask it again, and to read what is to stand
+     * there instead.
+     *
+     * That is the one [next] asks when only this value is missing. An operation answers it itself for
+     * what it never asks for on its own: "every Monday" stands in the summary only where somebody said
+     * it, and is to be changed there like everything else.
+     */
+    fun stepFor(slot: String, values: Map<String, String>): AssistantStep? =
+        next(values - slot)?.takeIf { it.slot == slot }
+
+    /**
      * The last step before the summary.
      *
      * Here an operation fetches something the user should read **before** confirming - how many

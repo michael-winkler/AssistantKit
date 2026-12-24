@@ -12,8 +12,6 @@ internal object AssistantFlowCorrection {
     ): Pair<AssistantStep, String>? = answered.asReversed()
         .filter { it != current?.slot }
         .firstNotNullOfOrNull { slot ->
-            val probe = values - slot
-            val step = flow.next(probe)?.takeIf { it.slot == slot }
-            step?.let { flow.parse(it, text)?.let { value -> it to value } }
+            flow.stepFor(slot, values)?.let { flow.parse(it, text)?.let { value -> it to value } }
         }
 }

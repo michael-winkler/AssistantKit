@@ -1079,7 +1079,7 @@ class AssistantViewModel : ViewModel() {
         answered.remove(slot)
         awaitingConfirm = false
 
-        running.next(values)?.let { ask(it) }
+        (running.stepFor(slot, values) ?: running.next(values))?.let { ask(it) }
     }
 
     /** An entry from the choice with a search. */
@@ -1221,7 +1221,7 @@ class AssistantViewModel : ViewModel() {
     /** The answers given so far by the kind of their question, for another operation that asks the same. */
     private fun carried(running: AssistantFlow, values: Map<String, String>, answered: List<String>): List<Pair<AssistantSlotKind, String>> =
         answered.mapNotNull { slot ->
-            running.next(values - slot)?.takeIf { it.slot == slot }?.let { it.kind to values.getValue(slot) }
+            running.stepFor(slot, values)?.let { it.kind to values.getValue(slot) }
         }
 
     /** Resolve against what is on screen before an isolated word reaches the global matcher. */
@@ -2025,6 +2025,8 @@ class AssistantViewModel : ViewModel() {
         _state.update { it.copy(isAnswering = true) }
 
         val total = flow?.stepCount ?: 0
+        // What somebody said without being asked - how often it comes back - was no question.
+        val asked = flow?.let { running -> values.keys.count { running.next(values - it)?.slot == it } } ?: 0
 
         post(
             AssistantMessage(
@@ -2033,7 +2035,7 @@ class AssistantViewModel : ViewModel() {
                 text = next.question,
                 chips = stepChips(next),
                 progress = if (total > 0) {
-                    AssistantProgress(current = values.size + 1, total = total)
+                    AssistantProgress(current = asked + 1, total = total)
                 } else {
                     null
                 }
@@ -2140,7 +2142,11 @@ class AssistantViewModel : ViewModel() {
      */
     private fun applyCorrection(current: AssistantStep?, correction: AssistantLine.Answer.Correction) {
         val running = flow ?: return
-        correction.changes.forEach { (step, value) -> values[step.slot] = value }
+        correction.changes.forEach { (step, value) ->
+            values[step.slot] = value
+            // How often it comes back may never have been asked for, and stands there from now on.
+            if (step.slot !in answered) answered += step.slot
+        }
 
         // The summary knows how a value is written for a reader - "10.09.2026", not "2026-09-10".
         val summary = running.summary(values)
@@ -2206,7 +2212,7 @@ class AssistantViewModel : ViewModel() {
             )
         )
 
-        running.next(values)?.let { ask(it) }
+        (running.stepFor(last, values) ?: running.next(values))?.let { ask(it) }
     }
 
     /** Fetches the information and puts the summary up. */

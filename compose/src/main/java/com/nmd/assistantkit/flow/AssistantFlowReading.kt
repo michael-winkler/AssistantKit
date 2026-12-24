@@ -7,6 +7,7 @@ import com.nmd.assistantkit.core.AssistantEngine
 import com.nmd.assistantkit.core.AssistantIndex
 import com.nmd.assistantkit.core.AssistantNumbers
 import com.nmd.assistantkit.core.AssistantReferences
+import com.nmd.assistantkit.core.AssistantRepeats
 import com.nmd.assistantkit.core.AssistantSelfCorrection
 import com.nmd.assistantkit.core.AssistantSemanticCategory
 import com.nmd.assistantkit.core.AssistantSemantics
@@ -77,9 +78,13 @@ internal class AssistantFlowReading(
         REWRITTEN.find(line)?.groupValues?.get(1)?.let { new -> changedBy(new, isExplicit = true)?.let { return it } }
         // With the summary on screen a value alone is another one for what stands there. Among other
         // words it may be about anything: "set a timer for ten minutes".
-        val value = if (step == null) AssistantWhen.among(line, today) ?: return null else line
+        val value = if (step == null) AssistantWhen.among(line, today) ?: line.takeIf(::isOnlyRepeated) ?: return null else line
         return changedBy(value, isExplicit = false)
     }
+
+    /** "Every other week", and nothing else. */
+    private fun isOnlyRepeated(line: String): Boolean =
+        AssistantRepeats.of(line) != null && AssistantContents.besides(AssistantRepeats.without(line), today).isNullOrBlank()
 
     /** What was said behind a "no". "Twelve" alone is a time where the last value of that kind was one. */
     private fun replaced(said: String): Said? {
@@ -99,8 +104,10 @@ internal class AssistantFlowReading(
         val taken = linkedMapOf(step.slot to own)
         left.without(step, own)
         left.fill(taken)
+        if (step.kind == AssistantSlotKind.TEXT) return Said(taken)
         // "Saturday at eight", asked for the time after a Friday: the day is another one now.
-        return Said(taken, if (step.kind == AssistantSlotKind.TEXT) emptyList() else left.change(answeredSteps()))
+        val (changed, new) = left.chosen().filter { it.first.slot !in taken }.partition { it.first.slot in values }
+        return Said(taken + new.map { it.first.slot to it.second }, left.change(answeredSteps()) + changed)
     }
 
     /** What a line still has to say, once what was understood is taken out of it. */
@@ -163,6 +170,10 @@ internal class AssistantFlowReading(
             if (besides == null || rest === line) besides else AssistantContents.clause(rest, today) ?: rest.trim(*EDGES)
         }
 
+        /** What the operation reads there besides: "every Monday" is a day, and how often as well. */
+        fun chosen(): List<Pair<AssistantStep, String>> = prefilled.filter { (slot, value) -> values[slot] != value }
+            .mapNotNull { (slot, value) -> flow.stepFor(slot, values)?.takeIf { it.kind == AssistantSlotKind.CHOICE }?.let { it to value } }
+
         /** Puts the days and times that are left in the place of those of [steps], the newest first. */
         fun change(steps: List<AssistantStep>): List<Pair<AssistantStep, String>> =
             changeOf(steps.filter { it.kind == AssistantSlotKind.DATE }, days) { it.toString() } +
@@ -186,7 +197,7 @@ internal class AssistantFlowReading(
     /** The questions answered before, the newest first. */
     private fun answeredSteps(): List<AssistantStep> = answered.asReversed().filter { it != step?.slot }.mapNotNull(::stepOf)
 
-    private fun stepOf(slot: String): AssistantStep? = flow.next(values - slot)?.takeIf { it.slot == slot }
+    private fun stepOf(slot: String): AssistantStep? = flow.stepFor(slot, values)
 
     private fun changedBy(said: String, isExplicit: Boolean): Said? {
         // What is negated stays unresolved: "not at ten" does not say when.
@@ -196,7 +207,11 @@ internal class AssistantFlowReading(
         val changed = if (left.isEmpty) emptyList() else left.change(steps)
         val taken = linkedMapOf<String, String>()
         if (step != null && !left.isEmpty) left.fill(taken)
-        if (changed.isNotEmpty() || taken.isNotEmpty()) return Said(taken, changed)
+        // With the summary on screen no question is left that could take a new value: it changes what stands there.
+        val (chosen, new) = left.chosen().filter { it.first.slot !in taken }.partition { step == null || it.first.slot in values }
+        if (changed.isNotEmpty() || taken.isNotEmpty() || chosen.isNotEmpty() || new.isNotEmpty()) {
+            return Said(taken + new.map { it.first.slot to it.second }, changed + chosen)
+        }
         // Another choice, another number, another text - whatever the newest question can use.
         val isTimed = AssistantDates.days(said, today).isNotEmpty() || AssistantTimes.times(said).isNotEmpty()
         val slots = answered.filter { slot ->

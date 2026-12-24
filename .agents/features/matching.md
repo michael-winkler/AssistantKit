@@ -148,6 +148,10 @@
 - `AssistantWordedDays` writes described days out as dates: "der letzte Freitag im Monat", "Freitag in
   zwei Wochen", "in zwei Wochen am Montag", "am ersten April", "on the 15th", "Ende des Monats", "the
   day after tomorrow".
+- `AssistantRepeats` reads how often something comes back ("jeden Montag", "alle zwei Wochen", "am 15.
+  jedes Monats", "on weekdays") into the rule calendars use (RFC 5545), gives the first day and the
+  sentence without those words. A flow keeps it in a slot it never asks for; `AssistantFlow.stepFor`
+  is the question for a value that was given without being asked, so that it can be changed.
 - `AssistantWhen` answers the other way round: whether some words say when **and nothing else**.
 - `AssistantPeriods.fold` is the one spelling dates are read in: accents dropped, "heute Morgen"
   read as the morning, "8.10 Uhr" as a time. Months and Slavic weekdays are listed in their forms;

@@ -155,7 +155,13 @@ object AssistantContents {
             var at = 0
             while (at <= last) {
                 val behind = behindDate(at)
-                if (behind > at) at = behind else left += words[at++]
+                if (behind <= at) {
+                    left += words[at++]
+                    continue
+                }
+                // "Every Saturday": the word in front belongs to the day.
+                if (at > 0 && words[at - 1].plain in EVERY && left.lastOrNull() === words[at - 1]) left.removeAt(left.lastIndex)
+                at = behind
             }
             val said = left.dropWhile { it.isLoose() }.dropLastWhile { it.isLoose() || it.plain in ROUGHLY }
             // "An hour and a half": what is counted in time says when or how long, whatever else it says.
