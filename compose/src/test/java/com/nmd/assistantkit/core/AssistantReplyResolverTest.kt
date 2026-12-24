@@ -231,6 +231,20 @@ class AssistantReplyResolverTest {
             .forEach { assertTrue(it, AssistantReferences.refuses(it)) }
         listOf("ja klar", "passt perfekt", "mach das so", "looks good to me", "tak, zapisz", "jo, to je ono")
             .forEach { assertTrue(it, AssistantReferences.agrees(it)) }
+        // A friendly no: after one of these nothing may be deleted.
+        listOf("Schon gut", "Nein, alles gut", "Nein, passt so", "Ach nee, passt", "No, all good", "No, that's fine", "No thanks, it's all right", "Nie, wszystko dobrze", "Ne, dobrý").forEach {
+            assertTrue(it, AssistantReferences.refuses(it))
+            assertFalse(it, AssistantReferences.agrees(it))
+        }
+        listOf("Alles gut", "Passt schon", "All good").forEach {
+            assertTrue(it, AssistantReferences.declines(it))
+            assertFalse(it, AssistantReferences.agrees(it))
+        }
+        // Next door a "no" is what "na" is in German.
+        listOf("no jasne", "no dobrze, zapisz", "no jo", "no dobře").forEach {
+            assertTrue(it, AssistantReferences.agrees(it))
+            assertFalse(it, AssistantReferences.refuses(it))
+        }
         // Another answer, and neither of both.
         listOf("nein, um zehn", "ja, aber um zehn", "nicht am Freitag", "Zahnarzt").forEach {
             assertFalse(it, AssistantReferences.refuses(it))

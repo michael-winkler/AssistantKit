@@ -102,7 +102,8 @@ internal class AssistantLine(
             val request = operation?.takeIf { !confirmed && !AssistantReferences.refuses(text) }
                 ?.let { request(text, it, answer, index, isOffered, today) }
             return AssistantLine(
-                cancels = AssistantReferences.refuses(text),
+                // "Alles gut" may be the text that was asked for.
+                cancels = AssistantReferences.refuses(text) || operation?.step == null && AssistantReferences.declines(text),
                 goesBack = AssistantReferences.goesBack(text),
                 repeats = AssistantReferences.repeats(text),
                 confirms = confirmed || request?.place == Place.AFTER && AssistantReferences.behindYes(text) != null,

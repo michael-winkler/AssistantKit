@@ -21,10 +21,17 @@ object AssistantReferences {
     /**
      * The same in whatever words: "ja, passt so", "jo, mach das", "looks good", "ano, ulož to". Only
      * for a question that waits for a yes - anywhere else "super, danke" agrees to nothing.
+     *
+     * A friendly no stays one, however kind its words are: "schon gut", "no, all good", "nein, passt so".
+     * After it nothing may be deleted.
      */
-    internal fun agrees(text: String): Boolean = confirms(text) || AssistantEngine.tokenize(text).let { said ->
-        said.any { it in AGREEING } && said.all { it in AGREEING || it in AROUND_YES }
+    internal fun agrees(text: String): Boolean = confirms(text) || !refuses(text) && !declines(text) && AssistantEngine.tokenize(text).let { said ->
+        // "No jasne" and "no jo" are a yes, and "no, okay" may be either.
+        said.any { it in AGREEING } && said.all { it in AGREEING || it in AROUND_YES } && (said.first() != "no" || said.any { it in SLAVIC_YES })
     }
+
+    /** "Alles gut", "passt schon": nothing has to be done. Only where a yes or a no is waited for - it may be a text as well. */
+    internal fun declines(text: String): Boolean = AssistantEngine.tokenize(text).joinToString(" ") in DECLINING
 
     /** What a yes is followed by: "ja und zeig mir die Kontakte" - "zeig mir die Kontakte". */
     internal fun behindYes(text: String): String? = YES_AND.find(text)
@@ -79,7 +86,7 @@ object AssistantReferences {
      * The same in whatever words: "ach nee, doch nicht", "lass gut sein, danke", "brauch ich nicht mehr".
      * Only where something waits for an answer - a timer that is told "stopp" calls nothing off.
      */
-    internal fun refuses(text: String): Boolean = cancels(text) || isRefusal(AssistantEngine.tokenize(text))
+    internal fun refuses(text: String): Boolean = cancels(text) || AssistantEngine.tokenize(text).let { isRefusal(it) || isKindNo(it) }
 
     /** Whether [words] are refusals from one end to the other, with nothing but [AROUND_NO] between them. */
     private fun isRefusal(words: List<String>, isRefused: Boolean = false): Boolean {
@@ -328,6 +335,20 @@ object AssistantReferences {
         "well", "ok", "okay", "doch", "eigentlich", "actually", "dzieki", "dziekuje", "prosze", "to", "diky", "dekuji", "prosim", "tak"
     )
 
+    private val DECLINING = setOf("alles gut", "passt schon", "schon ok", "schon okay", "ist schon gut", "ist schon ok", "ist schon okay", "all good", "it s all good")
+
+    /** A no with something kind behind it: "nein, alles gut", "no, that's fine", "nie, wszystko dobrze". */
+    private fun isKindNo(words: List<String>): Boolean {
+        val behind = words.dropWhile { it in AROUND_NO }
+        if (behind.firstOrNull() !in NO || behind.drop(1).none { it in KIND } || behind.drop(1).any { it !in KIND && it !in AROUND_YES }) return false
+        // The Polish and the Czech "no" is what "na" is in German.
+        return behind.first() != "no" || behind.none { it in SLAVIC_YES } && behind.any { it in ENGLISH }
+    }
+
+    private val NO = setOf("nein", "nee", "noe", "no", "nope", "nie", "ne")
+    private val KIND = "gut passt super prima ok okay oke ordnung fine good great cool right thanks danke dobrze dobra dobre dobry fajn swietnie dzieki diky".split(' ').toSet()
+    private val ENGLISH = "it that this s is all thanks thank good fine great right".split(' ').toSet()
+
     /** What agrees by itself: a yes, a word of praise, an order to go on. */
     private val AGREEING = (
         "ja jo jep jepp jap jup jawohl jawoll jou jaja einverstanden ordnung klar genau passt perfekt super prima top gut okay ok oke richtig stimmt korrekt exakt absolut unbedingt gerne " +
@@ -337,6 +358,7 @@ object AssistantReferences {
             "tak jasne pewnie dobrze dobra zgadza zapisz wyslij dodaj zrob potwierdzam swietnie idealnie " +
             "ano jo jasne dobre spravne presne souhlasi plati uloz posli pridej udelej potvrzuji skvele"
         ).split(' ').toSet()
+    private val SLAVIC_YES = "tak jasne pewnie dobrze dobra zgadza zapisz wyslij dodaj zrob swietnie idealnie ano jo dobre spravne presne plati uloz posli pridej udelej".split(' ').toSet()
 
     /** What stands around it. */
     private val AROUND_YES = (

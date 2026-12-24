@@ -167,6 +167,17 @@ class AssistantConversationTest {
         assertTrue("written after all", host.done.isEmpty())
     }
 
+    /** However friendly it is said: nothing is deleted after a no. */
+    @Test
+    fun aFriendlyNoDeletesNothing() = runBlocking {
+        listOf("Schon gut", "Nein, alles gut", "Alles gut", "No, that's fine").forEach { no ->
+            say("Lösch alle Erinnerungen")
+            assertEquals(R.string.assistant_confirm_run, last().resource)
+            say(no)
+            assertTrue("deleted after \"$no\"", host.done.isEmpty())
+        }
+    }
+
     @Test
     fun aFactStandsOnACard() = runBlocking {
         say("Was sind 15 Prozent von 80")
