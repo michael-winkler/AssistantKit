@@ -137,6 +137,18 @@
 - `AssistantBigNumbers` reads numbers of any size in words, `AssistantNamedDays` the holidays that
   move and those that do not; `AssistantFactReply` words the answer as a card.
 
+## What is said about the assistant
+- `AssistantItself`: "Was kannst du?", "Hörst du mit?", "Vergiss alles", "Du bist toll", "Falsch!". It
+  comes right behind the facts and before the app's own, so a sentence has to be such a phrase from its
+  first word to its last: "Kannst du mir helfen, die Koffer zu packen?" is read like any other. Two of
+  them in one sentence get two answers. A phrase an app may mean something of its own by (`?hilfe`,
+  `?verlauf`) counts only where no capability has that keyword.
+- The phrases stand in `assistant-itself-<language>.txt`, one a line, topics in the order they are
+  tried; `AssistantItself` says how they are written. A new one goes into all four files, and
+  `AssistantItselfTest` keeps what is said to the app from being taken for it.
+- `AssistantItselfReply` words the answers. They promise only what is true of every app: what is
+  spoken is recognised by the device's own speech recognition, which may use the network.
+
 ## Taken back in the same breath
 - `AssistantSelfCorrection.settled` runs before anything else reads the sentence: "Dienstag, nein,
   Mittwoch" is Wednesday, "Milch, ich meine Hafermilch" oat milk, an "äh" is gone. Only a value by one

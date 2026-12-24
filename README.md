@@ -79,6 +79,9 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
 - 🧮 **What a phone knows by itself** — "Wie spät ist es in New York", "How many days until Easter",
   "Was sind 19 Prozent von 240", "What's 70 Fahrenheit in Celsius" and "Wirf eine Münze" are answered
   without your app, unless it has a skill for that.
+- 🙋 **Speaks for itself** — "Was kannst du?", "Are you listening all the time?", "Was weißt du über
+  mich?" or "Vergiss alles" get an honest answer and the button that leads there; "Das hab ich nicht
+  gemeint" and "Lass uns von vorn anfangen" are simply done.
 - 📅 **Dates and times in plain words** — "morgen um 9", "Fr 14 Uhr", "am letzten Freitag im Monat", "fünf nach
   halb acht", "in anderthalb Stunden", "vom 21.12. bis 02.01.", "jeden zweiten Montag" are read into values and pre-fill
   the flow - and so is the text: "Erinnere mich morgen um 8 an den Zahnarzt" is asked nothing more,

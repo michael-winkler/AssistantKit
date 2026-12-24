@@ -1,0 +1,206 @@
+# What is said to the assistant about itself. How a phrase is written: see AssistantItself.
+
+[between]
+hej czesc ok no dobra hm hmm eee prosze moze wlasciwie teraz tak juz jeszcze tez tylko sobie mi nam naprawde w_ogole ogole wogole dokladnie asystencie
+a i ale albo tu tutaj jakis jakies jakas jakos to ze sluchaj powiedz czy sie dzieki dziekuje haha
+
+[LANGUAGE]
+angielsku angielski niemiecku niemiecki polsku polski czesku czeski francusku francuski hiszpansku hiszpanski wlosku wloski rosyjsku rosyjski
+ukrainsku ukrainski slowacku slowacki turecku slasku slaski kaszubsku gwara gware
+
+[wellbeing]
+jak masz/miewasz (dzis/dzisiaj)
+jak leci/idzie (stary)
+co slychac/tam (u_ciebie/nowego)
+co u ciebie (slychac/nowego)
+co nowego
+wszystko (u_ciebie) dobrze/ok/gra/w_porzadku (u_ciebie)
+u ciebie wszystko dobrze/ok/w_porzadku
+jak (ci) (minal/mija) (dzien/weekend/noc/wieczor)
+jak sie_masz/czujesz (dzis/dzisiaj)
+(czy) jestes (dzis/dzisiaj) zmeczony/zmeczona/smutny/szczesliwy/chory/samotny/glodny/wesoly/zajety/spiacy
+zmeczony jestes
+dobrze spales/spalas
+wyspales/wyspalas (sie)
+co (ty) robisz/porabiasz (teraz/dzis/dzisiaj)
+nudzisz (sie) (czasem/czasami)
+nudzi ci
+masz (jakies) uczucia/emocje/przyjaciol/hobby/dobry_humor
+(a) ty/tobie/u_ciebie/ciebie (jak)
+
+[who]
+kim/czym/kto (ty) jestes (ty)
+jak masz na_imie
+jak nazywasz
+jak (mam/moge) (cie/ciebie) nazywac/zwracac (do_ciebie)
+masz … imie
+twoje imie
+ty co za jeden
+(czy) (ty) jestes … czlowiekiem/czlowiek/maszyna/robotem/robot/botem/bot/chatbotem/komputerem/programem/sztuczna_inteligencja/ai/si/osoba/prawdziwy/prawdziwa/siri/alexa/chatgpt/zywy/kobieta/mezczyzna/facetem (…)
+jestes prawdziwy/prawdziwa (…)
+kto/jaka_firma cie/ciebie … stworzyl/stworzyla/zrobil/zrobila/zaprogramowal/napisal/zbudowal/wymyslil/wypuscila
+(czy) (ja) rozmawiam/pisze/gadam … z … czlowiekiem/osoba/maszyna/komputerem/robotem/botem (…)
+z kim (ja) rozmawiam/pisze/gadam/mam_przyjemnosc
+(czy) (tam/za_toba/za_tym/po_drugiej_stronie) (siedzi/jest/stoi) (jakis/prawdziwy/zywy) (czlowiek/ktos/ludzie) (siedzi/jest/stoi) (prawdziwy/zywy) za_toba/za_tym/po_drugiej_stronie
+ile masz lat
+po drugiej stronie jest/siedzi (prawdziwy/zywy) czlowiek/ktos
+kiedy masz urodziny
+kiedy urodziles
+przedstaw
+opowiedz … o_sobie
+skad jestes/pochodzisz
+
+[listening]
+(czy) (mnie/ty) (caly_czas/ciagle/zawsze) (mnie) sluchasz/podsluchujesz/slyszysz/nasluchujesz/nagrywasz/szpiegujesz/sledzisz (…)
+kiedy … sluchasz/nagrywasz/slyszysz (…)
+(to/ta_rozmowa/wszystko/rozmowa) (jest) (to/wszystko) nagrywane/nagrywa/podsluchiwane/podsluchuje
+(czy) mikrofon (jest) (…) wlaczony/wylaczony/aktywny/dziala (…)
+?mikrofon on/off/wlaczony/wylaczony (on/off)
+wlaczony mikrofon
+
+[data]
+co (ty) (o_mnie) wiesz/masz/zapisales/pamietasz (o_mnie)
+co dzieje z moimi/tym (danymi/co) (…)
+co robisz z … danymi/tym (…)
+(czy) (ty) zapisujesz/przechowujesz/zbierasz/wysylasz/przekazujesz/sprzedajesz/udostepniasz … dane/danych/to/wszystko/rozmowy/cos/informacje (…)
+jakie dane/informacje … zbierasz/masz/zapisujesz/przechowujesz (…)
+gdzie … trafia/trafiaja/laduje/laduja/idzie/ida/zapisuje … moje_dane/dane/wszystko/to_co/co … (pisze/mowie/wpisuje)
+kto (to/wszystko/jeszcze/moze) (to/wszystko/moze) (to) czytac/przeczytac/widzi/czyta/zobaczyc/widziec (to/wszystko/moje_wiadomosci) (co) (pisze/mowie/wpisuje/widzi)
+ktos (inny/poza_mna/oprocz_mnie) (moze/to/widzi) (to) (moze) (to) czytac/przeczytac/widzi/czyta/zobaczyc/widziec (to/moje_wiadomosci/nasze_rozmowy) (co) (pisze/mowie/wpisuje)
+(czy) (to/wszystko) jest/sa/zostaje/zostanie … prywatne/bezpieczne/poufne/szyfrowane/zaszyfrowane/anonimowe/miedzy_nami/na_moim_telefonie/wysylane/zapisywane (…)
+(czy) to zostaje/zostanie miedzy_nami
+?prywatnosc/ochrona_danych/rodo/polityka_prywatnosci
+co/jak … ochrona/ochrone/prywatnoscia/prywatnosc (danych)
+moge ci ufac/zaufac
+bezpiecznie/bezpieczne jest (ci) (cos) mowic/pisac/powiedziec/zapisywac
+
+[offline]
+(to/ty) dzialasz/dziala/bedziesz/bedzie/mozesz/potrafisz/pojdzie/rozumiesz/odpowiesz … offline/bez_internetu/bez_sieci/bez_neta/bez_wifi/bez_zasiegu/samolotowym/samolocie (…)
+(czy) bez internetu/sieci/neta/wifi/zasiegu … dziala/dzialasz/pojdzie/dasz_rade
+(czy) potrzebujesz/wymagasz/zuzywasz … internetu/internet/sieci/wifi/polaczenia/zasiegu/danych/pakiet/pakietu/dane_komorkowe/transfer (…)
+(czy) musze (byc/miec) … online/internet/wifi/polaczenie/siec (…)
+nie mam/ma internetu/sieci/zasiegu (…) rozumiesz/dzialasz/odpowiesz (…)
+jak nie ma zasiegu/sieci/internetu
+?offline/tryb_offline
+dzialasz … telefonie/urzadzeniu/chmurze/lokalnie/online/serwerze (…)
+
+[voice]
+(czy) moge/mozna/da/mam (…) mowic/porozmawiac/rozmawiac/gadac/podyktowac/dyktowac/powiedziec (…)
+(czy) musze … pisac/wpisywac/stukac (…)
+(czy) rozumiesz … mowe/mowione/mowie/glos (…)
+gdzie/jak … mikrofon/dyktowanie/dyktowac/podyktowac/glosowo/glosowe/glosem/mikrofonik (…)
+?sterowanie_glosem/sterowanie_glosowe/dyktowanie/wprowadzanie_glosowe/rozpoznawanie_mowy/komendy_glosowe/mikrofon
+(czy) to dziala (tez) glosowo/glosem
+
+[undo]
+da/mozna/moge (to/cos/sie) (u_ciebie) cofnac/wycofac/odkrecic/odwrocic/przywrocic (to/cos/zmiane/zmiany/ostatnia_zmiane/ostatni_krok/o_krok) (co) (zrobiles/zrobilem/zrobilam/skasowalem/usunalem)
+jest (tu) (jakies) cofnij/cofanie/ctrl_z
+masz (cos_w_rodzaju) ctrl_z/cofnij/cofanie
+jak (sie/cos/to/moge) (cos/to) cofnac/wycofac/wycofuje/cofa/odkrecic/przywrocic (to/cos/zmiane/ostatnia_zmiane/zmiany) (co) (zrobiles/zrobilem/zrobilam)
+(co) (a) jesli/jak/gdy (przez_przypadek/przypadkiem) pomyle/pomylilem/pomylilam/zrobie_literowke/kliknalem/usune (…)
+(czy) moge … zmienic/poprawic … odpowiedz/odpowiedzi/wpis
+?cofanie_zmian
+mozna/moge/da (u_ciebie) cofnac/wrocic (o) krok
+
+[learning]
+(czy) uczysz/nauczysz (ode_mnie/czegos/caly_czas) (ode_mnie)
+jak uczysz
+(czy) zapamietujesz/zapamietasz/pamietasz (to/wszystko) (co) (ci) (mowie/mowilem/mowilam/powiem/pisze/na_przyszlosc)
+(chce/czy) (moge) (cie) (czegos) nauczyc (cie) (czegos)
+(czy) mozna cie nauczyc/wytrenowac/trenowac (…)
+(czy) … robisz/stajesz/bedziesz … lepszy/madrzejszy/lepsza/madrzejsza/lepiej (…)
+czego (o_mnie/do_tej_pory/dotad) nauczyles/nauczylas/dowiedziales (o_mnie/do_tej_pory/dotad)
+co … zapamietales/zapamietalas (…)
+(czy) masz (jakas) pamiec
+przyzwyczajasz do_mnie
+dostosowujesz do_mnie (…)
+
+[forget]
+zapomnij/usun/skasuj/wymaz/wyczysc … wszystko … o_mnie/wiesz/zapamietales/nauczyles (…)
+zapomnij o_mnie/co_mowilem/co_powiedzialem/co_powiedzialam
+zapomnij czego/co … nauczyles/zapamietales/wiesz
+(czy) mozesz zapomniec … co (…)
+chce zebys … o_mnie …
+skasuj/usun moje_dane/moje_rozmowy
+?usun/skasuj/wyczysc/wymaz (te/ten/ta/nasza/nasze/cala/wszystkie/moja/moje/swoja) rozmowe/rozmowy/czat/historie/historie_czatu/historie_rozmow/konwersacje/pamiec
+?kasowanie/usuwanie rozmowy/rozmow/historii/czatu
+jak/gdzie/czy_mozna/da … usunac/skasowac/wyczyscic/wymazac/kasuje/usuwa/zresetowac … rozmowe/rozmowy/czat/historie/pamiec/cie/wszystko/o_mnie (…)
+jak cie zresetowac/wyczyscic
+
+[history]
+(…) stare/dawne/poprzednie/wczesniejsze/ostatnie/starych/poprzednich/wczesniejszych/ostatnich/dawnych/poprzednia/wczesniejsza/wczesniejszej/poprzedniej/ostatnia rozmowy/rozmow/rozmowe/rozmowa/czaty/czatow/konwersacje/czat (…)
+?(pokaz/otworz) (nasza/moja) historie/historia/historie_czatu/historia_czatu/historie_rozmow/historia_rozmow/archiwum/archiwum_rozmow
+(na/o) czym (my) (ostatnio/wczoraj/wczesniej) rozmawialismy/gadalismy/pisalismy/skonczylismy (ostatnio/wczoraj/wczesniej)
+(o) co (cie) (ostatnio/wczoraj/wczesniej) (cie) pytalem/pytalam (ostatnio/wczoraj/wczesniej)
+co (ci/do_ciebie) (wczoraj/wczesniej/ostatnio) pisalem/pisalam (do_ciebie)
+gdzie … rozmowa/rozmowy/rozmowe/czat/czaty (…)
+(czy) moge … wrocic/kontynuowac/przeczytac/znalezc/zobaczyc … rozmowy/rozmowe/czatu/czat/pytalem/pytalam (…)
+jak znalezc … rozmowe/rozmowy/czat (…)
+?kontynuuj/wznow … rozmowe/czat
+
+[languages]
+jakie/ile/w_ilu/jakich/w_jakich (inne/obce) jezyki/jezykow/jezykach (…) znasz/mowisz/rozumiesz/umiesz/gadasz/obslugujesz (…)
+?jakie/ile (inne/obce) jezyki/jezykow (…)
+(czy) mowisz/rozumiesz/znasz/umiesz/gadasz/kapujesz/ogarniasz (mnie) (po/w) LANGUAGE (gware)
+(czy) moge/mozna … pisac/mowic/rozmawiac/gadac … po LANGUAGE (…)
+(czy) zrozumiesz (mnie) (jak) (…) po LANGUAGE
+(czy) znasz/rozumiesz/mowisz/obslugujesz … inne/innych/innym/obce/jezyk/jezyki (jezyki/jezyku/jezykach/poza_polskim) (…)
+?jezyki_obce/inne_jezyki
+jakie (inne/obce) znasz/umiesz/rozumiesz (inne/obce) jezyki
+a LANGUAGE
+do you speak/understand english
+
+[can]
+co (ty) (wszystko) umiesz/potrafisz/mozesz/robisz (wszystko/zrobic/dla_mnie) (zrobic/robic)
+(pokaz/powiedz) co (wszystko) potrafisz/umiesz/mozesz
+w/przy/z czym mozesz/moglbys/umiesz (…) pomoc/pomagac
+(w/przy) czym pomagasz
+na czym znasz
+do czego sluzysz/jestes/nadajesz/mozna_cie_uzyc
+o/z co moge (cie/ciebie) zapytac/pytac/prosic/poprosic
+co (moge/mozna/mam) (do_ciebie/cie/ciebie/ci) (moge) powiedziec/mowic/napisac/wpisac/zapytac/robic/zrobic (do_ciebie)
+?pomoc
+?pomocy
+potrzebuje pomocy
+(czy) (mozesz) (mi) pomoz/pomoc/pomozesz
+jakie (masz/znasz/sa) funkcje/komendy/polecenia/mozliwosci (masz/znasz/rozumiesz)
+jakie polecenia/komendy … rozumiesz/znasz
+?(pokaz) (wszystkie/lista/liste) funkcje/komendy/komend/polecen/polecenia/funkcji/mozliwosci
+jak dzialasz
+?jak to/wszystko dziala
+jak (sie) (ciebie/cie/tego/z_ciebie) (uzywa/uzywac/korzystac/korzysta/obsluguje) (ciebie/cie/tego/z_ciebie)
+(…) przyklady/przykladow/przykladowych … (powiedziec/zapytac/polecen/mowic)
+nie wiem o/co co/mam/moge … (zapytac/powiedziec/pisac/mowic)
+
+[wrong]
+nie to mialem/mialam (na_mysli) (na_mysli)
+(nie/wcale) (nie) o to (mi) (nie) chodzilo/pytalem/pytalam/prosilem/prosilam
+(nie) nie tego/to chcialem/chcialam/powiedzialem/powiedzialam
+(nie) tego nie chcialem/chcialam/mowilem/mowilam
+(chyba) (zle) (mnie) (zle) zrozumiales/zrozumialas (mnie) (zle)
+nie (zrozumiales/rozumiesz/sluchasz) mnie
+(wcale/w_ogole/nic) (mnie) nie rozumiesz (mnie/nic)
+(nie) (to) (jest) zle/zla_odpowiedz/bzdura/bzdury/blad/nieprawda/nonsens/glupoty/pudlo/niedobrze
+to nie tak/to/prawda/zgadza/jest_to (mialo_byc)
+to byla zla odpowiedz
+gadasz/pleciesz bzdury/glupoty
+co ty gadasz/pleciesz/wygadujesz
+(ale) (ty) jestes (…) glupi/glupia/beznadziejny/do_niczego/tepy/bezuzyteczny/kiepski/durny
+
+[praise]
+(ale/dzieki) (ty) jestes (…) super/swietny/swietna/najlepszy/najlepsza/madry/madra/genialny/genialna/wspanialy/wspaniala/dobry/dobra/mily/kochany/niesamowity/bystry/inteligentny/pomocny/fajny/zabawny (…)
+ale (ty) madry/bystry/sprytny jestes
+(bardzo) dobra/swietna/niezla/kawal robota/dobrej_roboty
+(to) (bardzo) (swietnie/super/dobrze/pieknie/doskonale) (to) (zrobiles/zrobilas/poszlo/zadzialalo/wyszlo) (swietnie/super/dobrze) (dokladnie_o_to_chodzilo)
+(wow) super/swietnie/idealnie/doskonale/ekstra/brawo/wspaniale/genialnie/rewelacja/niezle/bomba/perfekcyjnie/fantastycznie/szacun/wow/pieknie (dzieki/dziekuje)
+lubie/kocham cie/ciebie (…)
+bardzo pomagasz/pomogles
+(super) dokladnie tego/o_to (mi) chcialem/chcialam/chodzilo/potrzebowalem
+
+[new]
+?(rozpocznij/zacznij/otworz/chce) (zaczac/rozpoczac/otworzyc) nowa/nowy/nowe rozmowe/rozmowa/czat/konwersacje/watek/sesje
+jak/gdzie … zaczac/rozpoczac/otworzyc/zaloz … nowa/nowy/nowe rozmowe/czat/watek/konwersacje
+(zacznijmy/zacznij/zaczynamy/zaczac/chce_zaczac/lecimy/wracamy/wrocmy) (wszystko/jeszcze_raz/raz/znowu) od/do/z poczatku/nowa/zera/punktu_wyjscia/czysta_karta
+?reset/zacznij_od_nowa/resetujemy
+jeszcze raz od nowa/poczatku/zera
+?wyczysc ekran

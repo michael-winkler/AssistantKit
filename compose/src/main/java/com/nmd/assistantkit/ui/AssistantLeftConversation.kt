@@ -57,7 +57,7 @@ internal val AssistantChipAction.isHarmless: Boolean
         is AssistantChipAction.Ask, is AssistantChipAction.OpenSkill,
         is AssistantChipAction.LocateSkill, is AssistantChipAction.OpenTarget,
         is AssistantChipAction.ShowDetail, is AssistantChipAction.ShowHelp,
-        is AssistantChipAction.ModuleHelp, is AssistantChipAction.Undo -> true
+        is AssistantChipAction.ModuleHelp, is AssistantChipAction.OpenSheet, is AssistantChipAction.Undo -> true
 
         else -> false
     }

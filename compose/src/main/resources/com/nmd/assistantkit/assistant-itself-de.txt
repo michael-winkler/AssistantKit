@@ -1,0 +1,229 @@
+# What is said to the assistant about itself. How a phrase is written: see AssistantItself.
+
+[between]
+hey hallo hi moin ok okay aeh aehm oeh hm hmm ach oh na naja also bitte mal denn eigentlich gerade grad jetzt so noch schon auch nur doch halt eben ja
+nee ne n nen ein eine einen einem sag sage weisst mir uns wirklich echt ueberhaupt genau vielleicht assistent moment kurz sonst hier da dann einfach
+nun aber und oder bloss irgendwie manchmal eher danke dankeschoen haha lol
+
+[LANGUAGE]
+englisch deutsch polnisch tschechisch franzoesisch spanisch italienisch tuerkisch russisch ukrainisch arabisch daenisch hollaendisch niederlaendisch
+kroatisch griechisch chinesisch dialekt bayrisch bayerisch bairisch schwaebisch saechsisch hessisch plattdeutsch platt schweizerdeutsch
+oesterreichisch koelsch fraenkisch
+
+[wellbeing]
+wie geht/gehts/laeuft/laeufts (es) (s) (dir/bei_dir/euch) (heute/heut/morgen)
+wie gehst dir
+wie fuehlst du dich (heute)
+(alles) klar/gut/fit/okay/in_ordnung/paletti bei dir
+geht es/s dir gut (heute)
+gehts dir gut (heute)
+alles gut
+was geht (ab)
+was gibt es/s neues (bei_dir)
+was gibts neues (bei_dir)
+was machst du gerade/grad/jetzt/heute
+was macht die laune
+bist/warst du (heute/immer/nicht) muede/wach/traurig/gluecklich/einsam/verliebt/gestresst/aufgeregt/gut_drauf/gut_gelaunt
+ist/wird dir (nie/nicht) langweilig/kalt/warm
+wie war dein/deine … tag/abend/wochenende/nacht/morgen/woche
+hast du … geschlafen
+hast/kennst du (keine) gefuehle/hunger/durst/freunde/hobbys/spass/angst/langeweile/feierabend
+und dir/selbst/bei_dir/du
+
+[who]
+wer/was bist du (fuer_einer/genau)
+wer du bist
+wie heisst/heisse/nennst du (dich)
+wie ist/lautet/war dein name
+hast du (keinen) namen
+wie … ich dich nennen
+dein name
+bist du … mensch/maschine/roboter/bot/chatbot/computer/programm/ki/ai/kuenstliche_intelligenz/person/echt/real/siri/alexa/cortana/google/chatgpt/gpt/sprachmodell/lebendig/mann/frau/maennlich/weiblich (…)
+wer hat/haben dich … gemacht/programmiert/entwickelt/gebaut/erschaffen/erfunden/erstellt
+von wem/welcher_firma bist/kommst/stammst/wurdest du …
+wer steckt … dahinter/hinter_dir
+mit wem rede/spreche/schreibe/chatte/unterhalte ich (mich)
+rede/spreche/schreibe/chatte ich … mit … mensch/menschen/person/maschine/computer/roboter/bot/ki/programm (…)
+sitzt/ist/steckt … mensch/jemand/person … dahinter/ende/seite
+wie alt bist du
+wann hast/bist/wurdest du … geburtstag/geboren/gemacht
+stell dich vor
+erzaehl/erzaehle … ueber/von dich/dir
+woher kommst du
+
+[listening]
+hoerst/lauschst/horchst du (mich/mir/uns) (…) mit/zu/ab/mich/mir/uns/alles (…)
+(…) belauschst/abhoerst/ausspionierst/bespitzelst/ueberwachst/mithoerst/zuhoerst (du) (…)
+spionierst/hoerst du mich/uns aus/ab
+nimmst/zeichnest/schneidest du … auf/mit
+nimmst/zeichnest du … auf/mit was/wenn/wie …
+wird/werde/werden … aufgezeichnet/aufgenommen/mitgeschnitten/abgehoert/mitgehoert
+ist/bleibt/laeuft/hast … mikro/mikrofon/mikrophon … an/aus/aktiv/offen/eingeschaltet/ausgeschaltet
+?mikro/mikrofon an/aus/aktiv (an/aus)
+wann hoerst du …
+bekommst/kriegst du … mit was/wenn …
+
+[data]
+?datenschutz/privatsphaere/datensicherheit
+wie/was/und … datenschutz/privatsphaere/datensicherheit (bei_dir/aus)
+was weisst/weist du (alles) ueber/von mich/mir
+was hast du (alles) ueber/von mich/mir gespeichert
+speicherst/sammelst/behaeltst/verschickst/schickst/sendest/uebertraegst/verkaufst/teilst du … das/alles/daten/etwas/was/gespraeche/unterhaltungen/infos (…)
+gibst/leitest du … daten/das/was/infos … weiter
+was passiert/geschieht/machst … mit … daten/was …
+kann/koennen/wer/ob … mitlesen/mitliest
+wer kann/darf/sieht/liest … was_ich/das_alles/das_hier/alles_hier …
+wer sieht/liest das/alles (hier/alles)
+wer … lesen kann/darf …
+wo/wohin landen/landet/gehen/geht/liegen/liegt/wird/werden … was_ich/meine_daten/das/das_alles/alles …
+bleibt/ist das/alles/es/was … privat/vertraulich/anonym/geheim/unter_uns/sicher/verschluesselt (…)
+wird/werden … hochgeladen/uebertragen/gespeichert/verschickt/weitergegeben
+wie sicher bist_du/ist_das/sind_meine_daten (…)
+kann ich dir vertrauen/trauen
+welche daten/infos/informationen … du/dir/euch …
+
+[offline]
+?offline (nutzbar/verfuegbar/moeglich/modus)
+(…) du/dich/das/es/klappt/geht/alles … offline (nutzen/benutzen/verwenden/verfuegbar)
+brauchst/benoetigst du … internet/internetverbindung/wlan/wifi/netz/empfang/verbindung/strom (…)
+funktionierst/funktioniert/gehst/geht/laeufst/laeuft/arbeitest/antwortest/verstehst/kannst/klappt/bist/kann … ohne/kein/keinen/im … internet/internetverbindung/netz/wlan/empfang/verbindung/flugmodus/funkloch/flugzeug/keller (…)
+muss ich … online/internet/wlan (sein/haben)
+verbrauchst/frisst/brauchst/ziehst/kostest/kostet … datenvolumen/volumen/mobile_daten (…)
+laeufst/arbeitest/bist/laeuft … handy/geraet/telefon/cloud/lokal/online/server …
+was … du … wenn/ohne … netz/internet/wlan/empfang …
+(ich) (habe/hab) kein/keinen netz/internet/wlan/empfang … du …
+
+[voice]
+kann/darf/koennte/koennen ich/man … dir/dich … reden/sprechen/diktieren/unterhalten/vorsprechen/ansprechen/zurufen/einsprechen (…)
+kann/darf/koennte ich … sprechen/diktieren/reden/sagen … statt/anstatt (…)
+muss ich … tippen/schreiben/eintippen (…)
+?spracheingabe/sprachsteuerung/spracherkennung/diktierfunktion/sprachbefehle
+hast/kannst du … spracheingabe/sprachsteuerung/spracherkennung
+wie/wo … diktiere/diktieren/spracheingabe/sprachsteuerung/mikro/mikrofon/reinsprechen/einsprechen (…)
+verstehst du … gesprochen*/spreche/rede (…)
+geht/klappt/funktioniert das … per/mit/ueber/auf sprache/stimme/zuruf/sprachbefehl
+
+[undo]
+kann/koennte/koennen ich/man/wir … rueckgaengig/zuruecknehmen/widerrufen/ungeschehen/zurueckholen/wiederherstellen (machen)
+laesst/geht/gibt/gibts/ist … rueckgaengig/zuruecknehmen/zurueck_knopf/undo/strg_z/zurueckholen (machen)
+?rueckgaengig moeglich
+was … wenn ich mich … vertippt/vertippe/verschreibe/verschrieben/verklickt/verklicke/irre/geirrt/vertan/verdrueckt/verspreche (habe/hab)
+wie nehme/nehm/mache/mach/kann ich (etwas/was/das/es) (wieder) zurueck/rueckgaengig/ungeschehen/zuruecknehmen (machen) (was/das) (du) (…)
+kann ich … antwort/antworten/eingabe/eingaben/angaben … aendern/korrigieren/verbessern
+kann ich/man … schritt zurueck/zurueckgehen (gehen)
+kann ich (dann) (wieder) zurueck
+wie ich (etwas/was/das/es) (wieder) rueckgaengig/ungeschehen (machen) kann/mache
+
+[learning]
+lernst du (…)
+?lernfaehig
+kannst du … lernen/dazulernen
+kann/darf/koennte ich/man dir/dich … beibringen/trainieren/anlernen/lehren
+was hast du (…) gelernt/gemerkt/beigebracht
+was du (…) gelernt/gemerkt hast
+merkst/behaeltst du (dir) (das/alles/etwas/was/sowas)
+merkst/behaeltst du (dir) (alles/das) was ich … sage/schreibe/erzaehle/gesagt_habe/erzaehlt_habe
+wirst du … besser/schlauer/klueger/intelligenter
+gewoehnst du dich an mich
+hast du … gedaechtnis
+wie lernst du
+
+[forget]
+vergiss/vergesse/loesch/loesche/entferne … alles … ueber_mich/von_mir/du …
+vergiss/loesch/loesche … was du (…) weisst/gelernt/gemerkt/gespeichert (hast)
+vergiss mich
+?loesch/loesche/leere/entferne (den/das/die/unser/unsere/unseren/mein/meine/meinen/dein/deinen) (ganzen/ganze/gesamten/kompletten) chat/chats/chatverlauf/verlauf/gespraech/gespraeche/unterhaltung/unterhaltungen/gedaechtnis
+?(den/das/die/unser/unsere/mein/meinen) chat/chatverlauf/verlauf/gespraech/gespraeche/unterhaltung/unterhaltungen/gedaechtnis loeschen/leeren/entfernen
+wie/wo/kann/kannst … dein/deinen/unser/unsere/unseren/unserem/den/das/die … chat/chatverlauf/verlauf/gespraech/gespraeche/unterhaltung/gedaechtnis … loeschen/leeren/entfernen/zuruecksetzen
+wie loesche/loesch ich … chat/chatverlauf/verlauf/gespraech/unterhaltung/gespraeche
+wie setze ich dich zurueck
+kann ich/man dich … zuruecksetzen/resetten/leeren
+kannst du … vergessen
+kannst du … vergessen was ich …
+ich will/moechte dass du … ueber_mich/von_mir … loeschst/vergisst
+
+[history]
+(…) alte/alten/fruehere/fruehers/frueheren/letzte/letzten/vergangene/vergangenen/vorige/bisherige/bisherigen chat/chats/gespraech/gespraeche/gespraechen/unterhaltung/unterhaltungen (…)
+?chatverlauf/verlauf/chat_verlauf/gespraechsverlauf/archiv (oeffnen/anzeigen/zeigen/ansehen)
+?zeig/zeige/oeffne (den/unseren/meinen/das) chatverlauf/verlauf/chat_verlauf/gespraechsverlauf/archiv
+was/worueber/woran habe/hab/haben/hatten ich_dich/wir … gefragt/besprochen/geredet/gesprochen/geschrieben/unterhalten
+wo ist/sind/finde … gespraech/gespraeche/chat/chats/unterhaltung/unterhaltungen (…)
+kann ich/man … gespraech/gespraeche/chat/chats/unterhaltung/unterhaltungen … weiterfuehren/fortsetzen/lesen/nachlesen/sehen/ansehen/finden/anschauen/oeffnen
+?gespraech/unterhaltung/chat … fortsetzen/weiterfuehren
+kann ich/man (irgendwo) nachlesen/nachsehen/nachschauen was ich_dich/ich_dir/wir (…)
+
+[languages]
+welche/viele/was_fuer (anderen/andere) sprachen … du …
+?welche/viele/was_fuer (anderen/andere) sprachen (…)
+sprichst/verstehst/kannst/beherrschst/redest/checkst du (mich) … (auf/in) LANGUAGE (sprechen/verstehen/schreiben/reden/nicht)
+kann/darf/koennte/soll/muss ich … auf/in LANGUAGE … (schreiben/reden/sprechen/fragen/unterhalten)
+auf/in LANGUAGE geht/geht_das/gehts
+geht/klappt/funktioniert das … auf/in LANGUAGE
+?fremdsprachen/andere_sprachen/mehrsprachig
+sprichst/verstehst/kannst/beherrschst du … andere/anderen/weitere/mehrere/fremde sprachen/sprache/fremdsprachen (…)
+do you speak/understand english
+
+[can]
+was (alles) kannst/koenntest/machst/tust du (alles) (fuer_mich) (alles) (machen/tun/bieten/anbieten/leisten/erledigen/beantworten)
+(zeig/zeige/erklaer/erklaere) was du (alles) kannst/draufhast/drauf_hast/machst
+was hast du (alles) (so) drauf/auf_lager/zu_bieten/im_angebot
+wobei/womit/wie/wofuer/fuer_was/bei_was/wo kannst/koenntest/wuerdest du … helfen/weiterhelfen/behilflich/unterstuetzen/dienen (sein)
+wobei/womit/wie hilfst du
+was_fuer/welche sachen/dinge/fragen … ich (dich/dir) (alles) (fragen/sagen/stellen) (kann/darf)
+was geht (hier/bei_dir) alles
+womit/worin/mit_was kennst du dich aus
+wofuer/wozu/fuer_was/worin bist du (gut/zustaendig/gemacht)
+wofuer/wozu/fuer_was/wie/womit kann/koennte/soll/muss/darf ich/man dich … brauchen/gebrauchen/nutzen/benutzen/verwenden/einsetzen/bedienen/fragen
+was kann/darf/koennte/soll/muss ich/man (dich/dir/mit_dir/bei_dir) (alles) fragen/sagen/machen/tun/anfangen/anstellen/eingeben/eintippen/schreiben
+(…) was ich/man … dich/dir … fragen/sagen/machen/schreiben kann/koennte/darf/soll/koennt
+?hilfe
+?hilf (weiter)
+ich brauche/brauch/braeuchte/benoetige hilfe
+kannst/koenntest du helfen
+ich komme/komm nicht weiter/klar
+hilf ich komme/komm nicht weiter/klar
+welche/was_fuer funktionen/befehle/kommandos/faehigkeiten/fragen … du/dir/dich/es/gibt …
+?funktionen/funktionsumfang/befehle/kommandos/faehigkeiten (zeigen/anzeigen/auflisten/ansehen)
+(…) liste … befehlen/befehle/funktionen (…)
+wie funktionierst/arbeitest/tickst du
+?wie funktioniert/geht das/dies/der/alles/es
+wie benutze/nutze/bediene/verwende ich dich/das (…)
+(…) beispiele … fragen/sagen (kann/koennte/koennt)
+
+[wrong]
+das/so/es hab/habe/hatte ich (gar/dich/ja/dir/das) nicht/nich/net gemeint/gesagt/gewollt/gefragt/wissen_wollen
+(nein) das/so meinte/wollte ich (gar/doch) nicht/nich/net
+(nein) das/so war (gar/das) nicht/nich/net (so) gemeint/gefragt/meine_frage/richtig
+du hast mich (voellig/total/ganz/komplett/wohl) falsch/nicht/missverstanden (verstanden)
+du verstehst mich/das/einfach (einfach/gar) nicht/falsch/nichts/nix
+du verstehst (gar/echt) nichts/nix/nicht
+(nein) (total/voellig/ganz/leider/alles) falsch/quatsch/bloedsinn/unsinn/schwachsinn/schrott/daneben/verkehrt/thema_verfehlt
+das ist/war … falsch/falsche_antwort/quatsch/bloedsinn/unsinn/verkehrt/nicht_richtig/nicht_korrekt/daneben
+falsche antwort
+das ist quatsch/bloedsinn/unsinn/schwachsinn/falsch was du …
+das stimmt/passt (doch/so/gar/ueberhaupt) nicht
+darum/darueber ging es (gar/doch) nicht
+du bist (…) dumm/doof/bloed/schlecht/nutzlos/unfaehig/bescheuert/unbrauchbar/zu_nichts_zu_gebrauchen
+
+[praise]
+du bist (…) toll/super/klasse/spitze/genial/gut/cool/schlau/klug/intelligent/der_beste/die_beste/das_beste/hilfreich/lieb/nett/suess/grossartig/fantastisch/der_hammer/hammer/wunderbar/ein_schatz/schatz/engel/stark/top/lustig/witzig/grosse_hilfe/clever/schnell
+(das) (hast/hat) (du) (das) (sehr) gut/super/toll/klasse/prima/spitze/perfekt/schoen/fein (gemacht/geklappt/hingekriegt/hinbekommen/gelaufen/funktioniert)
+(danke) (sehr) gut/super/toll/klasse/prima/perfekt gemacht/geklappt/gelaufen
+ich mag/liebe dich
+ich hab/habe dich lieb/gern
+gute/tolle/super/klasse arbeit/leistung
+nicht schlecht
+weiter so
+genau so wollte/wollt/hab/habe ich (es/das/s) (haben/gemeint)
+(…) genau das wollte/wollt/hab/habe ich (gemeint/gebraucht/gesucht)
+(oh) wow/super/toll/klasse/perfekt/prima/spitze/genial/wunderbar/hervorragend/ausgezeichnet/bravo/stark/geil/top/cool/respekt/fantastisch/grossartig/hammer (danke)
+danke … super/toll/klasse/perfekt/prima/spitze/genial
+braver bot
+
+[new]
+?(starte/beginne/oeffne/ich_will/ich_moechte/lass_uns/wir) neues/neuen/neuer/neue gespraech/chat/unterhaltung/konversation/sitzung (anfangen/beginnen/starten/oeffnen/aufmachen)
+wie starte/beginne ich … neues/neuen/neue gespraech/chat/unterhaltung
+(lass/fang/fangen/wir/lasst/lass_uns/alles/ich_will/ich_moechte/anderes_thema) (wir/nochmal/noch_mal/ganz/komplett/nochmals/wieder) (nochmal/ganz) von_vorne/von_vorn/von_anfang/bei_null/neu/von_neuem (an) (anfangen/beginnen/starten)
+?(alles/zurueck) auf anfang/null/los
+?reset/neustart/tabula_rasa/neu_starten/neu_anfangen/neu_beginnen
+?(mach) (den) bildschirm/chat leer/leeren/frei

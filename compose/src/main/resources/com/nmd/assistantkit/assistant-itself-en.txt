@@ -1,0 +1,223 @@
+# What is said to the assistant about itself. How a phrase is written: see AssistantItself.
+
+[between]
+hey hello hi ok okay um uh er hm hmm oh ah well so please just actually really right now exactly then also too even still again quickly assistant and
+but or maybe the a an here there any some ever i_wonder like thanks thank_you cheers lol haha
+
+[LANGUAGE]
+english german polish czech french spanish italian turkish russian ukrainian arabic dutch danish greek chinese japanese hindi portuguese welsh scots
+irish deutsch
+
+[wellbeing]
+(and) how are/r you (doing/feeling/today/keeping/getting_on) (today)
+how do you feel/do (today)
+how is/s/was it/everything/things/life (going/with_you)
+hows it/everything/things/life/tricks (going)
+how are things (with_you/going)
+what is/s up/new/happening/going_on (with_you)
+whats up/new/happening/going_on (with_you)
+(are) you alright/ok/okay/all_right/good
+are you alright/well/fine/all_right/tired/happy/sad/bored/lonely/awake/busy/hungry/sleepy/angry/excited (today)
+how was/is/s your day/weekend/night/morning/evening/week (going/so_far)
+did you sleep (well/ok/good)
+have you slept (well)
+do/dont you have/got … feelings/emotions/friends/fun/hobbies
+what are you doing/up_to (today/at_the_moment/tonight)
+and you/yourself
+how/what about you/yourself
+
+[who]
+who/what are you (exactly)
+who/what am i talking/speaking/chatting/writing (to/with) (to)
+who is this
+what/whats is/s/are your/you name/called
+whats your name
+do/have you have/got (got) name
+what should/can/do i call you
+your name
+are you … human/person/robot/bot/chatbot/computer/machine/program/ai/artificial_intelligence/real/alive/siri/alexa/cortana/google/chatgpt/gpt/male/female/man/woman/boy/girl (…)
+who/what_company/which_company … made/built/created/programmed/developed/invented/wrote/designed you
+where are/do you from/come_from/live
+am i talking/speaking/chatting/writing to/with … human/person/robot/bot/machine/computer (…)
+is there … human/person/someone/somebody … behind/end/side/there (…)
+how old are you
+when is/s/were/was your/you birthday/born/made
+introduce yourself
+tell … about yourself
+
+[listening]
+are you (always/constantly/secretly) listening/eavesdropping/recording/spying/overhearing/earwigging (…)
+you listening
+do you (always/constantly/secretly) listen/hear/record/spy/eavesdrop (…)
+can you hear (…)
+is … mic/microphone … on/off/active/open/running (…)
+?mic/microphone on/off
+do you catch/get/pick_up everything/what … say/talk/said (…)
+is … being_recorded/recorded/overheard/recording/listening
+when do/are you listen/listening (…)
+does … mic/microphone … on/listen/record (…)
+
+[data]
+what do/have you know/got/stored/saved/remember … about/on me
+what happens/do_you_do … with/to … data/what_i/information/messages/details …
+do you store/save/keep/collect/share/sell/send/upload/leak/track/pass/give … my/our/what/anything/data/this/everything/that/information/details (…)
+where does/do … data/what_i/everything_i/this/it/everything/my_messages/my_stuff … go/end_up/land/live/stored/saved/kept (…)
+where is/are … data/everything … stored/saved/kept
+who can/gets/else/sees/reads … see/read/access/get/this/it/what/my/everything (…)
+who else (…) read/see/access (…)
+can anyone/anybody/someone/somebody/others/other_people/my_* (else) read/see/access … this/it/what_i/my_messages/everything (…)
+is this/it/that/my/everything/what … private/safe/secure/confidential/encrypted/anonymous/uploaded/stored/saved (…)
+does this/it/that stay/remain … between_us/private/on_my_phone/on_my_device (…)
+?privacy/data_protection/gdpr/privacy_policy
+what/how about/is/s … privacy/data_protection
+can i trust you
+is/are anything/this/it/that … uploaded/sent/shared somewhere/anywhere/to_a_server/online
+can anyone/anybody/someone/somebody/others read/listen along/in
+
+[offline]
+do/can/will/would/could/are you … offline/without/airplane/flight/wifi_only/signal …
+do/can/will/would you work/run/function/answer/understand/help … internet/wifi/connection/signal/network/data (…)
+does/will/can/do this/it … offline/without …
+does/will/do this/it/you need/require/use/eat … internet/wifi/connection/signal/data/network/online (…)
+do i need/have … internet/wifi/connection/signal/online/data (…)
+can/could i … use you/this/it … offline/without …
+?offline (mode/possible/available)
+do/are you run/live/work/running … phone/device/cloud/server/locally (…)
+does chatting/talking … data/internet (…)
+
+[voice]
+can/could/may i … talk/speak/dictate (…) to/with/something/things you/instead/it (…)
+can/could/may i … talk/speak/say/dictate … instead (…)
+do i have/need to type (…)
+can i use my voice (…)
+?voice/speech/voice_input/voice_control/speech_recognition/voice_recognition/voice_commands/dictation (input)
+do/can you have/do/support/got voice/dictation/voice_input/voice_control (…)
+how/where … dictate/dictation/microphone/mic/voice_input (…)
+do/can/would you understand … speech/spoken/voice/talk/speak (…)
+does/can this/it … by/with/via voice/speech
+
+[undo]
+can/could/may i/we/it/this/that/one … undo/undone/reverse/reversed/revert/reverted (…)
+can/could/may i/we/one … take/get/go … back
+is there/it … undo/reversible/reverse/way_back/undo_button (…)
+how do/can i undo/reverse/revert (it/this/that/things/something/what_you_did/my_last_step/the_last_step/last_step/last_change/you) (did)
+how do/can i take … back
+can/could i take something/it/that/this back (…)
+can/could i/one/we go back (step/one_step) (with_you)
+how do/can i undo/reverse/revert something/what you did
+what if/happens … i … typo/mistake/mistype/misspell/wrong/accident/change_my_mind (…)
+can i … change/edit/correct/fix … answer/answers/entry/input
+
+[learning]
+do/can/will you learn (…)
+are you learning (…)
+what have/did you learn/learned/learnt/remember/remembered (about_me/from_me/so_far)
+do/will you remember what/things/everything/me/this/that/it (i) (…) (say/said/tell/told/you) (you)
+can/could/how_do i teach/train you (…)
+can you be trained/taught
+how do you learn
+do/will you get/become better/smarter/cleverer (…)
+do you get used to me
+do/have you have/got … memory
+
+[forget]
+forget/delete/erase/clear/remove/wipe … everything/all/anything … about_me/you_know/you_learned/you_learnt/you_remember/you_remembered/you_saved/on_me (…)
+forget what/everything (i/you) (…) (said/told/learned/learnt/know/remember/you)
+forget me
+?delete/clear/erase/remove/wipe (all) (of) (our/this/my/whole/entire/your/these) (chat/conversation) chat/chats/conversation/conversations/history/memory
+how do/can i/you … delete/clear/erase/reset/wipe … our/this/chat/conversation/conversations/you/your/everything/history (…) (chat/conversation/history/memory/about_me)
+can you/i … forget/clear/delete … said/told/about_me/learned/learnt/chat/conversation (…)
+reset yourself/your_memory
+i want you to forget/delete/erase … me/everything (…)
+
+[history]
+(…) old/previous/past/earlier/last/former/recent/older chats/chat/conversation/conversations/talks (…)
+?(show/open/see/view) (our/my) history/chat_history/conversation_history/chat_log/chat_logs
+what did/have/were we (…) talk/talked/talking/discuss/discussed/chat/chatted/speak/spoken (…)
+what did/have i (just/last) ask/asked/tell/told you (…)
+what was (it) i asked you (…)
+where is/are/s/can/did/do/has … chat/chats/conversation/conversations (…)
+can i … continue/resume/read/see/find/reopen/pick/carry … chat/chats/conversation/conversations (…)
+?continue/resume/reopen … chat/conversation
+can i … read/see/look … what i asked/told/said/wrote (to) you (…)
+
+[languages]
+which/what/how_many (other/foreign) languages … you (…)
+?which/what/how_many (other/foreign) languages (…)
+do/can/would you (also) speak/understand/know/talk/do/follow/write (me) (in) LANGUAGE (as_well/too/instead)
+can/could/may i … write/speak/talk/ask/type/switch … in/to LANGUAGE (…)
+do/can/would you … speak/understand/know/talk … other/another/foreign/more/different languages/language (…)
+does this/it work in LANGUAGE
+are you bilingual/multilingual
+can/do you (do/understand) accents/dialects (…)
+?foreign_languages/other_languages
+how is/s your LANGUAGE
+sprichst/kannst/verstehst du deutsch
+
+[can]
+what can/could/do/will/else you/can_you do/offer/answer/handle/manage (for_me/for_us/for)
+what (else) can you do (for_me)
+what/whatever you can/could do (for_me)
+(show/tell/explain) (me) what you can do (for_me)
+what do you do
+what are you able/capable to_do/of
+what are you good/useful at/for
+what are you for
+what/how can/could/do/would you help (me/us) (with/do) (with)
+how can/do/could/should i use/work/ask/talk_to you
+what (else) can/could/may/should/do/must i ask/say/tell/do/type/write (you) (to/with/from/of) (you)
+what (kind/sort/sorts/kinds/types) of things/questions (…) you (…)
+what i can/could/should ask/say/tell/do (you) (to/with) (you)
+?help (me)
+i need help/hand (with_this)
+can/could you help (me)
+i am/m stuck/lost
+need help
+how do you work
+?how does/do this/it/everything work
+(…) examples … ask/say/tell (you) (to_you)
+which/what … commands/features/functions/skills/abilities/capabilities (…) you (…)
+?(show/list) (your/all/me/all_your) features/functions/commands/capabilities/skills
+list of … commands/features/functions
+i do_not/dont know what to ask/say/type (to) (you)
+
+[wrong]
+(no) that/this/it is/was/s not … meant/said/asked/wanted/question/right/correct/true
+thats not … meant/said/asked/wanted/right/correct/true/it
+(no) that/it isnt/wasnt … meant/said/asked/wanted/right/correct/question
+not what i … meant/said/asked/wanted (for)
+(no) i did_not/didnt/never … mean/want/ask/say (you) (for) (that/this/it) (like_that)
+(i_think) you (may/must) (have) misunderstood/misheard (me/that)
+you got/have/re/are (it/that/me/this) (all/completely/totally) wrong
+you (just) do_not/dont/did_not/didnt/never (…) understand/get/listen (me/it/anything/that/to_me)
+(no) (completely/totally/thats/that_is/thats_all) wrong (answer/again)
+that was … wrong (answer)
+wrong answer
+(that/this/thats/what_a) (is/s/was) nonsense/rubbish/garbage/bullshit/bollocks/crap/useless
+you are/re (…) stupid/dumb/useless/bad/terrible/idiot/awful/rubbish/thick/not_very_smart
+what are you on_about/talking_about
+that makes no/zero sense
+what you say/said/are_saying/re_saying is nonsense/rubbish/wrong
+
+[praise]
+you are/re (…) great/awesome/amazing/brilliant/good/best/smart/clever/cool/nice/sweet/helpful/wonderful/fantastic/excellent/star/genius/lovely/perfect/legend/lifesaver/funny/intelligent/kind (help/assistant)
+youre (…) great/awesome/amazing/brilliant/good/best/smart/clever/cool/nice/helpful/wonderful/fantastic/star/genius/perfect
+you rock
+you are/re (big/great/real/such_a) (big/great) help
+you did (…) great/good/well/amazing/brilliant/excellent (job/work)
+(very/really) good/great/nice/excellent/well/amazing/fantastic/awesome/brilliant job/work/done/one/bot/going
+i like/love you/this/it
+not bad (at_all)
+(oh) wow/perfect/great/awesome/amazing/excellent/brilliant/wonderful/fantastic/cool/nice/super/impressive/bravo/lovely/splendid/superb (thanks/thank_you/work/that_worked)
+that/this/it/thats is/s/was/worked/looks (really/very/quite/absolutely/just/pretty) great/perfect/awesome/amazing/brilliant/excellent/wonderful/impressive/well/quick/fast/good/perfectly
+(…) exactly what i wanted/needed/meant
+thats … great/perfect/awesome/amazing/brilliant/excellent/impressive
+what would i do without_you
+
+[new]
+?(start/begin/open/i_want/lets_start/let_s_start/id_like/i_d_like) (to) (start/begin/open/have) new/fresh/blank/another chat/conversation/talk/session/start
+how do/can i start/open/get … new/fresh/blank chat/conversation
+(can/could/lets/let_s/let_us/i_want_to/id_like_to) (we/i/you/go) start/begin/go (it/this/all) (all) over/again/fresh/anew/afresh/from_scratch/from_the_beginning/from_the_start/from_beginning/from_start/from_top/new (again)
+from scratch/top/beginning/start
+?reset/restart/clean_slate/start_over/start_again/clear_screen/clean_page/blank_page
+back to square_one/start/beginning/zero

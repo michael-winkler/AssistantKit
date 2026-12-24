@@ -19,6 +19,7 @@ import com.nmd.assistantkit.core.AssistantFacts
 import com.nmd.assistantkit.core.AssistantHistoryStore
 import com.nmd.assistantkit.core.AssistantIcon
 import com.nmd.assistantkit.core.AssistantIndex
+import com.nmd.assistantkit.core.AssistantItself
 import com.nmd.assistantkit.core.AssistantJobResult
 import com.nmd.assistantkit.core.AssistantLesson
 import com.nmd.assistantkit.core.AssistantLessonStore
@@ -1080,6 +1081,13 @@ class AssistantViewModel : ViewModel() {
                 undo(action)
             }
 
+            is AssistantChipAction.OpenSheet -> when (action.sheet) {
+                AssistantSheet.CAPABILITIES -> onCapabilitiesClick()
+                AssistantSheet.HISTORY -> onHistoryClick()
+                AssistantSheet.HELP -> onHelpClick()
+                AssistantSheet.LEARNT -> onLearntClick()
+            }
+
             AssistantChipAction.OpenPicker -> _state.update {
                 it.copy(
                     picker = step?.options.orEmpty(),
@@ -1511,6 +1519,7 @@ class AssistantViewModel : ViewModel() {
                 // Whoever once said what a sentence means is not told the date instead.
                 if (lessons.same(text, Assistant.today()) == null) {
                     AssistantFacts.of(text, index, Assistant.today())?.let { return@withContext Heard(fact = it) }
+                    AssistantItself.of(text, index).ifEmpty { null }?.let { return@withContext Heard(itself = it) }
                 }
                 val turn = AssistantDialogue.interpret(
                     context = said,
@@ -1551,6 +1560,7 @@ class AssistantViewModel : ViewModel() {
             post(AssistantFactReply.message(nextId++, text, found.fact, index.language, Assistant.clock()))
             return
         }
+        if (found.itself != null) return answerAboutItself(found.itself, text)
         val wrong = choice?.takeIf { it.isWrong }
         choice = null
         val turn = found.turn ?: return
@@ -1707,6 +1717,7 @@ class AssistantViewModel : ViewModel() {
     private class Heard(
         val smallTalk: AssistantSmallTalk? = null,
         val fact: AssistantFacts.Fact? = null,
+        val itself: List<AssistantItself.Topic>? = null,
         val turn: AssistantDialogueTurn? = null,
         val needsTopic: Boolean = false,
         /** Something is to be taken back - and nothing was done, or [undoFromText] had known. */
@@ -2687,6 +2698,19 @@ class AssistantViewModel : ViewModel() {
 
     /** The hour the replies are chosen by - on the clock of the host ([Assistant.clock]). */
     private fun clock(): LocalTime = LocalTime.now(Assistant.clock())
+
+    /** Answers what was said about the assistant and not about the app - what was spoken of before still is. */
+    private fun answerAboutItself(topics: List<AssistantItself.Topic>, said: String) {
+        misses = 0
+        if (AssistantItself.Topic.NEW in topics) return onRestartClick()
+        // "Das hab ich nicht gemeint" is the button under the answer, said.
+        val wrong = _state.value.messages.lastOrNull { it.role == AssistantRole.BOT }?.takeIf { it.heard != null }
+        if (AssistantItself.Topic.WRONG in topics && wrong != null) return onNotMeant(wrong)
+
+        heard = AssistantHeard(said, skillId = "")
+        val starters = catalog.starters.filter { it.isOffered(isDemo) }.take(MAX_GREETING_CHIPS).map { skillChip(it) }
+        topics.forEach { post(AssistantItselfReply.message(nextId++, it, _state.value.canSpeak, starters)) }
+    }
 
     /**
      * Cancels the running operation.

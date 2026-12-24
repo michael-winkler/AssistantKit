@@ -117,6 +117,9 @@ sealed interface AssistantChipAction {
      */
     data class ModuleHelp(val skillId: String) : AssistantChipAction
 
+    /** Opens one of the assistant's own panes. */
+    data class OpenSheet(val sheet: AssistantSheet) : AssistantChipAction
+
     /** Opens the choice with a search - for long lists. */
     data object OpenPicker : AssistantChipAction
 

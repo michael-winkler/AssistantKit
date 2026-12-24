@@ -1,0 +1,198 @@
+# What is said to the assistant about itself. How a phrase is written: see AssistantItself.
+
+[between]
+hej ahoj cau ok no jo hele hm hmm prosim mi nam ted vlastne uz jeste taky take jen jenom opravdu fakt vubec presne asistente a i ale nebo tu tady tak
+teda nejaky nejake nejakou nejak to ze rekni jako jestli prosimte coze diky dekuju dekuji haha
+
+[LANGUAGE]
+anglicky anglictinu nemecky nemcinu polsky polstinu cesky cestinu slovensky slovenstinu francouzsky francouzstinu spanelsky spanelstinu italsky
+italstinu rusky rustinu ukrajinsky ukrajinstinu turecky nareci
+
+[wellbeing]
+jak se mas/mate/dari/vede (dnes/dneska)
+jak (ti) (to) jde/dari (dnes/dneska)
+jak zijes
+je u_tebe vsechno/vse (v_poradku/v_pohode/dobre/ok)
+(je) vsechno/vse (u_tebe) v_poradku/v_pohode/dobre/ok (u_tebe)
+co (je) noveho (u_tebe)
+jaky/jakej (jsi) (mel/byl/mas) (tvuj) den/vikend/vecer (dnes/dneska)
+(ne) (jsi/ses) (dnes/dneska) unaveny/unavena/smutny/stastny/nemocny/osamely/hladovy/vesely/v_pohode/ospaly
+vyspal/vyspala ses/jsi (dobre)
+co delas (dnes/dneska/zrovna/prave)
+co prave/zrovna delas
+nudis se
+(ty) mas city/pocity/emoce/pratele/konicky/dobrou_naladu/hlad
+co/a ty
+co u tebe
+
+[who]
+kdo/co (ty) jsi/ses (ty/zac/vlastne)
+co_jsi zac
+jak se jmenujes
+jak (ti/tobe) (mam/muzu) (ti) rikat/oslovovat
+mas (nejake) jmeno
+tvoje/tvoje_jmeno jmeno
+(ty) jsi/ses … clovek/cloveka/stroj/robot/bot/chatbot/pocitac/program/umela_inteligence/ai/osoba/skutecny/skutecna/zivy/siri/alexa/chatgpt/muz/zena/kluk/holka (…)
+kdo te (…) vytvoril/udelal/naprogramoval/napsal/postavil/vymyslel/stvoril
+(ja) mluvim/pisu/bavim … s/se … clovekem/strojem/pocitacem/robotem/botem/osobou (…)
+s kym (ja) mluvim/pisu/bavim (…)
+(je/sedi/stoji) (za_tim/za_tebou/tam) (nejaky/zivy/skutecny) clovek/nekdo (za_tim/za_tebou/na_druhe_strane)
+kolik je ti let
+kolik ti je (let)
+kdy mas narozeniny
+predstav/predstavis (se) (mi)
+rekni neco o sobe
+odkud jsi/pochazis
+
+[listening]
+(ty) (me) (porad/furt/stale) poslouchas/odposlouchavas/slysis/nahravas/spehujes/smirujes/sledujes/naslouchas (…)
+(ty) ne* (nahodou) spehujes/smirujes/odposlouchavas/nahravas (…)
+nespehujes/nesmirujes/neodposlouchavas/nenahravas (me) (…)
+kdy … poslouchas/nahravas/slysis (…)
+(je/mas) … mikrofon/mikrak … zapnuty/vypnuty/zapnutej/vypnutej/aktivni/otevreny/otevrenej (…)
+nahrava/natoci/odposloucha* se (to/tohle/tady)
+?odposlech
+
+[data]
+co (vsechno) o_mne vis/mas/ukladas
+co (vsechno) vis/mas o_mne
+co se deje/stane s … daty/udaji/tim (…)
+co delas s … daty/udaji/tim (…)
+(ty) ukladas/uchovavas/shromazdujes/sbiras/posilas/odesilas/predavas/prodavas/sdilis … data/udaje/to/vsechno/rozhovory/neco/informace/co (…)
+jake (osobni) data/udaje/informace … ukladas/sbiras/mas/uchovavas/shromazdujes (…)
+kam/kde … jde/jdou/konci/uklada/ukladaji/odesila/putuje … moje_data/data/vsechno/to/co … (pisu/rikam/psal/psala/rekl/rekla)
+kdo (to/vsechno/muze/vsechno_to) … vidi/cte/cist/precist/videt/pristup (…)
+muze … nekdo … cist/precist/videt (…)
+je to/tohle/vsechno … soukrome/bezpecne/duverne/sifrovane/anonymni/v_bezpeci (…)
+je bezpecne … (…)
+zustane/zustava to (…) mezi_nami/mezi_nama/v_telefonu/soukrome (…)
+odesila se to (…)
+?soukromi/ochrana_udaju/ochrana_soukromi/gdpr
+co/jak … ochrana/ochranou (udaju/soukromi/osobnich_udaju)
+muzu ti verit/duverovat
+
+[offline]
+(to) funguje/fungujes/jede/pojede/pojedes/jedes/zvladnes/umis/budes/bude/pujde/jde/rozumis/odpovis … offline/bez_internetu/bez_netu/bez_site/bez_wifi/bez_signalu/bez_pripojeni/v_letadle/letadlo (…)
+bez internetu/netu/site/wifi/signalu … fungujes/funguje/jedes/pojedes
+potrebujes/vyzadujes/spotrebovavas/zeres … internet/wifi/pripojeni/signal/data/sit/dat (…)
+musim (byt/mit) … online/pripojeny/pripojena/internet/wifi/signal (…)
+nemam signal/internet/wifi/data/pripojeni (…) rozumis/fungujes/odpovis/jedes (…)
+?offline/offline_rezim
+bezis/fungujes/pocitas … telefonu/zarizeni/cloudu/lokalne/online/serveru/mobilu (…)
+
+[voice]
+muzu/mohu/da/slo_by/lze … (s_tebou/na_tebe/ti) … mluvit/povidat/nadiktovat/diktovat/rict/rikat (…)
+jak (ti/s_tebou/na_tebe) … nadiktuju/nadiktovat/diktovat/mluvit (…)
+musim … psat/tukat (…)
+rozumis … mluvene/mluvenemu/hlasu/mluvim (…)
+kde/jak … mikrofon/diktovani/hlasove/hlasem/hlasovy (…)
+?hlasove_ovladani/diktovani/rozpoznavani_reci/hlasove_zadavani/hlasem/mikrofon
+jde/funguje to/s_tebou … hlasem/nahlas (…)
+
+[undo]
+muzu/da/jde/lze/slo_by/mohl_bych/mohla_bych/muzes … vratit/vzit … zpet/zpatky (…)
+da/jde/lze/slo_by (se) (to/neco) vratit/odvolat/zvratit/zrusit (to/neco) (co/cos) (jsi) (udelal/udelala)
+da/jde/lze/slo_by (se) (to/neco) (co/cos) (jsi) (udelal/udelala) vratit/odvolat/zvratit/zrusit
+jak … vratim/vezmu/vratit/vzit … zpet/zpatky (…)
+jak … zrusim/vratim/odvolam (neco/to) co_jsi/cos (…) udelal
+(a) (co) kdyz … preklepnu/spletu/omylem/zmylim/zmenim_nazor (…)
+muzu … zmenit/opravit … odpoved/odpovedi/zadani
+(da/je/muzu) … krok/tlacitko zpet/zpatky (…)
+
+[learning]
+(ty) (se) ucis/naucis (se) (neco/ode_me/porad) (ode_me)
+jak se ucis
+budes/ses/jsi (casem/kazdym_dnem/porad) chytrejsi/lepsi (casem/kazdym_dnem)
+zlepsujes (se) (…)
+pamatujes/zapamatujes si (to/vsechno/neco) (co) (ti/jsem_ti) (rikam/rikal/rikala/reknu/rekl/rekla/pisu) (…)
+(muzu/chci/da) (se) te … naucit/vycvicit/trenovat (…)
+co (ses/jsi/sis) (…) (o_mne) (zatim) naucil/naucila/zapamatoval/zapamatovala (…)
+mas (nejakou) pamet
+zvykas/zvyknes si na_me/na_to (…)
+
+[forget]
+zapomen/smaz/vymaz/odstran … vsechno/vse … o_mne/vis/zapamatoval/naucil (…)
+vsechno o_mne smazat/smaz (…)
+zapomen co jsem/ses/vis (…)
+zapomen na_me
+(muzes/mohl_bys) … zapomenout … co (…)
+chci abys … o_mne …
+smaz/vymaz (si) moje_data/me (z_pameti)
+?smaz/vymaz/odstran/vycisti (tenhle/tento/tuhle/nas/nase/celou/cely/vsechny/moje/svou/svoji/tu/ten) chat/chaty/rozhovor/rozhovory/historii/historii_chatu/konverzaci/konverzace/pamet
+jak/kde/da/muzu … smazu/smazat/vymazu/vymazat/promazat/vycistim/vycistit/odstranit/odstranim/resetuju/resetovat … chat/chaty/rozhovor/rozhovory/historii/konverzaci/pamet/o_mne/te (…)
+jak te resetuju/resetovat/vymazu/vynuluju
+
+[history]
+(…) stare/stary/starsi/predchozi/drivejsi/posledni/minule/minuly/predchozich/starsich/drivejsim/minulych rozhovory/rozhovor/chaty/chat/konverzace/konverzaci/rozhovoru/chatu (…)
+?(ukaz/otevri) (nasi/moji) historii/historie/historii_chatu/historie_chatu/historii_rozhovoru/archiv
+(o_cem/co/na_co) jsme/jsem (se/si) (te) … (se) mluvili/bavili/resili/psali/povidali/ptal/ptala/probirali (naposledy/vcera/minule/predtim)
+na/u cem/ceho jsme … skoncili
+kde/kam … rozhovor/rozhovory/chat/chaty/konverzace/konverzaci (…)
+muzu … pokracovat/precist/najit/videt/vratit … rozhovoru/rozhovor/rozhovory/chatu/chat/ptal/ptala (…)
+?pokracuj/pokracovat … rozhovoru/chatu/konverzaci
+
+[languages]
+jake/jakymi/jakyma/kolik/kolika (cizi/jine/dalsi) jazyky/jazyku/jazykama/jazyka/reci (…) umis/mluvis/ovladas/znas/rozumis (…)
+?jake/kolik (cizi/jine/dalsi) jazyky/jazyku/reci (…)
+(ty) umis/mluvis/rozumis/znas/ovladas (mi) LANGUAGE (…)
+(ty) umis/mluvis/rozumis (i) nareci
+muzu/mohu … psat/mluvit/povidat … LANGUAGE (…)
+rozumel/rozumela bys … LANGUAGE (…)
+(ty) umis/znas/ovladas/mluvis … jine/cizi/dalsi/jinymi/jinymi_jazyky jazyky/jazyk/reci
+co LANGUAGE
+?cizi_jazyky
+jake umis/ovladas/znas (cizi/jine/dalsi) jazyky/reci
+do you speak/understand english
+
+[can]
+co (vsechno) umis/dokazes/zvladnes/muzes/delas (vsechno) (udelat/delat) (pro_me)
+(ukaz/predved) co (vsechno) umis/dokazes
+s/v cim/cem (vsim) (mi) muzes/umis/dokazes/bys_mohl/vsim (…) pomoct/pomoci/poradit
+s cim pomahas/pomuzes
+v cem se vyznas
+k cemu (jsi/ses/slouzis) (dobry/dobra/dobrej)
+na co se (te) muzu/mohu/smim/mam (te) zeptat/ptat
+co (ti/s_tebou) muzu/mohu/mam/lze (ti/s_tebou) rict/rikat/napsat/psat/zadat/delat/udelat/zkusit
+?pomoc
+?napoveda
+potrebuju/potrebuji pomoc/pomoct/poradit
+(muzes/muzes_mi) pomoz/pomoct/pomoci/pomuzes
+jake (mas/znas/jsou) funkce/prikazy/moznosti
+jake prikazy/funkce … znas/umis/mas/rozumis
+?(ukaz/seznam) (vsechny/vsech) funkce/prikazy/prikazu/funkci/moznosti
+jak fungujes
+?jak to/tohle/vsechno funguje
+jak (se) (te/s_tebou/to) (pouziva/pouzivas/pouzivat/pracuje/ovlada/ovladas) (s_tebou)
+(…) priklady/prikladu … (rict/zeptat/napsat/rikat)
+nevim co/na_co (se/te/ti/sem) (mam/muzu) (se/te/ti/sem) (mam/muzu) rict/zeptat/psat/napsat/ptat
+
+[wrong]
+(ne) (to/tak/takhle/tohle) jsem (to) nemyslel/nemyslela/nechtel/nechtela/nerekl/nerekla/neptal/neptala (…)
+(na/o) (to/tohle) (jsem/mi) (se) (vubec) neptal/neptala/neslo
+(ne) to neni/nebylo ono/pravda/spravne/dobre/co_jsem_chtel/co_jsem_chtela
+(spatne/blbe) (jsi/ses/tys) (me/mi) (spatne/blbe) pochopil/pochopila/rozumel/rozumela (me) (spatne)
+nerozumis/nechapes (mi/me) (vubec/nic)
+(vubec/nic) (mi/me) nerozumis/nechapes (…)
+(ne) (to_je/uplne/to_byla/uplna) spatne/spatna_odpoved/blbost/nesmysl/hloupost/chyba/vedle/kravina
+mluvis/placas nesmysly/hlouposti/blbosti
+co to meles/placas/rikas
+(ty) jsi/ses (…) hloupy/hloupa/blby/blbej/k_nicemu/neschopny/pitomy/hrozny/spatny
+nepochopil/nepochopila jsi (me)
+
+[praise]
+(ale) (ty) jsi/ses (…) super/skvely/skvela/skvelej/nejlepsi/chytry/chytra/chytrej/genialni/uzasny/uzasna/dobry/dobra/mily/mila/bajecny/hodny/sikovny/sikovna/sikovnej/paradni/vtipny/poklad/zlaty/inteligentni (…)
+(to_je/to_byla) dobra/skvela/vyborna/paradni prace
+(to) (jsi) (to) (udelal/udelala/zvladl/zvladla) (dobre/skvele/super/vyborne/perfektne/paradne) (udelal/udelala/zvladl/zvladla/to)
+(to) (neni/nebylo) spatne/nejhorsi/marny
+(pani/ty_jo/diky) super/skvele/skvely/vyborne/vyborny/perfektni/perfektne/parada/uzasne/bajecne/bravo/bezva/genialni/vyborna/klobouk_dolu/pani (diky/dekuju/dekuji)
+mam te rad/rada
+miluju/miluji te
+hodne/moc mi pomahas/pomohl/pomohla
+(…) presne to/tohle jsem chtel/chtela/potreboval/potrebovala/myslel (…)
+
+[new]
+?(spust/zacni/otevri/chci/chtel_bych/chtela_bych) (zacit/otevrit/spustit) novy/novou/nova/nove/novej chat/rozhovor/konverzaci/konverzace
+jak … zacnu/zacit/zaklada/zalozim/otevru/spustim … novy/novou/nova chat/rozhovor/konverzaci/konverzace
+(zacneme/zacnem/zacni/zacnete/chci_zacit/pojdme/zacit/jeste_jednou/jedeme/zpatky/zpet) (jeste_jednou/zacit/vsechno/znovu/znova) znova/znovu/od_zacatku/od_nuly/na_zacatek/uplne_znovu
+?reset/restart/od_zacatku/od_nuly
+?smaz/vycisti obrazovku

@@ -19,6 +19,7 @@ import com.nmd.assistantkit.text.UiText
 import com.nmd.assistantkit.ui.models.AssistantChipAction
 import com.nmd.assistantkit.ui.models.AssistantMessage
 import com.nmd.assistantkit.ui.models.AssistantRole
+import com.nmd.assistantkit.ui.models.AssistantSheet
 import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -530,7 +531,64 @@ class AssistantConversationTest {
         assertTrue(host.done.isEmpty())
     }
 
+    /** What it is asked about itself it answers, and it leads to where that is. */
+    @Test
+    fun askedAboutItselfItAnswers() = runBlocking {
+        say("Was kannst du eigentlich alles?")
+        assertEquals(R.string.assistant_itself_can, last().resource)
+        assertTrue("nothing to begin with", last().chips.any { it.action == AssistantChipAction.StartSkill(CorpusCatalog.NOTE_COUNT) })
+        leadsTo(AssistantSheet.CAPABILITIES)
+
+        say("Wo sind meine alten Gespräche?")
+        assertEquals(R.string.assistant_itself_history, last().resource)
+        leadsTo(AssistantSheet.HISTORY)
+
+        say("Wer bist du und lernst du auch dazu?")
+        assertEquals(listOf(R.string.assistant_itself_who, R.string.assistant_itself_learning), messages().takeLast(2).map { it.resource })
+        leadsTo(AssistantSheet.LEARNT)
+    }
+
+    /** What was spoken of before still is. */
+    @Test
+    fun aKindWordInBetweenForgetsNothing() = runBlocking {
+        say("Ruf Anna an")
+        say("Du bist echt klasse")
+        assertEquals(R.string.assistant_itself_praise, last().resource)
+        say("schick ihr eine Nachricht")
+        assertTrue("the message is for nobody: ${noted()}", "Anna" in noted())
+    }
+
+    /** Said or pressed, "nicht gemeint" is the same - and where nothing was answered, it is said once more. */
+    @Test
+    fun thatItWasWrongMayBeSaid() = runBlocking {
+        say("Das hab ich nicht gemeint")
+        assertEquals(R.string.assistant_itself_wrong, last().resource)
+        say("Wie viele Notizen habe ich")
+        say("Das hab ich nicht gemeint")
+        assertEquals(R.string.assistant_not_meant_question, last().resource)
+    }
+
+    @Test
+    fun startingOverMayBeSaid() = runBlocking {
+        say("Wie viele Notizen habe ich")
+        withContext(main) {
+            viewModel.onInputChange("Lass uns noch mal von vorne anfangen")
+            viewModel.onSend()
+        }
+        settle { messages().isEmpty() }
+        say("Wie viele Notizen habe ich")
+        assertEquals(2, host.done.size)
+    }
+
     // ------------------------------------------------------------------- helpers
+
+    /** A button of the last answer opens [sheet]. */
+    private suspend fun leadsTo(sheet: AssistantSheet) {
+        val chip = last().chips.first { it.action is AssistantChipAction.OpenSheet }
+        withContext(main) { viewModel.onChipClick(chip) }
+        assertEquals(sheet, state().sheet)
+        withContext(main) { viewModel.onSheetDismiss() }
+    }
 
     private suspend fun takeBack(message: AssistantMessage) {
         val before = messages().size
@@ -606,7 +664,7 @@ class AssistantConversationTest {
             override val skills = CorpusCatalog.index("de").skills.map { entry ->
                 entry.skill.let { if (it.ability == AssistantAbility.OPEN) it else it.copy(job = it.id) }
             }
-            override val starters = emptyList<AssistantSkill>()
+            override val starters get() = skills.filter { it.id == CorpusCatalog.NOTE_COUNT }
             override fun byId(id: String) = skills.firstOrNull { it.id == id }
             override fun byJob(job: String) = skills.firstOrNull { it.job == job }
             override fun byModule(module: Any) = skills.filter { it.module == module }

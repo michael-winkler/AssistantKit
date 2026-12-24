@@ -4,6 +4,7 @@ import com.nmd.assistantkit.core.AssistantContext
 import com.nmd.assistantkit.core.AssistantJobResult
 import com.nmd.assistantkit.text.UiText
 import com.nmd.assistantkit.ui.models.AssistantChipAction
+import com.nmd.assistantkit.ui.models.AssistantSheet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -36,6 +37,7 @@ class AssistantLeftConversationTest {
         assertTrue(AssistantChipAction.OpenSkill("x").isHarmless)
         assertTrue(AssistantChipAction.Ask("x").isHarmless)
         assertTrue("what was opened to look at it", AssistantChipAction.Undo { AssistantJobResult(true, UiText.DynamicString("x")) }.isHarmless)
+        assertTrue(AssistantChipAction.OpenSheet(AssistantSheet.HISTORY).isHarmless)
         assertFalse(AssistantChipAction.RunSkill("x").isHarmless)
         assertFalse(AssistantChipAction.StartSkill("x").isHarmless)
         assertFalse(AssistantChipAction.Back.isHarmless)
