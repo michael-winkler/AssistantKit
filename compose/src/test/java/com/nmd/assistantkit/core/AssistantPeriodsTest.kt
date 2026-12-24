@@ -172,4 +172,10 @@ class AssistantPeriodsTest {
         assertEquals(emptySet<String>(), AssistantPeriods.words("Mail an Anna", wednesday).toSet())
         assertEquals(emptySet<String>(), AssistantPeriods.words("may I see my notes", wednesday).toSet())
     }
+
+    /** On a Wednesday "Montag bis Mittwoch" is no span that ends before it begins. */
+    @Test
+    fun `the last day of a span lies behind the first`() {
+        assertEquals(listOf("2026-06-15", "2026-06-17"), AssistantDates.days("von Montag bis Mittwoch", wednesday).map { it.toString() })
+    }
 }

@@ -158,6 +158,8 @@ object AssistantTimes {
         // 2025" were twenty-five past eight. "0730 Uhr" is the one shape without its colon.
         val digits = if (text.any { it.isLetter() } || CLOCK.containsMatchIn(clock(text))) {
             times(text).singleOrNull()?.let { return it }
+            // "Zehn", to the question for the time.
+            if (isTime(text) && text.trim().lowercase() != "ein") times("um $text").singleOrNull()?.let { return it }
             BARE.matchEntire(text.trim().lowercase())?.groupValues?.get(1) ?: return null
         } else {
             text.filter { it.isDigit() }
@@ -184,7 +186,7 @@ object AssistantTimes {
         val from = time(match.groupValues[1]) ?: return null
         val to = time(match.groupValues[2]) ?: return null
 
-        return from to to
+        return inOneDay(from, to, text)
     }
 
     /**
@@ -194,6 +196,10 @@ object AssistantTimes {
      * times in a sentence do not. Next comes what is said to be a time - "um 9", "19.30 Uhr",
      * "halb acht", "3 pm" - and only without any of it a bare number counts, unless it belongs to
      * a date or an amount: "am 12.09. um 9 Uhr" began at twelve, and "in 3 Tagen" at three.
+     *
+     * **"Um drei" is the afternoon.** From one to five nobody has an appointment at night, so what is
+     * said to be such a time counts from noon - unless the sentence says otherwise ("nachts um drei",
+     * "3 am", "03:00") or is about getting up ("Weck mich um fünf"). A bare number is left as it is.
      */
     fun times(text: String): List<String> {
         range(text)?.let { return listOf(it.first, it.second) }
@@ -209,8 +215,28 @@ object AssistantTimes {
                 .toList()
         }
 
-        return found.singleOrNull()?.let { listOf(afterNoon(it, text)) } ?: found
+        return found.singleOrNull()?.let { listOf(afterNoon(it, text, isSaid = said.isNotEmpty())) } ?: found
     }
+
+    /**
+     * The two ends of a span the way they lie in a day: "von neun bis drei" ends in the afternoon, and
+     * "von zwei bis vier" begins there. "Von 22 bis 6" goes through the night, as it says.
+     */
+    private fun inOneDay(from: String, to: String, text: String): Pair<String, String> {
+        val (start, end) = LocalTime.parse(from) to LocalTime.parse(to)
+        if (EARLY.containsMatchIn(AssistantDates.normalize(text)) || start.hour !in 1..HALF_DAY) return from to to
+        val isBehindNoon = start.hour in SMALL_HOURS && end.hour in SMALL_HOURS && start < end && !isWritten(text, from)
+        fun late(time: LocalTime) = time.plusHours(HALF_DAY.toLong()).format(DateTimeFormatter.ofPattern(PATTERN))
+        return when {
+            isBehindNoon -> late(start) to late(end)
+            end < start && end.hour in 1 until HALF_DAY && !isWritten(text, to) -> from to late(end)
+            else -> from to to
+        }
+    }
+
+    /** Whether [time] stands in [text] the way a clock shows it: "03:00", "3:30". Then it is meant like that. */
+    private fun isWritten(text: String, time: String): Boolean =
+        Regex("""(?<![\d:])0?${time.removePrefix("0")}(?!\d)""").containsMatchIn(text)
 
     /** Whether the number belongs to a month beside it - "21. September", "September 21". */
     private fun isDayOfMonth(text: String, number: MatchResult): Boolean {
@@ -227,9 +253,11 @@ object AssistantTimes {
     }.getOrNull()
 
     /** "Heute Abend um 8" is twenty hundred: the part of the day named beside one time settles it. */
-    private fun afterNoon(time: String, text: String): String {
+    private fun afterNoon(time: String, text: String, isSaid: Boolean): String {
         val clock = LocalTime.parse(time)
-        if (clock.hour !in 1..11 || !LATE.containsMatchIn(AssistantDates.normalize(text))) return time
+        val plain = AssistantDates.normalize(text)
+        val isSmall = isSaid && clock.hour in SMALL_HOURS && !isWritten(text, time) && !EARLY.containsMatchIn(plain)
+        if (clock.hour !in 1..11 || !isSmall && !LATE.containsMatchIn(plain)) return time
         return clock.plusHours(HALF_DAY.toLong()).format(DateTimeFormatter.ofPattern(PATTERN))
     }
 
@@ -307,9 +335,13 @@ object AssistantTimes {
             val hour = hour(word)
             // "O drugiej notatce" is about the second note: a spoken hour ends what it stands in.
             val ends = word.all { it.isDigit() } || word in PLAIN_HOURS || SPOKEN_END.matchesAt(lower, match.range.last + 1) ||
-                match.groupValues[1] in CZECH_AT && word in CZECH_HOURS
+                match.groupValues[1] in CZECH_AT && word in CZECH_HOURS ||
+                // "Jutro o dziewiątej dentysta": right behind the day it is the time.
+                DAY_BEFORE.containsMatchIn(lower.substring(0, match.range.first))
             if (hour == null || !ends) match.value else "${match.groupValues[1]} $hour:00"
         }
+        // "Samstag Mittag" is twelve, unless an hour is said as well: "mittags um eins".
+        if (!CLOCK.containsMatchIn(lower)) lower = lower.replace(MIDDAY, "$HALF_DAY:00")
         // "7 und 16 Uhr": the mark behind the second counts for both.
         return lower.replace(JOINED, "$1:00 $2")
     }
@@ -431,6 +463,7 @@ object AssistantTimes {
     }
     private val NAMED = Regex("""\b(?:mitternacht|midnight|noon|(?<=\bw\s)poludnie|(?<=\bv\s)poledne|(?<=\bo\s)(?:polnocy|pulnoci))\b""")
     private val NOON = setOf("noon", "poludnie", "poledne")
+    private val MIDDAY = Regex("""\b(?:mittags|(?<=\b(?:am|heute|morgen|gegen|mittwoch|\w{2,7}tag)\s)mittag|midday)\b""")
 
     /** Two ends in words or already written as times, which [RANGE] reads only in digits. */
     private val SPAN = Regex(
@@ -450,7 +483,21 @@ object AssistantTimes {
     )
     private val SPOKEN_END =
         Regex("""\s*(?:$|[,.?!]|(?:rano|po|wieczorem|vecer|odpoledne|jutro|dzis|zitra|dnes|w|v|ve|o|z|ze|zeby|na|do)\b)""")
+    private val DAY_BEFORE = Regex("""\b(?:jutro|pojutrze|dzis|dzisiaj|rano|wieczorem|poniedzialek|wtorek|srode|czwartek|piatek|sobote|niedziele)\s+$""")
     private val JOINED = Regex("""(?<![\d:.])(\d{1,2})(\s+(?:und|oder|and|or)\s+(?:um\s+|at\s+)?\d{1,2}:\d{2})""")
+
+    /** The hours of the night that are meant for the afternoon where nothing says otherwise. */
+    private val SMALL_HOURS = 1..5
+
+    /** What says that an early hour is meant: a part of the day, or getting up. */
+    private val EARLY = Regex(
+        """\b(?:frueh\w*|morgens|nachts|nacht|vormittags?|(?:am|jeden|\w+tag|mittwoch)\s+morgen|\w+tagmorgen|\w*wecke?r?|\w*wecken|aufstehen|aufwachen|wach|""" +
+            """alarm|wake|get\s+up|morning|night|(?:\d|one|two|three|four|five)\s*a\.?m|rano|w\s+nocy|budzik\w*|obudz\w*|budik\w*|vzbud\w*|vstavat|v\s+noci|dopoledne)\b"""
+    )
+
+    /** Whether [text] is about getting up: an hour said to it is one of the morning. */
+    internal fun isAboutWaking(text: String): Boolean = WAKING.containsMatchIn(AssistantDates.normalize(text))
+    private val WAKING = Regex("""\b(?:\w*wecke?r?|\w*wecken|aufstehen|alarm|wake|budzik\w*|obudz\w*|budik\w*|vzbud\w*)\b""")
 
     /** The parts of a day behind noon. */
     private val LATE = Regex(

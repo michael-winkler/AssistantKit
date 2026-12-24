@@ -549,6 +549,7 @@ object AssistantPeriods {
             .map { it.trim() }
             .filter { it.isNotBlank() }
 
+        var before: LocalDate? = null
         return tokens.mapIndexedNotNull { at, raw ->
             // A full stop belongs to a date and to nothing else. "Morgen." is the word with the
             // sentence's punctuation still on it, and it used to be read as no day at all - which
@@ -559,7 +560,11 @@ object AssistantPeriods {
 
             when {
                 named != null -> AssistantWrittenDay(
-                    weekdayDate(named, tokens.getOrNull(at - 1).orEmpty(), shift, today),
+                    weekdayDate(named, tokens.getOrNull(at - 1).orEmpty(), shift, today).let { day ->
+                        // "Montag bis Mittwoch", said on a Wednesday: the end is the one behind the start.
+                        val start = before?.takeIf { tokens.getOrNull(at - 1) in UNTIL && it > day }
+                        start?.with(TemporalAdjusters.next(named)) ?: day
+                    },
                     isYearless = false
                 )
 
@@ -568,9 +573,12 @@ object AssistantPeriods {
                     runCatching { LocalDate.of(year ?: today.year, month, dayOfMonth) }.getOrNull()
                         ?.let { AssistantWrittenDay(it, isYearless = year == null) }
                 } ?: day(token, today)?.let { AssistantWrittenDay(it, isYearless(token)) }
-            }
+            }?.also { before = it.date }
         }
     }
+
+    /** What stands between the two ends of a span. */
+    private val UNTIL = setOf("bis", "to", "till", "until", "through", "do", "az")
 
     /**
      * Whether a token is a day and a month with no year behind it - "21.12." and not "21.12.26".

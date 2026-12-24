@@ -83,9 +83,10 @@ internal object AssistantWordedDays {
 
     private fun later(from: LocalDate?, count: String, unit: String): LocalDate? {
         val many = count.toIntOrNull() ?: AssistantNumbers.of(count) ?: if (count == "a" || count == "an") 1 else return null
-        val isDays = unit.startsWith("tag") || unit.startsWith("day") || unit.startsWith("dn")
-        return from?.plusDays(many.toLong() * if (isDays) 1 else DAYS_IN_WEEK)
+        return from?.plusDays(many.toLong() * if (isDays(unit)) 1 else DAYS_IN_WEEK)
     }
+
+    private fun isDays(unit: String) = unit.startsWith("tag") || unit.startsWith("day") || unit.startsWith("dn")
 
     private fun base(word: String, today: LocalDate): LocalDate? = AssistantPeriods.days(word, today).singleOrNull()
 
@@ -93,6 +94,10 @@ internal object AssistantWordedDays {
         val ordinals = ORDINALS.keys.sortedByDescending { it.length }.joinToString("|")
         val near = """(heute|morgen|uebermorgen|today|tomorrow|dzis|dzisiaj|jutro|dnes|zitra|$DAY)"""
         listOf(
+            // "the day after tomorrow": one day in English, that every other language has a word for.
+            Shape(Regex("after\\s+tomorrow|before\\s+yesterday"), Regex("""\b(?:the\s+)?day\s+(after\s+tomorrow|before\s+yesterday)\b""")) { match, today ->
+                today.plusDays(if (match.groupValues[1].startsWith("after")) 2L else -2L)
+            },
             // "der letzte Freitag im Monat", "the second Tuesday of May", "ostatni piątek miesiąca".
             Shape(
                 Regex("monat|month|miesia|mesic|" + MONTH_NAMES),
@@ -111,6 +116,11 @@ internal object AssistantWordedDays {
             Shape(Regex("""\bin\s|\bza\s"""), Regex("""\b$near\s+(?:in|za)\s+$COUNT\s+$SPAN\b""")) { match, today ->
                 later(base(match.groupValues[1], today), match.groupValues[3], match.groupValues[4])
             },
+            // "in zwei Wochen am Montag" is the same Monday, "in zwei Tagen am Freitag" says it twice.
+            Shape(Regex("""\bin\s|\bza\s"""), Regex("""\b(?:in|za)\s+$COUNT\s+$SPAN\s+(?:(?:am|den|on|w|we|v|ve)\s+)?$DAY\b""")) { match, today ->
+                val (count, unit, day) = match.destructured
+                base(day, today).let { if (isDays(unit)) it else later(it, count, unit) }
+            },
             // "two weeks from today", "a week from Friday".
             Shape(Regex("from|after|od"), Regex("""\b$COUNT\s+$SPAN\s+(?:from|after|od|ode)\s+(?:next\s+)?$near\b""")) { match, today ->
                 later(base(match.groupValues[3], today), match.groupValues[1], match.groupValues[2])
@@ -122,6 +132,10 @@ internal object AssistantWordedDays {
             ) { match, today ->
                 val name = match.groupValues[2].ifEmpty { "monat" }
                 month(match.groupValues[1], name, today)?.with(TemporalAdjusters.lastDayOfMonth())
+            },
+            // "vom dritten bis siebten April": the month is said once and belongs to both.
+            Shape(Regex(MONTH_NAMES), Regex("""\b($ordinals)(?=\s+(?:bis|to|till|until|do|az)\s+(?:zum\s+|the\s+)?(?:$ordinals)\s+(?:of\s+)?([a-z]+)\b)""")) { match, today ->
+                LocalDate.of(today.year, AssistantPeriods.monthOf(match.groupValues[2]) ?: return@Shape null, ORDINALS.getValue(match.groupValues[1]))
             },
             // "am ersten April", "the third of May", "pierwszego kwietnia" - with a year behind it.
             Shape(Regex(MONTH_NAMES), Regex("""\b($ordinals)\s+(?:of\s+)?([a-z]+)\b(?:\s+(\d{4})\b)?""")) { match, today ->

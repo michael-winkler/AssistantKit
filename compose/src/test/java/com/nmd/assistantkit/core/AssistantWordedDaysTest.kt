@@ -61,4 +61,26 @@ class AssistantWordedDaysTest {
         "am einunddreißigsten April" to null,
         "der erste Eindruck" to null
     )
+
+    @Test
+    fun theDayAfterTomorrowIsNotTomorrow() = check(
+        "the day after tomorrow" to "2026-03-13",
+        "Remind me the day after tomorrow about the bins" to "2026-03-13",
+        "the day before yesterday" to "2026-03-09",
+        "tomorrow" to "2026-03-12"
+    )
+
+    /** Whichever is said first. */
+    @Test
+    fun aWeekdayInSomeWeeks() = check(
+        "Montag in zwei Wochen" to "2026-03-30",
+        "in zwei Wochen am Montag" to "2026-03-30",
+        "in two weeks on Monday" to "2026-03-30",
+        "in zwei Tagen am Freitag" to "2026-03-13"
+    )
+
+    @Test
+    fun theMonthOfASpanIsSaidOnce() = assertEquals(
+        listOf("2026-04-03", "2026-04-07"), AssistantDates.days("vom dritten bis siebten April", today).map { it.toString() }
+    )
 }

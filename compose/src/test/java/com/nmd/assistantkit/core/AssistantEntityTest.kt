@@ -315,4 +315,29 @@ class AssistantEntityTest {
         assertEquals(listOf("11:00", "13:00"), AssistantTimes.times("from 11 to 1 pm"))
         assertEquals(listOf("09:00", "11:00"), AssistantTimes.times("between nine and eleven am"))
     }
+
+    /** From one to five nobody has an appointment at night, unless that is said or somebody gets up. */
+    @Test
+    fun `an hour said as a time is one of the day`() {
+        listOf("morgen um drei", "tomorrow at three").forEach { assertEquals(it, listOf("15:00"), AssistantTimes.times(it)) }
+        assertEquals(listOf("15:30"), AssistantTimes.times("am Freitag um halb vier"))
+        listOf("morgens um drei", "nachts um drei", "weck mich um drei", "wake me at three", "um 03:00", "um 3:00").forEach {
+            assertEquals(it, listOf("03:00"), AssistantTimes.times(it))
+        }
+        assertEquals(listOf("09:00"), AssistantTimes.times("um neun"))
+    }
+
+    @Test
+    fun `a span lies in one day`() {
+        assertEquals(listOf("09:00", "15:00"), AssistantTimes.times("von neun bis drei"))
+        assertEquals(listOf("14:00", "16:00"), AssistantTimes.times("von zwei bis vier"))
+        assertEquals(listOf("22:00", "06:00"), AssistantTimes.times("von 22 bis 6 Uhr"))
+    }
+
+    @Test
+    fun `midday is twelve unless an hour is said`() {
+        listOf("Samstag mittags", "morgen Mittag", "am Mittag", "at midday").forEach { assertEquals(it, listOf("12:00"), AssistantTimes.times(it)) }
+        assertEquals(listOf("13:00"), AssistantTimes.times("mittags um eins"))
+        listOf("Mittagessen mit Lena", "morgen Nachmittag").forEach { assertEquals(it, emptyList<String>(), AssistantTimes.times(it)) }
+    }
 }
