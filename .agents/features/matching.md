@@ -171,6 +171,9 @@
 - `AssistantWordedDays` writes described days out as dates: "der letzte Freitag im Monat", "Freitag in
   zwei Wochen", "in zwei Wochen am Montag", "am ersten April", "on the 15th", "Ende des Monats", "the
   day after tomorrow", "am zwölften Fünften", "4/22".
+- `AssistantNamedDays` knows the days that are called by a name, the ones that move with Easter or are
+  counted back from Advent included. One with a weekday in it ("Karsamstag", "Black Friday") has to be
+  listed there: left out it is read as the coming weekday, which is worse than no day at all.
 - `AssistantShortDays`: "Fr 14 Uhr", "sat 10am", "w pt o 15", "Mo-Fr". Nearly every short name is a word
   of its own in one of the four languages ("do", "so", "tue", "sat", "mi"), so what stands around it
   decides: a time behind it, a word days are said with in front of it, or another short name beside it.
@@ -195,6 +198,9 @@
   time, "3 Pakete" are three. An hour from one to five that
   is said and not written ("um drei") is the afternoon, unless the sentence is about the morning, the
   night or getting up; "von neun bis drei" ends in the afternoon. "Mittags" is twelve.
+- Words that stand before an amount as well as before an hour ("ab", "bis", "nach", "by", "na", "do")
+  mark a time only where nothing is counted behind it: "nach drei bin ich da" and "nach drei Runden".
+- `AssistantDurations` reads a length as a quality too: "dreistündige Sitzung", "a 90-minute lesson".
 
 ## Context
 - `AssistantContext` keeps one turn: follow-ups ("und danach?", "den zweiten") refer to the last

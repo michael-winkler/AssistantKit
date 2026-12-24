@@ -50,6 +50,7 @@ internal object AssistantWordedDays {
      * it: "Am Freitag für Weihnachten einkaufen" is about the Friday.
      */
     private fun named(text: String, today: LocalDate): Pair<MatchResult, LocalDate>? {
+        if (!AssistantNamedDays.mayStandIn(text)) return null
         // "New Year's Eve" is not New Year.
         val match = NAMED_DAY.find(text.replace(APOSTROPHE, " ")) ?: return null
         val name = match.groupValues.drop(1).first { it.isNotEmpty() }
@@ -71,7 +72,8 @@ internal object AssistantWordedDays {
     }
     private val OTHER_DAY by lazy {
         Regex(
-            """\b(?:$MONTH_NAMES)|\d{1,2}\.\d{1,2}|\b(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|sonntag|(?:mon|tues|wednes|thurs|fri|satur|sun)day|""" +
+            // "Aunt May" is somebody.
+            """\b(?!may\b)(?:$MONTH_NAMES)|\bmay\s+\d|\d\w*\s+(?:of\s+)?may\b|\d{1,2}\.\d{1,2}|\b(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|sonntag|(?:mon|tues|wednes|thurs|fri|satur|sun)day|""" +
                 """poniedzial\w+|wtor\w+|srod\w+|czwart\w+|piat\w+|sobot\w|niedziel\w|pondel\w+|uter\w+|stred\w|ctvrt\w+|patek|patku|nedel\w|""" +
                 """heute|morgen|uebermorgen|today|tomorrow|tonight|dzis|dzisiaj|jutro|pojutrze|dnes|dneska|zitra|pozitri|week|woche|tydzien|tygodni\w|tyden|tydn\w)\b"""
         )
@@ -346,6 +348,9 @@ internal object AssistantWordedDays {
             czech.split(' ').forEachIndexed { at, word -> put("dvacateho $word", 21 + at) }
             put("tricateho", 30)
             put("tricateho prvniho", 31)
+            // "Čtyřiadvacátého", the ones in front.
+            "jedna dvaa tria ctyria peta sesta sedma osma deveta".split(' ').forEachIndexed { at, ones -> put(ones + "dvacateho", 21 + at) }
+            listOf("jednatricateho", "jedenatricateho").forEach { put(it, 31) }
             // "Třináctýho", as it is said.
             keys.filter { it.endsWith("eho") }.forEach { word -> put(word.replace("eho", "yho"), getValue(word)) }
             // The first weekdays of a month, in the forms they are counted in.

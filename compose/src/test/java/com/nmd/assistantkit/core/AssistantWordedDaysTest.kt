@@ -179,4 +179,45 @@ class AssistantWordedDaysTest {
         "Pierwszego dnia pada" to null,
         "Drugiego razu nie będzie" to null
     )
+
+    /** The weekday in such a name was taken for the coming one. */
+    @Test
+    fun aNameWithAWeekdayInItIsAnotherDay() = check(
+        "Am Karsamstag Eier färben" to "2026-04-04",
+        "On Black Friday buy a monitor" to "2026-11-27",
+        "On Palm Sunday church at ten" to "2026-03-29",
+        "W Wielką Sobotę malowanie jajek" to "2026-04-04",
+        "W tłusty czwartek kupić pączki" to "2027-02-04",
+        "Velký pátek volno" to "2026-04-03",
+        "Na Květnou neděli do kostela" to "2026-03-29"
+    )
+
+    @Test
+    fun moreDaysHaveANameOfTheirOwn() = check(
+        "Fronleichnam Ausflug mit den Kindern" to "2026-06-04",
+        "Am Buß- und Bettag Kinder betreuen" to "2026-11-18",
+        "Am Totensonntag Kerze anzünden" to "2026-11-22",
+        "Essen am 2. Weihnachtsfeiertag" to "2026-12-26",
+        "On Thanksgiving call Aunt May" to "2026-11-26",
+        "Pancake Day dinner with the kids" to "2027-02-09",
+        "Meet at the pub on St Patrick's Day" to "2026-03-17",
+        "Na Dzień Kobiet kwiaty dla mamy" to "2027-03-08",
+        "W Dzień Ojca zadzwonić do taty" to "2026-06-23",
+        "Na Den otců koupit dort" to "2026-06-21",
+        "Na čarodějnice oheň u Nováků" to "2026-04-30"
+    )
+
+    @Test
+    fun aDayMayBeWrittenInAHurry() = check(
+        "gym tmrw" to "2026-03-12", "pick up parcel tmr" to "2026-03-12", "Kino 2nite" to "2026-03-11", "mrgn friseur" to "2026-03-12", "zejtra kadeřník" to "2026-03-12",
+        "Zítřek nechat volný" to "2026-03-12"
+    )
+
+    /** Czech counts the ones first as well. */
+    @Test
+    fun theOnesMayStandInFrontOfTheTens() = check(
+        "Pětadvacátého května svatba" to "2026-05-25",
+        "třiadvacátýho dubna revize" to "2026-04-23",
+        "jednatřicátého srpna" to "2026-08-31"
+    )
 }

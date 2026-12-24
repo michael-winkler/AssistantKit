@@ -170,11 +170,10 @@ object AssistantPeriods {
      * **"Morgen" is two words.** Behind "heute", "gestern", "guten", "am" or a weekday it is the
      * morning and not the day after: "Guten Morgen, was steht heute an" asked about tomorrow.
      */
-    internal fun fold(text: String): String = AssistantTimes.colons(AssistantDates.normalize(AssistantShortDays.spelledOut(text)))
-        .replace(WORD) { match -> AssistantDayTypos.repaired(match.value) ?: match.value }
+    internal fun fold(text: String): String = folded[text]
+    private val folded by lazy { AssistantMemo<String, String>(MOST_TEXTS, ::spelled) }
+    private fun spelled(text: String): String = AssistantDayTypos.repairedIn(AssistantTimes.colons(AssistantDates.normalize(AssistantShortDays.spelledOut(text))))
         .replace(MORNING, "$1 frueh").replace(THIS_PART, "today $1")
-
-    private val WORD = Regex("[a-z]{5,}")
 
     private val THIS_PART = Regex("""\bthis\s+(morning|afternoon|evening)\b""")
 
@@ -355,7 +354,7 @@ object AssistantPeriods {
 
     /** A written or spoken count, 1 to [MAX_AHEAD]. */
     private fun count(written: String): Int? =
-        (written.toIntOrNull() ?: NUMBERS[written])?.takeIf { it in 1..MAX_AHEAD }
+        (written.toIntOrNull() ?: NUMBERS[written] ?: AssistantNumbers.of(written))?.takeIf { it in 1..MAX_AHEAD }
 
     /**
      * "KW 42" - one calendar week of the running year.
@@ -382,13 +381,13 @@ object AssistantPeriods {
      * "In zwei Wochen", "in 3 Tagen", "in einem Monat".
      *
      * **Why the number words are written out.** People say "in zwei Wochen" far more often than
-     * "in 2 Wochen", and speech recognition writes what it hears. Up to twelve, which is as far as
-     * anybody counts before switching to a date.
+     * "in 2 Wochen", and speech recognition writes what it hears.
      *
      * A week named this way is **one day** and not a stretch: "in zwei Wochen" points at a day two
      * weeks out, and turning it into a seven-day span would book six days nobody asked for.
      */
     private fun ahead(text: String, today: LocalDate): AssistantPeriod? {
+        HALF_YEAR.find(text)?.let { return single(today.plusMonths(MONTHS_IN_HALF_YEAR)) }
         val match = AHEAD.find(text) ?: return null
 
         // "Za týden", "za tydzień" - Czech and Polish leave the "one" out.
@@ -408,15 +407,17 @@ object AssistantPeriods {
             }
         }
 
-        val match = AGO_BEHIND.find(text) ?: return null
-        val count = count(match.groupValues[1]) ?: return null
-        return single(shifted(today, -count.toLong(), match.groupValues[2]))
+        val match = if ("ago" in text || "temu" in text) AGO_BEHIND.find(text) ?: return null else return null
+        val one = match.groupValues[3]
+        val count = if (one.isNotEmpty()) 1 else count(match.groupValues[1]) ?: return null
+        return single(shifted(today, -count.toLong(), one.ifEmpty { match.groupValues[2] }))
     }
 
     /** [today] moved by [count] of the [unit] as it was written. */
     private fun shifted(today: LocalDate, count: Long, unit: String): LocalDate = when {
         DAY_UNITS.any { unit.startsWith(it) } -> today.plusDays(count)
         WEEK_UNITS.any { unit.startsWith(it) } -> today.plusWeeks(count)
+        YEAR_UNITS.any { unit.startsWith(it) } -> today.plusYears(count)
         else -> today.plusMonths(count)
     }
 
@@ -537,10 +538,10 @@ object AssistantPeriods {
      * Only a day and month without a year is loose: "heute", "Montag" and "21.12.2026" say
      * exactly which day they are, so no reading may move them.
      */
-    internal fun writtenDays(
-        text: String,
-        today: LocalDate = Assistant.today()
-    ): List<AssistantWrittenDay> {
+    internal fun writtenDays(text: String, today: LocalDate = Assistant.today()): List<AssistantWrittenDay> = written[text to today]
+    private val written by lazy { AssistantMemo<Pair<String, LocalDate>, List<AssistantWrittenDay>>(MOST_TEXTS) { findDays(it.first, it.second) } }
+
+    private fun findDays(text: String, today: LocalDate): List<AssistantWrittenDay> {
         val lower = AssistantWordedDays.written(fold(text), today)
         val shift = weekShift(lower)
         val tokens = lower
@@ -624,8 +625,10 @@ object AssistantPeriods {
 
         // The wordings that are worked out: "in zwei Wochen" is three words and one date, and the
         // "Wochen" in it is no more a subject than the "letzte" in "letzte Woche".
-        listOf(AHEAD, AGO, AGO_BEHIND, CALENDAR_WEEK, WEEKEND_WHEN).forEach { wording ->
+        // Only a year ago stays one as well: whoever names it wants to look back, and there are skills for just that.
+        listOf(HALF_YEAR, AHEAD, AGO, AGO_BEHIND, CALENDAR_WEEK, WEEKEND_WHEN).forEach { wording ->
             wording.find(normalized)
+                ?.takeUnless { (wording === AGO || wording === AGO_BEHIND) && A_YEAR.containsMatchIn(it.value) }
                 ?.let { found += it.value.split(SPACE).filter { w -> w.isNotBlank() } }
         }
 
@@ -858,7 +861,7 @@ object AssistantPeriods {
     private val WORD_TODAY = listOf("heute", "heutig", "today", "dnes", "dzis")
     private val WORD_YESTERDAY = listOf("gestern", "gestrig", "yesterday", "vcera", "vcerejs", "wczoraj")
     private val WORD_BEFORE_YESTERDAY = listOf("vorgestern", "predevcirem", "przedwczoraj")
-    private val WORD_TOMORROW = listOf("morgen", "tomorrow", "zitra", "zitrka", "jutro", "jutra")
+    private val WORD_TOMORROW = listOf("morgen", "tomorrow", "zitra", "zitrek", "zitrka", "zitrku", "jutro", "jutra")
     private val WORD_AFTER_TOMORROW = listOf("uebermorgen", "pozitri", "pojutrze")
 
     /** What is tomorrow's: "der morgige Termin", "jutrzejszy plan". */
@@ -950,16 +953,20 @@ object AssistantPeriods {
     /** A week number never goes past this. */
     private const val MAX_WEEK = 53
 
-    /** A day, a week or a month as the unit of a count, in the four languages. */
+    /** A day, a week, a month or a year as the unit of a count, in the four languages. */
     private const val UNIT =
-        """(tag(?:en?)?|wochen?|monat(?:en?)?|days?|weeks?|months?|dzien|den|dn\w*|""" +
-                """tyd\w*|tyg\w*|miesiac\w*|miesiec[yu]|mesic\w*)\b"""
+        """(tag(?:en?)?|wochen?|monat(?:en?)?|jahr(?:en?)?|days?|weeks?|months?|years?|dzien|den|dn\w*|""" +
+                """tyd\w*|tyg\w*|miesiac\w*|miesiec[yu]|mesic\w*|rok\w*|lat[ay]?|latami|let[ay]?)\b"""
 
     /** Only a number counts: "za abonamenty miesięcznie" is a price and no date. */
-    private val COUNT by lazy { """(\d{1,2}|""" + NUMBERS.keys.joinToString("|") + ")" }
+    private val COUNT by lazy { """(\d{1,3}|""" + NUMBERS.keys.joinToString("|") + "|" + AssistantNumbers.WORDS + ")" }
 
     /** The one unit Czech and Polish name without a number: "za týden", "před měsícem". */
-    private const val ONE_UNIT = """(tydzien|tygodniem|tyden|tydnem|miesiac|miesiacem|mesic|mesicem)\b"""
+    private const val ONE_UNIT = """(tydzien|tygodniem|tyden|tydnem|miesiac|miesiacem|mesic|mesicem|rok|rokiem|rokem)\b"""
+
+    /** "in einem halben Jahr", "in half a year", "za pół roku". */
+    private val HALF_YEAR = Regex("""\b(?:in\s+(?:einem\s+)?halben\s+jahr|in\s+(?:half\s+a|a\s+half)\s+year|za\s+p[ou]l\s*roku)\b""")
+    private const val MONTHS_IN_HALF_YEAR = 6L
 
     /** "in zwei Wochen", "in 3 Tagen", "za dva týdny" - the unit is kept, the reading follows from it. */
     private val AHEAD by lazy { Regex("""\b(?:(?:in|za)\s+$COUNT\s+$UNIT|za\s+$ONE_UNIT)""") }
@@ -969,11 +976,14 @@ object AssistantPeriods {
         Regex("""\b(?:(?:vor|pred|przed)\s+$COUNT\s+$UNIT|(?:pred|przed)\s+$ONE_UNIT)""")
     }
 
-    /** "two weeks ago", "3 dni temu". */
-    private val AGO_BEHIND by lazy { Regex("""\b$COUNT\s+$UNIT\s+(?:ago|temu)\b""") }
+    private val A_YEAR = Regex("""\b(?:jahr\w*|years?|rok\w*|lat\w*|let)\b""")
+
+    /** "two weeks ago", "3 dni temu", "rok temu". */
+    private val AGO_BEHIND by lazy { Regex("""\b(?:$COUNT\s+$UNIT|$ONE_UNIT)\s+(?:ago|temu)\b""") }
 
     private val DAY_UNITS = listOf("tag", "day", "dn", "dzien", "den")
     private val WEEK_UNITS = listOf("woch", "week", "tyd", "tyg")
+    private val YEAR_UNITS = listOf("jahr", "year", "rok", "lat", "let")
 
     /** "am Wochenende", "next weekend", "w weekend", "o víkendu", with the word before it. */
     private val WEEKEND_NAMED = Regex(
@@ -1010,13 +1020,11 @@ object AssistantPeriods {
     private const val SPAN_DASH = " – "
 
     /** How far ahead a relative wording may point before it stops being one. */
-    private const val MAX_AHEAD = 52
+    private const val MAX_AHEAD = 366
 
     /**
-     * The numbers people say instead of writing.
-     *
-     * Up to twelve, in the four languages the app ships. Beyond that everybody switches to a date,
-     * and a list that went further would only add words for a matcher to trip over.
+     * The numbers people say instead of writing, in the forms they have behind "in", "vor" and "před" -
+     * [AssistantNumbers] knows the others.
      */
     private val NUMBERS: Map<String, Int> = mapOf(
         "einem" to 1, "einer" to 1, "eine" to 1, "ein" to 1, "zwei" to 2, "drei" to 3,
@@ -1029,7 +1037,9 @@ object AssistantPeriods {
         "jednom" to 1, "dva" to 2, "tri" to 3, "ctyri" to 4, "pet" to 5,
         "dwie" to 2, "szesc" to 6, "siedem" to 7, "osiem" to 8, "dziewiec" to 9, "dziesiec" to 10,
         "dve" to 2, "sest" to 6, "sedm" to 7, "osm" to 8, "devet" to 9, "deset" to 10,
-        "dvema" to 2, "tremi" to 3, "ctyrmi" to 4, "peti" to 5
+        "dvema" to 2, "tremi" to 3, "ctyrmi" to 4, "peti" to 5, "sesti" to 6, "sedmi" to 7, "osmi" to 8, "deviti" to 9, "deseti" to 10,
+        "ctrnacti" to 14, "patnacti" to 15, "dvaceti" to 20, "triceti" to 30,
+        "dwoma" to 2, "dwiema" to 2, "trzema" to 3, "czterema" to 4, "piecioma" to 5, "szescioma" to 6, "dziesiecioma" to 10, "czternastoma" to 14
     )
 
     /** What a calendar week is called in an answer. */

@@ -123,7 +123,7 @@ class AssistantEntityTest {
     @Test
     fun `an impossible week is no week`() {
         assertNull(AssistantPeriods.read("KW 99", today))
-        assertNull(AssistantDates.day("in siebzehn Wochen", today))
+        assertNull(AssistantDates.day("in 500 Wochen", today))
     }
 
     // ------------------------------------------------------------------- which end is which
@@ -413,5 +413,77 @@ class AssistantEntityTest {
         listOf("morgen 8 Zahnarzt", "dentist tomorrow 8", "jutro 8 fryzjer", "zítra 8 zubař", "8", "8 passt mir", "8 works for me", "8 bitte").forEach {
             assertEquals(it, listOf("08:00"), AssistantTimes.times(it))
         }
+    }
+
+    /** The minutes behind "Uhr" were left out wherever something went on behind them. */
+    @Test
+    fun `an hour keeps its minutes whatever goes on behind them`() = listOf(
+        "um siebzehn Uhr dreißig kommt der Maler" to "17:30",
+        "Freitag um neun Uhr zehn holt Ben das Auto ab" to "09:10",
+        "um vierzehn Uhr zwanzig muss ich beim Notar sein" to "14:20",
+        "um zehn Uhr fünf Kisten abholen" to "10:00",
+        "osiemnasta trzydzieści basen" to "18:30"
+    ).forEach { (said, time) -> assertEquals(said, listOf(time), AssistantTimes.times(said)) }
+
+    @Test
+    fun `how exact an hour is meant does not hide it`() = listOf(
+        "um Punkt sieben" to "07:00", "morgen Punkt sieben wecken" to "07:00", "so gegen circa acht" to "08:00", "um spätestens zehn Unterlagen abgeben" to "10:00",
+        "at about nine" to "09:00", "brunch around 11ish" to "11:00", "v přesně osm" to "08:00", "o około dwunastej" to "12:00",
+        // A little before is not the hour itself.
+        "kurz vor acht" to "07:55", "shortly after nine" to "09:05", "tuż przed dziewiątą" to "08:55", "krátce po osmé" to "08:05", "kurz vor halb neun" to "08:30"
+    ).forEach { (said, time) -> assertEquals(said, listOf(time), AssistantTimes.times(said)) }
+
+    @Test
+    fun `a mark behind the hour does not take it away`() = listOf(
+        "Morgen um acht: Auto zur Werkstatt" to "08:00", "Tomorrow at nine: call the plumber" to "09:00", "Jutro o ósmej: odebrać paczkę" to "08:00",
+        "Sobota, dwudziesta: koncert Zosi" to "20:00", "Fryzjer we wtorek, piętnasta" to "15:00", "Zítra v osm: odvézt děti" to "08:00"
+    ).forEach { (said, time) -> assertEquals(said, listOf(time), AssistantTimes.times(said)) }
+
+    @Test
+    fun `a time may be written in short or like a timetable`() {
+        listOf(
+            "Freitag um 19h grillen" to "19:00", "um 18h30 Abfahrt" to "18:30", "ve 21h hokej" to "21:00", "alarm 0715" to "07:15", "Wecker 0330" to "03:30",
+            "the bus departs at 1430" to "14:30", "morgen 0730 Uhr Blutabnahme" to "07:30", "obudź mnie o 6.05" to "06:05"
+        ).forEach { (said, time) -> assertEquals(said, listOf(time), AssistantTimes.times(said)) }
+        listOf("Rechnung 0815 bezahlen", "pay invoice 0815", "verschieb es um 3h", "przesuń spotkanie o 2h", "podrożało o 1.50 zł").forEach {
+            assertEquals(it, emptyList<String>(), AssistantTimes.times(it))
+        }
+    }
+
+    /** "Bis acht" is a time and "nach zehn Runden" counts them. */
+    @Test
+    fun `an hour is one behind every word a time is said with`() {
+        listOf(
+            "Bis acht muss der Kuchen fertig sein" to "08:00", "nicht vor neun anrufen" to "09:00", "nach drei bin ich zu Hause" to "15:00", "finish the slides by five" to "17:00",
+            "Freitag ab neun zwei Stunden Gartenarbeit" to "09:00", "bądź w domu do ósmej" to "08:00", "na jutro na dziewiątą wizyta u okulisty" to "09:00",
+            "na piątek na siedemnastą zebranie działkowców" to "17:00", "o siódmej trening siatkówki" to "07:00", "budík na šest ráno" to "06:00", "schůzka v sedm hodin" to "07:00",
+            "alarm for four in the morning" to "04:00", "Monday, twenty past nine" to "09:20", "Friday, twenty-five to eleven" to "10:35", "call Ravi 4pm 20 mins" to "16:00"
+        ).forEach { (said, time) -> assertEquals(said, listOf(time), AssistantTimes.times(said)) }
+        listOf(
+            "nach zehn Runden Pause machen", "na osiemnastą rocznicę kupić obraz", "stůl na sedm lidí", "opowiedz o trzeciej książce", "take one in the morning and two at night",
+            "Punkt drei der Liste streichen", "timer na pět hodin"
+        ).forEach { assertEquals(it, emptyList<String>(), AssistantTimes.times(it)) }
+        assertEquals(listOf("07:00", "08:00"), AssistantTimes.times("budziki na siódmą i na ósmą"))
+        assertEquals(listOf("08:00", "10:00"), AssistantTimes.times("od 8 do 10 hodin úklid"))
+    }
+
+    @Test
+    fun `who has to be out at five does not mean the afternoon`() {
+        assertEquals(listOf("05:10"), AssistantTimes.times("Sonntag muss ich schon um zehn nach fünf raus"))
+        assertEquals(listOf("05:00"), AssistantTimes.times("be up by five tomorrow"))
+        assertEquals(listOf("16:00"), AssistantTimes.times("Bring um vier den Müll raus"))
+        assertEquals(listOf("17:00"), AssistantTimes.times("catch up with Dana at five"))
+    }
+
+    /** "Dreistündige Sitzung": how long something lasts may be said as what it is like. */
+    @Test
+    fun `a length may be a quality of what is on`() {
+        listOf(
+            "Dreistündige Sitzung" to 180, "Zweieinhalbstündiger Flug" to 150, "Halbstündiger Anruf" to 30, "45-minütiger Kurs" to 45, "Zehnminütige Pause" to 10,
+            "Two-hour workshop" to 120, "a 90-minute lesson" to 90, "an hour-long call" to 60, "half-hour walk" to 30,
+            "Dwugodzinne zebranie" to 120, "Półgodzinna rozmowa" to 30, "Godzinny masaż" to 60, "Czterdziestopięciominutowa lekcja" to 45,
+            "Tříhodinová schůze" to 180, "Čtvrthodinová pauza" to 15, "Pětačtyřicetiminutová hodina" to 45, "půldruhé hodiny" to 90
+        ).forEach { (said, minutes) -> assertEquals(said, minutes, AssistantDurations.target(said)) }
+        listOf("stündlich lüften", "objednat hodinového manžela", "every hour").forEach { assertNull(it, AssistantDurations.target(it)) }
     }
 }

@@ -11,12 +11,16 @@ internal object AssistantDayTypos {
 
     /** The day that was meant by [word], spelled as [AssistantDates.normalize] does - or `null` for any other word. */
     fun repaired(word: String): String? {
-        if (word.length !in SHORTEST..LONGEST) return null
         KNOWN[word]?.let { return it }
+        if (word.length !in SHORTEST..LONGEST) return null
         val near = BY_LETTER[word[0]] ?: return null
         if (word in DAYS || word in WORDS) return null
         return near.firstOrNull { isSlip(word, it) }
     }
+
+    /** [text], normalised as an input is, with every such day put right. */
+    fun repairedIn(text: String): String = text.replace(WORD) { match -> repaired(match.value) ?: match.value }
+    private val WORD = Regex("""[a-z\d]{3,}""")
 
     /** Whether [typed] is [meant] with one letter missing, typed twice or swapped with the next. */
     fun isSlip(typed: String, meant: String): Boolean {
@@ -44,9 +48,12 @@ internal object AssistantDayTypos {
     /** Words of their own that a slip in a day would be as well. */
     private val WORDS = "huete worek stred stredy nedel niedziel czwarte piate ctvrte frida toady sunay sobot sobotou".split(' ').toSet()
 
-    /** Two slips at once that are made so often that they are the usual ones. */
+    /** Two slips at once that are made so often that they are the usual ones, and the way days are written in a hurry. */
     private val KNOWN = mapOf(
         "tommorow" to "tomorrow", "tomorro" to "tomorrow", "wensday" to "wednesday", "wendsday" to "wednesday", "saterday" to "saturday", "thursdy" to "thursday",
-        "tuesdsay" to "tuesday", "donerstg" to "donnerstag", "uebermogen" to "uebermorgen"
+        "tuesdsay" to "tuesday", "donerstg" to "donnerstag", "uebermogen" to "uebermorgen",
+        "tmrw" to "tomorrow", "tmrrw" to "tomorrow", "tmr" to "tomorrow", "tmw" to "tomorrow", "2moro" to "tomorrow", "2morrow" to "tomorrow", "2mrw" to "tomorrow",
+        "2nite" to "tonight", "2night" to "tonight", "tonite" to "tonight", "2day" to "today", "wknd" to "weekend", "mrgn" to "morgen", "zejtra" to "zitra",
+        "pozejtri" to "pozitri"
     )
 }

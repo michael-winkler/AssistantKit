@@ -1,7 +1,9 @@
 package com.nmd.assistantkit.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -153,6 +155,27 @@ class AssistantPeriodsTest {
         }
         // "Za" is also what something is paid for.
         assertNull(span("ile płacę za abonamenty miesięcznie"))
+    }
+
+    /** Nobody switches to a date behind twelve, and a year is counted as a week is. */
+    @Test
+    fun `counting does not end at twelve`() {
+        mapOf(
+            "In fünfzehn Tagen läuft die Frist ab" to "2026-03-26", "In 90 Tagen kündigen" to "2026-06-09", "in siebzehn Wochen" to "2026-07-08", "in fourteen days" to "2026-03-25",
+            "za osiemnaście dni wyjazd" to "2026-03-29", "před čtrnácti dny" to "2026-02-25", "In einem halben Jahr zur Zahnreinigung" to "2026-09-11",
+            "in half a year" to "2026-09-11", "za pół roku" to "2026-09-11", "za půl roku" to "2026-09-11", "In two years renew the passport" to "2028-03-11",
+            "za rok wymiana dowodu" to "2027-03-11", "tydzień temu" to "2026-03-04", "vor einem Jahr" to "2025-03-11"
+        ).forEach { (said, day) -> assertEquals(said, "$day..$day", span(said)) }
+    }
+
+    /** Two weeks ago is when, and a year ago is what somebody wants to look back at: that word may still name the skill. */
+    @Test
+    fun `a year ago is a day and a subject`() {
+        val today = LocalDate.of(2026, 3, 11)
+        listOf("Zeig mir, was vor einem Jahr los war" to "jahr", "Where was I a year ago" to "year", "Gdzie byłam rok temu" to "rok").forEach { (said, word) ->
+            assertFalse(said, word in AssistantPeriods.words(said, today))
+        }
+        assertTrue("wochen" in AssistantPeriods.words("Zeig mir, was vor zwei Wochen los war", today))
     }
 
     /** With their accents and in the case they are said in. */
