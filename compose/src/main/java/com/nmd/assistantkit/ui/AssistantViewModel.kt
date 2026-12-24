@@ -581,10 +581,15 @@ class AssistantViewModel : ViewModel() {
     }
 
     /** Removes one conversation from the history. */
-    fun onHistoryDelete(id: Long) = updateHistory(
-        // The last one gone is a history cleared, conversation by conversation.
-        then = { left -> if (left == 0) forgetLessons() }
-    ) { store, _ -> store.remove(id) }
+    fun onHistoryDelete(id: Long) {
+        val taught = lessonStore
+        updateHistory { store, running ->
+            store.remove(id)
+            // The last one gone is a history cleared, conversation by conversation - whether the
+            // screen is still there to see it or not.
+            if (store.count(except = running) == 0) lessons = forgotten(taught)
+        }
+    }
 
     /**
      * Removes the whole history, and with it what was learnt from it: a lesson holds the sentence
@@ -604,13 +609,9 @@ class AssistantViewModel : ViewModel() {
      *
      * The change itself does not hang on this screen. Only showing it does.
      *
-     * @param then is given how many conversations are left.
      * @param change is given the conversation on screen, which is kept but not shown in the list.
      */
-    private fun updateHistory(
-        then: (Int) -> Unit = {},
-        change: (AssistantHistoryStore, Long) -> Unit = { _, _ -> }
-    ) {
+    private fun updateHistory(change: (AssistantHistoryStore, Long) -> Unit = { _, _ -> }) {
         val store = history ?: return
         val running = conversationId
         val most = historyMost
@@ -633,7 +634,6 @@ class AssistantViewModel : ViewModel() {
                     historyFound = if (it.historyQuery == query) found else it.historyFound
                 )
             }
-            then(count)
         }
     }
 
@@ -644,10 +644,12 @@ class AssistantViewModel : ViewModel() {
 
     private fun forgetLessons() {
         val store = lessonStore
-        remember {
-            store?.clear()
-            AssistantLessons.NONE
-        }
+        remember { forgotten(store) }
+    }
+
+    private fun forgotten(store: AssistantLessonStore?): AssistantLessons {
+        store?.clear()
+        return AssistantLessons.NONE
     }
 
     /** Puts what is on screen into the history - if anything was said since the last time. */
