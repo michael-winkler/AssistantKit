@@ -2308,12 +2308,14 @@ class AssistantViewModel : ViewModel() {
      * A value that was opened from the finished summary is left as it was, and the summary is back. No other
      * answer is lost for having looked at it - and nobody would notice: what was said without being asked
      * for is never asked for again.
+     *
+     * Before the first question there is nothing to go back to but what was before the operation.
      */
     private fun goBack() {
         val running = flow ?: return
         val open = step
         val old = open?.slot?.takeIf { it == reopened }?.let { values[it] ?: replaced[it] }
-        val last = if (open != null && old != null) null else answered.removeLastOrNull() ?: return
+        val last = if (open != null && old != null) null else answered.removeLastOrNull() ?: return cancel()
 
         post(
             AssistantMessage(

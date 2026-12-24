@@ -167,6 +167,20 @@ class AssistantConversationTest {
         assertTrue("written after all", host.done.isEmpty())
     }
 
+    /** Like the back gesture: there is nothing before the first question but what was before the operation. */
+    @Test
+    fun goingBackAtTheFirstQuestionLeavesIt() = runBlocking {
+        say(ASKED)
+        val chip = last().chips.first { it.action is AssistantChipAction.StartSkill }
+        say("nein")
+        withContext(main) { viewModel.onChipClick(chip.copy(action = AssistantChipAction.StartSkill(CorpusCatalog.REMINDER_CREATE))) }
+        settle { (last().text as? UiText.DynamicString)?.value == "?" }
+
+        say("zurück")
+        assertTrue("no answer at all", messages().any { it.divider != null })
+        assertTrue("it still waits for an answer", !state().isAnswering)
+    }
+
     /** However friendly it is said: nothing is deleted after a no. */
     @Test
     fun aFriendlyNoDeletesNothing() = runBlocking {
