@@ -376,25 +376,35 @@ internal fun AssistantMoreActions(
             }
         }
 
-        // **The host app's menu, not Material's.** The apps draw every menu alike: the white of
-        // a card, a rounding of 18 dp, a hairline in the colour of the dividers and no shadow or
-        // tonal lift. The module's menu stood in the dialog colour with Material's rounding and
-        // shadow - beside the app's own menus a foreign body, which a module must not be.
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = dismiss,
-            // The disc is the whole button, so the menu's edge is the disc's - on the page margin.
-            offset = DpOffset(x = 0.dp, y = 0.dp),
-            properties = PopupProperties(focusable = true),
-            containerColor = MaterialTheme.colorScheme.surface,
-            shape = MenuShape,
-            // Neither of the two - the hairline alone sets the white menu off the white cards.
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
-            border = BorderStroke(MenuBorderWidth, MaterialTheme.colorScheme.outlineVariant)
-        ) {
-            content(dismiss)
-        }
+        AssistantMenu(expanded = expanded, onDismiss = dismiss) { content(dismiss) }
+    }
+}
+
+/**
+ * A menu that opens at what it belongs to.
+ *
+ * **The host app's menu, not Material's.** The apps draw every menu alike: the white of a card, a
+ * rounding of 18 dp, a hairline in the colour of the dividers and no shadow or tonal lift. The
+ * module's menu stood in the dialog colour with Material's rounding and shadow - beside the app's own
+ * menus a foreign body, which a module must not be.
+ */
+@Composable
+internal fun AssistantMenu(expanded: Boolean, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        // The disc of the three dots is the whole button, so the menu's edge is the disc's - on the
+        // page margin.
+        offset = DpOffset(x = 0.dp, y = 0.dp),
+        properties = PopupProperties(focusable = true),
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = MenuShape,
+        // Neither of the two - the hairline alone sets the white menu off the white cards.
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        border = BorderStroke(MenuBorderWidth, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        content()
     }
 }
 

@@ -53,8 +53,11 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -160,6 +163,8 @@ private val InputFieldPadding = 12.dp
  * @param contentMaxWidth The widest the content of the bar gets; the bar itself is always as wide
  *   as the screen.
  * @param completions What may be meant by what is typed so far.
+ * @param focusRequest Every change of it puts the cursor into the field - see
+ *   `AssistantUiState.inputFocus`.
  */
 @Composable
 fun AssistantInputBar(
@@ -174,7 +179,8 @@ fun AssistantInputBar(
     modifier: Modifier = Modifier,
     contentMaxWidth: Dp = Dp.Unspecified,
     completions: List<AssistantChip> = emptyList(),
-    onCompletionClick: (AssistantChip) -> Unit = {}
+    onCompletionClick: (AssistantChip) -> Unit = {},
+    focusRequest: Int = 0
 ) {
     val haptics = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -235,6 +241,14 @@ fun AssistantInputBar(
                     // bottom.
                     val canClear = value.isNotEmpty() && enabled
                     val focusRequester = remember { FocusRequester() }
+
+                    // Once for every request, and not again when the bar comes back from a rotation.
+                    val answered = rememberSaveable { mutableIntStateOf(focusRequest) }
+                    LaunchedEffect(focusRequest) {
+                        if (focusRequest == answered.intValue) return@LaunchedEffect
+                        answered.intValue = focusRequest
+                        focusRequester.requestFocus()
+                    }
 
                     Row(
                         modifier = Modifier

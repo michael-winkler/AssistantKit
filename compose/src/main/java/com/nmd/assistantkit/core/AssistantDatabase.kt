@@ -175,6 +175,9 @@ internal interface LessonDao {
     @Upsert
     fun put(lesson: LessonRow)
 
+    @Query("DELETE FROM lesson WHERE words = :words")
+    fun remove(words: String)
+
     @Query("DELETE FROM lesson")
     fun clear()
 }

@@ -5,6 +5,7 @@ import com.nmd.assistantkit.core.AssistantConversation
 import com.nmd.assistantkit.core.AssistantDetail
 import com.nmd.assistantkit.core.AssistantHighlight
 import com.nmd.assistantkit.core.AssistantIcon
+import com.nmd.assistantkit.core.AssistantLesson
 import com.nmd.assistantkit.flow.AssistantOption
 import com.nmd.assistantkit.flow.AssistantSummaryRow
 import com.nmd.assistantkit.text.UiText
@@ -223,8 +224,21 @@ data class AssistantMessage(
     val divider: UiText? = null,
     val isSettled: Boolean = false,
     /** In-memory origin of this answer; the history keeps no executable context. */
-    val conversationContext: AssistantContext? = null
+    val conversationContext: AssistantContext? = null,
+    /** What the sentence before was taken for - see [AssistantHeard]. Kept no longer than the screen. */
+    val heard: AssistantHeard? = null
 )
+
+/**
+ * What a typed or spoken sentence was taken for. An answer carries it for whoever says "that is not what I
+ * meant": then it is asked what was, and that is learnt.
+ *
+ * @property skillId The capability the sentence was read as; empty for what the assistant answers by itself.
+ */
+data class AssistantHeard(val sentence: String, val skillId: String)
+
+/** Something the assistant learnt from the person, with the name and the symbol of what it means. */
+data class AssistantLearnt(val lesson: AssistantLesson, val title: UiText, val icon: AssistantIcon)
 
 /**
  * The state of the assistant.
@@ -264,6 +278,9 @@ data class AssistantMessage(
  * @property isAnswering A question of the assistant is open. The input then invites an **answer**
  * instead of a new question - the same field, a different job, and saying so costs one word.
  * @property completions What may be meant by what is typed so far, to be tapped instead of finished.
+ * @property inputFocus Counts up whenever the input is to be written in: a sentence of one's own was put
+ * back into it, to be changed.
+ * @property learnt What was learnt from the person's own choices, newest first.
  */
 data class AssistantUiState(
     val messages: List<AssistantMessage> = emptyList(),
@@ -291,6 +308,8 @@ data class AssistantUiState(
     val transcript: String = "",
     val isDictationClosing: Boolean = false,
     val completions: List<AssistantChip> = emptyList(),
+    val inputFocus: Int = 0,
+    val learnt: List<AssistantLearnt> = emptyList(),
 
     /**
      * The first name of whoever is signed in; empty when the app does not know it. The welcome pane
@@ -364,7 +383,10 @@ enum class AssistantSheet {
     HISTORY,
 
     /** How the assistant works, and what it does with what it is told. */
-    HELP
+    HELP,
+
+    /** What it learnt from the person's own choices - to look at, and to take back. */
+    LEARNT
 }
 
 /** Where the welcome pane's draw of example sentences starts. */

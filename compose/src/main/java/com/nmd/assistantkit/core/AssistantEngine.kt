@@ -1138,6 +1138,20 @@ object AssistantEngine {
         )
     }
 
+    /** What [query] may have meant, the likeliest first - for whoever says that it was not what it was taken for. */
+    internal fun candidates(query: String, index: AssistantIndex, today: LocalDate, isOffered: (AssistantSkill) -> Boolean): List<AssistantSkill> {
+        val skills = offered(index, isOffered).map { it.skill }.distinctBy { it.id }
+        if (skills.isEmpty()) return emptyList()
+        if (!index.isTaught) {
+            // Those a word speaks for, and behind them those that are at least about something like it.
+            val found = rank(query, index, today, isOffered).map { it.skill.id } + index.intentModel.byMeaning(query).map { it.first.id }
+            return found.distinct().mapNotNull { id -> skills.firstOrNull { it.id == id } }
+        }
+        val context = contextOf(read(query, index, today, isOffered) {}, query, index, today, AssistantSemantics.read(query, index, today), isOffered)
+        val shares = AssistantDecision.weigh(skills, context)
+        return skills.indices.sortedByDescending { shares[it] }.map { skills[it] }
+    }
+
     /**
      * Whether one of the parts of [query] orders something to be kept: "Nicht vergessen, ...", "..., merk
      * dir das". "Erinnerungen" begins like "erinnere" and orders nothing.

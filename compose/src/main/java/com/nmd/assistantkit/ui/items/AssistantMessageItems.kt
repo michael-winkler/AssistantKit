@@ -30,6 +30,8 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.ThumbDownOffAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -75,6 +77,8 @@ import com.nmd.assistantkit.ui.AssistantButtonContent
 import com.nmd.assistantkit.ui.AssistantButtonHeight
 import com.nmd.assistantkit.ui.AssistantButtonPadding
 import com.nmd.assistantkit.ui.AssistantItemPreviews
+import com.nmd.assistantkit.ui.AssistantMenu
+import com.nmd.assistantkit.ui.AssistantMoreActionsItem
 import com.nmd.assistantkit.ui.AssistantOutlinedButton
 import com.nmd.assistantkit.ui.AssistantPreviewIcons
 import com.nmd.assistantkit.ui.AssistantTheme
@@ -136,6 +140,10 @@ private val AvatarSize = 30.dp
  * @param isContinued The next message comes from the same speaker - this one is not the end of
  * the answer.
  * @param onSummaryRowClick A line of the summary was tapped - the value is asked about again.
+ * @param onEdit Puts a sentence of one's own back into the input, to be changed; `null` leaves it alone.
+ * @param onSendAgain Sends one once more as it is.
+ * @param onNotMeant The sentence before was taken for something else than was meant - offered where the
+ * answer knows what it was taken for ([AssistantMessage.heard]).
  */
 @Composable
 fun AssistantMessageItem(
@@ -144,7 +152,10 @@ fun AssistantMessageItem(
     onChipClick: (AssistantChip) -> Unit,
     onSummaryRowClick: (String) -> Unit,
     modifier: Modifier = Modifier,
-    isContinued: Boolean = false
+    isContinued: Boolean = false,
+    onEdit: ((String) -> Unit)? = null,
+    onSendAgain: ((String) -> Unit)? = null,
+    onNotMeant: ((AssistantMessage) -> Unit)? = null
 ) {
     val isUser = message.role == AssistantRole.USER
 
@@ -168,6 +179,8 @@ fun AssistantMessageItem(
             if (isUser) {
                 UserBubble(
                     text = message.text.asString(),
+                    onEdit = onEdit,
+                    onSendAgain = onSendAgain,
                     modifier = Modifier.widthIn(max = bubbleWidth)
                 )
             } else {
@@ -185,14 +198,6 @@ fun AssistantMessageItem(
                 }
             }
 
-            // Only under an answer that stands on its own: an answer still being worked on, or one
-            // that is only a question back, has nothing worth carrying out of the app yet. Nor under
-            // a line the assistant goes on from: the intro of an operation is not worth copying, and
-            // the icon tore it away from the first question.
-            if (!isUser && !isContinued && message.chips.isEmpty() && message.summary.isEmpty()) {
-                AssistantCopyRow(text = message.text.asString())
-            }
-
             if (message.chips.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 AssistantChipsRow(
@@ -201,6 +206,24 @@ fun AssistantMessageItem(
                     isSettled = message.isSettled,
                     modifier = Modifier.padding(start = if (isUser) 0.dp else AvatarSize + 8.dp)
                 )
+            }
+
+            // Copying only under an answer that stands on its own: an answer still being worked on, or
+            // one that is only a question back, has nothing worth carrying out of the app yet. And
+            // neither of the two under a line the assistant goes on from: the intro of an operation is
+            // not worth copying, and the icon tore it away from the first question.
+            if (!isUser && !isContinued) {
+                val copies = message.chips.isEmpty() && message.summary.isEmpty()
+                val corrects = onNotMeant?.takeIf { message.heard != null }
+                if (copies || corrects != null) {
+                    Row(
+                        modifier = Modifier.padding(start = AvatarSize + 8.dp, top = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (copies) AssistantCopyButton(text = message.text.asString())
+                        corrects?.let { AssistantNotMeantButton(onClick = { it(message) }) }
+                    }
+                }
             }
         }
     }
@@ -238,28 +261,79 @@ private fun Avatar(icon: AssistantIcon?, isVisible: Boolean) {
     }
 }
 
-/** The user's bubble. */
+/**
+ * The user's bubble.
+ *
+ * **A tap offers to change it.** One word heard or typed wrong used to mean saying the whole sentence
+ * again; a long press alone is a gesture somebody has to be told about.
+ */
 @Composable
-private fun UserBubble(text: String, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(
-            topStart = BubbleCorner,
-            topEnd = BubbleCorner,
-            bottomStart = BubbleCorner,
-            bottomEnd = BubbleTail
-        ),
-        color = assistantBrandColor
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            // The colour is stated explicitly: the app's text wrapper would otherwise set
-            // `onSurface` and write black on the brand green.
-            color = assistantOnBrandColor,
-            fontSize = 16.sp,
-            lineHeight = 22.sp
-        )
+private fun UserBubble(
+    text: String,
+    onEdit: ((String) -> Unit)?,
+    onSendAgain: ((String) -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    var isOpen by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(
+        topStart = BubbleCorner,
+        topEnd = BubbleCorner,
+        bottomStart = BubbleCorner,
+        bottomEnd = BubbleTail
+    )
+    val hint = stringResource(R.string.assistant_own_actions)
+
+    Box {
+        // Clickable by the modifier, not the surface's own `onClick`: that one makes room for 48 dp
+        // around it, and a "Ja" stood further from its answer than a sentence did.
+        Surface(
+            modifier = modifier
+                .clip(shape)
+                .then(
+                    if (onEdit == null) Modifier
+                    else Modifier.clickable(onClickLabel = hint, role = Role.Button) { isOpen = true }
+                ),
+            shape = shape,
+            color = assistantBrandColor
+        ) {
+            Text(
+                text = text,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                // The colour is stated explicitly: the app's text wrapper would otherwise set
+                // `onSurface` and write black on the brand green.
+                color = assistantOnBrandColor,
+                fontSize = 16.sp,
+                lineHeight = 22.sp
+            )
+        }
+
+        if (onEdit == null) return@Box
+        val clipboard = LocalClipboard.current
+        val scope = rememberCoroutineScope()
+        val dismiss = { isOpen = false }
+
+        AssistantMenu(expanded = isOpen, onDismiss = dismiss) {
+            AssistantMoreActionsItem(
+                text = stringResource(R.string.assistant_action_edit),
+                imageVector = Icons.Outlined.Edit,
+                dismiss = dismiss,
+                onClick = { onEdit(text) }
+            )
+            if (onSendAgain != null) {
+                AssistantMoreActionsItem(
+                    text = stringResource(R.string.assistant_action_send_again),
+                    imageVector = Icons.Outlined.Refresh,
+                    dismiss = dismiss,
+                    onClick = { onSendAgain(text) }
+                )
+            }
+            AssistantMoreActionsItem(
+                text = stringResource(R.string.assistant_action_copy_own),
+                imageVector = Icons.Outlined.ContentCopy,
+                dismiss = dismiss,
+                onClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(text, text))) } }
+            )
+        }
     }
 }
 
@@ -916,18 +990,46 @@ private fun AssistantMessageItemPreview() {
 }
 
 /**
- * The one thing worth doing with an answer besides reading it: taking it with you.
+ * "Nicht gemeint?" - the way out of a sentence that was taken for something else.
  *
- * **Why copying and not a thumbs up.** A rating needs somewhere to go, and an assistant that
- * collects them without acting on them is asking a question it has no intention of answering.
- * Copying, on the other hand, is what people actually do with a number they have just been told -
- * it goes into a message, a form, a note.
+ * **Not a rating.** One needs somewhere to go, and an assistant that collects them without acting on
+ * them is asking a question it has no intention of answering. This one asks what was meant instead,
+ * does that, and knows it the next time (see `AssistantLessons`).
+ */
+@Composable
+private fun AssistantNotMeantButton(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .defaultMinSize(minHeight = 32.dp)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.ThumbDownOffAlt,
+            // The words beside it say it.
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+            tint = assistantTextSecondaryColor
+        )
+        Text(
+            text = stringResource(R.string.assistant_not_meant),
+            modifier = Modifier.padding(start = 6.dp),
+            color = assistantTextSecondaryColor,
+            fontSize = 12.sp
+        )
+    }
+}
+
+/**
+ * Taking an answer with you: it goes into a message, a form, a note.
  *
  * The confirmation is the icon itself: it turns into a tick for a moment. A snackbar over the
  * conversation would cover the very answer that was just copied.
  */
 @Composable
-private fun AssistantCopyRow(text: String) {
+private fun AssistantCopyButton(text: String) {
     // `LocalClipboard`, not `LocalClipboardManager`: writing to the clipboard is a suspending call
     // on the newer API, because on some platforms it crosses a process boundary.
     val clipboard = LocalClipboard.current
@@ -940,36 +1042,31 @@ private fun AssistantCopyRow(text: String) {
         copied = false
     }
 
-    Row(
-        modifier = Modifier.padding(start = AvatarSize + 8.dp, top = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        val copyText = stringResource(
-            if (copied) R.string.assistant_copied else R.string.assistant_action_copy
-        )
-        AssistantTooltip(text = copyText) {
-            IconButton(
-                onClick = {
-                    scope.launch {
-                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(text, text)))
-                    }
-                    copied = true
+    val copyText = stringResource(
+        if (copied) R.string.assistant_copied else R.string.assistant_action_copy
+    )
+    AssistantTooltip(text = copyText) {
+        IconButton(
+            onClick = {
+                scope.launch {
+                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(text, text)))
+                }
+                copied = true
+            },
+            shapes = assistantIconButtonShapes(),
+            modifier = Modifier.size(32.dp)
+        ) {
+            Icon(
+                imageVector = if (copied) {
+                    Icons.Outlined.Check
+                } else {
+                    Icons.Outlined.ContentCopy
                 },
-                shapes = assistantIconButtonShapes(),
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    imageVector = if (copied) {
-                        Icons.Outlined.Check
-                    } else {
-                        Icons.Outlined.ContentCopy
-                    },
-                    // Click target without text: it has to be labelled.
-                    contentDescription = copyText,
-                    modifier = Modifier.size(16.dp),
-                    tint = if (copied) assistantBrandColor else assistantTextSecondaryColor
-                )
-            }
+                // Click target without text: it has to be labelled.
+                contentDescription = copyText,
+                modifier = Modifier.size(16.dp),
+                tint = if (copied) assistantBrandColor else assistantTextSecondaryColor
+            )
         }
     }
 }

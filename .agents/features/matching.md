@@ -93,8 +93,10 @@
    is remembered on the device. The same words again - whatever day they name - mean the same
    again; a sentence near them in meaning and with the same verbs follows only where the steps above
    left it open. A "Ja" to a reading that was not certain counts at once as well, a correction ("Nein,
-   ich meinte ...") or a tap on another reading from the second time. No network is changed by it, writing stays confirmed, and clearing the history
-   clears the lessons.
+   ich meinte ...") or a tap on another reading from the second time. "Nicht gemeint?" under an answer
+   (`AssistantViewModel.onNotMeant`) offers `AssistantEngine.candidates` without the wrong one, and what
+   is chosen counts at once. No network is changed by it, writing stays confirmed, and clearing the
+   history clears the lessons; the menu lists them and forgets single ones (`AssistantLessons.without`).
 
 10. **Said another way** (`AssistantEngine.plainly`): where the steps above left it open, the same
    is read once more in plainer words, and what comes of it is confirmed before it writes:

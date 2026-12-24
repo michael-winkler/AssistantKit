@@ -42,6 +42,8 @@ import com.nmd.assistantkit.ui.items.AssistantCapabilityGroup
 import com.nmd.assistantkit.ui.items.AssistantFunctionGroup
 import com.nmd.assistantkit.ui.models.AssistantChip
 import com.nmd.assistantkit.ui.models.AssistantChipAction
+import com.nmd.assistantkit.ui.models.AssistantHeard
+import com.nmd.assistantkit.ui.models.AssistantLearnt
 import com.nmd.assistantkit.ui.models.AssistantMessage
 import com.nmd.assistantkit.ui.models.AssistantProgress
 import com.nmd.assistantkit.ui.models.AssistantRole
@@ -169,6 +171,12 @@ class AssistantViewModel : ViewModel() {
 
     /** The question the person may still answer by a choice - see [learn]. */
     private var choice: Choice? = null
+
+    /** What the last sentence was taken for, on every answer to it - see [onNotMeant]. */
+    private var heard: AssistantHeard? = null
+
+    /** The one before, for an operation that is called off at its first question: it was not meant. */
+    private var heardBefore: AssistantHeard? = null
 
     /** The search for what may be meant by what is typed so far - see [onInputChange]. */
     private var completing: Job? = null
@@ -597,7 +605,10 @@ class AssistantViewModel : ViewModel() {
             store.remove(id)
             // The last one gone is a history cleared, conversation by conversation - whether the
             // screen is still there to see it or not.
-            if (store.count(except = running) == 0) lessons = forgotten(taught)
+            if (store.count(except = running) == 0) {
+                lessons = forgotten(taught)
+                showLessons()
+            }
         }
     }
 
@@ -649,8 +660,34 @@ class AssistantViewModel : ViewModel() {
 
     /** Changes what was learnt from choices - one change after the other, so that none is lost. */
     private fun remember(change: (AssistantLessons) -> AssistantLessons) {
-        remembering = AssistantStorage.start { lessons = change(lessons) }
+        remembering = AssistantStorage.start {
+            lessons = change(lessons)
+            showLessons()
+        }
     }
+
+    /** What was learnt, as the pane shows it. What no longer has a capability behind it is left out. */
+    private fun showLessons() {
+        val learnt = lessons.toList().filter { it.isSure }.mapNotNull { lesson ->
+            catalog.byId(lesson.skillId)?.let { AssistantLearnt(lesson, UiText.StringResource(it.titleRes), it.icon) }
+        }
+        _state.update { it.copy(learnt = learnt) }
+    }
+
+    /** Opens what was learnt from the person's own choices. */
+    fun onLearntClick() = _state.update { it.copy(sheet = AssistantSheet.LEARNT) }
+
+    /** Forgets what one sentence means. */
+    fun onLearntForget(lesson: AssistantLesson) {
+        val store = lessonStore
+        remember { known ->
+            store?.remove(lesson)
+            known.without(lesson)
+        }
+    }
+
+    /** Forgets everything that was learnt. */
+    fun onLearntForgetAll() = forgetLessons()
 
     private fun forgetLessons() {
         val store = lessonStore
@@ -744,6 +781,11 @@ class AssistantViewModel : ViewModel() {
         _state.update { it.copy(input = "", completions = emptyList()) }
     }
 
+    /** Puts a sentence said before back into the field, to be changed. */
+    fun onMessageEdit(text: String) = _state.update { it.copy(input = text, inputFocus = it.inputFocus + 1) }
+
+    /** Sends a sentence said before once more. */
+    fun onMessageSendAgain(text: String) = handle(text)
 
     /** Send whatever stands in the input field. */
     fun onSend() {
@@ -1153,6 +1195,7 @@ class AssistantViewModel : ViewModel() {
             AssistantLine.Place.INSTEAD -> {
                 reset()
                 context = context.forgotten()
+                heard = AssistantHeard(request.said, request.skill.id)
                 return act(request.skill, spokenText = request.said)
             }
 
@@ -1359,7 +1402,7 @@ class AssistantViewModel : ViewModel() {
         val isOffered = offeredSnapshot()
         val remembering = remembering
 
-        val heard = atLeast(THINKING_MILLIS) {
+        val found = atLeast(THINKING_MILLIS) {
             withContext(Dispatchers.Default) {
                 AssistantEngine.smallTalk(text, index)?.let { return@withContext Heard(smallTalk = it) }
                 remembering?.join()
@@ -1380,7 +1423,7 @@ class AssistantViewModel : ViewModel() {
         }
         // Written while the answer is already moving in: nobody waits for the log.
         val usage = usage
-        val counted = heard.turn?.reading?.usage
+        val counted = found.turn?.reading?.usage
         if (usage != null && counted != null) AssistantStorage.start { usage.add(counted) }
         stopThinking()
         if (before != resets) return
@@ -1390,12 +1433,12 @@ class AssistantViewModel : ViewModel() {
         // sentence asked for besides is still to come.
         if (!said.asking) waiting.clear()
 
-        if (heard.smallTalk != null) {
-            if (heard.smallTalk == AssistantSmallTalk.GREETING) greet() else answerSmallTalk(heard.smallTalk)
+        if (found.smallTalk != null) {
+            if (found.smallTalk == AssistantSmallTalk.GREETING) greet() else answerSmallTalk(found.smallTalk)
             return
         }
         choice = null
-        val turn = heard.turn ?: return
+        val turn = found.turn ?: return
         val reading = turn.reading
         val result = reading.result
 
@@ -1421,6 +1464,7 @@ class AssistantViewModel : ViewModel() {
                 (listOfNotNull(result.also) + result.further).forEachIndexed { at, skill ->
                     waiting += skill to result.requests.getOrElse(at + 1) { "" }
                 }
+                heard = AssistantHeard(request, result.skill.id)
                 act(
                     skill = result.skill,
                     alternatives = result.alternatives,
@@ -1432,6 +1476,7 @@ class AssistantViewModel : ViewModel() {
             is AssistantUnderstanding.Explain -> {
                 misses = 0
                 context = result.skill?.let { said.about(it, text) } ?: said.forgotten()
+                heard = AssistantHeard(text, result.skill?.id.orEmpty())
                 explain(result)
             }
 
@@ -1451,7 +1496,7 @@ class AssistantViewModel : ViewModel() {
             }
 
             is AssistantUnderstanding.Unclear -> {
-                val needsTopic = heard.needsTopic
+                val needsTopic = found.needsTopic
                 val repairing = needsTopic || said.isRepairing
 
                 // **The host may know what the catalogue does not.** In a warehouse a bare name is
@@ -1467,6 +1512,7 @@ class AssistantViewModel : ViewModel() {
                     if (fallback != null) {
                         misses = 0
                         context = said.about(fallback.skill, text)
+                        heard = AssistantHeard(text, fallback.skill.id)
                         if (fallback.result.asks) context = context.asked()
                         _state.update {
                             it.copy(topic = UiText.StringResource(fallback.skill.titleRes))
@@ -1735,8 +1781,49 @@ class AssistantViewModel : ViewModel() {
         val (skill, said) = waiting.removeFirstOrNull() ?: return
         when {
             !skill.isOffered(isDemo) -> goOn()
-            skill.writes -> askToRun(skill, said, R.string.assistant_confirm_next)
-            else -> act(skill, spokenText = said)
+            else -> {
+                heard = said.takeIf { it.isNotEmpty() }?.let { AssistantHeard(it, skill.id) }
+                if (skill.writes) askToRun(skill, said, R.string.assistant_confirm_next) else act(skill, spokenText = said)
+            }
+        }
+    }
+
+    /**
+     * "Nicht gemeint?" under an answer: asks what was meant instead.
+     *
+     * What is chosen is done, and learnt as well - the same sentence need not be put right twice. What was
+     * begun for the wrong reading is given up.
+     */
+    fun onNotMeant(message: AssistantMessage) {
+        val wrong = message.heard ?: return
+        if (isBusy) return
+        if (flow != null || awaitingConfirm) reset()
+        pendingRun = null
+        waiting.clear()
+        viewModelScope.launch {
+            val before = resets
+            val index = index
+            val isOffered = offeredSnapshot()
+            think(UiText.StringResource(R.string.assistant_thinking))
+            val others = withContext(Dispatchers.Default) {
+                AssistantEngine.candidates(wrong.sentence, index, Assistant.today(), isOffered)
+                    .filter { it.id != wrong.skillId }.take(MAX_OTHERS)
+            }
+            stopThinking()
+            if (before != resets) return@launch
+            choice = Choice(wrong.sentence, others, isAsked = true)
+            context = AssistantContext(query = wrong.sentence, pending = others, doubt = AssistantDoubt.REPHRASE)
+            heard = null
+            heardBefore = null
+            _state.update { it.copy(topic = null) }
+            post(
+                AssistantMessage(
+                    id = nextId++,
+                    role = AssistantRole.BOT,
+                    text = UiText.StringResource(R.string.assistant_not_meant_question),
+                    chips = others.map { skillChip(it) } + listOfNotNull(helpCatalogChip())
+                )
+            )
         }
     }
 
@@ -2281,7 +2368,10 @@ class AssistantViewModel : ViewModel() {
      */
     private fun cancel() {
         val topic = _state.value.topic
+        // Called off at its first question, it was hardly what was meant.
+        val wrong = heard ?: heardBefore
         reset()
+        heard = wrong.takeIf { waiting.isEmpty() }
         context = context.forgotten()
 
         post(
@@ -2626,6 +2716,8 @@ class AssistantViewModel : ViewModel() {
     private fun addUser(text: UiText) {
         // The first thing said begins the conversation - see [conversationId].
         if (conversationId == 0L) conversationId = System.currentTimeMillis()
+        heardBefore = heard
+        heard = null
         post(AssistantMessage(id = nextId++, role = AssistantRole.USER, text = text))
     }
 
@@ -2637,7 +2729,7 @@ class AssistantViewModel : ViewModel() {
             }
         }
         val stored = if (message.role == AssistantRole.BOT) {
-            message.copy(conversationContext = message.conversationContext ?: context)
+            message.copy(conversationContext = message.conversationContext ?: context, heard = message.heard ?: heard)
         } else message
         // **A new answer lays the step buttons above it down.** They only ever count on the latest
         // answer (see [isOnCurrentStep]) - yet "Morgen" under an answered or cancelled question
@@ -2670,6 +2762,8 @@ class AssistantViewModel : ViewModel() {
         resets++
         pendingRun = null
         choice = null
+        heard = null
+        heardBefore = null
         selectedResult = null
         _state.update { it.copy(topic = null, isAnswering = false) }
         flow = null
@@ -2731,6 +2825,8 @@ class AssistantViewModel : ViewModel() {
         /** How long a letter has to stand before anything is offered for it. */
         const val COMPLETE_MILLIS = 120L
 
+        /** How many readings are offered in place of the wrong one. */
+        const val MAX_OTHERS = 4
         const val CHIP_COMPLETION = "_completion_"
 
         /** How long nothing more has to be said until it is kept: an answer is often two messages. */

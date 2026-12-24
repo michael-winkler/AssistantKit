@@ -83,6 +83,9 @@ class AssistantLessons(private val all: List<AssistantLesson> = emptyList()) {
         return AssistantLessons((listOf(learnt) + all.filterNot { it.words == words }).take(LIMIT))
     }
 
+    /** These lessons without [lesson]: its words are read again as if nobody had said what they mean. */
+    fun without(lesson: AssistantLesson): AssistantLessons = AssistantLessons(all.filterNot { it.words == lesson.words })
+
     /** The lessons, newest first. */
     fun toList(): List<AssistantLesson> = all
 
@@ -143,6 +146,9 @@ class AssistantLessonStore(context: Context) {
 
     /** Keeps [lesson], in place of what the same words meant before. */
     fun keep(lesson: AssistantLesson) = ifKept(Unit) { table.put(row(lesson, System.currentTimeMillis())) }
+
+    /** Forgets [lesson]. */
+    fun remove(lesson: AssistantLesson) = ifKept(Unit) { table.remove(lesson.words.joinToString(" ")) }
 
     /** Forgets everything. */
     fun clear() = ifKept(Unit) { table.clear() }

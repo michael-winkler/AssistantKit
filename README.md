@@ -82,8 +82,9 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
   the text lands in the field to be read and corrected - or is sent right away. No foreign dialog
   on top; the microphone only appears where a recognizer exists.
 - 🎓 **Learns from your answers** — what you choose when it asks back, and a "Ja" to a guess, is
-  remembered on the device, so the same sentence is not asked about again. Clearing the history
-  clears that as well.
+  remembered on the device, so the same sentence is not asked about again. "Not what you meant?"
+  under an answer puts it right for good. The menu shows everything that was learnt, and each
+  sentence can be forgotten there; clearing the history clears it all.
 - 🗂️ **History** — every conversation is kept on the device while it goes on, with what the answers
   showed. It is found by any word that was said in it and can be continued at any time.
 - ⚡ **Quick** — a sentence is read in milliseconds and never on the main thread; what the model learns

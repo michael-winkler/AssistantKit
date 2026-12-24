@@ -167,6 +167,32 @@ class AssistantConversationTest {
         assertTrue("written after all", host.done.isEmpty())
     }
 
+    /** "Nicht gemeint?": what was meant instead is done, and known the next time. */
+    @Test
+    fun whatWasNotMeantIsAskedForAndLearnt() = runBlocking {
+        val sentence = "Wie viele Notizen habe ich"
+        say(sentence)
+        assertEquals(CorpusCatalog.NOTE_COUNT, last().heard?.skillId)
+        notMeant()
+        val offered = last().chips.mapNotNull { (it.action as? AssistantChipAction.StartSkill)?.skillId }
+        assertTrue("the wrong one once more: $offered", offered.isNotEmpty() && CorpusCatalog.NOTE_COUNT !in offered)
+
+        // A screen that is tapped opens at once and says nothing more.
+        val meant = offered.first { host.catalog.byId(it)?.ability == AssistantAbility.OPEN }
+        withContext(main) { viewModel.onChipClick(last().chips.first { (it.action as? AssistantChipAction.StartSkill)?.skillId == meant }) }
+        settle { learnt().isNotEmpty() }
+        assertEquals(sentence to meant, learnt().single().lesson.let { it.sentence to it.skillId })
+        say(sentence)
+        assertTrue("not learnt", last().opens(meant))
+        assertEquals("counted all the same", 1, host.done.size)
+
+        withContext(main) { viewModel.onLearntForget(learnt().single().lesson) }
+        settle { learnt().isEmpty() }
+        say(sentence)
+        assertEquals("not forgotten", CorpusCatalog.NOTE_COUNT, host.done.last().first)
+        assertEquals(2, host.done.size)
+    }
+
     @Test
     fun whatIsTypedIsCompleted() = runBlocking {
         withContext(main) { viewModel.onInputChange("Notizen z") }
@@ -186,9 +212,25 @@ class AssistantConversationTest {
         assertTrue(state().completions.isEmpty())
     }
 
+    @Test
+    fun aSentenceIsPutBackToBeChanged() = runBlocking {
+        val before = state().inputFocus
+        withContext(main) { viewModel.onMessageEdit("Erinnere mich an die Wäsche") }
+        assertEquals("Erinnere mich an die Wäsche", state().input)
+        assertEquals("the cursor stays elsewhere", before + 1, state().inputFocus)
+    }
+
     // ------------------------------------------------------------------- helpers
 
     private fun state() = viewModel.state.value
+    private fun learnt() = state().learnt
+
+    private suspend fun notMeant() {
+        val before = messages().size
+        withContext(main) { viewModel.onNotMeant(last()) }
+        settle { messages().size > before }
+        assertEquals(R.string.assistant_not_meant_question, last().resource)
+    }
 
     private suspend fun tap(skillId: String) {
         val chip = last().chips.first { (it.action as? AssistantChipAction.StartSkill)?.skillId == skillId }

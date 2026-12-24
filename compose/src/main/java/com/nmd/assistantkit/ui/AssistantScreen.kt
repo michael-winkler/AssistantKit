@@ -40,6 +40,7 @@ import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.MapsUgc
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -91,6 +92,7 @@ import com.nmd.assistantkit.ui.items.AssistantFunctionGroup
 import com.nmd.assistantkit.ui.items.AssistantHelpSheet
 import com.nmd.assistantkit.ui.items.AssistantHistorySheet
 import com.nmd.assistantkit.ui.items.AssistantInputBar
+import com.nmd.assistantkit.ui.items.AssistantLearntSheet
 import com.nmd.assistantkit.ui.items.AssistantMessageItem
 import com.nmd.assistantkit.ui.items.AssistantThinkingIndicator
 import com.nmd.assistantkit.ui.items.AssistantVoiceOverlay
@@ -264,6 +266,7 @@ fun AssistantScreen(
         onHistoryClick = viewModel::onHistoryClick,
         onCapabilitiesClick = viewModel::onCapabilitiesClick,
         onHelpClick = viewModel::onHelpClick,
+        onLearntClick = viewModel::onLearntClick,
         onRecentClick = viewModel::onHistoryOpen,
         onSelectFilter = viewModel::onFilterSelected,
         onListenCancel = {
@@ -289,6 +292,9 @@ fun AssistantScreen(
         onSummaryRowClick = viewModel::onSummaryRowClick,
         onInputChange = viewModel::onInputChange,
         onCompletionClick = viewModel::onCompletionClick,
+        onMessageEdit = viewModel::onMessageEdit,
+        onMessageSendAgain = viewModel::onMessageSendAgain,
+        onNotMeant = viewModel::onNotMeant,
         onSend = viewModel::onSend,
         onSpeak = listen
     )
@@ -316,6 +322,13 @@ fun AssistantScreen(
         AssistantSheet.CAPABILITIES -> AssistantCapabilitiesSheet(
             groups = remember(state.starters) { viewModel.capabilityGroups() },
             onSelect = viewModel::onSuggestionClick,
+            onDismiss = viewModel::onSheetDismiss
+        )
+
+        AssistantSheet.LEARNT -> AssistantLearntSheet(
+            learnt = state.learnt,
+            onForget = viewModel::onLearntForget,
+            onForgetAll = viewModel::onLearntForgetAll,
             onDismiss = viewModel::onSheetDismiss
         )
 
@@ -404,6 +417,7 @@ private fun AssistantContent(
     onHistoryClick: () -> Unit,
     onCapabilitiesClick: () -> Unit,
     onHelpClick: () -> Unit,
+    onLearntClick: () -> Unit,
     onRecentClick: (Long) -> Unit,
     onSelectFilter: (String?) -> Unit,
     onListenCancel: () -> Unit,
@@ -415,6 +429,9 @@ private fun AssistantContent(
     onSummaryRowClick: (String) -> Unit,
     onInputChange: (String) -> Unit,
     onCompletionClick: (AssistantChip) -> Unit,
+    onMessageEdit: (String) -> Unit,
+    onMessageSendAgain: (String) -> Unit,
+    onNotMeant: (AssistantMessage) -> Unit,
     onSend: () -> Unit,
     onSpeak: () -> Unit
 ) {
@@ -490,6 +507,17 @@ private fun AssistantContent(
                             // The count answers "is there anything in there?" before the sheet has
                             // to be opened to find out.
                             trailing = state.historyCount
+                                .takeIf { it > 0 }
+                                ?.toString()
+                        )
+
+                        AssistantMoreActionsItem(
+                            text = stringResource(R.string.assistant_learnt_title),
+                            supporting = stringResource(R.string.assistant_learnt_menu_hint),
+                            imageVector = Icons.Outlined.School,
+                            dismiss = dismiss,
+                            onClick = onLearntClick,
+                            trailing = state.learnt.size
                                 .takeIf { it > 0 }
                                 ?.toString()
                         )
@@ -637,6 +665,11 @@ private fun AssistantContent(
                                 ?.takeIf { it.divider == null }?.role == message.role,
                             onChipClick = onChipClick,
                             onSummaryRowClick = onSummaryRowClick,
+                            onEdit = onMessageEdit,
+                            onSendAgain = onMessageSendAgain,
+                            // Only what was said last can still be put right; the talk has moved on from
+                            // everything before it.
+                            onNotMeant = onNotMeant.takeIf { position == state.messages.lastIndex },
                             // A new message slides into place instead of appearing.
                             modifier = Modifier.animateItem()
                         )
@@ -767,6 +800,7 @@ private fun AssistantContent(
                         contentMaxWidth = fieldMaxWidth,
                         completions = state.completions,
                         onCompletionClick = onCompletionClick,
+                        focusRequest = state.inputFocus,
                         modifier = rowModifier
                     )
                 }
@@ -848,6 +882,7 @@ private fun AssistantScreenPreview() {
             onHistoryClick = {},
             onCapabilitiesClick = {},
             onHelpClick = {},
+            onLearntClick = {},
             onRecentClick = {},
             onSelectFilter = {},
             onListenCancel = {},
@@ -859,6 +894,9 @@ private fun AssistantScreenPreview() {
             onSummaryRowClick = {},
             onInputChange = {},
             onCompletionClick = {},
+            onMessageEdit = {},
+            onMessageSendAgain = {},
+            onNotMeant = {},
             onSend = {},
             onSpeak = {}
         )
