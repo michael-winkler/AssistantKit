@@ -606,7 +606,8 @@ object AssistantContents {
             // As much as says when and nothing else: "in einer halben Stunde", "am letzten Freitag im Monat".
             (minOf(last, at + MOST_WHEN) downTo at).firstOrNull { end ->
                 val part = sentence.substring(words[at].range.first, words[end].range.last + 1).trimEnd { it in EDGES }
-                AssistantWhen.isWhen(part, today) && !isSpokenOf(end)
+                // "I **am so** tired": what these few words take for the short name of a day has to be one in the sentence.
+                AssistantWhen.isWhen(part, today) && AssistantShortDays.of(part).all { it.word in dateWords } && !isSpokenOf(end)
             }?.let { return it + 1 }
             var end = at
             var next = at

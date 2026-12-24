@@ -170,7 +170,7 @@ object AssistantPeriods {
      * **"Morgen" is two words.** Behind "heute", "gestern", "guten", "am" or a weekday it is the
      * morning and not the day after: "Guten Morgen, was steht heute an" asked about tomorrow.
      */
-    internal fun fold(text: String): String = AssistantTimes.colons(AssistantDates.normalize(text))
+    internal fun fold(text: String): String = AssistantTimes.colons(AssistantDates.normalize(AssistantShortDays.spelledOut(text)))
         .replace(WORD) { match -> AssistantDayTypos.repaired(match.value) ?: match.value }
         .replace(MORNING, "$1 frueh").replace(THIS_PART, "today $1")
 
@@ -614,9 +614,10 @@ object AssistantPeriods {
     private const val MOST_TEXTS = 64
 
     private fun find(text: String, today: LocalDate): Set<String> {
-        val written = AssistantEngine.normalize(text)
-        // "Donerstag" says when as "Donnerstag" does, and is still the word that stands there.
-        val typos = written.split(TOKEN_SEPARATORS).mapNotNull { word -> AssistantDayTypos.repaired(word)?.let { it to word } }.toMap()
+        val written = AssistantEngine.normalize(AssistantShortDays.spelledOut(text))
+        // "Donerstag" says when as "Donnerstag" does, and is still the word that stands there. So is the "Fr" of "Fr 14 Uhr".
+        val typos = written.split(TOKEN_SEPARATORS).mapNotNull { word -> AssistantDayTypos.repaired(word)?.let { it to word } } +
+            AssistantShortDays.of(text).map { it.day to it.word }
         val normalized = if (typos.isEmpty()) written else written.split(SPACE).joinToString(SPACE) { AssistantDayTypos.repaired(it) ?: it }
         val tokens = normalized.split(TOKEN_SEPARATORS).filter { it.isNotBlank() }
         val found = AssistantWordedDays.words(fold(text), today).toMutableSet()

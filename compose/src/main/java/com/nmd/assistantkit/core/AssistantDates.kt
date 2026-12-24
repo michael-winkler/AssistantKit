@@ -57,7 +57,7 @@ object AssistantDates {
 
     /** Every day [text] names, in the order they appear. For [ahead] see [day]. */
     fun days(text: String, today: LocalDate = Assistant.today(), ahead: Boolean = false): List<LocalDate> =
-        AssistantPeriods.writtenDays(normalize(text), today)
+        AssistantPeriods.writtenDays(text, today)
             .map { if (ahead && it.isYearless && it.date < today) it.date.plusYears(1) else it.date }
 
     /**

@@ -162,6 +162,9 @@
 - `AssistantWordedDays` writes described days out as dates: "der letzte Freitag im Monat", "Freitag in
   zwei Wochen", "in zwei Wochen am Montag", "am ersten April", "on the 15th", "Ende des Monats", "the
   day after tomorrow", "am zwölften Fünften", "4/22".
+- `AssistantShortDays`: "Fr 14 Uhr", "sat 10am", "w pt o 15", "Mo-Fr". Nearly every short name is a word
+  of its own in one of the four languages ("do", "so", "tue", "sat", "mi"), so what stands around it
+  decides: a time behind it, a word days are said with in front of it, or another short name beside it.
 - `AssistantDayTypos`: one slip in the name of a day ("Donerstag", "tomorow"), never another letter in the
   place of one - "borgen" is no "morgen".
 - `AssistantRepeats` reads how often something comes back ("jeden Montag", "alle zwei Wochen", "am 1. und

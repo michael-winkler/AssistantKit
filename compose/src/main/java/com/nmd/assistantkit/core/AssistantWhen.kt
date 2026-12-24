@@ -37,7 +37,7 @@ internal object AssistantWhen {
         for (from in 0..minOf(first, words.lastIndex)) {
             for (to in words.lastIndex downTo maxOf(from, last)) {
                 val part = words.subList(from, to + 1).joinToString(" ").trim(',', '.', '!', '?', ';', ' ')
-                if (isWhen(part, today)) return part
+                if (isWhen(part, today) || isDay(part, today)) return part
                 // "Ten" is only read as a time where something says that it is one.
                 if (AssistantTimes.isTime(part)) return if (AssistantTimes.times(part).isEmpty()) "um $part" else part
                 // "Eight in the evening".
@@ -55,6 +55,8 @@ internal object AssistantWhen {
     }
 
     private fun isOnlyWhen(text: String, today: LocalDate): Boolean {
+        // "Sat" and "do" are a day only where the sentence around them says so.
+        if (AssistantShortDays.isOnlyOne(text)) return false
         val dates = AssistantPeriods.words(text, today)
         val clock = AssistantTimes.clocked(text)
         // "in einer halben Stunde", "za godzinę", "an hour from now".

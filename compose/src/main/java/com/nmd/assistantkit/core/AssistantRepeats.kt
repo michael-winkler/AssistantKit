@@ -168,7 +168,10 @@ object AssistantRepeats {
     /** @property begins the day it is not to come before, where one is said. */
     private class Found(val repeat: AssistantRepeat, val ranges: List<IntRange>, val begins: LocalDate?)
 
-    private fun wordsOf(text: String): List<Word> = WORD.findAll(text).map { Word(AssistantDates.normalize(it.value), it.value, it.range) }.toList()
+    private fun wordsOf(text: String): List<Word> {
+        val short = AssistantShortDays.of(text).associate { it.range.first to it.day }
+        return WORD.findAll(text).map { Word(short[it.range.first] ?: AssistantDates.normalize(it.value), it.value, it.range) }.toList()
+    }
 
     private fun found(text: String, today: LocalDate): Found? {
         val words = wordsOf(text)

@@ -78,7 +78,7 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
   stands there, and "zeig mir erst den Kalender" is shown before the question comes again.
 - 🧮 **Time, date and sums** — "Wie spät ist es in New York", "How many days until Easter" and "Was
   sind 19 Prozent von 240" are answered by itself, unless your app has a skill for that.
-- 📅 **Dates and times in plain words** — "morgen um 9", "am letzten Freitag im Monat", "fünf nach
+- 📅 **Dates and times in plain words** — "morgen um 9", "Fr 14 Uhr", "am letzten Freitag im Monat", "fünf nach
   halb acht", "in anderthalb Stunden", "vom 21.12. bis 02.01.", "jeden zweiten Montag" are read into values and pre-fill
   the flow - and so is the text: "Erinnere mich morgen um 8 an den Zahnarzt" is asked nothing more,
   and "Elternabend Dienstag um sieben" says all of it without an order.
