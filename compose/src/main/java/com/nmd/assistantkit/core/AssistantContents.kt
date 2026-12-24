@@ -33,11 +33,17 @@ object AssistantContents {
         keepsDates: Boolean = false,
         today: LocalDate = Assistant.today()
     ): String? {
-        val content = asked(sentence, keepsDates, today) ?: AssistantNeeds.of(sentence, today) ?: return null
-        return content.trim { it.isWhitespace() || it in EDGES }
-            .takeIf { it.count(Char::isLetter) > 1 }
-            ?.replaceFirstChar { it.titlecase() }
+        named(sentence, keepsDates, today)?.let { return it }
+        return if (keepsDates) null else titled(Reading(sentence, keepsDates = false, today).announced())
     }
+
+    /** [text] where something is asked to be written down, and not where a sentence only says what is on. */
+    internal fun named(sentence: String, keepsDates: Boolean = false, today: LocalDate): String? =
+        titled(asked(sentence, keepsDates, today) ?: AssistantNeeds.of(sentence, today))
+
+    private fun titled(content: String?): String? = content?.trim { it.isWhitespace() || it in EDGES }
+        ?.takeIf { it.count(Char::isLetter) > 1 }
+        ?.replaceFirstChar { it.titlecase() }
 
     /** The same for what is asked to be written down, and not for what somebody only runs out of. */
     internal fun asked(sentence: String, keepsDates: Boolean = false, today: LocalDate): String? {
@@ -127,6 +133,12 @@ object AssistantContents {
     /** Whether [words] say where something is to be put: "auf den Einkaufszettel". */
     internal fun namesPlace(words: List<String>): Boolean = words.indices.any { placeEndingAt(words, it) != null }
 
+    /** Whether [word] says more about the thing before it: "mit", "at", "u". */
+    internal fun leadsOn(word: String): Boolean = word in OF_MADE
+
+    /** Whether [word] says nothing about what an entry is about: "noch", "maybe", "das". */
+    internal fun saysNothing(word: String): Boolean = word in FILLERS || word in VAGUE || word in LEFTOVERS || word in HEDGES
+
     /** Whether [word] is a part of the day: "abend", "morning", "rano". */
     internal fun isDayPart(word: String): Boolean = word in DAY_PARTS
 
@@ -157,8 +169,20 @@ object AssistantContents {
         private var isDated = false
 
         fun besides(): String? {
+            val left = withoutWhen()
+            val said = left.dropWhile { it.isLoose() }.dropLastWhile { it.isLoose() || it.plain in ROUGHLY }
+            // "An hour and a half": what is counted in time says when or how long, whatever else it says.
+            val isTimed = said.any { it.plain in UNITS } || said.all { AssistantTimes.isHour(it.plain) || AssistantNumbers.of(it.plain) != null }
+            if (said.isEmpty() || isTimed || said.any { it.plain in HEDGES } || said.all { isFiller(it.plain) }) return null
+            val isWhole = said.last().range.last - said.first().range.first < said.sumOf { it.range.last - it.range.first + 2 }
+            return if (isWhole) sentence.substring(said.first().range.first, said.last().range.last + 1)
+            else said.joinToString(" ") { sentence.substring(it.range) }
+        }
+
+        /** The words from [first] to [last] that do not say when, wherever those stand. */
+        private fun withoutWhen(): List<Word> {
             val left = mutableListOf<Word>()
-            var at = 0
+            var at = first
             while (at <= last) {
                 val behind = behindDate(at)
                 if (behind <= at) {
@@ -169,14 +193,51 @@ object AssistantContents {
                 if (at > 0 && words[at - 1].plain in EVERY && left.lastOrNull() === words[at - 1]) left.removeAt(left.lastIndex)
                 at = behind
             }
-            val said = left.dropWhile { it.isLoose() }.dropLastWhile { it.isLoose() || it.plain in ROUGHLY }
-            // "An hour and a half": what is counted in time says when or how long, whatever else it says.
-            val isTimed = said.any { it.plain in UNITS } || said.all { AssistantTimes.isHour(it.plain) || AssistantNumbers.of(it.plain) != null }
-            if (said.isEmpty() || isTimed || said.any { it.plain in HEDGES } || said.all { isFiller(it.plain) }) return null
-            val isWhole = said.last().range.last - said.first().range.first < said.sumOf { it.range.last - it.range.first + 2 }
-            return if (isWhole) sentence.substring(said.first().range.first, said.last().range.last + 1)
-            else said.joinToString(" ") { sentence.substring(it.range) }
+            return left
         }
+
+        /** What is on, where the sentence says when and nothing asks for anything: "Elternabend Dienstag um sieben". */
+        fun announced(): String? {
+            if (sentence.trimEnd().endsWith('?') || words.isEmpty()) return null
+            // "Neue Reise: Lissabon, 3. bis 7. Mai".
+            val colon = COLON.find(sentence)?.range?.first
+            val label = words.takeWhile { colon != null && it.range.last <= colon }
+            val isLabelled = label.isNotEmpty() && label.size < words.size && label.size <= MOST_LABEL &&
+                (AssistantAnnounced.isNew(label[0].plain) || label.all { AssistantAnnounced.isKind(it.plain) || it.plain in MADE })
+            if (isLabelled) first = label.size
+            val left = withoutWhen()
+            if (isLabelled || left.size < words.size) return announced(left, isDayFirst = isLabelled || left.firstOrNull() !== words[0])
+            // "Nudeln neun Minuten" - and "zehn Minuten dehnen" is as a whole what is to be done.
+            return (withoutLength(left).takeIf { it.size < left.size } ?: behindLength(left))?.let { announced(it, isDayFirst = false, isDated = false) }
+        }
+
+        /** "**Eine halbe Stunde für** den Auflauf", "**ten minute** stretch, starting now": what is measured. */
+        private fun behindLength(left: List<Word>): List<Word>? {
+            val length = (minOf(left.lastIndex, MOST_LENGTH) downTo 1).firstOrNull { AssistantDurations.isLength(textOf(left.take(it))) } ?: return null
+            val behind = left.drop(length)
+            val isFor = behind.size > 1 && behind[0].plain in FOR
+            // "Ten minutes stretching" is something to do, and "ten minute" says what kind of one it is.
+            if (!isFor && (left[length - 1].plain !in ONE_OF_MANY || left[0].plain in ONE)) return null
+            return (if (isFor) behind.drop(1) else behind).takeWhile { it.plain !in STARTING }.ifEmpty { null }
+        }
+
+        private fun textOf(words: List<Word>) =
+            sentence.substring(words.first().range.first, words.last().range.last + 1).trimEnd { it in EDGES }
+
+        private fun announced(left: List<Word>, isDayFirst: Boolean, isDated: Boolean = true): String? =
+            AssistantAnnounced.of(withoutLength(left).map { sentence.substring(it.range) }, isDayFirst, isDated)
+
+        /** "Training am Montag, dauert zwei Stunden" - without how long, where that stands at the end. */
+        private fun withoutLength(left: List<Word>): List<Word> {
+            val length = (1..left.lastIndex).firstOrNull { at ->
+                val from = left[at]
+                // Only words that stand beside each other can be one.
+                left.last().range.last - from.range.first < left.drop(at).sumOf { it.range.last - it.range.first + 2 } &&
+                    AssistantDurations.isLength(sentence.substring(from.range.first, left.last().range.last + 1).trimEnd { it in EDGES }.removeSuffix(" lang").removeSuffix(" long"))
+            } ?: return left
+            return left.take(length).dropLastWhile { it.plain.split(' ').all(LASTING::contains) }.ifEmpty { left }
+        }
+
 
         /** A word that only leads to what is said or follows it: "beim Friseur", "..., bitte". */
         private fun Word.isLoose() = plain in LEADING || plain in TAILS || plain in ARTICLES || plain in MARKS || plain in DATE_LINKS ||
@@ -187,7 +248,9 @@ object AssistantContents {
         /** "Notiz: Milch kaufen" - a colon says outright where the text begins. "8:30" is none. */
         fun behindColon(): String? {
             val colon = COLON.find(sentence)?.range?.first ?: return null
-            if (!asksToKeep(words.filter { it.range.last <= colon })) return null
+            // "Dodaj lek: Ibuprom": what is to be made has a name of its own there.
+            val label = words.filter { it.range.last <= colon }
+            if (!asksToKeep(label) && (label.size !in 2..MOST_LABEL || label[0].plain !in PUTTING)) return null
             first = words.indexOfFirst { it.range.first > colon }.takeIf { it >= 0 } ?: return null
             trimDates()
             return cut()
@@ -269,7 +332,9 @@ object AssistantContents {
             val from = first
             trimDates()
             val content = cut() ?: return null
-            return if (first == from) content else AssistantClause.withoutDay(content)
+            if (first > from) return AssistantClause.withoutDay(content)
+            // "Also am zehnten ist die Übergabe": the day stands in the middle of it.
+            return (if (keepsDates) null else Reading(sentence, keepsDates = false, today).announced()) ?: content
         }
 
         fun leftOver(): String? {
@@ -299,9 +364,11 @@ object AssistantContents {
             } while (first != before && first <= last)
             val isMine = isClause && dropDutyBehind()
             trimDates()
-            if (first > last || !isContent()) return null
+            if (first > last) return null
+            // "Kino mit den Kindern am Freitag, trag das ein": what stands before the request says what is on.
+            if (!isContent()) return if (isLed || isMarked || keepsDates) null else announced(withoutWhen(), isDayFirst = behindDate(0) > 0)
             val content = cut() ?: return null
-            return (if (isMine) toInfinitive(content) else infinitive(content)) + every?.let { ", $it" }.orEmpty()
+            return (if (isMine) toInfinitive(content) else infinitive(content)).trimEnd { it in EDGES } + every?.let { ", $it" }.orEmpty()
         }
 
         /** The request came before the content, not behind it. */
@@ -322,6 +389,10 @@ object AssistantContents {
                 val place = placeAt(first)
                 when {
                     takeEvery() -> continue
+                    first == 0 && listNameAt(0) != null -> {
+                        isRequest = true
+                        first = listNameAt(0)!! - 1
+                    }
                     behind > first && (!keepsDates || words.getOrNull(behind)?.plain in MARKS) -> {
                         isDated = true
                         first = behind - 1
@@ -330,13 +401,15 @@ object AssistantContents {
                         isRequest = true
                         first = place - 1
                     }
+                    // "Block out an hour for the car service".
+                    !keepsDates && isPlanned && lengthAt(first) != null -> first = lengthAt(first)!! - 1
                     isStarted && word in MARKS -> break
                     isKeeping(word) || word in THINGS || isPut && word == "fest" -> isRequest = true
-                    !isRequest && (word in PUTTING || word in PLANNING) -> {
+                    !isRequest && (word in PUTTING || word in PLANNING) && !(word == "book" && words.getOrNull(first + 1)?.plain in OF_BOOKS) -> {
                         isPut = true
                         isPlanned = word in PLANNING
                     }
-                    isStarted && word in MAKING -> Unit
+                    isStarted && word in MAKING || first == 1 && word in SPOKEN_FILLERS || first == 1 && word in AWAY && words[0].plain in BLOCKING -> Unit
                     isStarted && isMade(first) -> isRequest = true
                     !isStarted && word.split(' ').all { it in OPENERS || it in FILLERS } ->
                         isOwn = isOwn || word.split(' ').any { it in OWN }
@@ -346,6 +419,10 @@ object AssistantContents {
             }
             isLed = isRequest || isPut
         }
+
+        /** The word behind the length that begins at [at], and behind the "for" that follows it: "an hour for ...". */
+        private fun lengthAt(at: Int): Int? = (minOf(last - 1, at + MOST_LENGTH) downTo at).firstOrNull { end -> AssistantDurations.isLength(textOf(words.subList(at, end + 1))) }
+            ?.let { end -> if (words[end + 1].plain in FOR && end + 1 < last) end + 2 else end + 1 }
 
         /**
          * "Trag einen Termin ein" is about nothing yet, and "Add an appointment tomorrow, dentist" about
@@ -375,7 +452,7 @@ object AssistantContents {
                     // "Zapisz to na listę": the first of the two marks was none.
                     place != null -> first = place - 1
                     isMarked && word in PERSONS -> Unit
-                    TITLED.any(::startsWith) -> first += 2
+                    TITLED.any(::startsWith) -> first += TITLED.first(::startsWith).size - 1
                     word !in MARKS -> return isClause
                     word in CLAUSES -> isClause = true
                 }
@@ -432,15 +509,31 @@ object AssistantContents {
             if (words[at].plain !in PLACES) return null
             var end = at + 1
             while (end <= last && words[end].plain in ARTICLES) end++
-            if (end > last || !isPlaceName(end)) return null
-            while (end <= last && isPlaceName(end)) end++
+            if (end > last || !isPlaceName(end) && !isPutThere(at, end)) return null
+            while (end <= last && (isPlaceName(end) || isPutThere(at, end))) end++
             return end
         }
+
+        /** "Dopisz **do zakupów** ryż", "add mopping the floor **to my jobs**": a list by what is on it, where something is put there. */
+        private fun isPutThere(at: Int, end: Int): Boolean = (isPut || isRequest) && words[end].plain in ON_LISTS && words[at].plain !in PURPOSE
 
         /** Where such a place begins when it ends at [at]. One word may name the list: "shopping". */
         private fun placeBefore(at: Int): Int? = (maxOf(first, at - MOST_PLACE)..at).firstOrNull { start ->
             placeAt(start) == at + 1 || words[at].plain in LISTS && words[start].plain in PLACES &&
                 (start + 1 until at).count { words[it].plain !in ARTICLES && !isPlaceName(it) } == 1
+        }
+
+        /** The word behind the name of a list that begins at [at], and has something following it: "Einkaufsliste Salz und Öl". */
+        private fun listNameAt(at: Int): Int? {
+            val word = words.getOrNull(at)?.plain ?: return null
+            val next = words.getOrNull(at + 1)?.plain ?: return null
+            val end = when {
+                LIST_NAMES.any { it == word || word.length >= LONG_NAME && AssistantDayTypos.isSlip(word, it) } -> at + 1
+                next in LISTS && word in BEFORE_LIST || word in LISTS && next in OF_LISTS || word == "lista" && next in OF_LISTS -> at + 2
+                else -> return null
+            }
+            // "Einkaufsliste leeren" is about the list.
+            return end.takeIf { it <= last && (it..last).none { left -> AssistantAnnounced.isOrder(words[left].plain) } }
         }
 
         private fun isPlaceName(at: Int) =
@@ -451,7 +544,9 @@ object AssistantContents {
             var at = last
             while (at > first && (isFiller(words[at].plain) || words[at].plain in MARKS)) at--
             val word = words[at].plain
-            return at.takeIf { it > first && (it < last && isKeeping(word) || isPlaced && word in PUTTING) }
+            // "Kino mit Ola am Freitag, dodaj": behind its own comma it asks by itself.
+            val isApart = at > first && sentence[words[at - 1].range.last] == ','
+            return at.takeIf { it > first && (it < last && isKeeping(word) || (isPlaced || isApart) && word in PUTTING) }
         }
 
         /** "dass ich Milch kaufen muss" - "Milch kaufen". Whether a "Milch kaufe" was left. */
@@ -507,14 +602,15 @@ object AssistantContents {
             if (at !in 0..last) return at
             // As much as says when and nothing else: "in einer halben Stunde", "am letzten Freitag im Monat".
             (minOf(last, at + MOST_WHEN) downTo at).firstOrNull { end ->
-                AssistantWhen.isWhen(sentence.substring(words[at].range.first, words[end].range.last + 1), today)
+                AssistantWhen.isWhen(sentence.substring(words[at].range.first, words[end].range.last + 1).trimEnd { it in EDGES }, today)
             }?.let { return it + 1 }
             var end = at
             var next = at
             var isDate = false
             while (next <= last && next >= 0 && (isDateWord(next) || words[next].plain in DATE_LINKS || isNumber(next))) {
-                if (isDateWord(next)) isDate = true
-                if (isDate && words[next].plain !in DATE_LINKS || isDateWord(next)) end = next + 1
+                // "Pay **the** gardener the day after tomorrow": the first of them is none of the day.
+                isDate = isDate || isDateWord(next) && words[next].plain !in ARTICLES
+                if (isDate && (words[next].plain !in DATE_LINKS || isDateWord(next))) end = next + 1
                 next++
             }
             return if (isDate) end else at
@@ -524,7 +620,10 @@ object AssistantContents {
         private fun beforeDate(at: Int): Int =
             ((maxOf(first, at - MOST_BEFORE)..at).firstOrNull { behindDate(it) == at + 1 } ?: return at) - 1
 
-        private fun isNumber(at: Int) = words[at].plain.let { it.all(Char::isDigit) || AssistantTimes.isHour(it) }
+        private fun isNumber(at: Int) = words[at].plain.let {
+            // "Trag Sport um acht **ein**".
+            it.all(Char::isDigit) || AssistantTimes.isHour(it) && (it != "ein" || words.getOrNull(at + 1)?.plain in OCLOCK)
+        }
 
         /** A word that says when by itself or by the word beside it: "8" does behind "um" only. */
         private fun isDateWord(at: Int): Boolean {
@@ -532,6 +631,7 @@ object AssistantContents {
             val before = words.getOrNull(at - 1)?.plain
             val behind = words.getOrNull(at + 1)?.plain
             return when {
+                isName(at) -> false
                 word.split(' ').all { it in dateWords } || word in DAY_PARTS -> true
                 WRITTEN_TIME.matches(word) -> true
                 word in OCLOCK || word in HALF_DAYS -> before != null && isNumber(at - 1)
@@ -544,6 +644,18 @@ object AssistantContents {
                 word == "halb" -> behind != null && isNumber(at + 1)
                 else -> false
             }
+        }
+
+        /** "The girls' night", "morning run", "wieczór gier": there the part of the day says what it is, and not when. */
+        private fun isName(at: Int): Boolean {
+            if (words[at].plain !in NAMING_PARTS) return false
+            val before = words.getOrNull(at - 1)
+            if (before != null && (before.plain in dateWords || before.plain in BEFORE_PART)) return false
+            // "Quiz night" is one wherever it stands, "the parents' evening" by who has it.
+            val isOwned = before != null && (words[at].plain == "night" && before.plain !in DATE_LINKS && !isNumber(at - 1) && before.plain !in FILLERS ||
+                sentence.substring(before.range).trimEnd('s').lastOrNull().let { it == '\'' || it == '’' })
+            val behind = words.getOrNull(at + 1)?.plain
+            return isOwned || behind != null && behind !in DATE_LINKS && behind !in dateWords && !isNumber(at + 1) && sentence[words[at].range.last] != ','
         }
 
         private fun asksToKeep(words: List<Word>) = words.any { isKeeping(it.plain) || it.plain in THINGS }
@@ -561,7 +673,7 @@ object AssistantContents {
         text.replace(SPLIT_INFINITIVE, "$1$2").replace(PLAIN_INFINITIVE, " $1")
 
     /** "die Bank anrufe" - "die Bank anrufen", once the "dass ich" before it is gone. */
-    private fun toInfinitive(text: String): String = when {
+    internal fun toInfinitive(text: String): String = when {
         text.endsWith("ere") -> text.dropLast(2) + "rn"
         FIRST_PERSON_LE.containsMatchIn(text) -> text.dropLast(2) + "eln"
         else -> text + "n"
@@ -580,6 +692,27 @@ object AssistantContents {
 
     /** What hangs on the content and is none of it. */
     private const val EDGES = ".,;:!?-–„“”\"«» "
+
+    /** What says how long something takes: "dauert zwei Stunden", "for an hour". */
+    private val LASTING = words(
+        "dauert dauern geht fuer etwa ungefaehr circa ca cca zirka approx approximately und es das for takes lasts take last will it about around and roughly potrwa trwa zajmie na okolo jakies i to " +
+            "potrva trva bude trvat asi zhruba a braucht brauchen noch needs need another still potrzebuje jeszcze potrebuje jeste"
+    )
+
+    /** How many words stand before the colon of "Neue Reise: Lissabon". */
+    private const val MOST_LABEL = 3
+
+    /** Parts of the day that are a noun as well: "games night". */
+    private val NAMING_PARTS = words("evening morning afternoon night wieczor")
+    private val BEFORE_PART = words("in the this that every each at by tomorrow yesterday last all late good w ten kazdy dobry na")
+    private val OF_BOOKS = words("club fair launch signing reading group shop shelf swap report review sale festival")
+
+    /** What a list is called in one word, and what stands before the word for it. */
+    private val LIST_NAMES = words(
+        "einkaufsliste einkaufszettel aufgabenliste packliste wunschliste merkliste merkzettel todoliste besorgungsliste"
+    )
+    private val BEFORE_LIST = words("shopping grocery groceries packing task todo wish nakupni")
+    private const val LONG_NAME = 8
 
     /** How many words the receiver of a message takes: "Schreib meiner Schwester Anna, dass". */
     private const val MOST_RECEIVER = 3
@@ -611,7 +744,7 @@ object AssistantContents {
     /** Verbs that say by themselves that something is to be kept, by their beginnings. */
     private val KEEPING = words(
         "erinner notier schreib aufschreib aufzuschreib vormerk vermerk eintrag einzutrag vergess vergiss festhalt " +
-            "remind przypomn przypomin zanotu zapisz zapisa zapomn zapamiet pripom poznamen zapis zapsa zapom " +
+            "remind notif alert przypomn przypomin powiadom zanotu zapisz zapisa zapomn zapamiet pripom upozorn poznamen zapis zapsa zapom " +
             "nezapom zapamat pamieta pamatova napisa napsa"
     )
     private val KEEPING_EXACT =
@@ -638,7 +771,7 @@ object AssistantContents {
     private val MESSAGES = words("nachricht sms mail bescheid message text note word wiadomosc zprave zpravu znac know vedet")
 
     /** Verbs that put something on a day: with one beside them they need no list to put it on. */
-    private val PLANNING = words("schedule book plan plane buch buche put pencil zaplanuj umow naplanuj objednej")
+    private val PLANNING = words("schedule book plan plane buch buche put pencil block reserve reservier reserviere blockier blockiere zaplanuj umow zarezerwuj naplanuj objednej rezervuj")
 
     /** "Put the bins out tomorrow" plans nothing. */
     private val AWAY = words("out off on away weg aus raus")
@@ -647,7 +780,7 @@ object AssistantContents {
     private val PUTTING = words(
         "mach mache leg lege stell stelle erstell erstelle setz setze pack packe nimm fueg fuege gib sag speicher " +
             "speichere sicher halt halte add make create put take set give schedule save store keep stick enter log " +
-            "dodaj dopisz utworz stworz ustaw wpisz zrob daj pridej pripis vytvor udelej nastav uloz dej"
+            "dodaj dopisz utworz stworz ustaw wpisz wrzuc zrob daj pridej pripis vytvor udelej nastav uloz dej hod schmeiss hau pop chuck stick"
     )
 
     /** What is made, with the text following it: "Notiz Milch kaufen". */
@@ -709,7 +842,7 @@ object AssistantContents {
             "zebym abym aby abych na k"
     )
     private val CLAUSES = words("dass that ze zeby zebym abym aby abych")
-    private val TITLED = listOf("mit dem titel", "with the title").map { it.split(' ') }
+    private val TITLED = listOf("mit dem titel", "with the title", "to self", "to myself", "an mich selbst").map { it.split(' ') }
     private val PERSONS = words("mich mir dich dir uns me you us myself mnie ciebie mne tebe")
 
     private val ARTICLES = words(
@@ -752,6 +885,20 @@ object AssistantContents {
     private val TAILS = words("bitte danke please thanks prosze prosim mal werden dziekuje diky und and")
     private val PARTICLES = words("auf ein an hinzu vor down")
     private val PLACES = words("auf in im ins zu zur zum als to on as do na jako w v")
+
+    /** What a list is called after what is on it. */
+    private val ON_LISTS = words(
+        "einkauf einkaeufen einkaeufe warenkorb besorgungen todos shopping groceries basket cart jobs chores errands zakupow zakupy sprawunkow koszyka obowiazkow nakup nakupu nakupy kosiku"
+    )
+    private val PURPOSE = words("als as jako")
+
+    /** Said between the verb and the thing in some places: "trag ma für Freitag ...". */
+    private val SPOKEN_FILLERS = words("ma amal mol moi halt eben grad gschwind flott")
+    private val BLOCKING = words("block reserve blocke blockier blockiere")
+    private val FOR = words("fuer for na pro dla")
+    private val ONE_OF_MANY = words("minute hour")
+    private val STARTING = words("starting ab od")
+    private const val MOST_LENGTH = 5
     private val DAILY = words("taeglich woechentlich daily weekly codziennie denne")
     private val EVERY = words("jeden jede jedes every each kazdy kazda kazde kazdego") + DAILY
 

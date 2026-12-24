@@ -171,7 +171,10 @@ object AssistantPeriods {
      * morning and not the day after: "Guten Morgen, was steht heute an" asked about tomorrow.
      */
     internal fun fold(text: String): String = AssistantTimes.colons(AssistantDates.normalize(text))
+        .replace(WORD) { match -> AssistantDayTypos.repaired(match.value) ?: match.value }
         .replace(MORNING, "$1 frueh").replace(THIS_PART, "today $1")
+
+    private val WORD = Regex("[a-z]{5,}")
 
     private val THIS_PART = Regex("""\bthis\s+(morning|afternoon|evening)\b""")
 
@@ -611,7 +614,10 @@ object AssistantPeriods {
     private const val MOST_TEXTS = 64
 
     private fun find(text: String, today: LocalDate): Set<String> {
-        val normalized = AssistantEngine.normalize(text)
+        val written = AssistantEngine.normalize(text)
+        // "Donerstag" says when as "Donnerstag" does, and is still the word that stands there.
+        val typos = written.split(TOKEN_SEPARATORS).mapNotNull { word -> AssistantDayTypos.repaired(word)?.let { it to word } }.toMap()
+        val normalized = if (typos.isEmpty()) written else written.split(SPACE).joinToString(SPACE) { AssistantDayTypos.repaired(it) ?: it }
         val tokens = normalized.split(TOKEN_SEPARATORS).filter { it.isNotBlank() }
         val found = AssistantWordedDays.words(fold(text), today).toMutableSet()
 
@@ -661,6 +667,7 @@ object AssistantPeriods {
             }
         }
 
+        typos.forEach { (right, wrong) -> if (right in found) found += wrong }
         return found
     }
 

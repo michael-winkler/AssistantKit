@@ -19,25 +19,75 @@ internal object AssistantWordedDays {
 
     /** [text] with every day it describes written as "27.03.2026". */
     fun written(text: String, today: LocalDate): String {
-        var lower = text
+        var lower = named(text, today)?.let { (match, date) -> text.replaceRange(match.range, figures(date)) } ?: text
+        lower = twoDays(lower) { month, first, last -> "$first. $month - $last. $month" }
         shapes.forEach { wording ->
             if (wording.isIn(lower)) {
-                lower = wording.shape.replace(lower) { match ->
-                    val date = wording.day(match, today) ?: return@replace match.value
-                    val day = " %02d.%02d.".format(java.util.Locale.ROOT, date.dayOfMonth, date.monthValue)
-                    // Without its year where none was said: only then may the day be put into another one.
-                    if (wording.isYearless(match)) "$day " else "$day%04d ".format(java.util.Locale.ROOT, date.year)
-                }
+                lower = wording.shape.replace(lower) { match -> wording.day(match, today)?.let { figures(it, wording.isYearless(match)) } ?: match.value }
             }
         }
         return lower
     }
 
-    /** The words of [text] that describe such a day. */
-    fun words(text: String, today: LocalDate): List<String> = shapes.filter { it.isIn(text) }.flatMap { wording ->
-        wording.shape.findAll(text).filter { wording.day(it, today) != null }
-            .flatMap { AssistantEngine.normalize(it.value).split(' ') }.filter { it.isNotBlank() }.toList()
+    /** Without its year where none was said: only then may the day be put into another one. */
+    private fun figures(date: LocalDate, isYearless: Boolean = false): String {
+        val day = " %02d.%02d.".format(java.util.Locale.ROOT, date.dayOfMonth, date.monthValue)
+        return if (isYearless) "$day " else "$day%04d ".format(java.util.Locale.ROOT, date.year)
     }
+
+    /** The words of [text] that describe such a day. */
+    fun words(text: String, today: LocalDate): List<String> {
+        val found = shapes.filter { it.isIn(text) }.flatMap { wording ->
+            wording.shape.findAll(text).filter { wording.day(it, today) != null }.map { it.value }.toList()
+        }.toMutableList()
+        named(text, today)?.let { found += it.first.value }
+        twoDays(text) { month, first, last -> "$month $first $last".also { found += it } }
+        return found.flatMap { AssistantEngine.normalize(it).split(' ') }.filter { it.isNotBlank() }
+    }
+
+    /**
+     * The day that is called by its name, "on Christmas Eve", "an Silvester" - where no other one is named beside
+     * it: "Am Freitag für Weihnachten einkaufen" is about the Friday.
+     */
+    private fun named(text: String, today: LocalDate): Pair<MatchResult, LocalDate>? {
+        // "New Year's Eve" is not New Year.
+        val match = NAMED_DAY.find(text.replace(APOSTROPHE, " ")) ?: return null
+        val name = match.groupValues.drop(1).first { it.isNotEmpty() }
+        // "Schreib an Nikolaus" is about somebody.
+        if (name in ALSO_PEOPLE && text.take(match.range.first).endsWith("an ") && TO_SOMEBODY.containsMatchIn(text) || OTHER_DAY.containsMatchIn(text.removeRange(match.range))) return null
+        return AssistantNamedDays.day(name, today)?.let { match to it }
+    }
+
+    private val APOSTROPHE = Regex("['’]")
+    private val ALSO_PEOPLE = setOf("nikolaus", "silvester")
+    private val TO_SOMEBODY = Regex("""\b(?:schreib|schick|send|mail|nachricht)""")
+
+    private val NAMED_DAY by lazy {
+        Regex(
+            """(?:(?<=\b(?:an|am|zu|ab|bis|on|at|by|until|till|w|we|na|o)\s)(?:the\s+)?(${AssistantNamedDays.PATTERN})|""" +
+                // Said by itself it can only be the day: "Heiligabend um sechs".
+                """\b(${AssistantNamedDays.ALONE}))\b"""
+        )
+    }
+    private val OTHER_DAY by lazy {
+        Regex(
+            """\b(?:$MONTH_NAMES)|\d{1,2}\.\d{1,2}|\b(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|sonntag|(?:mon|tues|wednes|thurs|fri|satur|sun)day|""" +
+                """poniedzial\w+|wtor\w+|srod\w+|czwart\w+|piat\w+|sobot\w|niedziel\w|pondel\w+|uter\w+|stred\w|ctvrt\w+|patek|patku|nedel\w|""" +
+                """heute|morgen|uebermorgen|today|tomorrow|tonight|dzis|dzisiaj|jutro|pojutrze|dnes|dneska|zitra|pozitri|week|woche|tydzien|tygodni\w|tyden|tydn\w)\b"""
+        )
+    }
+
+    /** "July 4 to 18": the month is said once, and before both. */
+    private fun twoDays(text: String, write: (String, String, String) -> String): String =
+        if (!FROM_MONTH_NAME.containsMatchIn(text)) text else TWO_DAYS.replace(text) { match ->
+            val (month, first, last) = match.destructured
+            if (AssistantPeriods.monthOf(month) == null || month.last() == 's') match.value else write(month, first, last)
+        }
+
+    private val FROM_MONTH_NAME by lazy { Regex(MONTH_NAMES) }
+    private val TWO_DAYS = Regex(
+        """\b([a-z]{3,})\s+(\d{1,2})(?:st|nd|rd|th)?\s*(?:to|till|until|through|-|–)\s*(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\b(?!\s*(?:[:.]\d|am\b|pm\b|uhr|o'clock))"""
+    )
 
     /**
      * One wording.
@@ -97,8 +147,15 @@ internal object AssistantWordedDays {
 
     private fun base(word: String, today: LocalDate): LocalDate? = AssistantPeriods.days(word, today).singleOrNull()
 
+    /** The day [weeks] after the coming [word]: "Friday week" is not this Friday, but the next. */
+    private fun afterWeeks(word: String, weeks: String, today: LocalDate): LocalDate? =
+        base(word, today)?.plusDays(if (weeks.startsWith("fort")) 2 * DAYS_IN_WEEK else DAYS_IN_WEEK)
+
     private val shapes: List<Shape> by lazy {
         val ordinals = ORDINALS.keys.sortedByDescending { it.length }.joinToString("|")
+        // The longest there is, and never half of it: "dvacátého prvního" is the twenty-first, and no first month.
+        val whole = "(?>$ordinals)"
+        val months = ORDINALS.filterValues { it <= MONTHS_IN_YEAR }.keys.sortedByDescending { it.length }.joinToString("|")
         val near = """(heute|morgen|uebermorgen|today|tomorrow|dzis|dzisiaj|jutro|dnes|zitra|$DAY)"""
         listOf(
             // "the day after tomorrow": one day in English, that every other language has a word for.
@@ -128,6 +185,24 @@ internal object AssistantWordedDays {
                 val (count, unit, day) = match.destructured
                 base(day, today).let { if (isDays(unit)) it else later(it, count, unit) }
             },
+            // "za tydzień w środę", "ve středu za týden": Czech and Polish leave the "one" out.
+            Shape(Regex("""\bza\s"""), Regex("""\bza\s+(?:tydzien|tyden)\s+(?:(?:w|we|v|ve)\s+)?$DAY\b""")) { match, today ->
+                afterWeeks(match.groupValues[1], "week", today)
+            },
+            Shape(Regex("""\bza\s"""), Regex("""\b$near\s+za\s+(?:tydzien|tyden)\b""")) { match, today -> afterWeeks(match.groupValues[1], "week", today) },
+            // "A week on Tuesday", "a fortnight tomorrow", "Friday week" - and "the Friday week planning" is none.
+            Shape(Regex("week|fortnight"), Regex("""\b(?:(?:a\s+)?(week|fortnight)\s+on|a\s+(week|fortnight))\s+$near\b""")) { match, today ->
+                afterWeeks(match.groupValues[3], match.groupValues[1] + match.groupValues[2], today)
+            },
+            Shape(
+                Regex("week|fortnight"),
+                Regex("""\b$near\s+(week|fortnight)\b(?=\s*(?:$|[,.;!?]|\d|(?:at|from|by|for|in|i|we|until|till|around|about|noon|please)\b))""")
+            ) { match, today -> afterWeeks(match.groupValues[1], match.groupValues[3], today) },
+            Shape(Regex("fortnight"), Regex("""\b(?:in|within)\s+(?:a|one)\s+fortnight(?:'?s\s+time)?\b""")) { _, today -> today.plusDays(2 * DAYS_IN_WEEK) },
+            // "In two weeks' time" is in two weeks.
+            Shape(Regex("time"), Regex("""\bin\s+$COUNT\s+(days?|weeks?)(?:'s|s'|')?\s+time\b""")) { match, today ->
+                later(today, match.groupValues[1], match.groupValues[2])
+            },
             // "two weeks from today", "a week from Friday".
             Shape(Regex("from|after|od"), Regex("""\b$COUNT\s+$SPAN\s+(?:from|after|od|ode)\s+(?:next\s+)?$near\b""")) { match, today ->
                 later(base(match.groupValues[3], today), match.groupValues[1], match.groupValues[2])
@@ -143,6 +218,18 @@ internal object AssistantWordedDays {
             // "vom dritten bis siebten April": the month is said once and belongs to both.
             Shape(Regex(MONTH_NAMES), Regex("""\b($ordinals)(?=\s+(?:bis|to|till|until|do|az)\s+(?:zum\s+|the\s+)?(?:$ordinals)\s+(?:of\s+)?([a-z]+)\b)"""), isYearless = { true }) { match, today ->
                 LocalDate.of(today.year, AssistantPeriods.monthOf(match.groupValues[2]) ?: return@Shape null, ORDINALS.getValue(match.groupValues[1]))
+            },
+            // "from the 4th to the 18th of July", "od 4 do 18 lipca": the same in digits.
+            Shape(
+                Regex(MONTH_NAMES),
+                Regex(
+                    """(?<![\d.:,])\b(\d{1,2})(?:\.|st\b|nd\b|rd\b|th\b)?(?=\s*(?:bis|to|till|until|through|do|az|-|–|and|und|i|a)\s*(?:zum\s+|the\s+)?""" +
+                        """\d{1,2}(?:\.|st|nd|rd|th)?\s*(?:of\s+)?([a-z]+)\b(?:\s+(\d{4})\b)?)"""
+                ),
+                isYearless = ::isYearLeftOut
+            ) { match, today ->
+                val month = AssistantPeriods.monthOf(match.groupValues[2]) ?: return@Shape null
+                LocalDate.of(match.groupValues[3].toIntOrNull() ?: today.year, month, match.groupValues[1].toInt())
             },
             // "am ersten April", "the third of May", "pierwszego kwietnia" - with a year behind it.
             Shape(Regex(MONTH_NAMES), Regex("""\b($ordinals)\s+(?:of\s+)?([a-z]+)\b(?:\s+(\d{4})\b)?"""), isYearless = ::isYearLeftOut) { match, today ->
@@ -160,24 +247,50 @@ internal object AssistantWordedDays {
                 val month = AssistantPeriods.monthOf(match.groupValues[1])?.takeIf { match.groupValues[1].last() != 's' }
                 LocalDate.of(today.year, month ?: return@Shape null, ORDINALS.getValue(match.groupValues[2]))
             },
+            // "Haircut 4/22": what cannot be a month is the day.
+            Shape(Regex("\\d/\\d"), Regex("""(?<![\d/.])(\d{1,2})/(\d{1,2})(?:/(\d{4}))?(?![\d/])"""), isYearless = ::isYearLeftOut) { match, today ->
+                val (first, second) = match.groupValues.drop(1).map { it.toIntOrNull() ?: 0 }
+                val (day, month) = when {
+                    second in MONTHS_IN_YEAR + 1..LONGEST_MONTH && first in 1..MONTHS_IN_YEAR -> second to first
+                    first in MONTHS_IN_YEAR + 1..LONGEST_MONTH && second in 1..MONTHS_IN_YEAR -> first to second
+                    else -> return@Shape null
+                }
+                LocalDate.of(match.groupValues[3].toIntOrNull() ?: today.year, month, day)
+            },
+            // "Am zwölften Fünften", "dvanáctého pátý": the month by its number as well.
+            Shape(
+                Regex("""\b(?:am|vom|zum|den|der|\p{L}+[eiy]ho|\p{L}+ego)\s"""),
+                Regex("""(?:(?<=\b(?:am|vom|zum|den|der|bis)\s)|\b(?=\p{L}+(?:[eiy]ho|ego)\s))($whole)\s+($months)\b(?!\s+(?:[a-z]*tag|woche|monat|mal|dnia|dne|den|dzien|tydzien|tyden|$DAY)\b)"""),
+                unless = Regex("""\b(?:$MONTH_NAMES)"""), isYearless = { true }
+            ) { match, today -> LocalDate.of(today.year, ORDINALS.getValue(match.groupValues[2]), ORDINALS.getValue(match.groupValues[1])) },
+            // "Siedemnastego przychodzi hydraulik", "Sedmnáctého přijede babička": by itself in front, the day of a month.
+            Shape(
+                Regex("""^\s*(?:(?:a|i|tak|no|to|na|od|kolem|okolo|dne|dnia)\s+)?\p{L}+(?:ego|[eiy]ho)\s"""),
+                Regex("""(?:(?<=^\s{0,3}(?:(?:a|i|tak|no|to|na|od|kolem|okolo|dne|dnia)\s)?)|(?<=\b(?:do|az do)\s))($whole)(?=\s|$)(?!\s+(?:$ordinals|dnia|dne|razu|roku|wieku|stoleti|tygodnia|tydne|miesiaca|mesice|pietra|patra|dziecka|ditete)\b)"""),
+                unless = Regex("""\b(?:$MONTH_NAMES)""")
+            ) { match, today ->
+                val day = ORDINALS.getValue(match.groupValues[1])
+                comingDay(day, today)
+            },
             // "am 15.", "am Fünfzehnten", "on the 15th": the coming one. Not "am 3. Tag" and nothing
             // that has its month somewhere else in the sentence.
             Shape(
-                Regex("""\bam\s|\bzum\s|\bden\s|\bthe\s|\bdne\s"""),
+                Regex("""\bam\s|\bvom\s|\bzum\s|\bden\s|\bthe\s|\bdne\s"""),
                 Regex(
-                    """(?<=\b(?:am|zum|fuer den|bis zum|on the|by the|for the|until the|till the|before the|dne)\s)(?:(\d{1,2})(?:\.(?!\d)|st\b|nd\b|rd\b|th\b)|($ordinals)\b)""" +
+                    """(?<=\b(?:am|vom|zum|fuer den|bis zum|on the|by the|for the|from the|to the|until the|till the|before the|dne)\s)(?:(\d{1,2})(?:\.(?!\d)|st\b|nd\b|rd\b|th\b)|($ordinals)\b)""" +
                         """(?!\s*(?:\d|[a-z]*tag|woche|monat|mal\b|stock|advent|weihnacht|versuch|platz|floor|time|day|week|month|try|bis\b|$DAY))"""
                 ),
                 unless = Regex("""\b(?:$MONTH_NAMES)""")
             ) { match, today ->
-                val day = match.groupValues[1].toIntOrNull() ?: ORDINALS[match.groupValues[2]] ?: return@Shape null
-                generateSequence(today.withDayOfMonth(1)) { it.plusMonths(1) }.take(MONTHS_IN_YEAR)
-                    .firstNotNullOfOrNull { first ->
-                        runCatching { first.withDayOfMonth(day) }.getOrNull()?.takeIf { it >= today }
-                    }
+                comingDay(match.groupValues[1].toIntOrNull() ?: ORDINALS[match.groupValues[2]] ?: return@Shape null, today)
             }
         )
     }
+
+    /** The next [day] of a month from [today] on, in the first month that has one. */
+    private fun comingDay(day: Int, today: LocalDate): LocalDate? =
+        generateSequence(today.withDayOfMonth(1)) { it.plusMonths(1) }.take(MONTHS_IN_YEAR)
+            .firstNotNullOfOrNull { first -> runCatching { first.withDayOfMonth(day) }.getOrNull()?.takeIf { it >= today } }
 
     /** The year stands in the third group of these. */
     private fun isYearLeftOut(match: MatchResult): Boolean = match.groupValues[3].isEmpty()
@@ -186,6 +299,7 @@ internal object AssistantWordedDays {
 
     private const val DAYS_IN_WEEK = 7L
     private const val MONTHS_IN_YEAR = 12
+    private const val LONGEST_MONTH = 31
 
     /** What a month begins with, in every language, to look for one before anything else is done. */
     private const val MONTH_NAMES =
@@ -221,15 +335,22 @@ internal object AssistantWordedDays {
             polish.split(' ').forEachIndexed { at, word -> put("dwudziestego $word", 21 + at) }
             put("trzydziestego", 30)
             put("trzydziestego pierwszego", 31)
+            // "Dwudziesty czwarty grudnia", said the way it is counted.
+            val counted = "pierwszy drugi trzeci czwarty piaty szosty siodmy osmy dziewiaty"
+            all(1, "$counted dziesiaty jedenasty dwunasty trzynasty czternasty pietnasty szesnasty siedemnasty osiemnasty dziewietnasty dwudziesty")
+            counted.split(' ').forEachIndexed { at, word -> put("dwudziesty $word", 21 + at) }
+            put("trzydziesty", 30)
+            put("trzydziesty pierwszy", 31)
             val czech = "prvniho druheho tretiho ctvrteho pateho sesteho sedmeho osmeho devateho"
             all(1, "$czech desateho jedenacteho dvanacteho trinacteho ctrnacteho patnacteho sestnacteho sedmnacteho osmnacteho devatenacteho dvacateho")
             czech.split(' ').forEachIndexed { at, word -> put("dvacateho $word", 21 + at) }
             put("tricateho", 30)
             put("tricateho prvniho", 31)
+            // "Třináctýho", as it is said.
+            keys.filter { it.endsWith("eho") }.forEach { word -> put(word.replace("eho", "yho"), getValue(word)) }
             // The first weekdays of a month, in the forms they are counted in.
-            all(1, "pierwszy drugi trzeci czwarty piaty")
             all(1, "pierwsza druga trzecia czwarta piata")
-            all(1, "prvni druhy treti ctvrty paty")
+            all(1, "prvni druhy treti ctvrty paty sesty sedmy osmy devaty desaty jedenacty dvanacty")
             all(1, "prvni druhou treti ctvrtou patou")
         }
     }

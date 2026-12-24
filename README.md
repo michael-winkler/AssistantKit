@@ -80,7 +80,8 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
   sind 19 Prozent von 240" are answered by itself, unless your app has a skill for that.
 - 📅 **Dates and times in plain words** — "morgen um 9", "am letzten Freitag im Monat", "fünf nach
   halb acht", "in anderthalb Stunden", "vom 21.12. bis 02.01.", "jeden zweiten Montag" are read into values and pre-fill
-  the flow - and so is the text: "Erinnere mich morgen um 8 an den Zahnarzt" is asked nothing more.
+  the flow - and so is the text: "Erinnere mich morgen um 8 an den Zahnarzt" is asked nothing more,
+  and "Elternabend Dienstag um sieben" says all of it without an order.
 - ✅ **Safe by design** — writing actions are confirmed, destructive ones always asked about, and
   nothing is carried out on a guess.
 - 🎙️ **Speech input** — dictate in-app: the words appear while you speak, a pause ends nothing, and

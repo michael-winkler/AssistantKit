@@ -43,6 +43,31 @@ internal object AssistantClause {
         return (behind.take(subject) + verb + behind.drop(subject)).joinToString(" ")
     }
 
+    /**
+     * What somebody says they do, the way it is written down: "ich hole Lisa ab", "hole ich Lisa ab" - "Lisa
+     * abholen", "gehen wir ins Kino" - "Kino". `null` for anything else, and where the verb says nothing by
+     * itself: "ich habe", "wir müssen".
+     */
+    fun asTask(words: List<String>): String? {
+        if (words.size < 3) return null
+        val at = (0..1).firstOrNull { words[it].lowercase() in DOERS } ?: return null
+        val doer = words[at].lowercase()
+        val verb = words[1 - at].lowercase()
+        if (verb.length < SHORTEST + 1 || verb in HELPING || !isFinite(verb, doer, 1)) return null
+        val behind = words.drop(2).let { if (it.size > 1 && it[0].lowercase() in ONESELF) it.drop(1) else it }
+        val particle = behind.last().lowercase().takeIf { behind.size > 1 && it in PARTICLES }
+        val rest = (if (particle != null) behind.dropLast(1) else behind).toMutableList()
+        val infinitive = particle.orEmpty() + if (doer == "wir") verb else AssistantContents.toInfinitive(verb)
+        if (rest.size > 1 && rest[0].lowercase() in ARTICLES) rest.removeAt(0)
+        // "Zum Friseur gehen" is the hairdresser, "nach Rom fliegen" says more than where.
+        if (infinitive in GOING && rest.size > 1 && rest[0].lowercase() in THERE) return rest.drop(1).joinToString(" ")
+        return (rest + infinitive).joinToString(" ")
+    }
+
+    private val DOERS = setOf("ich", "wir")
+    private val ONESELF = setOf("mich", "mir", "uns")
+    private val GOING = setOf("gehen", "müssen")
+    private val THERE = setOf("zum", "zur", "ins", "beim")
     private val BEING = setOf("ist", "sind", "wird", "gibt")
 
     /** How many words stand before the verb: the one it is about, or the day it begins with. */

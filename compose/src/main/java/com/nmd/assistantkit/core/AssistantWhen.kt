@@ -57,9 +57,10 @@ internal object AssistantWhen {
     private fun isOnlyWhen(text: String, today: LocalDate): Boolean {
         val dates = AssistantPeriods.words(text, today)
         val clock = AssistantTimes.clocked(text)
-        // "in einer halben Stunde", "za godzinę".
+        // "in einer halben Stunde", "za godzinę", "an hour from now".
         AHEAD.find(clock)?.let { if (AssistantDurations.isLength(clock.substring(it.range.last + 1))) return true }
-        val words = AssistantEngine.normalize(clock.replace(FIRST_DAY, "").replace(TIME, " $SAID ")).split(' ').filter { it.isNotBlank() }
+        if (FROM_NOW.containsMatchIn(clock) && AssistantDurations.isLength(clock.replace(FROM_NOW, ""))) return true
+        val words = AssistantEngine.normalize(clock.replace(FIRST_DAY, "").replace(TIME, " $SAID ").replace(WRITTEN_DAY, " $SAID ").replace(PART_OF_DAY, " $SAID ")).split(' ').filter { it.isNotBlank() }
         return words.any { it == SAID || it in dates } && words.all { it == SAID || it in dates || it in LINKS || AssistantContents.isDayPart(it) } &&
             words.last() !in LINKS
     }
@@ -78,9 +79,16 @@ internal object AssistantWhen {
     private const val SAID = "0"
     private val TIME = Regex("""(?:(?<!\d)\d{1,2}:\d{2}(?:\s*-\s*\d{1,2}:\d{2})?)(?:\s*uhr)?""")
 
+    /** "9.4." and "12.09.2026". */
+    private val WRITTEN_DAY = Regex("""(?<![\d.])(?:0?[1-9]|[12]\d|3[01])\.(?:0?[1-9]|1[0-2])(?:\.(?:\d{4}|\d{2})?)?(?![\d.])""")
+
+    /** Those that take two words: "o czwartej **po południu**". */
+    private val PART_OF_DAY = Regex("""\b(?:(?:po|przed)\s+poludni(?:u|em)|w\s+nocy|v\s+noci|nad\s+ranem|z\s+rana|at\s+night)\b""")
+
     /** "3. bis" in front of "7. April", which names the month of both. */
     private val FIRST_DAY = Regex("""\b\d{1,2}\.?\s*(?:bis|to|-|–|do|az)\s+(?:zum\s+)?(?=\d{1,2}\.)""")
     private val AHEAD = Regex("""^(?:in|za|within|innerhalb von)\s+""")
+    private val FROM_NOW = Regex("""\s+(?:from now|from this moment)$""")
     private val LINKS = "am um an auf ab bis von vom zum den der dem im in fuer gegen nach at on by for from to until the of and around about circa ca etwa ungefaehr roughly w we v ve na o od do kolem okolo"
         .split(' ').toSet()
 }

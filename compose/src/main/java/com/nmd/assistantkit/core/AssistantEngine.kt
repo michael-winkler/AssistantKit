@@ -1912,7 +1912,7 @@ object AssistantEngine {
 
     /** Whether what goes on the list is by its meaning rather for [skill] than for [other]: "Steuererklärung" is nothing to buy. */
     private fun isRather(skill: AssistantSkill, other: AssistantSkill, query: String, index: AssistantIndex, today: LocalDate): Boolean {
-        val near = index.intentModel.byMeaning(AssistantContents.text(query, today = today) ?: return false).toMap()
+        val near = index.intentModel.byMeaning(AssistantContents.named(query, today = today) ?: return false).toMap()
         return (near[skill] ?: 0f) - (near[other] ?: 0f) >= CLEARLY_NEARER
     }
 

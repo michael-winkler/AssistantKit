@@ -35,8 +35,58 @@ class AssistantWordedDaysTest {
         "morgen in einer Woche" to "2026-03-19",
         "Samstag in zwei Wochen" to "2026-03-28",
         "two weeks from tomorrow" to "2026-03-26",
-        "a week from Saturday" to "2026-03-21"
+        "a week from Saturday" to "2026-03-21",
+        // Counted from the coming Monday.
+        "a week on Monday" to "2026-03-23",
+        "Monday week at ten" to "2026-03-23",
+        "a fortnight tomorrow" to "2026-03-26",
+        "in a fortnight" to "2026-03-25",
+        "in two weeks' time" to "2026-03-25",
+        "za tydzień w sobotę" to "2026-03-21",
+        "ve čtvrtek za týden" to "2026-03-19",
+        // A planning for the week is no other week.
+        "Monday week planning" to "2026-03-16"
     )
+
+    @Test
+    fun aDayMayBeCalledByItsName() = check(
+        "Heiligabend um fünf Bescherung" to "2026-12-24",
+        "an Silvester wollen wir kochen" to "2026-12-31",
+        "on Good Friday" to "2026-04-03",
+        "Boxing Day at noon" to "2026-12-26",
+        "w Wigilię" to "2026-12-24",
+        "na Štědrý den" to "2026-12-24",
+        // These are not about when.
+        "Weihnachten bei Oma" to null,
+        "Schreib an Nikolaus" to null,
+        "presents for Christmas" to null,
+        // The day that is named as one is meant.
+        "am Freitag den Baum für Heiligabend kaufen" to "2026-03-13"
+    )
+
+    @Test
+    fun aSlipInADayDoesNotHideIt() = check(
+        "Donerstag um zehn" to "2026-03-12",
+        "Smastag" to "2026-03-14",
+        "Freittag" to "2026-03-13",
+        "tomorow at six" to "2026-03-12",
+        "wendesday" to "2026-03-11",
+        "w poniedzalek" to "2026-03-16",
+        "ve ctvrtk" to "2026-03-12",
+        // Words of their own.
+        "borgen" to null,
+        "Hüte" to null,
+        "worek" to null,
+        "robota" to null,
+        "Frida" to null
+    )
+
+    @Test
+    fun aMonthSaidOnceBelongsToBothEnds() {
+        listOf(
+            "vom 4. bis zum 18. Juli", "from the 4th to the 18th of July", "4 to 18 July", "July 4 to 18", "od 4 do 18 lipca", "od 4. do 18. července"
+        ).forEach { assertEquals(it, LocalDate.of(2026, 7, 4)..LocalDate.of(2026, 7, 18), AssistantDates.range(it, today)) }
+    }
 
     @Test
     fun aDateInWordsIsADate() = check(
@@ -96,7 +146,37 @@ class AssistantWordedDaysTest {
         listOf("2026-04-03", "2026-04-07"), AssistantDates.days("vom dritten bis siebten April", today).map { it.toString() }
     )
 
-    /** "From tomorrow on": Polish and Czech bend that word as well. */
+    /** An apostrophe and a full stop belong to the name of the day. */
     @Test
-    fun tomorrowIsReadInItsOtherForms() = check("Od jutra bez cukru" to "2026-03-12", "Od zítřka bez cukru" to "2026-03-12")
+    fun theWholeNameOfADayIsRead() = check(
+        "Fireworks on New Year's Eve" to "2026-12-31",
+        "Fireworks on New Year’s Eve" to "2026-12-31",
+        "Kranz basteln am 1. Advent" to "2026-11-29",
+        "Opravit kolo od zítřka" to "2026-03-12",
+        "Od jutra bez cukru" to "2026-03-12"
+    )
+
+    @Test
+    fun aMonthMayBeCountedAsWell() = check(
+        "Einweihung am zwölften Fünften" to "2026-05-12",
+        "trzynastego czwartego masaż" to "2026-04-13",
+        "třináctýho čtvrtý masáž" to "2026-04-13",
+        // Twenty-one is one number, and no twentieth of January.
+        "dvacátého prvního" to "2026-03-21",
+        "imieniny Ewy dwudziesty czwarty grudnia" to "2026-12-24",
+        "Dentist 4/22" to "2026-04-22",
+        "Dentist 22/4" to "2026-04-22",
+        // Either of them may be the month.
+        "Dentist 3/4" to null,
+        "1/2 onion" to null
+    )
+
+    @Test
+    fun theDayOfAMonthMayStandInFront() = check(
+        "Siedemnastego przychodzi hydraulik" to "2026-03-17",
+        "Sedmnáctého přijede babička" to "2026-03-17",
+        "Pátého začínají prázdniny" to "2026-04-05",
+        "Pierwszego dnia pada" to null,
+        "Drugiego razu nie będzie" to null
+    )
 }

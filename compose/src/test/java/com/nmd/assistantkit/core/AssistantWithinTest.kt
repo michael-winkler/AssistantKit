@@ -29,4 +29,13 @@ class AssistantWithinTest {
 
     @Test
     fun twoOrdersAreNoneOfIt() = listOf("Such die Notiz und lösch sie", "Setz Senf auf die Liste", "Ist der Senf alle?").forEach { assertNull(it, AssistantWithin.of(it, today)) }
+
+    /** "We must not forget it" keeps what was said before it, though it orders nothing. */
+    @Test
+    fun aRemarkMeansAllThatWasSaid() = listOf(
+        "Tante Irma hat am 3. Juni Geburtstag, den dürfen wir nicht vergessen" to "Tante Irma hat am 3. Juni Geburtstag",
+        "The recital is on Friday, don't let me forget it" to "The recital is on Friday",
+        "Wir fahren am Montag nach Wien, leg die Reise mal an" to "Wir fahren am Montag nach Wien",
+        "Finn wird am 9. Oktober zwölf, speicher das bitte" to "Finn wird am 9. Oktober zwölf"
+    ).forEach { (said, reason) -> assertEquals(said, reason, AssistantWithin.of(said, today)?.reason) }
 }

@@ -51,7 +51,7 @@ internal object AssistantMentions {
         if (words.isEmpty() || said.isBlank()) return null
         val earlier = Earlier(said, topic, index, today)
         // "Und erinnere mich eine Stunde vorher" - before what, was said last.
-        val says = AssistantContents.text(query, today = today)?.let(::wordsOf).orEmpty()
+        val says = AssistantContents.named(query, today = today)?.let(::wordsOf).orEmpty()
         if (topic.writes && words.last().plain in BEFOREHAND &&
             words.any { it.plain in UNITS || AssistantContents.keeps(listOf(it.plain)) } &&
             says.all { isValue(it.plain) || it.plain in UNITS || it.plain in BEFOREHAND || it.plain in ARTICLES || it.plain in CLOCK_WORDS }
@@ -369,7 +369,7 @@ internal object AssistantMentions {
             words.size <= MOST_WORDS && words.any { AssistantContents.isSaidToSomebody(it.plain) } &&
                 AssistantSemantics.read(query, index, today).tokens.none {
                     it.category == AssistantSemanticCategory.UNKNOWN && it.rawValue !in ADVERBS
-                } && AssistantContents.text(query, today = today) == null
+                } && AssistantContents.named(query, today = today) == null
         }
 
     /** What the last request was about, by its own words. */
@@ -385,7 +385,7 @@ internal object AssistantMentions {
         val isSaidToSomebody: Boolean = words.any { AssistantContents.isSaidToSomebody(it.plain) }
 
         /** What was to be written down: the "Milch" of "Setz Milch auf die Einkaufsliste". A question writes nothing down. */
-        val content: String? = AssistantContents.text(said, today = today)
+        val content: String? = AssistantContents.named(said, today = today)
             ?.takeIf { it.isNotBlank() && !AssistantEngine.asksQuestion(said, index.language) }
 
         /** What was put down and when: "Zahnarzt Freitag um zehn". */

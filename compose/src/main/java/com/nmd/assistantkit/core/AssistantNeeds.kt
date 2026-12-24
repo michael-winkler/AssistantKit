@@ -27,13 +27,15 @@ internal object AssistantNeeds {
 
     private fun found(sentence: String, today: LocalDate, shapes: List<Regex>): String? {
         if (AssistantPeriods.words(sentence, today).isNotEmpty()) return null
-        // "Rice is empty too".
-        val said = sentence.trim().trimEnd('.', '!', ',').replace(TOO, "")
+        // "Rice is empty too", "Cukier mi się skończył, dopisz".
+        val said = sentence.trim().trimEnd('.', '!', ',').replace(TOO, "").replace(WRITE_IT, "")
         if (said.endsWith('?')) return null
         return shapes.firstNotNullOfOrNull { it.find(said) }?.groups?.get(1)?.value
             ?.takeIf { thing ->
-                val words = AssistantEngine.tokenize(thing)
-                words.size in 1..MOST && ',' !in thing && words.none { it in NOT_BOUGHT || AssistantContents.isKept(it) }
+                // "Zwiebeln, Paprika und Reis" are three.
+                val things = thing.split(BETWEEN).map(AssistantEngine::tokenize)
+                things.size <= MOST_THINGS && things.all { words -> words.size in 1..MOST && words.none { it in NOT_BOUGHT || AssistantContents.isKept(it) } } &&
+                    (things.size == 1 || things.all { words -> words.none { it in GOING_ON } })
             }
     }
 
@@ -120,7 +122,18 @@ internal object AssistantNeeds {
     /** More words than this are a story: "Wir brauchen jemanden, der sich darum kümmert". */
     private const val MOST = 4
 
+    private const val MOST_THINGS = 12
+
     private val TOO = Regex("""\s+(?:too|as well)$""", RegexOption.IGNORE_CASE)
+    private val WRITE_IT = Regex(
+        """,?\s+(?:(?:bitte\s+)?(?:schreib['’]?s?|schreib es|schreib das|notier['’]?s?|notier es)(?:\s+(?:mal|bitte))?\s+auf|(?:please\s+)?(?:write|note|jot) (?:it|that) down|""" +
+            """(?:dopisz|zapisz|wpisz|dodaj)(?:\s+(?:go|ją|je|to|proszę))*|(?:připiš|zapiš|přidej|napiš)(?:\s+(?:ho|ji|je|to|prosím))*)$""", RegexOption.IGNORE_CASE
+    )
+    private val BETWEEN = Regex("""\s*,\s*(?:(?:und|and|i|a|oraz)\s+)?|\s+(?:und|and|i|a|oraz)\s+""", RegexOption.IGNORE_CASE)
+
+    /** What goes on behind a comma and is no other thing: "..., bitte denk dran", "..., because we're baking". */
+    private val GOING_ON = ("ich du er wir ihr man kannst kann koenntest bitte denk dran daran weil dass wenn also sonst fuer heute morgen please can could you we i they because so " +
+        "for if when bo ze zeby prosze mozesz jesli protoze ze aby prosim muzes jestli").split(' ').toSet()
     private fun shape(pattern: String) = Regex(pattern, RegexOption.IGNORE_CASE)
     private const val START = """^(?:(?:oh|ach|ach je|mist|so|also|hey|hallo|du|shoot|damn|hm)[,!]?\s+)?"""
     private const val MORE = """(?:(?:noch|mal|wieder|dringend|unbedingt|bald|auch|neue[nrs]?|mehr|ein|eine|einen|ein paar|""" +
@@ -169,6 +182,8 @@ internal object AssistantNeeds {
         shape(START + """(?:we|i)\s+(?:have\s+no|(?:don't|don’t|do not)\s+have\s+(?:any\s+)?)\s*(?:more\s+)?(\S.*?)\s+left$"""),
         shape(START + """(?:there(?:'s|’s|\s+is|\s+are)\s+)?no(?:\s+more)?\s+(\S.*?)\s+left$"""),
         shape(START + """(?:kończ[yą]|skończył[aoy]?|skończyły|kończyło)\s+(?:nam\s+|mi\s+)?się\s+(?:nam\s+|mi\s+)?$FEW(\S.*)$"""),
-        shape(START + """(?:docház(?:í|ejí)|došl[aoiy]?|došel|chybí)\s+(?:nám\s+|mi\s+)?$FEW(\S.*)$""")
+        shape(START + """(?:docház(?:í|ejí)|došl[aoiy]?|došel|chybí)\s+(?:nám\s+|mi\s+)?$FEW(\S.*)$"""),
+        shape(START + """(\S.*?)\s+(?:nam\s+|mi\s+)?(?:się\s+)?(?:nam\s+|mi\s+)?$FEW(?:skończył[aoy]?|skończyły|wyszedł|wyszł[aoy]|kończy|kończą)(?:\s+się)?$"""),
+        shape(START + """(\S.*?)\s+(?:nám|mi)\s+(?:už\s+|asi\s+)?(?:došel|došl[aoiy]|docház(?:í|ejí))$""")
     )
 }

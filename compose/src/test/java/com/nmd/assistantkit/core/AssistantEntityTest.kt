@@ -339,9 +339,63 @@ class AssistantEntityTest {
     }
 
     @Test
+    fun `an hour of the evening may take two words`() {
+        assertEquals(listOf("21:00"), AssistantTimes.times("o dwudziestej pierwszej"))
+        assertEquals(listOf("22:00"), AssistantTimes.times("ve dvacet dva hodin"))
+        assertEquals(listOf("10:00", "16:00"), AssistantTimes.times("o dziesiątej i o szesnastej"))
+        assertEquals(listOf("09:00", "10:30"), AssistantTimes.times("od devíti do půl jedenácté."))
+        assertEquals(listOf("08:00", "10:00"), AssistantTimes.times("mezi osmou a desátou"))
+        assertEquals(listOf("19:30"), AssistantTimes.times("tonight half seven"))
+        assertEquals(listOf("05:00"), AssistantTimes.times("get me up at five"))
+        assertEquals(listOf("17:00", "19:00"), AssistantTimes.times("od pěti do sedmi večer"))
+    }
+
+    @Test
+    fun `what is done in the evening is not done at seven in the morning`() {
+        assertEquals(listOf("19:00"), AssistantTimes.times("Elternabend um sieben"))
+        assertEquals(listOf("20:00"), AssistantTimes.times("dinner at eight"))
+        assertEquals(listOf("07:00"), AssistantTimes.times("Zahnarzt um sieben"))
+        assertEquals(listOf("07:30"), AssistantTimes.times("Kino 07:30"))
+    }
+
+    @Test
     fun `midday is twelve unless an hour is said`() {
         listOf("Samstag mittags", "morgen Mittag", "am Mittag", "at midday").forEach { assertEquals(it, listOf("12:00"), AssistantTimes.times(it)) }
         assertEquals(listOf("13:00"), AssistantTimes.times("mittags um eins"))
         listOf("Mittagessen mit Lena", "morgen Nachmittag").forEach { assertEquals(it, emptyList<String>(), AssistantTimes.times(it)) }
+    }
+
+    @Test
+    fun `a span may be written with one half of the day`() {
+        assertEquals(listOf("14:00", "14:45"), AssistantTimes.times("Staff meeting Monday 2 to 2.45 pm"))
+        assertEquals(listOf("09:30", "11:00"), AssistantTimes.times("9:30-11 am"))
+    }
+
+    @Test
+    fun `an hour from which on is a time and a number of people is none`() {
+        assertEquals(listOf("10:00"), AssistantTimes.times("Mittwoch ab zehn hab ich Klavier"))
+        assertEquals(listOf("11:00"), AssistantTimes.times("Ab elf bin ich beim Arzt"))
+        assertEquals(emptyList<String>(), AssistantTimes.times("ab zehn Personen"))
+        assertEquals(listOf("06:00"), AssistantTimes.times("budzik na szóstą"))
+        assertEquals(listOf("06:00"), AssistantTimes.times("budík na šestou"))
+        assertEquals(listOf("13:00"), AssistantTimes.times("v sobotu v jednu odpoledne"))
+    }
+
+    @Test
+    fun `the night of a day begins in its evening`() {
+        assertEquals(listOf("19:00"), AssistantTimes.times("Barbecue tomorrow night at seven"))
+        assertEquals(listOf("20:00"), AssistantTimes.times("Friday night at eight"))
+    }
+
+    @Test
+    fun `the days of a month are no hours`() {
+        listOf("od 3 do 6 maja", "3 to 6 May", "3 bis 6 Mai", "od 3 do 6 května").forEach { assertEquals(it, emptyList<String>(), AssistantTimes.times(it)) }
+    }
+
+    @Test
+    fun `an hour and so many minutes are a length where something is measured`() {
+        assertEquals(75, AssistantDurations.target("minutnik godzina piętnaście"))
+        assertEquals(80, AssistantDurations.target("časovač hodina dvacet"))
+        assertEquals(45, AssistantDurations.target("Der Kuchen braucht noch eine Dreiviertelstunde"))
     }
 }

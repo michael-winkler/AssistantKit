@@ -59,4 +59,17 @@ class AssistantNeedsTest {
         val left = AssistantEngine.understand("We don't have any rice left", CorpusCatalog.index("en"), today)
         assertEquals(CorpusCatalog.SHOPPING_ADD, (left as? AssistantUnderstanding.Act)?.skill?.id)
     }
+
+    @Test
+    fun severalThingsMayBeMissing() {
+        assertEquals("Zwiebeln, Paprika und Reis", AssistantNeeds.of("Wir brauchen noch Zwiebeln, Paprika und Reis.", today))
+        assertEquals("onions and rice", AssistantNeeds.of("We need onions and rice", today))
+        // What goes on behind the comma is no second thing.
+        assertEquals(null, AssistantNeeds.of("Wir brauchen Zwiebeln, kannst du welche holen", today))
+    }
+
+    @Test
+    fun thatItIsToBeWrittenDownIsNoPartOfIt() = listOf(
+        "cukier mi się skończył dopisz" to "cukier", "Der Senf ist leer, schreib's auf" to "Senf", "Došla nám rýže, zapiš ji" to "rýže"
+    ).forEach { (said, thing) -> assertEquals(said, thing, AssistantNeeds.of(said, today)) }
 }

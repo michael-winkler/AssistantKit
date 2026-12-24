@@ -56,7 +56,8 @@ internal object AssistantRequests {
                 piece += next
                 continue
             }
-            val before = piece.text.takeIf(grammar::asks)?.let(grammar.read)
+            // "Half an hour from now, remind me ...": when it is wanted asks for nothing by itself.
+            val before = piece.text.takeIf { !AssistantWhen.isWhen(it, today) && grammar.asks(it) }?.let(grammar.read)
             val follows = before?.let { grammar.after(piece.text, it.skill, next) }
             if (follows == null) {
                 piece += next
@@ -262,9 +263,10 @@ internal object AssistantRequests {
                 return next.text.takeIf { isAnother(piece, skill, it, own) }
             }
 
-            // One more noun. After a note or a search it is more of what to write down or look for.
+            // One more noun. After a note or a search it is more of what to write down or look for, and "und Reis" is
+            // needed as well as the onions before it.
             val takesWords = skill.ability == AssistantAbility.FLOW &&
-                (content(piece) != null || next.isBesides || words(piece).any { it in searching })
+                (content(piece) != null || next.isBesides || words(piece).any { it in searching } || AssistantNeeds.of(piece, today) != null)
             // And an order nobody understands alone - "streich ihn" - is about what was said before.
             val isOrder = own == null && (pointsBack(next.text) || saying(next.text).firstOrNull()?.let(::isVerb) == true)
             if (takesWords || isOrder || words(next.text).any { it in STATES }) return null

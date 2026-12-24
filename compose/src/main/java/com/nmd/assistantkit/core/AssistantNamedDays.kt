@@ -32,7 +32,7 @@ internal object AssistantNamedDays {
     val ALONE: String by lazy { pattern(NAMES.keys.filter { name -> DAYS.any { name.endsWith(it) } }) }
     private val DAYS = listOf("eve", " day", "tag", "abend", "freitag", "mittwoch", "advent", "neujahr", "vecer", "wigilia", "wigilie", " monday", " sunday", " friday")
 
-    private fun pattern(names: Collection<String>) = names.sortedByDescending { it.length }.joinToString("|") { it.replace(" ", "\\s+") }
+    private fun pattern(names: Collection<String>) = names.sortedByDescending { it.length }.joinToString("|") { it.replace(" ", "\\.?\\s+") }
 
     /** The Sunday of Easter. */
     fun easter(year: Int): LocalDate {
@@ -46,7 +46,8 @@ internal object AssistantNamedDays {
         return LocalDate.of(year, day / 31, day % 31 + 1)
     }
 
-    private val SPACES = Regex("""\s+""")
+    /** "1. Advent" as well as "1 Advent". */
+    private val SPACES = Regex("""\.?\s+""")
 
     private val NAMES: Map<String, (Int) -> LocalDate> by lazy {
         buildMap {

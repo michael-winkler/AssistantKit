@@ -161,7 +161,9 @@
   (`AssistantDurations`) and times take them wherever they take digits.
 - `AssistantWordedDays` writes described days out as dates: "der letzte Freitag im Monat", "Freitag in
   zwei Wochen", "in zwei Wochen am Montag", "am ersten April", "on the 15th", "Ende des Monats", "the
-  day after tomorrow".
+  day after tomorrow", "am zwölften Fünften", "4/22".
+- `AssistantDayTypos`: one slip in the name of a day ("Donerstag", "tomorow"), never another letter in the
+  place of one - "borgen" is no "morgen".
 - `AssistantRepeats` reads how often something comes back ("jeden Montag", "alle zwei Wochen", "am 1. und
   15. jedes Monats", "on weekdays") into the rule calendars use (RFC 5545), gives the first day and the
   sentence without those words. `Reading` goes over one phrase from left to right, `Around` looks for
@@ -207,6 +209,11 @@
   end, with the day and the time unless `keepsDates`; no content is `null`, never a guess. What is
   told to somebody is written the way they would read it: "Schreib Lisa, dass ich später komme" is
   "Ich komme später" (`AssistantClause`).
+- Most entries are not asked for at all: "Elternabend Dienstag um sieben", "On Saturday we've got the
+  school fair". Where a sentence says when and asks nothing, `AssistantAnnounced` takes off what only
+  says **that** something is on, and what is left is what it is about. A question has none.
+- `AssistantNeeds` reads what has run out ("wir brauchen noch ..."), `AssistantWithin` what an order at the
+  end of a sentence is about ("..., leg die Reise mal an", "..., das dürfen wir nicht vergessen").
 
 ## Speed
 - A sentence is held against several thousand keywords, made of a few hundred words. What hangs on

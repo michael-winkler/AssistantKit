@@ -30,6 +30,10 @@ internal object AssistantWithin {
 
     fun of(sentence: String, today: LocalDate): Found? {
         if (sentence.trimEnd().endsWith('?')) return null
+        // "Oma hat am dritten Geburtstag, **den dürfen wir nicht vergessen**" says it without an order.
+        REMARK.find(sentence)?.takeIf { it.range.first > 0 }?.let { remark ->
+            return Found(sentence.substring(0, remark.range.first).trim(), remark.value.trim(*MARKS), 0..0, thing = null, isLacking = false, isListed = false)
+        }
         val words = NOT_SPACE.findAll(sentence).map { Word(it.range, it.value.trim(*MARKS), AssistantEngine.normalize(it.value).trim()) }
             .filter { it.plain.isNotEmpty() }.toList()
         val verb = (words.lastIndex - 1 downTo SHORTEST).firstOrNull { isOrder(words, it) && pointer(words, it) != null } ?: return null
@@ -69,10 +73,13 @@ internal object AssistantWithin {
         }
         val at = (verb + 1..words.lastIndex).firstOrNull { words[it].plain !in PASSING } ?: return null
         val next = words.getOrNull(at + 1)?.plain
-        if (words[at].plain !in POINTING || words[at].plain in ARTICLES && next != null && next !in BEHIND) return null
-        // "Mach das" says nothing about where: only what goes somewhere is to be put there.
-        val isPut = !isTaking(words[verb].plain) && AssistantContents.isVerbOfPutting(words[verb].plain) && !AssistantContents.keeps(listOf(words[verb].plain))
-        return at.takeIf { !isPut || words.drop(at + 1).any { it.plain in ON_IT || it.plain in PLACES } }
+        // "Leg **die Reise** mal an": the entry itself, whatever it was called before.
+        val isEntry = words[at].plain in TO_ENTRY && next in ENTRIES
+        if (!isEntry && (words[at].plain !in POINTING || words[at].plain in ARTICLES && next != null && next !in BEHIND)) return null
+        // "Mach das" says nothing about where: only what goes somewhere is to be put there. "Speicher das" says it itself.
+        val isPut = !isTaking(words[verb].plain) && AssistantContents.isVerbOfPutting(words[verb].plain) && !AssistantContents.keeps(listOf(words[verb].plain)) &&
+            words[verb].plain !in SAVING
+        return at.takeIf { !isPut || isEntry || words.drop(at + 1).any { it.plain in ON_IT || it.plain in PLACES } }
     }
 
     /**
@@ -119,6 +126,25 @@ internal object AssistantWithin {
 
     private fun words(list: String): Set<String> = list.split(' ').toSet()
 
+    /** What is said behind a thing that is not to be forgotten, and says nothing more about it. */
+    private val REMARK = Regex(
+        """,\s*(?:und\s+|and\s+|a\s+|i\s+)?(?:(?:den|die|das|es|ihn|sie)\s+)?(?:(?:dürfen|darf|sollten|sollte|müssen|muss|wollen|will)\s+(?:wir|ich)\s+(?:(?:das|es|den|ihn|sie|ja|dieses jahr|""" +
+            """diesmal|auf keinen fall|unbedingt|bloß|bitte|nicht|wieder|schon)\s+)+(?:vergessen|verpassen)|(?:bitte\s+)?(?:nicht|bloß nicht|ja nicht)\s+(?:wieder\s+)?vergessen|""" +
+            """(?:we|i)\s+(?:must|can|should|really must|really can)(?:n't|n’t|\s*not)\s+(?:forget|miss)(?:\s+(?:it|that|this|him|her))?(?:\s+(?:again|this time|this year))?|""" +
+            """(?:please\s+)?(?:don't|don’t|do not)\s+(?:let\s+(?:me|us)\s+)?forget(?:\s+(?:it|that|this))?(?:\s+again)?|""" +
+            """nie\s+(?:możemy|mogę|wolno nam|wolno mi)\s+(?:o\s+(?:tym|nim|niej)\s+)?(?:znowu\s+)?zapomnieć(?:\s+o\s+(?:tym|nim|niej))?|(?:żebyśmy|żebym)\s+(?:znowu\s+)?nie\s+zapomnie\p{L}+|""" +
+            """(?:na\s+(?:to|něj|ni)\s+)?(?:nesmíme|nesmím)\s+(?:na\s+(?:to|něj|ni)\s+)?(?:zase\s+)?zapomenout|ať\s+(?:na\s+(?:to|něj|ni)\s+)?nezapomen\p{L}+)\s*[.!]*\s*$""", RegexOption.IGNORE_CASE
+    )
+
+    /** Verbs that keep what they are said of, wherever that is. */
+    private val SAVING = words("speicher speichere sicher sichere save store uloz")
+
+    /** What an entry is called itself, whatever it is about, and what stands before it. */
+    private val ENTRIES = words(
+        "termin reise eintrag geburtstag ausflug fahrt veranstaltung trip event appointment entry birthday journey wyjazd podroz wydarzenie termin spotkanie urodziny wpis cestu vylet udalost schuzku narozeniny zaznam"
+    )
+    private val TO_ENTRY = words("den die das the that this ten te to tu tam tuhle tohle ty")
+
     private val NOT_SPACE = Regex("""\S+""")
     private val MARKS = charArrayOf(',', ';', '.', ':', '!', '-', '–', ' ')
 
@@ -159,7 +185,7 @@ internal object AssistantWithin {
 
     /** What says that something goes on what is meant anyway: "setz die mit drauf". */
     private val ON_IT = words("drauf dazu rauf hin ein fest rein on in down auf")
-    private val PLACES = words("auf in an to on into do na")
+    private val PLACES = words("auf in an zu zur zum to on into do na k ke mezi")
     private val LISTS = listOf("liste", "zettel", "list", "listy", "liscie", "seznam", "seznamu", "drauf", "dazu", "rauf")
 
     /** What leads to the order: "..., also setz ihn bitte ...", "so please ...". */
