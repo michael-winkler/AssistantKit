@@ -1123,12 +1123,14 @@ class AssistantViewModel : ViewModel() {
         if (isBusy) return
         val running = flow ?: return postStaleStepHint()
 
+        // Nobody has to ask for a value to show it. One that cannot be asked about stays as it is.
+        val rest = values - slot
+        val question = running.stepFor(slot, rest) ?: running.next(rest) ?: return
         values.remove(slot)?.let { replaced[slot] = it }
         answered.remove(slot)
         awaitingConfirm = false
         reopened = slot
-
-        (running.stepFor(slot, values) ?: running.next(values))?.let { ask(it) }
+        ask(question)
     }
 
     /** An entry from the choice with a search. */

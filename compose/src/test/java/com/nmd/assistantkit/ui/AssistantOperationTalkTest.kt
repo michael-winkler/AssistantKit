@@ -188,6 +188,16 @@ class AssistantOperationTalkTest {
         Unit gives "2026-03-19 08:00 Müll rausbringen, jeden Donnerstag"
     }
 
+    /** A flow need not know a question for everything it shows. */
+    @Test
+    fun aRowThatCannotBeAskedAboutKeepsItsValue() {
+        host.asksForAll = false
+        talk("de", BINS)
+        onMain { viewModel.onSummaryRowClick(OFTEN) }
+        Unit gives "2026-03-16 08:00 Müll rausbringen, jeden Montag"
+        assertTrue(summaryOnScreen())
+    }
+
     /** What nobody asked for can be changed by a tap like everything else. */
     @Test
     fun whatWasNeverAskedForIsAskedAboutByATap() = runBlocking {
@@ -311,6 +321,7 @@ class AssistantOperationTalkTest {
     private class Host : AssistantHost {
         val sent = mutableListOf<String>()
         val jobs = mutableListOf<String>()
+        var asksForAll = true
 
         fun written(values: Map<String, String>) =
             SLOTS.joinToString(" ") { values[it] ?: "-" } + values[OFTEN]?.takeIf { it.isNotEmpty() }?.let { ", $it" }.orEmpty()
@@ -332,7 +343,8 @@ class AssistantOperationTalkTest {
             override val stepCount = SLOTS.size
             override suspend fun prepare() = AssistantFlowStart.Ready(UiText.DynamicString("!"), step(SLOTS.first()))
             override fun next(values: Map<String, String>) = SLOTS.firstOrNull { it !in values }?.let(::step)
-            override fun stepFor(slot: String, values: Map<String, String>) = step(slot)
+            override fun stepFor(slot: String, values: Map<String, String>) =
+                if (asksForAll) step(slot) else super.stepFor(slot, values)
             override fun prefill(text: String): Map<String, String> = listOfNotNull(
                 (AssistantRepeats.first(text) ?: AssistantDates.day(text))?.let { "date" to it.toString() },
                 AssistantTimes.time(text)?.let { "time" to it },
