@@ -42,11 +42,17 @@ internal class AssistantLine(
 
     sealed interface Answer {
 
-        /** The value of the open question, and those of later ones that were said with it, by their slot. */
-        data class Value(val value: String, val more: Map<String, String> = emptyMap()) : Answer
+        /**
+         * The value of the open question, and those of later ones that were said with it, by their slot.
+         *
+         * @property again the question that has to be asked once more because of it.
+         */
+        data class Value(val value: String, val more: Map<String, String> = emptyMap(), val again: AssistantStep? = null) : Answer
 
         /** Other values for questions that were answered before, and those of open ones said with them. */
-        data class Correction(val changes: List<Pair<AssistantStep, String>>, val more: Map<String, String> = emptyMap()) : Answer {
+        data class Correction(
+            val changes: List<Pair<AssistantStep, String>>, val more: Map<String, String> = emptyMap(), val again: AssistantStep? = null
+        ) : Answer {
             constructor(step: AssistantStep, value: String) : this(listOf(step to value))
         }
 
@@ -162,10 +168,10 @@ internal class AssistantLine(
         private fun answer(text: String, operation: Operation, index: AssistantIndex, today: LocalDate): Answer? {
             val said = AssistantFlowReading(operation.flow, operation.step, operation.values, operation.answered, index, today, operation.began)
                 .read(text) ?: return null
-            said.again?.let { return Answer.Again(it) }
             val open = operation.step?.slot
-            if (said.changed.isNotEmpty()) return Answer.Correction(said.changed, said.taken)
-            return said.taken[open ?: return null]?.let { Answer.Value(it, said.taken - open) }
+            if (said.changed.isNotEmpty()) return Answer.Correction(said.changed, said.taken, said.again)
+            open?.let { said.taken[it] }?.let { return Answer.Value(it, said.taken - open, said.again) }
+            return said.again?.let(Answer::Again)
         }
     }
 }

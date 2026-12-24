@@ -154,7 +154,9 @@
   the rest anywhere in the sentence: until when, for how long, from when on, which days not. What a
   rule cannot say ("dreimal täglich", "jeden zweiten Werktag") gives none, and an exception that is
   not understood stays in the text. A flow keeps it in a slot it never asks for; `AssistantFlow.stepFor`
-  is the question for a value that was given without being asked, so that it can be changed.
+  is the question for a value that was given without being asked, so that it can be changed. Changed
+  alone, the day and the repetition would contradict each other: `AssistantFlowRepeating` moves the other
+  one along, and asks where it cannot tell ("montags und mittwochs", put onto a Friday).
 - `AssistantWhen` answers the other way round: whether some words say when **and nothing else**.
 - `AssistantPeriods.fold` is the one spelling dates are read in: accents dropped, "heute Morgen"
   read as the morning, "8.10 Uhr" as a time. Months and Slavic weekdays are listed in their forms;

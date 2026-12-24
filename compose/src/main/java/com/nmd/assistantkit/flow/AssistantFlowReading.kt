@@ -47,7 +47,7 @@ internal class AssistantFlowReading(
     /**
      * @property taken values of questions that were not answered yet, by their slot.
      * @property changed other values for questions that were.
-     * @property again the question that is to be asked once more: "the time is wrong".
+     * @property again the question that is to be asked once more: "the time is wrong" - or because of what changed.
      */
     class Said(
         val taken: Map<String, String> = emptyMap(),
@@ -55,7 +55,16 @@ internal class AssistantFlowReading(
         val again: AssistantStep? = null
     )
 
+    private val repeating = AssistantFlowRepeating(flow, values, today)
+
     fun read(text: String): Said? {
+        val said = said(text) ?: return null
+        if (said.again != null) return said
+        val following = repeating.following(said.taken + said.changed.associate { (step, value) -> step.slot to value })
+        return Said(said.taken, said.changed + following.changes, following.again)
+    }
+
+    private fun said(text: String): Said? {
         val settled = AssistantSelfCorrection.settled(text, index, today)
         val line = when {
             step?.kind == AssistantSlotKind.TEXT -> AssistantContents.clause(settled, today) ?: settled
@@ -63,6 +72,7 @@ internal class AssistantFlowReading(
             AssistantTimes.isAboutWaking(began) && AssistantTimes.times("$settled $IN_THE_MORNING").size == 1 -> "$settled $IN_THE_MORNING"
             else -> settled
         }
+        once(line)?.let { return it }
         exchanged(line)?.let { return it }
         val instead = if (step?.kind == AssistantSlotKind.TEXT) AssistantReferences.correction(line) else AssistantReferences.instead(line)
         // A "no" is about what was said before and never the answer to the next question. "Rather at
@@ -84,11 +94,26 @@ internal class AssistantFlowReading(
 
     /** "Every other week", and nothing else. */
     private fun isOnlyRepeated(line: String): Boolean =
-        AssistantRepeats.of(line) != null && AssistantContents.besides(AssistantRepeats.without(line), today).isNullOrBlank()
+        AssistantRepeats.of(line, today) != null && AssistantContents.besides(AssistantRepeats.without(line, today), today).isNullOrBlank()
+
+    /** "Nur einmal", "don't repeat it": what was to come back does not, and the day and the time beside it are heard. */
+    private fun once(line: String): Said? {
+        if (step?.kind == AssistantSlotKind.TEXT) return null
+        val plain = AssistantDates.normalize(line)
+        val found = ONCE.find(plain) ?: return null
+        val asked = step?.takeIf { it.kind == AssistantSlotKind.CHOICE && it.optional && flow.parse(it, line) == null }
+        val often = asked ?: answeredSteps().firstOrNull(repeating::isRepetition)
+            // With the summary on screen it is no other text for the entry either.
+            ?: return if (step == null) Said() else null
+        if (!often.optional) return Said(again = often)
+        val rest = plain.removeRange(found.range).split(',').firstNotNullOfOrNull { AssistantWhen.among(it.replace(REFUSAL, "").trim(*EDGES), today) }
+        val more = rest?.let { changedBy(it, isExplicit = false) }?.changed.orEmpty()
+        return if (asked != null) Said(mapOf(asked.slot to ""), more) else Said(changed = more + (often to ""))
+    }
 
     /** What was said behind a "no". "Twelve" alone is a time where the last value of that kind was one. */
     private fun replaced(said: String): Said? {
-        val isTimed = answeredSteps().firstOrNull { it.kind != AssistantSlotKind.TEXT }?.kind in TIMED
+        val isTimed = answeredSteps().firstOrNull { it.kind != AssistantSlotKind.TEXT && !repeating.isRepetition(it) }?.kind in TIMED
         val value = if (isTimed) AssistantWhen.among(said, today) ?: said else said
         return moved(value) ?: named(value) ?: changedBy(value, isExplicit = true)
     }
@@ -301,6 +326,15 @@ internal class AssistantFlowReading(
         fun words(list: String): Set<String> = list.split(' ').toSet()
 
         val SIGHS = words("ach och oh ah hm")
+
+        val REFUSAL = Regex("""^\s*(?:nein|nee|no|nie|ne)\b""")
+
+        /** What says that something does not come back. */
+        val ONCE = Regex(
+            """\b(?:(?:doch |bitte )*nur (?:ein ?mal|dieses (?:eine )?mal|diesmal)|einmalig|nicht wiederholen|(?:keine|ohne) wiederholung(?:en)?|just (?:this )?once|""" +
+                """only (?:this )?once|once only|(?:just |only )?one time(?: only)?|(?:do not|don't|don’t) repeat(?: it| that| this)?|(?:no|without) repeat(?:s|ing|ition)?|""" +
+                """tylko (?:ten )?raz|jednorazowo|bez powtarzania|nie powtarzaj|(?:jen|pouze) (?:jednou|tentokrat)|jednorazove|bez opakovani|neopakovat|neopakuj)\b"""
+        )
 
         /** The words before the first day or time of a span. */
         val OPENS = Regex("""\b(?:ab|von|vom|seit|from|since|od)\b""")

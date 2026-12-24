@@ -283,7 +283,9 @@ said in December, as the coming one.
 
 Put what was said (`repeat.said`) into a slot of its own and a row into the summary. The flow need not
 ask for it - `next` never returns that step - but it can be changed there once `stepFor(slot, values)`
-returns the step for it.
+returns the step for it, a `CHOICE`. With the words as its value the day and the repetition stay
+together: "no, on Tuesday" makes "every Monday" every Tuesday. Make the step `optional` and "just once"
+takes the repetition away - the value is empty then.
 
 ---
 

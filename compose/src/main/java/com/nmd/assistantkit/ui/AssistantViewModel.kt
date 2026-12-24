@@ -35,6 +35,7 @@ import com.nmd.assistantkit.core.ID_CONTACT
 import com.nmd.assistantkit.core.ID_HELP_CATALOG
 import com.nmd.assistantkit.core.isOffered
 import com.nmd.assistantkit.flow.AssistantFlow
+import com.nmd.assistantkit.flow.AssistantFlowRepeating
 import com.nmd.assistantkit.flow.AssistantFlowStart
 import com.nmd.assistantkit.flow.AssistantSlotKind
 import com.nmd.assistantkit.flow.AssistantStep
@@ -788,7 +789,7 @@ class AssistantViewModel : ViewModel() {
             // Only what the open question offers: a day is no answer to "which list?".
             if (open == null || open.options.none { it.value == action.value }) return
             addUser(action.label)
-            applyAnswer(open, action.value)
+            applyTapped(open, action.value)
         } else {
             dispatchChip(chip, echo = true)
         }
@@ -967,7 +968,7 @@ class AssistantViewModel : ViewModel() {
             is AssistantChipAction.Answer -> {
                 val current = step ?: return
                 if (echo) addUser(action.label)
-                applyAnswer(current, action.value)
+                applyTapped(current, action.value)
             }
 
             is AssistantChipAction.OpenSkill -> open(action.skillId)
@@ -1112,7 +1113,7 @@ class AssistantViewModel : ViewModel() {
         val current = step ?: return
         _state.update { it.copy(picker = null, pickerTitle = null, pickerSelected = null) }
         addUser(UiText.DynamicString(label))
-        applyAnswer(current, value)
+        applyTapped(current, value)
     }
 
     /** The choice was closed without choosing anything. */
@@ -1125,7 +1126,7 @@ class AssistantViewModel : ViewModel() {
         val current = step ?: return
         _state.update { it.copy(datePicker = false) }
         addUser(UiText.DynamicString(label))
-        applyAnswer(current, isoDate)
+        applyTapped(current, isoDate)
     }
 
     /** A time from the time picker, already as `HH:mm`. */
@@ -1134,6 +1135,27 @@ class AssistantViewModel : ViewModel() {
         _state.update { it.copy(timePicker = false) }
         addUser(UiText.DynamicString(time))
         applyAnswer(current, time)
+    }
+
+    /**
+     * Takes over an answer that was tapped or picked. It moves what belongs to it as a typed one does: the
+     * day of "every Monday" - see [AssistantFlowRepeating].
+     */
+    private fun applyTapped(current: AssistantStep, value: String) {
+        val running = flow ?: return
+        val given = values.toMap()
+        if (given.isEmpty() || current.kind != AssistantSlotKind.DATE && current.kind != AssistantSlotKind.CHOICE) return applyAnswer(current, value)
+        isReading = true
+        viewModelScope.launch {
+            val following = try {
+                withContext(Dispatchers.Default) { AssistantFlowRepeating(running, given, Assistant.today()).following(mapOf(current.slot to value)) }
+            } finally {
+                isReading = false
+            }
+            // Called off meanwhile.
+            if (flow !== running || step !== current) return@launch
+            applyAnswer(current, value, following.changes.associate { (step, value) -> step.slot to value }, following.again)
+        }
     }
 
     /** The picker was cancelled. */
@@ -2170,7 +2192,7 @@ class AssistantViewModel : ViewModel() {
     /** A typed or spoken answer to the open question. */
     private fun applyInput(current: AssistantStep, line: AssistantLine) {
         when (val answer = line.answer) {
-            is AssistantLine.Answer.Value -> applyAnswer(current, answer.value, answer.more)
+            is AssistantLine.Answer.Value -> applyAnswer(current, answer.value, answer.more, answer.again)
             is AssistantLine.Answer.Correction -> applyCorrection(current, answer)
             is AssistantLine.Answer.Again -> askAgain(answer.step)
             null -> post(
@@ -2206,17 +2228,17 @@ class AssistantViewModel : ViewModel() {
 
         // The summary knows how a value is written for a reader - "10.09.2026", not "2026-09-10".
         val summary = running.summary(values)
-        correction.changes.forEach { (step, _) ->
+        correction.changes.forEach { (step, value) ->
             val row = summary.firstOrNull { it.slot == step.slot }
 
             post(
                 AssistantMessage(
                     id = nextId++,
                     role = AssistantRole.BOT,
-                    text = if (row != null) {
-                        UiText.StringResource(R.string.assistant_value_corrected, row.label, row.value)
-                    } else {
-                        UiText.StringResource(R.string.assistant_value_corrected_plain, step.question)
+                    text = when {
+                        value.isEmpty() -> UiText.StringResource(R.string.assistant_value_once)
+                        row != null -> UiText.StringResource(R.string.assistant_value_corrected, row.label, row.value)
+                        else -> UiText.StringResource(R.string.assistant_value_corrected_plain, step.question)
                     },
                     tone = AssistantTone.SUCCESS
                 )
@@ -2226,9 +2248,10 @@ class AssistantViewModel : ViewModel() {
         // The question that was open stays open, unless the same line answered it as well.
         val open = current?.let { correction.more[it.slot] }
         when {
+            open != null -> applyAnswer(current, open, correction.more - current.slot, correction.again)
+            correction.again != null -> askAgain(correction.again)
             current == null -> askConfirmation()
-            open == null -> ask(current)
-            else -> applyAnswer(current, open, correction.more - current.slot)
+            else -> ask(current)
         }
     }
 
@@ -2236,7 +2259,7 @@ class AssistantViewModel : ViewModel() {
      * Takes a value over, and those of later questions that were said with it ([more]), and asks the
      * next question - or the confirmation question.
      */
-    private fun applyAnswer(current: AssistantStep, value: String, more: Map<String, String> = emptyMap()) {
+    private fun applyAnswer(current: AssistantStep, value: String, more: Map<String, String> = emptyMap(), again: AssistantStep? = null) {
         (mapOf(current.slot to value) + more).forEach { (slot, said) ->
             values[slot] = said
             if (slot !in answered) answered += slot
@@ -2249,7 +2272,7 @@ class AssistantViewModel : ViewModel() {
 
         // Said beside the answer and not asked for: shown, as what the first sentence brings is.
         if (more.isNotEmpty() && next != null) postTaken(running, more.keys)
-        if (next != null) ask(next) else askConfirmation()
+        if (again != null) askAgain(again) else if (next != null) ask(next) else askConfirmation()
     }
 
     /**

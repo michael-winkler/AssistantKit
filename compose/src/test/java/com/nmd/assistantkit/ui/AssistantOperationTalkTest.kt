@@ -149,6 +149,45 @@ class AssistantOperationTalkTest {
         talk("de", DENTIST, "am Freitag") gives "2026-03-13 09:00 Zahnarzt"
     }
 
+    /** The day and how often are one thing to whoever says them: where one changes, the other goes along. */
+    @Test
+    fun theDayAndHowOftenStayTogether() {
+        talk("de", BINS, "nein, am Dienstag") gives "2026-03-17 08:00 Müll rausbringen, jeden Dienstag"
+        talk("de", BINS, "nein, donnerstags") gives "2026-03-12 08:00 Müll rausbringen, donnerstags"
+        talk("de", BINS, "zwei Tage später") gives "2026-03-18 08:00 Müll rausbringen, jeden Mittwoch"
+        talk("de", BINS, "jeden Tag") gives "2026-03-16 08:00 Müll rausbringen, jeden Tag"
+        // The newest value is how often, and a number alone is still the time.
+        talk("de", BINS, "nein, zwölf") gives "2026-03-16 12:00 Müll rausbringen, jeden Montag"
+        // Which of the two days is another one now is nothing to guess.
+        talk("de", "Neuer Termin", "montags und mittwochs um acht", "Müll rausbringen", "nein, am Freitag") gives
+            "2026-03-13 08:00 Müll rausbringen, montags und mittwochs"
+        assertEquals(OFTEN, openQuestion())
+        say("montags und freitags") gives "2026-03-13 08:00 Müll rausbringen, montags und freitags"
+        assertTrue(summaryOnScreen())
+    }
+
+    @Test
+    fun whatComesBackCanBeSaidToComeOnce() {
+        talk("de", BINS, "nur einmal") gives "2026-03-16 08:00 Müll rausbringen"
+        talk("de", BINS, "nein, nur einmal, am Dienstag") gives "2026-03-17 08:00 Müll rausbringen"
+        talk("en", "Add dentist tomorrow at nine", "just once") gives "2026-03-12 09:00 Dentist"
+        assertTrue(host.sent.isEmpty())
+    }
+
+    /** What is picked or tapped changes as much as what is typed. */
+    @Test
+    fun aTapMovesTheOtherOneAsWell() {
+        talk("de", BINS)
+        onMain { viewModel.onSummaryRowClick(OFTEN) }
+        say("jeden Dienstag") gives "2026-03-17 08:00 Müll rausbringen, jeden Dienstag"
+        onMain {
+            viewModel.onSummaryRowClick("date")
+            viewModel.onDatePicked("2026-03-19", "19.03.2026")
+        }
+        settled()
+        Unit gives "2026-03-19 08:00 Müll rausbringen, jeden Donnerstag"
+    }
+
     /** What nobody asked for can be changed by a tap like everything else. */
     @Test
     fun whatWasNeverAskedForIsAskedAboutByATap() = runBlocking {
@@ -244,12 +283,16 @@ class AssistantOperationTalkTest {
             viewModel.onInputChange(line)
             viewModel.onSend()
         }
-        // An answer may be several messages: it is over once nothing has come for a while.
+        settled(before + 1)
+    }
+
+    /** An answer may be several messages: it is over once nothing has come for a while. */
+    private fun settled(than: Int = 0) = runBlocking {
         withTimeout(TIMEOUT) {
             var quiet = 0
             while (quiet < QUIET) {
                 delay(TICK)
-                quiet = viewModel.state.value.let { if (it.messages.size > before + 1 && !it.isThinking) quiet + 1 else 0 }
+                quiet = viewModel.state.value.let { if (it.messages.size > than && !it.isThinking) quiet + 1 else 0 }
             }
         }
     }
@@ -269,7 +312,8 @@ class AssistantOperationTalkTest {
         val sent = mutableListOf<String>()
         val jobs = mutableListOf<String>()
 
-        fun written(values: Map<String, String>) = SLOTS.joinToString(" ") { values[it] ?: "-" } + values[OFTEN]?.let { ", $it" }.orEmpty()
+        fun written(values: Map<String, String>) =
+            SLOTS.joinToString(" ") { values[it] ?: "-" } + values[OFTEN]?.takeIf { it.isNotEmpty() }?.let { ", $it" }.orEmpty()
 
         override val clock: Clock = Clock.fixed(LocalDateTime.of(2026, 3, 11, 10, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC)
         override val catalog = object : AssistantCatalogSource {
@@ -321,12 +365,14 @@ class AssistantOperationTalkTest {
                 OFTEN -> AssistantSlotKind.CHOICE
                 else -> AssistantSlotKind.TEXT
             },
-            options = if (slot == OFTEN) listOf(WEEKLY, "jeden Dienstag").map { AssistantOption(it, UiText.DynamicString(it)) } else emptyList()
+            options = if (slot == OFTEN) listOf(WEEKLY, "jeden Dienstag").map { AssistantOption(it, UiText.DynamicString(it)) } else emptyList(),
+            optional = slot == OFTEN
         )
     }
 
     private companion object {
         const val DENTIST = "Trag morgen um neun Zahnarzt ein"
+        const val BINS = "Trag jeden Montag um acht Müll rausbringen ein"
         const val TIMEOUT = 40_000L
         const val TICK = 10L
         const val QUIET = 12

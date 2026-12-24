@@ -214,6 +214,7 @@
     <string name="assistant_voice_retry">Nochmal</string>
     <string name="assistant_value_corrected">Alles klar – %1$s ist jetzt %2$s.</string>
     <string name="assistant_value_corrected_plain">Alles klar, ich habe das geändert: %1$s</string>
+    <string name="assistant_value_once">Alles klar, nur einmal.</string>
     <string name="assistant_afterwards">Gern, das mache ich gleich danach. Erst noch hier weiter:</string>
     <string name="assistant_picker_search">Eintrag suchen</string>
     <string name="assistant_search_clear">Suche leeren</string>
