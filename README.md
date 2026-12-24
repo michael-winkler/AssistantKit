@@ -227,15 +227,23 @@ mkdir -p .agents/skills/assistantkit
 curl -fsSL https://raw.githubusercontent.com/michael-winkler/AssistantKit/main/skills/assistantkit/SKILL.md   -o .agents/skills/assistantkit/SKILL.md
 ```
 
-Then just ask, for example:
+Then tell it in your own words what you want. Two examples:
+
+**Build the assistant in**
 
 > *Add AssistantKit to the app and give it a skill that tells me how many orders are due today,
 > in German and English, with a test.*
 
-> *The assistant does not understand "Wo ist mein Auftrag 2027003" - fix it.*
+**Teach it something it did not understand** - you said a sentence to the assistant in your app and
+it answered wrongly or not at all. Give the agent that sentence and say what should have happened:
 
-The agent follows the skill: the catalogue entry, the strings in every language, the job, and a
-test with the sentences people say, a close neighbour and a negation.
+> *I asked the assistant "Wo ist mein Auftrag 2027003" and it did not understand me. It should show
+> me that order. Teach it to understand questions like this one, and add a test.*
+
+The agent changes your app, not the library. For something new it follows the skill: the catalogue
+entry, the strings in every language, the job, and a test with the sentences people say, a close
+neighbour and a negation. For a sentence that was not understood it finds out what was missing and
+adds it: a keyword, a word group or a few practice sentences.
 
 ---
 
