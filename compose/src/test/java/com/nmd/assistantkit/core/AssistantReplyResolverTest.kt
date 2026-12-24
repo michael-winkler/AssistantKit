@@ -224,4 +224,30 @@ class AssistantReplyResolverTest {
             AssistantReplyResolver.resolve("the second one", locate)
         )
     }
+
+    @Test
+    fun `an open question is refused and agreed to in whatever words`() {
+        listOf("ach nee, vergiss es", "lass gut sein, danke", "brauch ich doch nicht", "hat sich erledigt", "stopp", "nope", "I changed my mind")
+            .forEach { assertTrue(it, AssistantReferences.refuses(it)) }
+        listOf("ja klar", "passt perfekt", "mach das so", "looks good to me", "tak, zapisz", "jo, to je ono")
+            .forEach { assertTrue(it, AssistantReferences.agrees(it)) }
+        // Another answer, and neither of both.
+        listOf("nein, um zehn", "ja, aber um zehn", "nicht am Freitag", "Zahnarzt").forEach {
+            assertFalse(it, AssistantReferences.refuses(it))
+            assertFalse(it, AssistantReferences.agrees(it))
+        }
+        // Outside of a question "stopp" is said to a timer and calls nothing off.
+        assertFalse(AssistantReferences.cancels("stopp"))
+    }
+
+    @Test
+    fun `what is wanted instead stands behind the no`() {
+        assertEquals("um zehn", AssistantReferences.instead("ja, aber um zehn"))
+        assertEquals("am Freitag", AssistantReferences.instead("nee, doch lieber am Freitag"))
+        assertEquals("zeig mir die Kontakte", AssistantReferences.behindRefusal("vergiss es, zeig mir die Kontakte"))
+        assertNull(AssistantReferences.behindRefusal("nein, um zehn"))
+        assertEquals("zeig mir die Kontakte", AssistantReferences.behindYes("ja, und zeig mir die Kontakte"))
+        assertEquals("erinnerung", AssistantReferences.otherKind("ich wollte doch eine Erinnerung"))
+        assertNull(AssistantReferences.otherKind("ich wollte morgen zur Post"))
+    }
 }

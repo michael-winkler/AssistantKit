@@ -1,15 +1,23 @@
 package com.nmd.assistantkit.ui
 
+import com.nmd.assistantkit.core.Assistant
+import com.nmd.assistantkit.core.AssistantAbility
+import com.nmd.assistantkit.core.AssistantContents
+import com.nmd.assistantkit.core.AssistantDurations
+import com.nmd.assistantkit.core.AssistantEngine
 import com.nmd.assistantkit.core.AssistantIndex
+import com.nmd.assistantkit.core.AssistantPolicy
 import com.nmd.assistantkit.core.AssistantReferences
 import com.nmd.assistantkit.core.AssistantReplyResolver
-import com.nmd.assistantkit.core.AssistantSemanticCategory
-import com.nmd.assistantkit.core.AssistantSemantics
+import com.nmd.assistantkit.core.AssistantSkill
+import com.nmd.assistantkit.core.AssistantUnderstanding
+import com.nmd.assistantkit.core.AssistantWhen
 import com.nmd.assistantkit.flow.AssistantFlow
-import com.nmd.assistantkit.flow.AssistantFlowCorrection
+import com.nmd.assistantkit.flow.AssistantFlowReading
 import com.nmd.assistantkit.flow.AssistantSlotKind
 import com.nmd.assistantkit.flow.AssistantStep
 import com.nmd.assistantkit.ui.models.AssistantMessage
+import java.time.LocalDate
 
 /**
  * What a line says to the conversation it was typed into - before anybody asks what it means on its
@@ -27,16 +35,42 @@ internal class AssistantLine(
     /** What it refers to in the last answer, `null` when it refers to nothing there. */
     val reply: AssistantReplyResolver.Reply?,
     /** What it says to the running operation, `null` without one or when it says nothing to it. */
-    val answer: Answer?
+    val answer: Answer?,
+    /** What it asks for besides the running operation: something to look at, or what comes after a yes. */
+    val request: Request? = null
 ) {
 
     sealed interface Answer {
 
-        /** The value of the open question. */
-        data class Value(val value: String) : Answer
+        /** The value of the open question, and those of later ones that were said with it, by their slot. */
+        data class Value(val value: String, val more: Map<String, String> = emptyMap()) : Answer
 
-        /** Another value for a question that was answered before. */
-        data class Correction(val step: AssistantStep, val value: String) : Answer
+        /** Other values for questions that were answered before, and those of open ones said with them. */
+        data class Correction(val changes: List<Pair<AssistantStep, String>>, val more: Map<String, String> = emptyMap()) : Answer {
+            constructor(step: AssistantStep, value: String) : this(listOf(step to value))
+        }
+
+        /** A question that was answered before is to be asked once more. */
+        data class Again(val step: AssistantStep) : Answer
+    }
+
+    /** A skill, what was said of it, and what becomes of the operation it was said in. */
+    class Request(val skill: AssistantSkill, val said: String, val place: Place)
+
+    /** Where a request that comes in the middle of an operation belongs. */
+    enum class Place {
+
+        /** "Zeig mir erst den Kalender": looked at now, and the operation goes on. */
+        ASIDE,
+
+        /** "Setz noch Milch auf die Liste", "ja, und zeig mir die Kontakte": once the operation is finished. */
+        AFTER,
+
+        /** "Vergiss es, zeig mir die Kontakte": the operation ends for it. */
+        INSTEAD,
+
+        /** "Nein, als Erinnerung": the same once more, as something else. */
+        SAME
     }
 
     /** The operation that is running, as it stood when the line was typed. */
@@ -45,7 +79,11 @@ internal class AssistantLine(
         /** The open question - `null` while the summary waits for its confirmation. */
         val step: AssistantStep?,
         val values: Map<String, String>,
-        val answered: List<String>
+        val answered: List<String>,
+        /** What it was begun with and what it is called - an early hour means another thing to an alarm. */
+        val began: String = "",
+        /** The sentence alone. */
+        val sentence: String = ""
     )
 
     companion object {
@@ -55,41 +93,78 @@ internal class AssistantLine(
             last: AssistantMessage?,
             selection: AssistantReplyResolver.Reply.Row?,
             operation: Operation?,
-            index: AssistantIndex
-        ) = AssistantLine(
-            cancels = AssistantReferences.cancels(text),
-            goesBack = AssistantReferences.goesBack(text),
-            repeats = AssistantReferences.repeats(text),
-            confirms = AssistantReferences.confirms(text),
-            reply = last?.let { AssistantReplyResolver.resolve(text, it, selection) },
-            answer = operation?.let { answer(text, it, index) }
-        )
-
-        private fun answer(text: String, operation: Operation, index: AssistantIndex): Answer? {
-            val correction = AssistantReferences.correction(text)
-            // Only an explicit correction may change anything while the summary is on screen.
-            val step = operation.step ?: return correction?.let { corrected(it, operation, index) }
-            // Explicit corrections must not silently become the answer to the next question.
-            if (correction != null) return corrected(correction, operation, index)
-
-            operation.flow.parse(step, text)?.let { return Answer.Value(it) }
-            if (step.kind == AssistantSlotKind.CHOICE) {
-                AssistantReferences.position(text, step.options.size)
-                    ?.let { return Answer.Value(step.options[it].value) }
-            }
-            return corrected(text, operation, index)
+            index: AssistantIndex,
+            isOffered: (AssistantSkill) -> Boolean = { true },
+            today: LocalDate = Assistant.today()
+        ): AssistantLine {
+            val confirmed = AssistantReferences.agrees(text)
+            val answer = if (confirmed) null else operation?.let { answer(text, it, index, today) }
+            val request = operation?.takeIf { !confirmed && !AssistantReferences.refuses(text) }
+                ?.let { request(text, it, answer, index, isOffered, today) }
+            return AssistantLine(
+                cancels = AssistantReferences.refuses(text),
+                goesBack = AssistantReferences.goesBack(text),
+                repeats = AssistantReferences.repeats(text),
+                confirms = confirmed || request?.place == Place.AFTER && AssistantReferences.behindYes(text) != null,
+                reply = last?.let { AssistantReplyResolver.resolve(text, it, selection) },
+                answer = answer.takeIf { request == null },
+                request = request
+            )
         }
 
         /**
-         * A value for a question answered before, the newest first. The draft is only probed, not
-         * changed, and what is negated stays unresolved.
+         * What [text] asks for in the middle of [operation] beside answering it - or `null`. A question
+         * for a text takes any words, so nothing is one there.
          */
-        private fun corrected(text: String, operation: Operation, index: AssistantIndex): Answer? {
-            val isNegated = AssistantSemanticCategory.NEGATION in AssistantSemantics.read(text, index).categories
-            if (isNegated) return null
-            return AssistantFlowCorrection
-                .find(operation.flow, operation.values, operation.answered, operation.step, text)
-                ?.let { (step, value) -> Answer.Correction(step, value) }
+        private fun request(
+            text: String, operation: Operation, answer: Answer?, index: AssistantIndex, isOffered: (AssistantSkill) -> Boolean, today: LocalDate
+        ): Request? {
+            if (operation.step?.kind == AssistantSlotKind.TEXT) return null
+            fun understood(said: String) = AssistantEngine.understand(said, index, today, isOffered) as? AssistantUnderstanding.Act
+            fun sure(said: String) = understood(said)?.takeIf { it.confidence >= AssistantPolicy.SURE }?.skill
+
+            // "Ja, und zeig mir die Kontakte" is a yes where what follows it is understood as well.
+            if (operation.step == null) AssistantReferences.behindYes(text)?.let { rest ->
+                understood(rest)?.let { return Request(it.skill, rest, Place.AFTER) }
+            }
+            AssistantReferences.behindRefusal(text)?.let { rest ->
+                understood(rest)?.let { return Request(it.skill, rest, Place.INSTEAD) }
+            }
+            if (AssistantWhen.among(text, today) != null) return null
+            AssistantReferences.otherKind(text)?.let { kind ->
+                val skill = listOfNotNull(kind).plus(NEW[index.language].orEmpty().map { "$it $kind" }).firstNotNullOfOrNull { said ->
+                    sure(said)?.takeIf { it.writes && it.ability == AssistantAbility.FLOW }
+                }
+                if (skill != null && skill.job != operation.flow.job) return Request(skill, operation.sentence, Place.SAME)
+            }
+
+            val isRequest = AssistantEngine.asksQuestion(text, index.language) || AssistantEngine.tokenize(text).any {
+                AssistantEngine.isVerb(it, index) || AssistantContents.isVerbOfPutting(it) || AssistantContents.keeps(listOf(it))
+            }
+            if (!isRequest) return null
+            val act = understood(text) ?: return null
+            if (act.skill.isLookedAt) return if (act.confidence >= AssistantPolicy.SURE) Request(act.skill, text, Place.ASIDE) else null
+            // What is to be written down has to say what: "trag das ein" is about what is on screen.
+            val isWhole = AssistantContents.asked(text, today = today) != null || AssistantDurations.target(text) != null
+            return Request(act.skill, text, Place.AFTER).takeIf { answer == null && isWhole }
+        }
+
+        /** The plainest way to ask for something new of a kind, whatever gender it has. */
+        private val NEW = mapOf(
+            "de" to listOf("Neue", "Neuer", "Neues"), "en" to listOf("New"),
+            "pl" to listOf("Nowe", "Nowa", "Nowy"), "cs" to listOf("Nová", "Nový", "Nové")
+        )
+
+        /** Only shows or tells something: it can be had in the middle of an operation. */
+        private val AssistantSkill.isLookedAt: Boolean get() = !writes && ability != AssistantAbility.FLOW
+
+        private fun answer(text: String, operation: Operation, index: AssistantIndex, today: LocalDate): Answer? {
+            val said = AssistantFlowReading(operation.flow, operation.step, operation.values, operation.answered, index, today, operation.began)
+                .read(text) ?: return null
+            said.again?.let { return Answer.Again(it) }
+            val open = operation.step?.slot
+            if (said.changed.isNotEmpty()) return Answer.Correction(said.changed, said.taken)
+            return said.taken[open ?: return null]?.let { Answer.Value(it, said.taken - open) }
         }
     }
 }

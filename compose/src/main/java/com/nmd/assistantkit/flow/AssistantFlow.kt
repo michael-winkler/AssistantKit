@@ -138,6 +138,9 @@ interface AssistantFlow {
      *
      * Returned is only what is recognised **for certain**. When in doubt it asks: a wrongly
      * guessed time is noticed in the summary at the earliest, and there only by whoever reads it.
+     *
+     * An answer is given to it as well, as it may bring more than was asked for ("morgen um neun" to
+     * the question for the day). Only what is still open is taken from there, never the text.
      */
     fun prefill(text: String): Map<String, String> = emptyMap()
 

@@ -37,13 +37,22 @@ class AssistantLineTest {
         assertEquals(corrected, read("um zehn", COLOUR, "time" to "09:00"))
     }
 
-    /** With the summary on screen only an explicit correction changes anything. */
+    /**
+     * With the summary on screen a correction or a value alone changes it - it is asked about once
+     * more anyway. A value among other words may be about anything.
+     */
     @Test
-    fun theSummaryIsChangedByACorrectionAlone() {
+    fun theSummaryIsChangedByAValueAndNothingElse() {
         val all = arrayOf("time" to "09:00", "colour" to "red")
-        assertEquals(AssistantLine.Answer.Correction(TIME, "10:00"), read("nein, um zehn", null, *all))
-        assertNull(read("um zehn", null, *all))
-        assertNull(read("ja", null, *all))
+        listOf("nein, um zehn", "um zehn", "ja, aber um zehn", "mach zehn Uhr draus", "eine Stunde später").forEach {
+            assertEquals(it, AssistantLine.Answer.Correction(TIME, "10:00"), read(it, null, *all))
+        }
+        listOf("ja", "stell einen Timer auf zehn Minuten", "um zehn kommt Lena", "nicht um zehn").forEach { assertNull(it, read(it, null, *all)) }
+    }
+
+    @Test
+    fun whatIsWrongIsAskedOnceMore() {
+        assertEquals(AssistantLine.Answer.Again(TIME), read("die Uhrzeit ist falsch", null, "time" to "09:00", "colour" to "red"))
     }
 
     @Test

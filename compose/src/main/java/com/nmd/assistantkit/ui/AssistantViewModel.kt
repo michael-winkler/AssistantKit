@@ -120,6 +120,10 @@ class AssistantViewModel : ViewModel() {
     /** The running operation - `null` when none is running. */
     private var flow: AssistantFlow? = null
 
+    /** The sentence it was begun with, and that with its name - see [AssistantLine.Operation.began]. */
+    private var sentence = ""
+    private var began = ""
+
     /** The values of the running operation that have been answered already. */
     private val values = mutableMapOf<String, String>()
 
@@ -1028,10 +1032,11 @@ class AssistantViewModel : ViewModel() {
         val selection = selectedResult
         val index = index
         val operation = flow?.takeIf { step != null || awaitingConfirm }?.let {
-            AssistantLine.Operation(it, step, values.toMap(), answered.toList())
+            AssistantLine.Operation(it, step, values.toMap(), answered.toList(), began, sentence)
         }
+        val isOffered = offeredSnapshot()
         return withContext(Dispatchers.Default) {
-            AssistantLine.read(text, last, selection, operation, index)
+            AssistantLine.read(text, last, selection, operation, index, isOffered)
         }
     }
 
@@ -1043,6 +1048,7 @@ class AssistantViewModel : ViewModel() {
             (current != null || awaitingConfirm) && line.cancels -> cancel()
             (current != null || awaitingConfirm) && line.goesBack -> goBack()
             line.repeats && replyToMessage(line.reply, last) -> Unit
+            (current != null || awaitingConfirm) && !line.confirms && line.request != null -> besides(line.request, current)
             current != null -> applyInput(current, line)
             awaitingConfirm -> confirmFromText(line)
             pending != null && line.confirms -> {
@@ -1055,6 +1061,53 @@ class AssistantViewModel : ViewModel() {
             else -> understand(text)
         }
     }
+
+    /**
+     * Something else that is asked for in the middle of an operation (see [AssistantLine.Place]). Where
+     * the operation goes on it asks its question once more; nothing of it is lost.
+     */
+    private suspend fun besides(request: AssistantLine.Request, current: AssistantStep?) {
+        val before = resets
+        val topic = _state.value.topic
+        when (request.place) {
+            AssistantLine.Place.ASIDE -> act(request.skill, spokenText = request.said)
+
+            AssistantLine.Place.AFTER -> {
+                waiting.addLast(request.skill to request.said)
+                post(
+                    AssistantMessage(
+                        id = nextId++,
+                        role = AssistantRole.BOT,
+                        text = UiText.StringResource(R.string.assistant_afterwards),
+                        icon = request.skill.icon
+                    )
+                )
+            }
+
+            AssistantLine.Place.INSTEAD -> {
+                reset()
+                context = context.forgotten()
+                return act(request.skill, spokenText = request.said)
+            }
+
+            AssistantLine.Place.SAME -> {
+                val running = flow ?: return
+                val carried = withContext(Dispatchers.Default) { carried(running, values.toMap(), answered.toList()) }
+                reset()
+                context = context.about(request.skill, request.said)
+                return startFlow(request.skill, request.said, carried)
+            }
+        }
+        if (before != resets) return
+        _state.update { it.copy(topic = topic) }
+        if (current != null) ask(current) else askConfirmation()
+    }
+
+    /** The answers given so far by the kind of their question, for another operation that asks the same. */
+    private fun carried(running: AssistantFlow, values: Map<String, String>, answered: List<String>): List<Pair<AssistantSlotKind, String>> =
+        answered.mapNotNull { slot ->
+            running.next(values - slot)?.takeIf { it.slot == slot }?.let { it.kind to values.getValue(slot) }
+        }
 
     /** Resolve against what is on screen before an isolated word reaches the global matcher. */
     private fun replyToMessage(reply: AssistantReplyResolver.Reply?, last: AssistantMessage?): Boolean {
@@ -1611,6 +1664,8 @@ class AssistantViewModel : ViewModel() {
      * its own should not begin while the person still looks at the last one.
      */
     private suspend fun goOn() {
+        // Something looked up in between is no end of the operation it was looked up for.
+        if (flow != null) return
         val (skill, said) = waiting.removeFirstOrNull() ?: return
         when {
             !skill.isOffered(isDemo) -> goOn()
@@ -1657,8 +1712,28 @@ class AssistantViewModel : ViewModel() {
         )
     }
 
+    /**
+     * What is known of [started] before it asks: what the first sentence says, and what was [carried]
+     * over from the operation it takes the place of, which is the newer of the two.
+     */
+    private fun known(started: AssistantFlow, spokenText: String, carried: List<Pair<AssistantSlotKind, String>>): Map<String, String> {
+        val prefilled = started.prefill(spokenText)
+        val left = carried.toMutableList()
+        val known = linkedMapOf<String, String>()
+        while (left.isNotEmpty()) {
+            val next = started.next(known)?.takeIf { it.slot !in known } ?: break
+            val said = left.firstOrNull { (kind, _) -> kind == next.kind }?.also { left.remove(it) }?.second
+            known[next.slot] = said?.let { started.parse(next, it) } ?: prefilled[next.slot] ?: break
+        }
+        return prefilled + known
+    }
+
     /** Begins a multi-step operation. */
-    private suspend fun startFlow(skill: AssistantSkill, spokenText: String) {
+    private suspend fun startFlow(
+        skill: AssistantSkill,
+        spokenText: String,
+        carried: List<Pair<AssistantSlotKind, String>> = emptyList()
+    ) {
         _state.update { it.copy(topic = UiText.StringResource(skill.titleRes)) }
         val job = skill.job ?: return
         val started = Assistant.host().flowFor(job) ?: return
@@ -1668,7 +1743,7 @@ class AssistantViewModel : ViewModel() {
         val start = started.prepare()
         // Whatever the first sentence already said is not asked about again.
         val prefilled = if (start is AssistantFlowStart.Ready) {
-            withContext(Dispatchers.Default) { started.prefill(spokenText) }
+            withContext(Dispatchers.Default) { known(started, spokenText, carried) }
         } else {
             emptyMap()
         }
@@ -1691,6 +1766,8 @@ class AssistantViewModel : ViewModel() {
 
             is AssistantFlowStart.Ready -> {
                 flow = started
+                sentence = spokenText
+                began = spokenText + " " + index.skills.firstOrNull { it.skill.id == skill.id }?.title.orEmpty()
                 values.clear()
                 answered.clear()
                 replaced.clear()
@@ -1712,35 +1789,31 @@ class AssistantViewModel : ViewModel() {
                 // **Only when a question follows.** Where the sentence brought everything, the
                 // summary comes next and shows the same values - "von 22.12., bis 31.12." stood
                 // twice, one card under the other.
-                if (prefilled.isNotEmpty() && next != null) {
-
-                    post(
-                        AssistantMessage(
-                            id = nextId++,
-                            role = AssistantRole.BOT,
-                            text = UiText.StringResource(R.string.assistant_prefilled),
-                            // **Without their slots, so they cannot be tapped.** This card is a
-                            // statement - "this is what I took from your sentence" - not a form.
-                            // With the slots left in, the same two dates carried a pencil twice in
-                            // one conversation: once here and once in the summary at the end. The
-                            // one here also acts at a distance - it re-asks a question far below,
-                            // while the card that was tapped stays exactly as it was, so it reads
-                            // as a button that does nothing.
-                            //
-                            // Correcting a prefilled value needs neither: saying so in the next
-                            // answer changes it (see `applyCorrection`), and the summary before
-                            // sending is editable line by line.
-                            summary = started.summary(values)
-                                .filter { it.slot in prefilled.keys }
-                                .map { it.copy(slot = null) }
-                        )
-                    )
-                }
+                if (prefilled.isNotEmpty() && next != null) postTaken(started, prefilled.keys)
 
                 if (next != null) ask(next) else askConfirmation()
             }
         }
     }
+
+    /** Says which values were taken from a sentence without having been asked for. */
+    private fun postTaken(running: AssistantFlow, slots: Set<String>) = post(
+        AssistantMessage(
+            id = nextId++,
+            role = AssistantRole.BOT,
+            text = UiText.StringResource(R.string.assistant_prefilled),
+            // **Without their slots, so they cannot be tapped.** This card is a statement -
+            // "this is what I took from your sentence" - not a form. With the slots left in, the
+            // same two dates carried a pencil twice in one conversation: once here and once in
+            // the summary at the end. The one here also acts at a distance - it re-asks a
+            // question far below, while the card that was tapped stays exactly as it was, so it
+            // reads as a button that does nothing.
+            //
+            // Correcting a prefilled value needs neither: saying so in the next answer changes it
+            // (see `applyCorrection`), and the summary before sending is editable line by line.
+            summary = running.summary(values).filter { it.slot in slots }.map { it.copy(slot = null) }
+        )
+    )
 
     /** Asks a question of the running operation. */
     private fun ask(next: AssistantStep) {
@@ -1837,8 +1910,9 @@ class AssistantViewModel : ViewModel() {
     /** A typed or spoken answer to the open question. */
     private fun applyInput(current: AssistantStep, line: AssistantLine) {
         when (val answer = line.answer) {
-            is AssistantLine.Answer.Value -> applyAnswer(current, answer.value)
+            is AssistantLine.Answer.Value -> applyAnswer(current, answer.value, answer.more)
             is AssistantLine.Answer.Correction -> applyCorrection(current, answer)
+            is AssistantLine.Answer.Again -> askAgain(answer.step)
             null -> post(
                 AssistantMessage(
                     id = nextId++,
@@ -1851,44 +1925,64 @@ class AssistantViewModel : ViewModel() {
         }
     }
 
+    /** "Die Uhrzeit ist falsch": the question of that value once more, as a tap on its line does. */
+    private fun askAgain(step: AssistantStep) {
+        awaitingConfirm = false
+        ask(step)
+    }
+
     /**
-     * Takes over another value for a question answered before. During the confirmation that
+     * Takes over other values for questions answered before. During the confirmation that
      * produces a fresh summary; it never submits.
      */
     private fun applyCorrection(current: AssistantStep?, correction: AssistantLine.Answer.Correction) {
         val running = flow ?: return
-        val step = correction.step
-        values[step.slot] = correction.value
+        correction.changes.forEach { (step, value) -> values[step.slot] = value }
 
         // The summary knows how a value is written for a reader - "10.09.2026", not "2026-09-10".
-        val row = running.summary(values).firstOrNull { it.slot == step.slot }
+        val summary = running.summary(values)
+        correction.changes.forEach { (step, _) ->
+            val row = summary.firstOrNull { it.slot == step.slot }
 
-        post(
-            AssistantMessage(
-                id = nextId++,
-                role = AssistantRole.BOT,
-                text = if (row != null) {
-                    UiText.StringResource(R.string.assistant_value_corrected, row.label, row.value)
-                } else {
-                    UiText.StringResource(R.string.assistant_value_corrected_plain, step.question)
-                },
-                tone = AssistantTone.SUCCESS
+            post(
+                AssistantMessage(
+                    id = nextId++,
+                    role = AssistantRole.BOT,
+                    text = if (row != null) {
+                        UiText.StringResource(R.string.assistant_value_corrected, row.label, row.value)
+                    } else {
+                        UiText.StringResource(R.string.assistant_value_corrected_plain, step.question)
+                    },
+                    tone = AssistantTone.SUCCESS
+                )
             )
-        )
+        }
 
-        // The question that was open stays open - the correction answered a different one.
-        if (current != null) ask(current) else askConfirmation()
+        // The question that was open stays open, unless the same line answered it as well.
+        val open = current?.let { correction.more[it.slot] }
+        when {
+            current == null -> askConfirmation()
+            open == null -> ask(current)
+            else -> applyAnswer(current, open, correction.more - current.slot)
+        }
     }
 
-    /** Takes a value over and asks the next question - or the confirmation question. */
-    private fun applyAnswer(current: AssistantStep, value: String) {
-        values[current.slot] = value
-        if (current.slot !in answered) answered += current.slot
+    /**
+     * Takes a value over, and those of later questions that were said with it ([more]), and asks the
+     * next question - or the confirmation question.
+     */
+    private fun applyAnswer(current: AssistantStep, value: String, more: Map<String, String> = emptyMap()) {
+        (mapOf(current.slot to value) + more).forEach { (slot, said) ->
+            values[slot] = said
+            if (slot !in answered) answered += slot
+        }
         step = null
 
         val running = flow ?: return
         val next = running.next(values)
 
+        // Said beside the answer and not asked for: shown, as what the first sentence brings is.
+        if (more.isNotEmpty() && next != null) postTaken(running, more.keys)
         if (next != null) ask(next) else askConfirmation()
     }
 
@@ -1956,10 +2050,15 @@ class AssistantViewModel : ViewModel() {
 
     /** "Ja", "speichern", "passt" - or the opposite. */
     private fun confirmFromText(line: AssistantLine) {
-        val correction = line.answer as? AssistantLine.Answer.Correction
+        val answer = line.answer
         when {
-            correction != null -> applyCorrection(null, correction)
-            line.confirms -> confirm()
+            answer is AssistantLine.Answer.Correction -> applyCorrection(null, answer)
+            answer is AssistantLine.Answer.Again -> askAgain(answer.step)
+            line.confirms -> {
+                line.request?.let { waiting.addLast(it.skill to it.said) }
+                confirm()
+            }
+
             line.cancels -> cancel()
 
             else -> post(

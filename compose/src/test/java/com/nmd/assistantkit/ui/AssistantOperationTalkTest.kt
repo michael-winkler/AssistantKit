@@ -1,0 +1,244 @@
+package com.nmd.assistantkit.ui
+
+import android.content.res.Resources
+import com.nmd.assistantkit.R
+import com.nmd.assistantkit.core.Assistant
+import com.nmd.assistantkit.core.AssistantAbility
+import com.nmd.assistantkit.core.AssistantCatalogSource
+import com.nmd.assistantkit.core.AssistantContents
+import com.nmd.assistantkit.core.AssistantDates
+import com.nmd.assistantkit.core.AssistantHost
+import com.nmd.assistantkit.core.AssistantIndex
+import com.nmd.assistantkit.core.AssistantJobResult
+import com.nmd.assistantkit.core.AssistantSkill
+import com.nmd.assistantkit.core.AssistantTimes
+import com.nmd.assistantkit.corpus.CorpusCatalog
+import com.nmd.assistantkit.flow.AssistantFlow
+import com.nmd.assistantkit.flow.AssistantFlowStart
+import com.nmd.assistantkit.flow.AssistantSlotKind
+import com.nmd.assistantkit.flow.AssistantStep
+import com.nmd.assistantkit.flow.AssistantSummaryRow
+import com.nmd.assistantkit.text.UiText
+import com.nmd.assistantkit.ui.models.AssistantChipAction
+import com.nmd.assistantkit.ui.models.AssistantRole
+import java.time.Clock
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.util.concurrent.Executors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * What people say while an operation is running, played through the view model: an entry that asks
+ * for a day, a time and what it is. It is Wednesday, the 11th of March 2026.
+ */
+class AssistantOperationTalkTest {
+
+    private val main = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    private val host = Host()
+    private lateinit var viewModel: AssistantViewModel
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(main)
+        Assistant.install(host)
+    }
+
+    @After
+    fun tearDown() {
+        // The other tests run without a host.
+        Assistant::class.java.getDeclaredField("host").apply { isAccessible = true }.set(Assistant, null)
+        Dispatchers.resetMain()
+        main.close()
+    }
+
+    @Test
+    fun oneAnswerFillsEveryQuestionItAnswers() {
+        talk("de", "Neuer Termin", "morgen um neun, Zahnarzt") gives "2026-03-12 09:00 Zahnarzt"
+        talk("de", "Neuer Termin", "am Samstag", "so gegen elf") gives "2026-03-14 11:00 -"
+        talk("de", "Neuer Termin", "am Samstag", "mittags") gives "2026-03-14 12:00 -"
+        talk("en", "New appointment", "this Saturday at half past one, lunch with Mia") gives "2026-03-14 13:30 Lunch with Mia"
+        talk("en", "New appointment", "the day after tomorrow") gives "2026-03-13 - -"
+    }
+
+    @Test
+    fun theSummaryIsChangedInWhateverWords() {
+        listOf(
+            "um zehn", "nein, um zehn", "lieber um zehn", "ja, aber um zehn", "mach zehn Uhr draus", "eine Stunde später",
+            "kannst du das auf zehn Uhr ändern", "nicht um neun, sondern um zehn", "zehn statt neun"
+        ).forEach { talk("de", DENTIST, it) gives "2026-03-12 10:00 Zahnarzt" }
+        talk("de", DENTIST, "verschieb es auf Montag") gives "2026-03-16 09:00 Zahnarzt"
+        talk("de", DENTIST, "schieb das eine Woche nach hinten") gives "2026-03-19 09:00 Zahnarzt"
+        talk("de", DENTIST, "ich meinte Friseur") gives "2026-03-12 09:00 Friseur"
+        talk("de", DENTIST, "nenn es Zahnreinigung") gives "2026-03-12 09:00 Zahnreinigung"
+        talk("en", "Add dentist tomorrow at nine", "half an hour earlier") gives "2026-03-12 08:30 Dentist"
+        talk("en", "Add dentist tomorrow at nine", "eight in the evening") gives "2026-03-12 20:00 Dentist"
+        assertTrue("sent without being asked", host.sent.isEmpty())
+    }
+
+    /** "Nein, übermorgen" is another day - and never what the entry is about. */
+    @Test
+    fun aCorrectedDayIsNotWrittenDownAsText() {
+        talk("de", DENTIST, "nein, übermorgen") gives "2026-03-13 09:00 Zahnarzt"
+        talk("de", DENTIST, "ach Mist, falsche Uhrzeit") gives "2026-03-12 09:00 Zahnarzt"
+        assertEquals("time", openQuestion())
+        talk("de", DENTIST, "keine Ahnung") gives "2026-03-12 09:00 Zahnarzt"
+    }
+
+    @Test
+    fun yesAndNoAreSaidInManyWords() {
+        listOf("ja gerne", "passt so", "sieht gut aus", "jo mach das", "alles klar, eintragen").forEach {
+            talk("de", DENTIST, it)
+            assertEquals(it, "2026-03-12 09:00 Zahnarzt", host.sent.removeLastOrNull())
+        }
+        listOf("ne lass mal gut sein", "doch nicht nötig", "oh nein, brich das ab", "ich habs mir anders überlegt").forEach {
+            talk("de", DENTIST, it)
+            assertFalse(it, openQuestion() != null || summaryOnScreen())
+        }
+        assertTrue(host.sent.isEmpty())
+    }
+
+    @Test
+    fun somethingElseMayBeAskedInTheMiddle() {
+        // Looked at at once, and the question is asked once more.
+        talk("de", "Neuer Termin", "zeig mir erst die Kontakte") gives "- - -"
+        assertEquals("date", openQuestion())
+        assertTrue(opened(CorpusCatalog.CONTACTS))
+        // What writes waits until this is finished.
+        talk("de", DENTIST, "setz noch Milch auf die Einkaufsliste") gives "2026-03-12 09:00 Zahnarzt"
+        assertTrue(viewModel.state.value.messages.any { (it.text as? UiText.StringResource)?.resId == R.string.assistant_afterwards })
+        assertTrue(host.sent.isEmpty())
+        // And it ends where that was said.
+        talk("de", "Neuer Termin", "vergiss es, zeig mir die Kontakte") gives "- - -"
+        assertEquals(null, openQuestion())
+        assertTrue(opened(CorpusCatalog.CONTACTS))
+    }
+
+    @Test
+    fun itBecomesAnotherKindOfThing() {
+        listOf("nein, als Erinnerung", "ich wollte doch eine Erinnerung", "mach lieber eine Erinnerung draus").forEach {
+            talk("de", DENTIST, it) gives "2026-03-12 09:00 Zahnarzt"
+            say("ja")
+            assertEquals(it, CorpusCatalog.REMINDER_CREATE, host.jobs.last())
+        }
+    }
+
+    private infix fun Unit.gives(expected: String) = assertEquals(said, expected, host.written(values()))
+
+    private var said = ""
+
+    private fun talk(language: String, vararg lines: String) {
+        said = lines.joinToString(" > ")
+        viewModel = AssistantViewModel()
+        // `start` needs a history and that a Context, which a JVM test has none of.
+        field("index").set(viewModel, CorpusCatalog.index(language))
+        lines.forEachIndexed { at, line ->
+            say(line)
+            // What was only guessed is asked about first, and that is no part of the operation.
+            val asked = viewModel.state.value.messages.last { it.role == AssistantRole.BOT }.text as? UiText.StringResource
+            if (at == 0 && asked?.resId == R.string.assistant_confirm_run) say(YES.getValue(language))
+        }
+    }
+
+    private fun say(line: String) = runBlocking {
+        val before = viewModel.state.value.messages.size
+        withContext(main) {
+            viewModel.onInputChange(line)
+            viewModel.onSend()
+        }
+        // An answer may be several messages: it is over once nothing has come for a while.
+        withTimeout(TIMEOUT) {
+            var quiet = 0
+            while (quiet < QUIET) {
+                delay(TICK)
+                quiet = viewModel.state.value.let { if (it.messages.size > before + 1 && !it.isThinking) quiet + 1 else 0 }
+            }
+        }
+    }
+
+    private fun field(name: String) = AssistantViewModel::class.java.getDeclaredField(name).apply { isAccessible = true }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun values() = (field("values").get(viewModel) as Map<String, String>).toMap()
+    private fun openQuestion() = (field("step").get(viewModel) as AssistantStep?)?.slot
+    private fun summaryOnScreen() = field("awaitingConfirm").getBoolean(viewModel)
+    private fun opened(skillId: String) = viewModel.state.value.messages.any { message ->
+        message.chips.any { (it.action as? AssistantChipAction.OpenSkill)?.skillId == skillId }
+    }
+
+    /** A host whose every operation asks for a day, a time and a text. */
+    private class Host : AssistantHost {
+        val sent = mutableListOf<String>()
+        val jobs = mutableListOf<String>()
+
+        fun written(values: Map<String, String>) = SLOTS.joinToString(" ") { values[it] ?: "-" }
+
+        override val clock: Clock = Clock.fixed(LocalDateTime.of(2026, 3, 11, 10, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC)
+        override val catalog = object : AssistantCatalogSource {
+            override val skills = listOf("de", "en").flatMap { CorpusCatalog.index(it).skills }.distinctBy { it.skill.id }
+                .map { entry -> entry.skill.let { if (it.ability == AssistantAbility.OPEN) it else it.copy(job = it.id) } }
+            override val starters = emptyList<AssistantSkill>()
+            override fun byId(id: String) = skills.firstOrNull { it.id == id }
+            override fun byJob(job: String) = skills.firstOrNull { it.job == job }
+            override fun byModule(module: Any) = skills.filter { it.module == module }
+        }
+
+        override fun buildIndex(resources: Resources) = AssistantIndex()
+        override suspend fun runJob(job: String, query: String) = AssistantJobResult(true, UiText.DynamicString(job))
+        override fun flowFor(job: String): AssistantFlow = object : AssistantFlow {
+            override val job = job
+            override suspend fun prepare() = AssistantFlowStart.Ready(UiText.DynamicString("!"), step(SLOTS.first()))
+            override fun next(values: Map<String, String>) = SLOTS.firstOrNull { it !in values }?.let(::step)
+            override fun prefill(text: String): Map<String, String> = listOfNotNull(
+                AssistantDates.day(text)?.let { "date" to it.toString() },
+                AssistantTimes.time(text)?.let { "time" to it },
+                AssistantContents.text(text)?.let { "text" to it }
+            ).toMap()
+
+            override fun parse(step: AssistantStep, input: String): String? = when (step.kind) {
+                AssistantSlotKind.DATE -> AssistantDates.day(input)?.toString()
+                AssistantSlotKind.TIME -> AssistantTimes.time(input)
+                else -> input.trim().ifBlank { null }
+            }
+
+            override fun summary(values: Map<String, String>) =
+                values.map { (slot, value) -> AssistantSummaryRow(UiText.DynamicString(slot), UiText.DynamicString(value)) }
+
+            override suspend fun submit(values: Map<String, String>): AssistantJobResult {
+                sent += written(values)
+                jobs += job
+                return AssistantJobResult(true, UiText.DynamicString("sent"))
+            }
+        }
+
+        private fun step(slot: String) = AssistantStep(
+            slot, UiText.DynamicString("$slot?"),
+            when (slot) {
+                "date" -> AssistantSlotKind.DATE
+                "time" -> AssistantSlotKind.TIME
+                else -> AssistantSlotKind.TEXT
+            }
+        )
+    }
+
+    private companion object {
+        const val DENTIST = "Trag morgen um neun Zahnarzt ein"
+        const val TIMEOUT = 20_000L
+        const val TICK = 10L
+        const val QUIET = 12
+        val SLOTS = listOf("date", "time", "text")
+        val YES = mapOf("de" to "ja", "en" to "yes")
+    }
+}

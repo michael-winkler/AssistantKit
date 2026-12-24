@@ -111,6 +111,22 @@
   of its kind or the thing just named; a "nein" that finds neither stays. "Äpfel nein Birnen" needs no
   comma. The host's flow gets the settled sentence.
 
+## In the middle of an operation
+- `AssistantLine.read` works out off the main thread everything one line can mean while an operation
+  runs; the view model only picks. With a question for a **text** open, any words are the answer.
+- `AssistantFlowReading`: every value in a line goes to the question it belongs to - the open one, then
+  those still to come, then those answered before. So "morgen um neun, Zahnarzt" answers three, and
+  "um zehn", "eine Stunde später", "nicht um neun, sondern um zehn", "verschieb es auf Montag" change
+  the summary. It asks the host's own `parse` and `prefill`; nothing is sent by any of it.
+  - A **text** is only replaced where that is said outright ("nein, Friseur", "nenn es ..."), and never
+    by a day or a time: "nein, übermorgen" is a day.
+  - A value among other words changes nothing: "um zehn kommt Lena".
+- `AssistantReferences.agrees` / `refuses` know yes and no in any words, but only for an open question.
+  The public `cancels` stays narrow: "stopp" is also said to a timer.
+- `AssistantLine.Place`: something else asked for meanwhile. What only shows is done at once and the
+  question comes again; what writes waits until the operation is finished; "vergiss es, zeig mir ..."
+  ends it; "nein, als Erinnerung" starts the other operation with the values given so far.
+
 ## Dates and times
 - `AssistantNumbers` reads one to ninety-nine in words, in the four languages; lengths
   (`AssistantDurations`) and times take them wherever they take digits.

@@ -178,6 +178,7 @@
     <string name="assistant_voice_retry">Jeszcze raz</string>
     <string name="assistant_value_corrected">Jasne – %1$s to teraz %2$s.</string>
     <string name="assistant_value_corrected_plain">Jasne, zmieniłem to: %1$s</string>
+    <string name="assistant_afterwards">Jasne, zrobię to zaraz potem. Najpierw dokończmy to:</string>
     <string name="assistant_picker_search">Szukaj wpisu</string>
     <string name="assistant_search_clear">Wyczyść wyszukiwanie</string>
     <string name="assistant_picker_no_match">Nic takiego nie ma na liście.</string>

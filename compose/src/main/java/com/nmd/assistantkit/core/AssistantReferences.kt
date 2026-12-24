@@ -18,10 +18,76 @@ object AssistantReferences {
      */
     fun confirms(text: String): Boolean = normalized(text) in CONFIRM
 
+    /**
+     * The same in whatever words: "ja, passt so", "jo, mach das", "looks good", "ano, ulož to". Only
+     * for a question that waits for a yes - anywhere else "super, danke" agrees to nothing.
+     */
+    internal fun agrees(text: String): Boolean = confirms(text) || AssistantEngine.tokenize(text).let { said ->
+        said.any { it in AGREEING } && said.all { it in AGREEING || it in AROUND_YES }
+    }
+
+    /** What a yes is followed by: "ja und zeig mir die Kontakte" - "zeig mir die Kontakte". */
+    internal fun behindYes(text: String): String? = YES_AND.find(text)
+        ?.takeIf { agrees(it.groupValues[1]) }?.groupValues?.get(2)?.trim()?.takeIf { it.isNotEmpty() }
+
+    /**
+     * What is wanted instead of going on: "vergiss es, zeig mir die Kontakte" - "zeig mir die Kontakte".
+     * A mere "nein" in front calls nothing off, it may be about the answer before.
+     */
+    internal fun behindRefusal(text: String): String? {
+        val words = text.trim().split(SPACE)
+        return (MOST_REFUSAL downTo 1).firstNotNullOfOrNull { size ->
+            val plain = words.take(size).map { normalized(it) }
+            words.drop(size).joinToString(" ").takeIf {
+                it.isNotBlank() && plain.any { word -> word !in TAKING_BACK } && isRefusal(plain.flatMap { word -> word.split(' ') }.filter(String::isNotEmpty))
+            }
+        }?.let { rest -> rest.split(SPACE).dropWhile { normalized(it) in OR_RATHER }.filter { normalized(it) !in RATHER }.joinToString(" ") }?.takeIf { it.isNotBlank() }
+    }
+
+    /**
+     * The other kind of thing somebody wanted: the "Erinnerung" of "nein, als Erinnerung", "ich wollte
+     * doch eine Erinnerung", "mach lieber eine Erinnerung draus" - or `null` where more is said than that.
+     */
+    internal fun otherKind(text: String): String? {
+        val words = AssistantEngine.tokenize(text)
+        if (words.none { it in TURNING }) return null
+        return words.filter { it !in TURNING && it !in AROUND_KIND && it !in TAKING_BACK }.singleOrNull()
+    }
+
+    /**
+     * What is said in place of something before: the "Freitag" of "nein, lieber Freitag" and of "ja,
+     * aber Freitag" - or `null` where nothing is taken back.
+     */
+    internal fun instead(text: String): String? {
+        val words = text.trim().split(SPACE)
+        val plain = words.map { normalized(it) }
+        val yes = plain.takeWhile { it !in BUT && (it in AGREEING || it in AROUND_YES) }.size
+        val from = if (yes > 0 && plain.getOrNull(yes) in BUT && plain.take(yes).any { it in AGREEING }) yes + 1 else 0
+        val behind = from + plain.drop(from).takeWhile { it in TAKING_BACK }.size
+        if (behind == 0) return correction(text)
+        return words.drop(behind).joinToString(" ").takeIf { it.isNotBlank() }
+            // "Ich meine", "I meant" behind the "no".
+            ?.let { correction(it) ?: it }
+    }
+
     /** The whole input is a refusal ("nein", "abbrechen", "never mind"), or several ("ach nein, vergiss es"). */
     fun cancels(text: String): Boolean = normalized(text) in CANCEL ||
         text.split(',', '.', '!').map { normalized(it) }.filter { it.isNotEmpty() }
             .let { said -> said.size > 1 && said.all { it.removePrefix(SIGH) in CANCEL } }
+
+    /**
+     * The same in whatever words: "ach nee, doch nicht", "lass gut sein, danke", "brauch ich nicht mehr".
+     * Only where something waits for an answer - a timer that is told "stopp" calls nothing off.
+     */
+    internal fun refuses(text: String): Boolean = cancels(text) || isRefusal(AssistantEngine.tokenize(text))
+
+    /** Whether [words] are refusals from one end to the other, with nothing but [AROUND_NO] between them. */
+    private fun isRefusal(words: List<String>, isRefused: Boolean = false): Boolean {
+        if (words.isEmpty()) return isRefused
+        return (minOf(MOST_REFUSAL, words.size) downTo 1).any { size ->
+            words.take(size).joinToString(" ").let { it in CANCEL || it in REFUSING } && isRefusal(words.drop(size), isRefused = true)
+        } || words.first() in AROUND_NO && isRefusal(words.drop(1), isRefused)
+    }
 
     /** Refers only to a place offered by the last visible answer. */
     fun asksLocation(text: String): Boolean = normalized(text) in LOCATION
@@ -223,7 +289,72 @@ object AssistantReferences {
         "zrusit",
         "zrušit"
     ).normalizedWords()
+
+    /** What refuses only as an answer - see [refuses]. */
+    private val REFUSING = setOf(
+        "nee", "noe", "nope", "abbruch", "brich ab", "hat sich erledigt", "das hat sich erledigt", "lieber nicht", "lass das", "lass sein",
+        "lass es sein", "gut sein lassen", "nicht speichern", "nicht eintragen", "nicht senden", "mach das nicht", "brauch ich nicht",
+        "brauch ich nicht mehr", "brauch ich doch nicht", "brauche ich nicht", "brauche ich nicht mehr", "brauche ich doch nicht", "ist egal",
+        "lass mal gut sein", "nicht noetig", "nicht mehr noetig", "kein bedarf", "vergiss das", "vergiss es einfach", "hoer auf", "war ein versehen",
+        "das war ein versehen", "brich das ab", "brich es ab", "habs mir anders ueberlegt", "ich habs mir anders ueberlegt",
+        "ich habe es mir anders ueberlegt", "ich hab es mir anders ueberlegt", "changed my mind", "i changed my mind", "i ve changed my mind", "call it off",
+        "cancel this", "rozmyslilem sie", "rozmyslilam sie", "rozmyslel jsem si to", "rozmyslela jsem si to", "forget about it", "forget that", "scratch that", "drop it", "not needed", "no need", "zapomnij", "zapomen",
+        "stopp", "don t", "dont", "don t do it", "do not", "cancel that", "cancel it", "not now", "nie trzeba", "jednak nie", "to nic", "zostaw to",
+        "radsi ne", "radeji ne", "neni treba", "zrus to"
+    ).normalizedWords()
+    private val RATHER = setOf("lieber", "stattdessen", "rather", "instead", "raczej", "radsi", "radeji")
+    private val OR_RATHER = RATHER + setOf("und", "sondern", "dann", "and", "then", "i", "a", "potem", "pak")
+
+    /** What says that something is to become something else ... */
+    private val TURNING = (
+        "als wollte wollten meine meinte lieber eher sondern stattdessen draus daraus as wanted meant rather instead into " +
+            "jako chcialem chcialam raczej zamiast chtel chtela radsi radeji misto"
+        ).split(' ').toSet()
+
+    /** ... and what stands beside it without saying what. */
+    private val AROUND_KIND = (
+        "ich wir mir mich es das den die der ein eine einen einer mach mache machen bitte aber nur kein keine keinen " +
+            "da dafuer schreib schreibe trag trage leg lege erstelle erstell an i it that a an the make turn please but not just me my to ja mi z tego zrob prosze ale nie bylo to z toho udelej prosim chci"
+        ).split(' ').toSet()
     private const val SIGH = "ach "
+    private val SPACE = Regex("""\s+""")
+
+    /** How many words the longest refusal takes: "ich hab es mir anders überlegt". */
+    private const val MOST_REFUSAL = 6
+
+    /** What is said beside a refusal and refuses nothing itself. */
+    private val AROUND_NO = setOf(
+        "ach", "och", "oh", "ah", "hm", "na", "danke", "bitte", "dann", "jetzt", "einfach", "lieber", "wieder", "sorry", "thanks", "thank", "you", "please",
+        "well", "ok", "okay", "doch", "eigentlich", "actually", "dzieki", "dziekuje", "prosze", "to", "diky", "dekuji", "prosim", "tak"
+    )
+
+    /** What agrees by itself: a yes, a word of praise, an order to go on. */
+    private val AGREEING = (
+        "ja jo jep jepp jap jup jawohl jawoll jou jaja einverstanden ordnung klar genau passt perfekt super prima top gut okay ok oke richtig stimmt korrekt exakt absolut unbedingt gerne " +
+            "gern sicher bestaetige bestaetigt fertig mach machs trag speicher speichere speichern sichern senden sende schick abschicken absenden eintragen anlegen erstelle " +
+            "erstell los weiter " +
+            "yes yeah yep yup sure correct right perfect great fine good cool confirm confirmed exactly absolutely save send submit do go proceed " +
+            "tak jasne pewnie dobrze dobra zgadza zapisz wyslij dodaj zrob potwierdzam swietnie idealnie " +
+            "ano jo jasne dobre spravne presne souhlasi plati uloz posli pridej udelej potvrzuji skvele"
+        ).split(' ').toSet()
+
+    /** What stands around it. */
+    private val AROUND_YES = (
+        "das es ihn sie so wir machen in bitte danke mal dann ein ab an auf ist sieht aus alles na aber doch ruhig jetzt nun sehr ganz schon mir fuer mich dir hoert sich klingt " +
+            "it that this one s is looks look sounds sound all please thanks thank you now ahead me for just way the so ll be " +
+            "jest to wszystko prosze dzieki sie teraz no " +
+            "je ono vsechno prosim diky tedy ted"
+        ).split(' ').toSet()
+    private val BUT = setOf("aber", "allerdings", "nur", "bloss", "but", "only", "just", "except", "ale", "tylko", "jen", "akorat")
+
+    /** What begins another answer than the one before: "nee, doch lieber ...", "actually, no, ...". */
+    private val TAKING_BACK = (
+        "ach och oh nein nee noe ne no nope nie jednak raczej vlastne radsi radeji lieber eher doch eigentlich quatsch sorry moment warte halt besser " +
+            "wait actually rather instead czekaj pockej lepiej"
+        ).split(' ').toSet()
+    private val YES_AND = Regex(
+        """^\s*(.+?)[,.]?\s+(?:und dann|und danach|und|and then|and|a potem|i potem|i|a pak|a)\s+(.+)$""", RegexOption.IGNORE_CASE
+    )
     private val LOCATION = setOf(
         "wo finde ich das", "wo finde ich es", "wo ist das", "wo kann ich das finden",
         "where can i find that", "where do i find it", "where is that",

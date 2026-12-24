@@ -67,6 +67,9 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
   gleich im Kino, mach das Handy leise" is about the phone.
 - 🧭 **Three kinds of skills** — *open* a screen, *run* an action, or start a *flow* that asks for
   what is missing, step by step.
+- ✏️ **Change your mind at any time** — asked for the day, "morgen um neun, Zahnarzt" answers the next
+  questions as well; "eine Stunde später", "ja, aber am Freitag" or "nein, als Erinnerung" change what
+  stands there, and "zeig mir erst den Kalender" is shown before the question comes again.
 - 📅 **Dates and times in plain words** — "morgen um 9", "am letzten Freitag im Monat", "fünf nach
   halb acht", "in anderthalb Stunden", "vom 21.12. bis 02.01." are read into values and pre-fill
   the flow - and so is the text: "Erinnere mich morgen um 8 an den Zahnarzt" is asked nothing more.

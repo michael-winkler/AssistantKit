@@ -178,6 +178,7 @@
     <string name="assistant_voice_retry">Znovu</string>
     <string name="assistant_value_corrected">Jasně – %1$s je teď %2$s.</string>
     <string name="assistant_value_corrected_plain">Jasně, změnil jsem to: %1$s</string>
+    <string name="assistant_afterwards">Jasně, udělám to hned potom. Nejdřív dokončíme tohle:</string>
     <string name="assistant_picker_search">Hledat záznam</string>
     <string name="assistant_search_clear">Vymazat hledání</string>
     <string name="assistant_picker_no_match">V seznamu nic takového není.</string>
