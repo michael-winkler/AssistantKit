@@ -97,7 +97,9 @@ object AssistantReferences {
     }
 
     /** Refers only to a place offered by the last visible answer. */
-    fun asksLocation(text: String): Boolean = normalized(text) in LOCATION
+    fun asksLocation(text: String): Boolean = AssistantEngine.tokenize(text).let { said ->
+        (if (said.firstOrNull() in AND) said.drop(1) else said).dropLastWhile { it in IN_PASSING }.joinToString(" ") in LOCATION
+    }
 
     /** Requests only an explicit open action shown in the last visible answer. */
     fun opensReference(text: String): Boolean = normalized(text) in OPEN_REFERENCE
@@ -377,6 +379,8 @@ object AssistantReferences {
     private val YES_AND = Regex(
         """^\s*(.+?)[,.]?\s+(?:und dann|und danach|und|and then|and|a potem|i potem|i|a pak|a)\s+(.+)$""", RegexOption.IGNORE_CASE
     )
+    private val AND = setOf("und", "and", "i", "a")
+    private val IN_PASSING = setOf("eigentlich", "denn", "genau", "nochmal", "exactly", "again", "dokladnie", "presne")
     private val LOCATION = setOf(
         "wo finde ich das", "wo finde ich es", "wo ist das", "wo kann ich das finden",
         "where can i find that", "where do i find it", "where is that",

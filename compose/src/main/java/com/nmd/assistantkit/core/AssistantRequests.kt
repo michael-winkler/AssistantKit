@@ -43,7 +43,8 @@ internal object AssistantRequests {
         read: (String) -> AssistantUnderstanding.Act?
     ): List<Pair<String, AssistantUnderstanding.Act>>? {
         val pieces = pieces(sentence, index.language)
-        if (pieces.size < 2) return null
+        // A letter that is dictated or pasted is one thing to write down, however many sentences it has.
+        if (pieces.size !in 2..MOST_PIECES) return null
 
         val known = mutableMapOf<String, AssistantUnderstanding.Act?>()
         val grammar = Grammar(index, today) { text -> known.getOrPut(text) { read(text) } }
@@ -89,7 +90,8 @@ internal object AssistantRequests {
             reason.firstOrNull() in SPEAKERS && reason.getOrNull(1) !in WANTING ||
             reason.any { it in STATES || it == "nicht" || it == "not" }
         if (isWhole && order.withIndex().any { (at, it) ->
-                it in REFERRING[index.language].orEmpty() && (it !in ARTICLES || at == order.lastIndex || order[at + 1] in index.stopWords)
+                (it in REFERRING[index.language].orEmpty() || it in GERMAN_ARTICLES && index.language == "de") &&
+                    (it !in ARTICLES && it !in GERMAN_ARTICLES || at == order.lastIndex || order[at + 1] in index.stopWords || order[at + 1] in BEHIND_IT)
             }) return null
         return pieces[1].text.takeIf {
             isReason && order.size > 1 && (AssistantTakingBack.isMeant(it, index, today) || order.first().let { verb ->
@@ -124,6 +126,12 @@ internal object AssistantRequests {
         "and", "und", "i", "a", "nie", "ne", "ja", "ty", "on", "ona"
     )
 
+    /** Whether a clause of [sentence] says what is told or written down: "dass ...", "that we ...". */
+    fun reports(sentence: String): Boolean = reports(AssistantEngine.tokenize(sentence))
+
+    private fun reports(words: List<String>): Boolean =
+        (1 until words.lastIndex).any { words[it] in REPORTING || words[it] == "that" && (words[it + 1] in SPEAKERS || words[it + 1] in SUBJECTS) }
+
     /** The pieces of [sentence] in the order said; one where nothing is chained. */
     fun pieces(sentence: String, language: String): List<Piece> {
         val words = WORD.findAll(sentence.trim()).map { it.value }.toList()
@@ -131,6 +139,7 @@ internal object AssistantRequests {
         val chains = CHAINS[language].orEmpty()
         var link = ""
         var isNext = false
+        var isAfter = false
         var said = mutableListOf<String>()
 
         fun close() {
@@ -155,6 +164,17 @@ internal object AssistantRequests {
                     link += "$word "
                     isNext = isNext || plain in THEN
                 }
+                // "Call Peter and **after that** open the calendar" - and not "after that meeting".
+                said.isEmpty() && pieces.isNotEmpty() && at < words.lastIndex - 1 && listOf(plain, AssistantEngine.normalize(words[at + 1]).trim()) in AFTER_THAT &&
+                    AssistantAims.opensWithOrder(words.drop(at + 2).joinToString(" "), language) -> {
+                    link += "$word "
+                    isAfter = true
+                }
+                isAfter -> {
+                    link += "$word "
+                    isAfter = false
+                    isNext = true
+                }
                 else -> {
                     said += word
                     if (at < words.lastIndex && ends(word)) close()
@@ -164,8 +184,8 @@ internal object AssistantRequests {
         close()
 
         return pieces.foldIndexed(mutableListOf()) { at, joined, piece ->
-            // "Schreib Oma, dass ich komme" and "Wenn ich zu Hause bin, erinnere mich".
-            if (at > 0 && (isClause(piece, language) || at == 1 && opens(joined[0], language))) {
+            // "Schreib Oma, dass ich komme" and "Wenn ich zu Hause bin, erinnere mich". And ":)" says nothing by itself.
+            if (at > 0 && (piece.text.none(Char::isLetterOrDigit) || isClause(piece, language) || at == 1 && opens(joined[0], language))) {
                 joined[joined.lastIndex] = joined.last() + piece
             } else {
                 joined += piece
@@ -221,6 +241,12 @@ internal object AssistantRequests {
          * [skill] - or `null` where it only goes on with it.
          */
         fun after(piece: String, skill: AssistantSkill, next: Piece): String? {
+            // "Zapytaj Sabinę, **czy** jutro przyjdzie": what somebody is asked is no question for this app.
+            if (next.isBesides && words(next.text).firstOrNull() in WHETHER && AssistantSayings.isSentTo(piece, index.language)) return null
+            // "Notier, dass Lena krank ist und wir später kommen": both are what is to be written down.
+            if (reports(words(piece)) && !next.isNext && words(next.text).firstOrNull()?.let { it in ASKING || isVerb(it) } != true &&
+                !AssistantAims.opensWithOrder(next.text, index.language)
+            ) return null
             val own = read(next.text)?.skill
             // "..., ich hab frei" says why.
             if (next.isBesides && words(next.text).let { it.firstOrNull() in SPEAKERS && it.getOrNull(1) !in WANTING }) return null
@@ -263,7 +289,8 @@ internal object AssistantRequests {
             val words = words(piece)
             if (words.firstOrNull() in ASKING || AssistantEngine.asksQuestion(piece, index.language)) return true
             if (words.firstOrNull() in SPEAKERS && words.getOrNull(1) !in WANTING) return false
-            if (saying(piece).firstOrNull()?.let(::isVerb) == true) return true
+            // "Schreib auf, dass der Zaun gestrichen ist" states something, and orders it to be written down.
+            if (saying(piece).firstOrNull()?.let(::isVerb) == true || AssistantAims.opensWithOrder(piece, index.language)) return true
             // "Ich möchte wissen, wie viele Notizen ich habe" - what it is about comes behind it.
             if (words.any { it in STATES } || words.lastOrNull() in KNOWING) return false
             val dates = AssistantPeriods.words(piece, today)
@@ -286,7 +313,8 @@ internal object AssistantRequests {
          */
         private fun isAbout(piece: String, skill: AssistantSkill, next: Piece, own: AssistantSkill): Boolean {
             if (next.isNext) return false
-            val isStated = isDuty(piece) || words(piece).first() == "mam" || !asksForItself(piece, skill)
+            // "Ich brauche die Notiz nicht mehr, lösch sie": the second says what the first one means.
+            val isStated = isDuty(piece) || words(piece).firstOrNull() == "mam" || !asksForItself(piece, skill) || AssistantTakingBack.isMeant(piece, index, today)
             val isBare = content(next.text) == null || saying(next.text).count { it !in referring } < 2
             val pointsBack = pointsBack(next.text) && (own.writes || saying(next.text).none { it in showing })
             return isStated && (pointsBack || own.writes && isBare && (isDuty(piece) || next.isBesides)) ||
@@ -318,6 +346,8 @@ internal object AssistantRequests {
             val verb = saying(piece).firstOrNull() ?: return false
             if (isVerb(verb)) return true
             if (INFINITIVE[index.language]?.containsMatchIn(verb) == true) return false
+            // "..., lösch alle Erinnerungen": no word of the skill begins with it, and it is an order all the same.
+            if (AssistantAims.opensWithOrder(piece, index.language)) return true
             return index.skills.any { entry ->
                 entry.skill.id == skill.id && entry.keywords.any { it.substringBefore(' ') == verb }
             } && index.skills.none { entry ->
@@ -352,7 +382,7 @@ internal object AssistantRequests {
     /** Verbs that ask for something with the word at the end of the sentence, and what is said before one. */
     private val ORDERING = setOf(
         "mach", "stell", "schalt", "dreh", "nimm", "turn", "put", "make", "switch", "shut", "take", "mute", "silence", "gib", "let", "daj", "dej",
-        "zrob", "wylacz", "wlacz", "ztlum", "vypni", "zapni", "udelej"
+        "zrob", "wylacz", "wlacz", "wycisz", "przycisz", "ztlum", "ztis", "vypni", "zapni", "udelej"
     )
     private val BREATHS = setOf("bitte", "also", "dann", "please", "so", "then", "prosze", "prosim")
 
@@ -379,6 +409,11 @@ internal object AssistantRequests {
     private val THEN = setOf(
         "dann", "danach", "anschliessend", "then", "afterwards", "potem", "nastepnie", "pak", "potom"
     )
+
+    private val AFTER_THAT = setOf(listOf("after", "that"), listOf("po", "tym"), listOf("po", "tom"))
+
+    /** In how many pieces a sentence falls at most that asks for several things. */
+    private const val MOST_PIECES = 12
 
     /** ... and those that say that it comes on top. */
     private val TOO = setOf(
@@ -410,11 +445,19 @@ internal object AssistantRequests {
         "kde", "kdy", "kdo", "ktere", "ktery", "muzes", "mohl", "mohla", "mam"
     )
 
+    private val WHETHER = setOf("ob", "if", "whether", "when", "what", "czy", "kiedy", "co", "jestli", "zda", "kdy", "wann", "was", "wie")
+
+    /** What begins the clause of what is told, and who does something in it. */
+    private val REPORTING = setOf("dass", "ze", "zeby", "zebysmy", "aby", "abychom")
+    private val SUBJECTS = setOf("he", "she", "they", "the", "my", "our", "it")
+
     /** What has its question behind it. */
     private val KNOWING = setOf("wissen", "know", "wiedziec", "vedet")
 
     /** What says how something is, instead of asking for it: "die Nudeln **sind** fertig". */
-    private val STATES = setOf("ist", "sind", "war", "hat", "is", "are", "was", "has", "jest", "sa", "je", "jsou", "jsem")
+    private val STATES = setOf(
+        "ist", "sind", "war", "hat", "is", "are", "was", "has", "jest", "jestem", "jestesmy", "sa", "mam", "mamy", "siedze", "je", "jsou", "jsem", "jsme", "mame", "sedim"
+    )
 
     /** What a length of time is counted in: "In twenty minutes, remind me ..." only says when. */
     private val SPANS = setOf(
@@ -435,6 +478,10 @@ internal object AssistantRequests {
         "de" to setOf("es", "das", "ihn", "daran"), "en" to setOf("it", "them", "this"),
         "pl" to setOf("to", "ja", "je", "go"), "cs" to setOf("to", "ji", "je", "ho")
     )
+
+    /** "Ich hab eine neue Kundenkarte, nimm **die mit** auf": there is no noun behind it. */
+    private val GERMAN_ARTICLES = setOf("die", "den", "der", "dem", "sie")
+    private val BEHIND_IT = setOf("mit", "auf", "rein", "raus", "rauf", "drauf", "ab", "an", "ein", "weg", "dazu", "hinzu", "bitte", "mal", "noch", "auch", "gleich")
 
     /** Those of them that also stand in front of a noun. */
     private val ARTICLES = setOf("das", "this", "to")

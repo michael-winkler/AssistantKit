@@ -78,6 +78,20 @@
    - A yes-or-no question ("Müssen die Blumen gegossen werden") is answered by the one thing of the
      module that reads, never by writing - unless it asks a favour ("Kannst du ..."). An order to read
      something out, or to delete, never ends in a skill that makes something.
+   - What a person knows without the catalogue is evidence as well, and none of it is a word of a host:
+     `AssistantAims` (see, make or take away - by the shape of the question or the first verb with its
+     particle), `AssistantSubjects` (which part of the app is named, by the names of its screens),
+     `AssistantSayings` (a part meant without its name: "be up at five" is an alarm, "turns forty" a
+     birthday), `AssistantAgenda` (questions for what is on: "Am I free on Friday"), `AssistantChores`
+     (work told as finished ticks something off).
+   - A word nobody taught is read by the networks as one of its kind (`AssistantKinds`): quark like
+     milk, a concert like an appointment.
+   - `AssistantWithin` puts what an order at the end points at in its place: "Der Kaffee ist alle, setz
+     den auf die Liste" is "setz Kaffee auf die Liste".
+   - A "no" means the thing stays (`AssistantAims.isToStay`: "I need the timer, don't stop it"), and what
+     is not to be forgotten is kept, never taken away ("Vergiss den Termin nicht"). Neither a refusal nor
+     a question sets anything going, and that holds for `AssistantIndex.doing`: what writes, and what
+     merely runs where its own sentences mostly want something done, like stopping a timer.
    - The weights are per **kind of evidence**, never per word or skill. After a change to the
      networks, the vectors or the points, fit them again:
      `ASSISTANT_FIT=1 ./gradlew :compose:testDebugUnitTest --tests '*AssistantDecisionFitTest' --rerun`,
@@ -179,6 +193,7 @@
     letzten?", "verschieb das auf elf": the last request with another value.
   - "zehn Minuten früher", "add another five": the last request with its value moved by as much.
   - "zwei Liter": how much of what was just written down. "Doch lieber wieder hell": the other way round.
+  - "Hab ich ungelesene Nachrichten" - "lies **sie** vor": the unread ones, and not all there are.
   - "stopp", "lies nochmal vor": an order alone is for what was said last. "Was steht da jetzt drauf"
     is the list it went to, "eine Stunde vorher" is before what was put down.
   - One more of the same stays in the list it was for, whatever the new word would be by itself.

@@ -40,6 +40,16 @@ internal object AssistantDecision {
      * @property outside how likely the words are from outside the app ([AssistantScopeModel]).
      * @property outsideNear how near the sentence is in meaning to the nearest outside example.
      * @property unknown whether it carries a word no skill was taught.
+     * @property aim what the sentence wants done, where its grammar says so ([AssistantAims]).
+     * @property aims what each skill does, by its id.
+     * @property named the parts of the app it names, and how plainly ([AssistantSubjects]).
+     * @property dealtWith the parts that deal with something it speaks of, though it does not name them.
+     * @property viewed the parts of the app with something that looks and is no mere screen.
+     * @property isOwn whether one speaks of oneself: "my", "did I".
+     * @property isShown whether something is to be shown, and nothing is asked: "check the messages".
+     * @property unheard how much of it each skill was never taught, by its id ([AssistantIntentModel.unheard]).
+     * @property isTold whether it tells what somebody does or did, and [told] the skills that is mostly done for.
+     * @property isElsewhere whether it speaks of something no part of the app deals with: a taxi, the weather.
      */
     class Context(
         val ruled: AssistantUnderstanding,
@@ -49,10 +59,21 @@ internal object AssistantDecision {
         val meaning: AssistantMeaning,
         val outside: Double,
         val outsideNear: Float,
-        val unknown: Boolean
+        val unknown: Boolean,
+        val aim: AssistantAim? = null,
+        val aims: Map<String, AssistantAim> = emptyMap(),
+        val dealtWith: Set<Any> = emptySet(),
+        val named: Map<Any, Float> = emptyMap(),
+        val viewed: Set<Any> = emptySet(),
+        val isOwn: Boolean = false,
+        val isShown: Boolean = false,
+        val unheard: Map<String, Float> = emptyMap(),
+        val isElsewhere: Boolean = false,
+        val isTold: Boolean = false,
+        val told: Set<String> = emptySet(),
+        val saidSo: Set<Any> = emptySet()
     ) {
         val isQuestion: Boolean = meaning.isQuestion || meaning.asksYesNo
-        val makes: Boolean = meaning.categories.any { it in MAKING }
         val shows: Boolean = meaning.categories.any { it in SHOWING }
 
         /** The skills the rules wanted to ask about. */
@@ -64,6 +85,7 @@ internal object AssistantDecision {
         }
         val mostPoints: Float = (points.values.maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
         val leastNear: Float = near.values.minOrNull() ?: 0f
+        val mostNamed: Float = named.values.maxOrNull() ?: 0f
     }
 
     /**
@@ -75,59 +97,98 @@ internal object AssistantDecision {
     enum class Evidence(val weight: Float) {
 
         /** How likely the networks find the skill. */
-        NETWORKS(3.16f),
+        NETWORKS(2.66f),
 
         /** How many of the networks put it first - one mind or an average of guesses. */
-        VOTES(2.63f),
+        VOTES(1.96f),
 
         /** How near the sentence is to it in meaning. */
-        MEANING(2.8f),
+        MEANING(2.54f),
 
         /** Its points from the rules, beside those of the best. */
-        POINTS_BESIDE_BEST(1.15f),
+        POINTS_BESIDE_BEST(0.62f),
 
         /** Its points from the rules, as such. */
-        POINTS(1.35f),
+        POINTS(0.83f),
 
         /** The rules would have carried it out - as sure as they were. */
-        RULED(0.83f),
+        RULED(0.37f),
 
         /** The rules would have asked about it. */
-        ASKED(0.83f),
-
-        /** It only opens a screen, and something is to be made. */
-        MAKES_AND_OPENS(-0.67f),
+        ASKED(0.51f),
 
         /** It opens a screen, and something is to be shown. */
-        SHOWS_AND_OPENS(1.25f),
+        SHOWS_AND_OPENS(0.75f),
 
         /** It writes, and the sentence is a question. */
-        ASKS_AND_WRITES(-1.31f),
+        ASKS_AND_WRITES(-1.00f),
 
         /** It only opens a screen, and a day was said: a screen has no use for it. */
-        DAY_AND_OPENS(-1.59f),
+        DAY_AND_OPENS(-1.76f),
+
+        /** It does what the sentence wants done: shows, makes, takes away. */
+        AIM_FITS(0.28f),
+
+        /** It does something else: the sentence wants to see a thing, and it makes one. */
+        AIM_AGAINST(-1.83f),
+
+        /** Its part of the app is named: "alarms". */
+        NAMED(1.18f),
+
+        /** ... and it does what is wanted there: "check my alarms" and the list of them. */
+        NAMED_AND_FITS(0.78f),
+
+        /** It speaks of something the part of the app deals with: "buy quark" and the shopping. */
+        DEALS_WITH(1.47f),
+
+        /** Another part of the app is named, and its own is not. */
+        NAMED_ELSEWHERE(-1.26f),
+
+        /** Words nobody ever said for it: "I'm going to **sleep**" and the start of a training. */
+        UNHEARD(-1.83f),
+
+        /** It is told, and nobody asks for this so: "I drink coffee every morning". */
+        NOT_TOLD(-0.68f),
 
         /** What "none of these" has before anything is known. */
-        NONE(2.37f),
+        NONE(1.69f),
 
         /** How likely the networks find the sentence to be from outside - a class they learnt. */
-        NONE_NETWORKS(2.03f),
-        NONE_VOTES(1.41f),
+        NONE_NETWORKS(1.63f),
+        NONE_VOTES(1.49f),
 
         /** The same from the words alone ([AssistantScopeModel]). */
-        NONE_WORDS(0.38f),
+        NONE_WORDS(1.71f),
 
         /** How near the sentence is in meaning to one nobody asks this app. */
-        NONE_MEANING(2.45f),
+        NONE_MEANING(1.74f),
 
         /** The rules understood nothing. */
-        NONE_UNCLEAR(0.86f),
+        NONE_UNCLEAR(0.94f),
 
         /** It carries a word no skill was taught. */
-        NONE_UNKNOWN(1.87f),
+        NONE_UNKNOWN(1.50f),
+
+        /** It names a part of the app: "the best alarm clock". */
+        NONE_NAMED(0.97f),
+
+        /** It names one and speaks of oneself: "my alarms". */
+        NONE_NAMED_OWN(-0.93f),
+
+        /** It names one and orders it to be shown: "check the alarms". */
+        NONE_NAMED_SHOWN(1.51f),
+
+        /** It speaks of something a part of the app deals with. */
+        NONE_DEALT_WITH(0.96f),
 
         /** It is a question - most of what is asked in the world is not for this app. */
-        NONE_ASKS(0.18f)
+        NONE_ASKS(0.54f),
+
+        /** It speaks of what other apps are for: "call me a **taxi**". */
+        NONE_ELSEWHERE(1.94f),
+
+        /** Somebody tells what they do or did. */
+        NONE_TOLD(0.70f)
     }
 
     /** How likely each of [skills] is, in their order, and behind them how likely none of them is. */
@@ -155,14 +216,24 @@ internal object AssistantDecision {
         (context.ruled as? AssistantUnderstanding.Act)?.takeIf { it.skill.id == skill.id }
             ?.let { row[Evidence.RULED] = it.confidence }
         if (skill.id in context.asked) row[Evidence.ASKED] = 1f
-        if (skill.ability == AssistantAbility.OPEN) {
-            if (context.makes) row[Evidence.MAKES_AND_OPENS] = 1f
-            if (context.shows) row[Evidence.SHOWS_AND_OPENS] = 1f
-        }
-        if (skill.ability == AssistantAbility.OPEN && AssistantSemanticCategory.DATE in context.meaning) {
+        if (skill.ability == AssistantAbility.OPEN && context.shows) row[Evidence.SHOWS_AND_OPENS] = 1f
+        val part = AssistantSubjects.partOf(skill)
+        // "Any alarms for Saturday": where nothing else shows them, the screen does.
+        val isOnlyView = context.aim == AssistantAim.LOOK && part !in context.viewed
+        if (skill.ability == AssistantAbility.OPEN && AssistantSemanticCategory.DATE in context.meaning && !isOnlyView) {
             row[Evidence.DAY_AND_OPENS] = 1f
         }
         if (skill.writes && context.isQuestion) row[Evidence.ASKS_AND_WRITES] = 1f
+        val does = context.aims[skill.id]
+        if (context.aim != null && does != null) row[if (does == context.aim) Evidence.AIM_FITS else Evidence.AIM_AGAINST] = 1f
+        val named = context.named[skill.id] ?: context.named[part]
+        if (part in context.dealtWith) row[Evidence.DEALS_WITH] = 1f
+        if (named != null) {
+            row[Evidence.NAMED] = named
+            if (context.aim != null && does == context.aim) row[Evidence.NAMED_AND_FITS] = named
+        } else row[Evidence.NAMED_ELSEWHERE] = context.mostNamed
+        row[Evidence.UNHEARD] = context.unheard[skill.id] ?: 0f
+        if (context.isTold && skill.id !in context.told) row[Evidence.NOT_TOLD] = 1f
         return row
     }
 
@@ -177,7 +248,11 @@ internal object AssistantDecision {
         row[Evidence.NONE_MEANING] = context.outsideNear
         if (context.ruled is AssistantUnderstanding.Unclear) row[Evidence.NONE_UNCLEAR] = 1f
         if (context.unknown) row[Evidence.NONE_UNKNOWN] = 1f
+        row[if (context.isOwn) Evidence.NONE_NAMED_OWN else if (context.isShown) Evidence.NONE_NAMED_SHOWN else Evidence.NONE_NAMED] = context.mostNamed
+        if (context.dealtWith.isNotEmpty()) row[Evidence.NONE_DEALT_WITH] = 1f
         if (context.isQuestion) row[Evidence.NONE_ASKS] = 1f
+        if (context.isElsewhere) row[Evidence.NONE_ELSEWHERE] = 1f
+        if (context.isTold) row[Evidence.NONE_TOLD] = 1f
         return row
     }
 
@@ -187,13 +262,6 @@ internal object AssistantDecision {
 
     /** A likelihood on a scale where ten times less likely is always the same step; 0 to 1. */
     private fun share(value: Double): Float = (1 + ln(value.coerceAtLeast(LEAST_SHARE)) / SPREAD).toFloat()
-
-    /** The verbs that ask for something to be made or changed. */
-    private val MAKING = setOf(
-        AssistantSemanticCategory.CREATE, AssistantSemanticCategory.REQUEST, AssistantSemanticCategory.TAKE,
-        AssistantSemanticCategory.COPY, AssistantSemanticCategory.REPORT, AssistantSemanticCategory.CHANGE,
-        AssistantSemanticCategory.START
-    )
 
     private val SHOWING = setOf(AssistantSemanticCategory.SHOW, AssistantSemanticCategory.OPEN)
 

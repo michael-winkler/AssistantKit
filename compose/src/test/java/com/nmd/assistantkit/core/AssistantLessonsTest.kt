@@ -20,7 +20,7 @@ class AssistantLessonsTest {
         val lessons = taught(ASKED, CorpusCatalog.APPOINTMENT_CREATE)
 
         assertEquals(CorpusCatalog.APPOINTMENT_CREATE, act(ASKED, lessons).skill.id)
-        assertEquals("the day is not what was learnt", CorpusCatalog.APPOINTMENT_CREATE, act("Am Freitag Zahnarzt eintragen", lessons).skill.id)
+        assertEquals("the day is not what was learnt", CorpusCatalog.APPOINTMENT_CREATE, act("Am Freitag Rasen mähen eintragen", lessons).skill.id)
     }
 
     @Test
@@ -98,7 +98,7 @@ class AssistantLessonsTest {
 
     private companion object {
         /** A reminder, an appointment or a task - nobody can tell but the person. */
-        const val ASKED = "Morgen Zahnarzt eintragen"
+        const val ASKED = "Morgen Rasen mähen eintragen"
 
         /** Understood, but not surely. */
         const val GUESSED = "Informiere Tom, dass ich später komme"

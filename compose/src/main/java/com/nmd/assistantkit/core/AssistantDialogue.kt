@@ -205,11 +205,13 @@ object AssistantDialogue {
         read: (String) -> AssistantReading
     ): AssistantDialogueTurn? {
         val topic = context.topic?.takeUnless { context.isWaiting || context.asking } ?: return null
+        // "Das ist aber viel": nothing is to be done with what is spoken of.
+        if (AssistantAims.isRemark(AssistantEngine.tokenize(query))) return null
         val said = own.result as? AssistantUnderstanding.Act
         val isSure = said != null && said.confidence >= AssistantPolicy.SURE
         // Looking for something again and again changes nothing, although it asks for a word first.
         val looksUp = !topic.writes || AssistantEngine.isNamedAfter(topic, AssistantWordGroup.SEARCH, index)
-        val isRepeatable = looksUp && (topic.ability != AssistantAbility.RUN ||
+        val isRepeatable = looksUp && (topic.ability != AssistantAbility.RUN || index.isTaught && topic.id !in index.doing ||
             AssistantSemantics.read(context.query, index, today).let { it.isQuestion || it.asksYesNo })
         val takesBack = AssistantTakingBack.isMeant(query, index, today)
         val looks = AssistantSemantics.read(query, index, today).categories.let { categories ->

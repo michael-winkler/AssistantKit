@@ -68,7 +68,8 @@ internal object AssistantConcepts {
     /** One concept per line, the four languages side by side where they have the word. */
     private val FAMILIES: List<String> = listOf(
         // Meeting someone at a time.
-        "termin,verabredung,meeting,treffen,besprechung,appointment,spotkanie,wizyta,schuzka,setkani,schuzka",
+        "termin,verabredung,meeting,treffen,besprechung,veranstaltung,ereignis,ereignisse,event,kalendereintrag," +
+            "appointment,spotkanie,spotkania,wizyta,wydarzenie,wydarzenia,schuzka,setkani,udalost",
         // What comes next.
         "naechste,naechster,naechsten,naechstes,kommende,kommender,kommenden,kommendes,anstehende,anstehender," +
             "next,upcoming,nastepne,nastepny,nastepna,kolejne,kolejny,najblizsze,najblizszy,pristi,dalsi",
@@ -77,7 +78,8 @@ internal object AssistantConcepts {
         // Something written down.
         "notiz,vermerk,memo,notizzettel,note,notatka,poznamka",
         // Something one is told.
-        "nachricht,mitteilung,benachrichtigung,message,notification,wiadomosc,powiadomienie,zprava,oznameni",
+        "nachricht,mitteilung,benachrichtigung,message,notification,wiadomosc,powiadomienie,zprava,oznameni," +
+            "email,mail,posteingang,postfach,mailbox,inbox,skrzynka,poczta,posta,schranka",
         // How the app is set up.
         "einstellungen,optionen,konfiguration,settings,preferences,options,ustawienia,opcje,nastaveni,moznosti",
         // Where someone lives or something stands.
@@ -89,9 +91,9 @@ internal object AssistantConcepts {
         // Something that does not work as it should.
         "fehler,bug,error,glitch,blad,chyba",
         // Papers.
-        "dokument,dokumente,unterlagen,document,paperwork,dokumenty",
+        "dokument,dokumente,unterlagen,dateien,document,paperwork,files,dokumenty,plik,pliki,soubor,soubory",
         // A picture taken.
-        "foto,bild,photo,picture,image,zdjecie,fotka,fotografie,obrazek",
+        "foto,bild,fotogalerie,schnappschuss,photo,picture,image,gallery,snapshot,zdjecie,fotka,fotografie,obrazek,galeria,galerie",
         // A turn of work.
         "schicht,dienst,shift,smena,dyzur",
         // A car.
@@ -123,7 +125,43 @@ internal object AssistantConcepts {
         // Dark.
         "dunkel,dunkle,dunkles,dark,ciemny,tmavy",
         // Without a sound.
-        "leise,stumm,lautlos,lautlosmodus,tonlos,silent,mute,muted,quiet,cicho,wyciszony,wyciszenie,bezglosny,tise,ztlumeni,potichu"
+        "leise,stumm,lautlos,lautlosmodus,tonlos,silent,mute,muted,quiet,cicho,wyciszony,wyciszenie,bezglosny,tise,ztlumeni,potichu," +
+            "silence,silenced,stummschalten,stummstellen,wycisz,wyciszyc,ztlum,ztlumit,ztisit",
+        // What one takes when ill.
+        "medikament,medikamente,medizin,arznei,arzneimittel,tablette,tabletten,medicine,medicines,medication,medications,meds,pills,tablets,lekarstwo," +
+            "leki,tabletka,tabletki,leky,prasky,tabletky",
+        // What is watered.
+        "pflanze,pflanzen,blume,blumen,zimmerpflanzen,plant,plants,flowers,flower,kwiaty,kwiatki,rosliny,kvetiny,rostliny,kytky",
+        // What is bought, and the list of it.
+        "einkauf,einkaufen,einkaufe,einkaufsliste,einkaufszettel,shopping,groceries,grocery,zakupy,zakupow,zakupowa,nakup,nakupy,nakupni,nakupu",
+        // Being away.
+        "reise,reisen,trip,trips,journey,podroz,podroze,podrozy,wycieczka,cesta,cesty,vylet",
+        // What was paid for things.
+        "ausgabe,ausgaben,ausgegeben,kosten,expense,expenses,spending,spendings,spent,wydatek,wydatki,wydatkow,wydalem,wydalam,vydaj,vydaje,utratil,utratila," +
+            "utrata,utraty",
+        // What is on its way to somebody.
+        "paket,pakete,paeckchen,sendung,sendungen,lieferung,lieferungen,parcel,parcels,package,packages,delivery,deliveries,shipment,shipments,paczka,paczki," +
+            "przesylka,przesylki,dostawa,balik,baliky,balicek,zasilka,zasilky",
+        // What the days were like.
+        "tagebuch,tagebucheintrag,journal,diary,dziennik,pamietnik,denik,denicek",
+        // A page to come back to.
+        "lesezeichen,bookmark,bookmarks,zakladka,zakladki,zalozka,zalozky",
+        // What is paid for month after month.
+        "abonnement,abonnements,subscription,subscriptions,subskrypcja,subskrypcje,abonament,abonamenty,predplatne",
+        // What one means to do every day.
+        "gewohnheit,gewohnheiten,habit,habits,nawyk,nawyki,navyk,navyky,zvyk,zvyky",
+        // What counts down.
+        "timer,countdown,eieruhr,kuechentimer,kurzzeitwecker,minutnik,minutka,odpocet",
+        // What one learns with.
+        "karteikarte,karteikarten,lernkarten,vokabelkarten,flashcard,flashcards,fiszka,fiszki,karticky",
+        // What earns points in a shop.
+        "kundenkarte,kundenkarten,bonuskarte,treuekarte,punktekarte",
+        // What the app speaks.
+        "sprache,sprachen,language,languages,jezyk,jezyki,jazyk,jazyky",
+        // Moving to stay fit.
+        "training,workout,workouts,sporteinheit,trening,treningi,treninky",
+        // Getting somebody out of bed.
+        "weck,wecken,geweckt,weckst,weckt,aufwecken,wachmachen,wake,waking,woken,awaken,obudz,obudzic,zbudz,budz,budzic,vzbud,vzbudit,probud"
     )
 
     /** Word and root to the concepts they belong to. */

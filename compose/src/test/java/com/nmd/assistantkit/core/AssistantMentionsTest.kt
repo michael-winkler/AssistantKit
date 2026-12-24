@@ -246,4 +246,23 @@ class AssistantMentionsTest {
     fun aNameIsWhoWasMeantWhereverItStands() = assertEquals(
         "ruf Sabine an", resolved("ruf sie an", "Hast du die Adresse von Sabine", CorpusCatalog.CONTACT_SEARCH)
     )
+
+    /** Which of them was asked for belongs to them: read out are the unread ones, and not all there are. */
+    @Test
+    fun `what is read out are the ones somebody asked for`() {
+        fun said(language: String, first: String, then: String): AssistantDialogueTurn {
+            val index = CorpusCatalog.index(language)
+            val one = AssistantDialogue.interpret(AssistantContext(), first, index, today).reading.result as AssistantUnderstanding.Act
+            return AssistantDialogue.interpret(AssistantContext().about(one.skill, first), then, index, today)
+        }
+        listOf(
+            said("de", "Habe ich ungelesene Nachrichten", "lies sie mir mal vor") to "ungelesene",
+            said("en", "Are there any new messages", "read them out") to "new",
+            said("cs", "Mám nepřečtené zprávy", "přečti je") to "nepřečtené"
+        ).forEach { (turn, which) ->
+            assertEquals(turn.request, CorpusCatalog.MESSAGE_UNREAD, (turn.reading.result as AssistantUnderstanding.Act).skill.id)
+            assertTrue(turn.request, which in turn.request)
+        }
+        assertEquals("lies meine Notizen vor", said("de", "Zeig meine Notizen", "lies sie vor").request)
+    }
 }

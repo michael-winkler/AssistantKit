@@ -22,7 +22,11 @@ internal class AssistantIntentModel private constructor(
     private val vocabulary: Set<String>,
     private val ranking: AssistantSubwordModel,
     private val meanings: List<FloatArray>,
-    private val isTaught: Boolean
+    private val isTaught: Boolean,
+    private val heard: Map<String, Int> = emptyMap(),
+    private val language: String = "de",
+    private val alone: List<Float> = emptyList(),
+    private val elsewhere: Map<String, Int> = emptyMap()
 ) {
 
     /**
@@ -52,6 +56,41 @@ internal class AssistantIntentModel private constructor(
                     .map { it.first }
             }
         )
+    }
+
+    /** The words the networks were taught with each concept, the one heard most often first. */
+    private val sayings: Map<Int, String> by lazy {
+        val best = HashMap<Int, Pair<String, Int>>()
+        heard.forEach { (word, times) ->
+            AssistantConcepts.conceptsOf(word).forEach { concept ->
+                val known = best[concept]
+                if (known == null || times > known.second || times == known.second && word < known.first) best[concept] = word to times
+            }
+        }
+        best.mapValues { it.value.first }
+    }
+
+    /** For each kind the first of its words the networks were really taught - see [AssistantKinds]. */
+    private val examples: Map<AssistantKinds.Kind, String> by lazy {
+        AssistantKinds.Kind.entries.mapNotNull { kind ->
+            AssistantKinds.examples(kind, language).firstOrNull { (heard[it] ?: 0) >= TAUGHT }?.let { kind to it }
+        }.toMap()
+    }
+
+    /**
+     * [word] as the networks know it. "Mail" is a word they never heard or hardly ever, "Nachricht" one they were
+     * taught, and both mean the same (see [AssistantConcepts]); "Quark" and "Milch" do not, but whoever knows
+     * what to do about the one knows it about the other (see [AssistantKinds]). And a German compound is
+     * what its last word is: "Zahnarzttermin".
+     */
+    private fun known(word: String): String =
+        if (heard.isEmpty() || (heard[word] ?: 0) + (elsewhere[word] ?: 0) >= TAUGHT) word else replaced[word]
+
+    private val replaced = AssistantMemo<String, String>(MOST_WORDS) { word ->
+        AssistantConcepts.conceptsOf(word).firstNotNullOfOrNull { sayings[it] }
+            ?: AssistantKinds.of(word, language)?.takeIf { it != AssistantKinds.Kind.ELSEWHERE }?.let { examples[it] }
+            ?: (if (language == "de") (SHORTEST_PART..word.length - SHORTEST_HEAD).map(word::substring).firstOrNull { it in heard } else null)
+            ?: word
     }
 
     /** Relative model support, not a calibrated probability of understanding or permission. */
@@ -97,7 +136,7 @@ internal class AssistantIntentModel private constructor(
     internal fun abstention(query: String, parameterWords: Set<String> = emptySet()): String? {
         val tokens = tokens(query, ignored + parameterWords)
         if (tokens.isEmpty()) return "short"
-        tokens.firstOrNull { !kin[it].isKnown }
+        tokens.firstOrNull { !kin[known(it)].isKnown }
             ?.let { return "unknown: $it" }
         return if (predict(query, parameterWords).isEmpty()) "weak" else null
     }
@@ -131,6 +170,31 @@ internal class AssistantIntentModel private constructor(
         val total = inside.sum().coerceAtLeast(MIN_INSIDE)
         return DoubleArray(inside.size) { inside[it] / total }
     }
+
+    /**
+     * How much of [query] each skill, by its id, was never taught: the share of its words that are none of the
+     * skill's, mean none of them and look like none - beyond what the skill has of such words in its own
+     * sentences. What is written down in a note may be anything, what a training is begun with is not.
+     *
+     * The networks read a word they never heard by its pieces, and "schlafen" has those of "laufen".
+     */
+    fun unheard(query: String, parameterWords: Set<String>): Map<String, Float> {
+        val tokens = tokens(query, ignored + parameterWords)
+        if (tokens.isEmpty() || alone.isEmpty()) return emptyMap()
+        // Nobody is taught the names of all the people there are, and one of them is as good as another.
+        val others = tokens.filterNot(AssistantNames::isName)
+        return classes.indices.associate { k ->
+            val strange = others.count { !isHeard(it, k) && !isHeard(known(it), k) }
+            classes[k].skill.id to (strange.toFloat() / tokens.size - alone[k]).coerceAtLeast(0f)
+        }
+    }
+
+    private fun isHeard(token: String, k: Int): Boolean =
+        token in classes[k].words || kin[token].let { it.synonyms[k] != null || it.near[k].isNotEmpty() } ||
+            classes[k].words.any { AssistantEngine.isTypo(it, token) }
+
+    /** Whether [word] is one the sentences of this app are made of. */
+    fun isCommon(word: String): Boolean = (heard[word] ?: 0) >= TAUGHT
 
     /**
      * What the networks say about [query], every gate aside - for [AssistantDecision], which weighs
@@ -171,7 +235,7 @@ internal class AssistantIntentModel private constructor(
      */
     private fun read(query: String, parameterWords: Set<String>): List<String> {
         val words = AssistantEngine.tokenize(query)
-        return (if (isTaught) words else words.filterNot { it in parameterWords }).map(::plain)
+        return (if (isTaught) words else words.filterNot { it in parameterWords }).map(::plain).map(::known)
     }
 
     /**
@@ -236,6 +300,13 @@ internal class AssistantIntentModel private constructor(
         private const val MAX_QUERY_LENGTH = 2_048
         private const val MAX_WORD_LENGTH = 48
 
+        /** Heard this often, a word has been taught. */
+        private const val TAUGHT = 4
+
+        /** The two halves of a German compound: at least "Zug" and "karte". */
+        private const val SHORTEST_PART = 3
+        private const val SHORTEST_HEAD = 5
+
         /** How many words of what people typed are kept with their [Kin]. */
         private const val MOST_WORDS = 1_024
         private const val MIN_EVIDENCE = 2
@@ -273,7 +344,8 @@ internal class AssistantIntentModel private constructor(
             entries: List<AssistantSkillEntry>,
             stopWords: Set<String>,
             commandWords: Set<String>,
-            outside: List<String> = emptyList()
+            outside: List<String> = emptyList(),
+            language: String = "de"
         ): AssistantIntentModel {
             val ignored = (stopWords + commandWords).flatMap(AssistantEngine::tokenize).toSet()
             val documents = entries.associate { entry ->
@@ -309,6 +381,7 @@ internal class AssistantIntentModel private constructor(
                 IntentClass(skill = entry.skill, words = words, grams = words.associateWith(::grams))
             }
             val sentences = taught.map { it.trainingPhrases + it.title + it.description }
+            val alone = taught.map { strangeness(documents.getValue(it.skill.id)) }
             val strangers = listOfNotNull(
                 outside.takeIf { taught.isNotEmpty() && it.any { text -> AssistantEngine.tokenize(text).isNotEmpty() } }
             )
@@ -324,9 +397,21 @@ internal class AssistantIntentModel private constructor(
                     meanings = sentences.map(::meaningOf)
                 )
             }
+            fun heardIn(texts: List<String>) = HashMap<String, Int>().apply {
+                texts.forEach { text -> AssistantEngine.tokenize(text).forEach { word -> merge(plain(word), 1, Int::plus) } }
+            }
             return AssistantIntentModel(
-                classes, excluded, vocabulary, learned.networks, learned.meanings, isTaught = outside.isNotEmpty()
+                classes, excluded, vocabulary, learned.networks, learned.meanings, isTaught = outside.isNotEmpty(),
+                heard = heardIn(sentences.flatten()), language = language, alone = alone, elsewhere = heardIn(outside)
             )
+        }
+
+        /** The share of the words of its sentences that stand in one of them alone. */
+        private fun strangeness(phrases: List<List<String>>): Float {
+            val times = HashMap<Any, Int>()
+            phrases.forEach { phrase -> phrase.flatMap { AssistantConcepts.conceptsOf(it) + it }.distinct().forEach { times.merge(it, 1, Int::plus) } }
+            val shares = phrases.map { phrase -> phrase.count { word -> times[word] == 1 && AssistantConcepts.conceptsOf(word).all { times[it] == 1 } }.toFloat() / phrase.size }
+            return if (shares.isEmpty()) 0f else shares.average().toFloat()
         }
 
         /**

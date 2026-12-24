@@ -23,6 +23,16 @@ internal object AssistantNames {
     /** Whether [word], normalised as an input is, is a first name. */
     fun isName(word: String): Boolean = word in all
 
+    /**
+     * Whether [word] is a form of a very short name: "do **Ewy**", "Napiš **Evě**". Too short to be told
+     * from another word anywhere but where a person is spoken of.
+     */
+    fun isShortForm(word: String): Boolean = word in short
+
+    private val short: Set<String> by lazy {
+        (POLISH.split(' ') + CZECH.split(' ')).flatMap(::formsOf).filter { it.length < SHORTEST }.toSet()
+    }
+
     private val all: Set<String> by lazy {
         buildSet {
             (GERMAN + ' ' + ENGLISH).split(' ').forEach { name ->
@@ -31,13 +41,22 @@ internal object AssistantNames {
                 if (!name.endsWith('s')) add(name + "s")
             }
             (POLISH.split(' ') + CZECH.split(' ')).forEach { addAll(cases(it)) }
+            // "Zeptej se **Sabiny**", "Zadzwoń do **Petera**": a name from next door changes its end as well.
+            (GERMAN + ' ' + ENGLISH).split(' ').filter { it.length >= LONG_ENOUGH }.forEach { name ->
+                val stem = name.dropLast(1)
+                if (name.endsWith('a') && !name.endsWith("ia")) FEMININE.mapTo(this) { stem + it }
+                else if (name.last() !in "aeiouysxz") MASCULINE.mapTo(this) { name + it }
+            }
         }
     }
 
+    /** The forms of a Slavic name that are no other word. */
+    private fun cases(name: String): Set<String> = formsOf(name).filter { it.length >= SHORTEST }.toSet() + name
+
     /** The forms of a Slavic name, by its ending - a few more than there are, and none missing. */
-    private fun cases(name: String): Set<String> {
+    private fun formsOf(name: String): List<String> {
         val stem = name.dropLast(1)
-        val forms = when {
+        return when {
             name.endsWith("ie") || name.endsWith("ia") -> listOf("i", "ie", "ia", "ii", "io", "iu").map { name.dropLast(2) + it }
             name.endsWith("a") -> listOf("y", "i", "e", "ie", "o", "u", "ou", "ovi", "owi").map { stem + it } + when {
                 name.endsWith("ka") -> listOf(stem.dropLast(1) + "ce")
@@ -53,25 +72,28 @@ internal object AssistantNames {
                 listOf(name, short).flatMap { root -> listOf("a", "owi", "ovi", "em", "iem", "ie", "e", "u", "i").map { root + it } }
             }
         }
-        return forms.filter { it.length >= SHORTEST }.toSet() + name
     }
+
+    private const val LONG_ENOUGH = 5
+    private val FEMININE = listOf("y", "e", "ie", "u", "ou")
+    private val MASCULINE = listOf("a", "owi", "ovi", "em", "iem")
 
     /** A form shorter than this is more often a word: "ani", "ole". */
     private const val SHORTEST = 4
 
     private const val GERMAN =
-        "alina amelie andrea angela angelika anita anja anna anne annette annika antje antonia astrid aylin ayse barbara " +
+        "alina amelie andrea angela angelika anita anja anke anna anne annette annika antje antonia astrid aylin ayse barbara " +
             "beate bettina bianca birgit brigitte britta carina carla carolin caroline charlotte christa christiane christina " +
-            "christine clara claudia cornelia daniela doris elena elif elisabeth elke ella emilia emine emma erika esther eva " +
-            "fatma franziska frieda gabi gabriele gerda gisela greta gudrun hanna hannah heidi heike helena helga hilde ida " +
-            "ilse ines inge ingrid irene jana janina janine jennifer jenny jessica johanna josefine judith julia juliane jutta " +
+            "christine clara claudia cornelia dagmar daniela doris edith elena elif elisabeth elke ella emilia emine emma erika esther eva " +
+            "fatma franziska frauke frieda gabi gabriele gerda gertrud gisela greta gudrun hanna hannah hedwig heidi heike helena helene helga hilde " +
+            "hildegard ida ilse ines inge ingeborg ingrid irene irmgard jana janina janine jennifer jenny jessica johanna josefine judith julia juliane jutta " +
             "karin karla katharina kathrin katja katrin kerstin klara kristin kristina lara larissa laura lea lena leni leonie " +
-            "leyla lilli lina linda lisa lotta lotte luisa luise lydia magdalena maja manuela mareike margarete margit margot " +
-            "maria marianne marie marina marion marlene marta martha martina mathilda melanie merle mia michaela michelle mila " +
+            "leyla lieselotte lilli lina linda lisa lotta lotte luisa luise lydia magdalena maike maja manuela mareike margarete margit margot " +
+            "maria marianne marie marina marion marlene marlies marta martha martina mathilda meike melanie merle mia michaela michelle mila " +
             "miriam monika nadine nadja natalie natascha nele nicole nina nora olga patricia paula pauline petra pia ramona " +
             "rebecca regina renate rita ronja rosemarie ruth sabine sabrina sandra sara sarah saskia silke silvia simone sofia " +
             "sofie sonja sophia sophie stefanie steffi stephanie susanne susi svenja sylvia tamara tanja tatjana teresa theresa " +
-            "tina ulrike ursula ute valentina vanessa vera verena veronika viktoria waltraud yvonne zeynep zoe " +
+            "tina ulla ulrike ursula uschi ute valentina vanessa vera verena veronika viktoria waltraud wiebke yvonne zeynep zoe " +
             "adam adrian ahmet alex alexander ali andi andre andreas anton armin arne arthur axel basti bastian ben benedikt " +
             "benjamin bernd bernhard bjoern boris bruno carl carsten cem chris christian christoph christopher claus clemens " +
             "daniel david dennis detlef dieter dirk dominik eberhard edgar elias emil emre erich erik erwin eugen fabian felix " +

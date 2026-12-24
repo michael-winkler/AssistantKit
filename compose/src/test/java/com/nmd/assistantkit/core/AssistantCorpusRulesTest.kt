@@ -159,7 +159,9 @@ class AssistantCorpusRulesTest {
 
     @Test
     fun somethingToPutDownForADayIsAskedWhere() {
-        val result = understand("Morgen Zahnarzt eintragen")
+        // The dentist is somebody one has an appointment with. Mowing the lawn may be any of three.
+        assertEquals(CorpusCatalog.APPOINTMENT_CREATE, actsOn("Morgen Zahnarzt eintragen"))
+        val result = understand("Morgen Rasen mähen eintragen")
         assertTrue(result is AssistantUnderstanding.NeedsClarification)
         val ids = (result as AssistantUnderstanding.NeedsClarification).candidates.map { it.id }
         assertTrue(ids.toString(), CorpusCatalog.APPOINTMENT_CREATE in ids)
@@ -276,14 +278,14 @@ class AssistantCorpusRulesTest {
         }
     }
 
-    /** The bare list is never the end of it, and clearing it without a verb is at least asked. */
+    /** The bare list is never the end of it, and it takes a word for it to clear one. */
     @Test
     fun nothingIsClearedWithoutAVerbForIt() {
-        assertEquals(CorpusCatalog.REMINDERS, actsOn("Alle Erinnerungen"))
-        val result = understand("Erinnerungen bitte alle weg")
-        assertTrue("$result", result is AssistantUnderstanding.NeedsClarification)
-        val ids = (result as AssistantUnderstanding.NeedsClarification).candidates.map { it.id }
-        assertEquals(listOf(CorpusCatalog.REMINDERS, CorpusCatalog.REMINDER_CLEAR), ids)
+        listOf("Alle Erinnerungen", "Alle meine Erinnerungen", "Erinnerungen").forEach { assertEquals(it, CorpusCatalog.REMINDERS, actsOn(it)) }
+        listOf("Lösch bitte alle Erinnerungen", "Alle Erinnerungen weg").forEach { assertEquals(it, CorpusCatalog.REMINDER_CLEAR, actsOn(it)) }
+        // It sounds like it and has no word for it: both are offered.
+        val asked = understand("Erinnerungen komplett auf null") as AssistantUnderstanding.NeedsClarification
+        assertEquals(listOf(CorpusCatalog.REMINDERS, CorpusCatalog.REMINDER_CLEAR), asked.candidates.map { it.id })
     }
 
     /** Weighing needs sentences to have learnt from; a catalogue of keywords keeps the rules. */
@@ -291,5 +293,34 @@ class AssistantCorpusRulesTest {
     fun onlyATaughtCatalogueIsWeighed() {
         assertTrue(german.isTaught)
         assertFalse(AssistantFixture.index.isTaught)
+    }
+
+    /** Butter is mostly wanted, and taken off the list all the same: an order to take something away adds nothing. */
+    @Test
+    fun whatIsToGoIsNeverAdded() {
+        listOf(
+            "de" to "Nimm die Butter wieder von der Liste", "en" to "Take the cheese off my list", "pl" to "Skreśl ser z listy", "cs" to "Vyškrtni vajíčka ze seznamu"
+        ).forEach { (language, said) ->
+            val meant = when (val result = AssistantEngine.understand(said, CorpusCatalog.index(language), today)) {
+                is AssistantUnderstanding.Act -> listOf(result.skill)
+                is AssistantUnderstanding.NeedsClarification -> result.candidates
+                is AssistantUnderstanding.Unclear -> result.suggestions
+                is AssistantUnderstanding.Explain -> emptyList()
+            }.map { it.id }
+            assertTrue("$said: $meant", CorpusCatalog.SHOPPING_CLEAR in meant && CorpusCatalog.SHOPPING_ADD !in meant)
+        }
+    }
+
+    /** What stands in front of the colon says what it is, and what is written down may sound like anything. */
+    @Test
+    fun whatIsAnnouncedIsPutDown() {
+        listOf(
+            Triple("de", "Neue Notiz: Liebes Team, wie immer ist am Freitag Schluss um zwei. Bitte schaltet die Heizung aus.", CorpusCatalog.NOTE_CREATE),
+            Triple("de", "Aufgabe: die Lampe im Flur ausmachen", CorpusCatalog.TASK_CREATE),
+            Triple("en", "Note: the spare key is under the blue pot", CorpusCatalog.NOTE_CREATE)
+        ).forEach { (language, said, meant) ->
+            val result = AssistantEngine.understand(said, CorpusCatalog.index(language), today)
+            assertEquals(said, meant, (result as? AssistantUnderstanding.Act)?.skill?.id)
+        }
     }
 }

@@ -342,6 +342,8 @@ object AssistantContextResolver {
      *    has no noun, and on its own the sentence reached the news through the word "neue". Read
      *    with the subject of the topic's module it reaches the expense form; kept only when it then
      *    lands in that module and the sentence holds no word the assistant does not know.
+     * 4. **Same subject, said no way the rules know.** "Zeig mir meine Fotos" - "nur das letzte": all
+     *    that is known about the sentence, weighed as if it had named what the talk is about.
      *
      * Nothing here overrides a clear new request: rule 3 runs only below [AssistantPolicy.SURE],
      * and an inherited write still comes back below it, so the confirmation asks first.
@@ -357,7 +359,7 @@ object AssistantContextResolver {
         isOffered: (AssistantSkill) -> Boolean = { true }
     ): Pair<AssistantUnderstanding.Act, String>? {
         val topic = context.topic ?: return null
-        if (query.isBlank() || context.isWaiting) return null
+        if (query.isBlank() || context.isWaiting || AssistantAims.isRemark(AssistantEngine.tokenize(query))) return null
 
         val meaning = AssistantSemantics.read(query, index, today)
         if (meaning.refuses || meaning.contradicts ||
@@ -401,7 +403,12 @@ object AssistantContextResolver {
 
         // 3. "Und eine neue anlegen"
         val sure = result is AssistantUnderstanding.Act && result.confidence >= AssistantPolicy.SURE
-        if (sure || strange || result is AssistantUnderstanding.Explain) return null
+        if (result is AssistantUnderstanding.Explain) return null
+        fun goingOn() = AssistantEngine.goingOn(query, topic, index, today, isOffered)
+            ?.let { it.copy(confidence = if (it.skill.writes) INHERITED else it.confidence) to query }
+        // "Who is next" is the next appointment, and after the birthdays the next of these.
+        if (sure) return if (named == null || named.writes || inModule(named, topic)) null else goingOn()?.takeUnless { it.first.skill.writes }
+        if (strange) return goingOn()
         // **A word with a subject of its own starts a new question.** "Telefonnummer von Anna",
         // then "Zeit": on its own the word is a near miss among the time capabilities, and read
         // together with the topic it became "Mitarbeiterliste Zeit" - the list again (found on a
@@ -412,16 +419,16 @@ object AssistantContextResolver {
             is AssistantUnderstanding.NeedsClarification -> result.candidates
             else -> emptyList()
         }
-        if (own.isNotEmpty() && own.none { inModule(it, topic) }) return null
+        if (own.isNotEmpty() && own.none { inModule(it, topic) }) return goingOn()
         val entries = index.skills
         val subject = (entries.firstOrNull {
             topic.module != null && it.skill.module == topic.module &&
                     it.skill.ability == AssistantAbility.OPEN
-        } ?: entries.firstOrNull { it.skill.id == topic.id })?.title ?: return null
+        } ?: entries.firstOrNull { it.skill.id == topic.id })?.title ?: return goingOn()
         val rest = query.trim().split(WHITESPACE)
             .dropWhile { AssistantEngine.normalize(it) in JOINS }
             .joinToString(" ")
-        if (rest.isBlank()) return null
+        if (rest.isBlank()) return goingOn()
         // What was just written down is named itself: "Neue Aufgabe: Fenster putzen" - "ist erledigt".
         val made = AssistantMentions.thing(context.query, topic, index, today)?.replace(":", "")?.takeIf { topic.writes }
         return listOfNotNull(made, subject).firstNotNullOfOrNull { named ->
@@ -429,7 +436,7 @@ object AssistantContextResolver {
             (AssistantEngine.understand(combined, index, today, isOffered) as? AssistantUnderstanding.Act)
                 ?.takeIf { inModule(it.skill, topic) && it.confidence >= AssistantPolicy.SURE }
                 ?.let { inherit(it.skill) to combined }
-        }
+        } ?: goingOn()
     }
 
     /** Whether [skill] belongs to the same module as [topic] - or is the topic, without one. */

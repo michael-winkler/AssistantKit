@@ -61,6 +61,9 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
   offers those that fit.
 - 🧠 **Robust on-device matching** — typos, inflections, sound-alikes, negations ("nicht") and
   follow-ups ("und danach?") are understood without a model.
+- 🧩 **Understands what nobody taught it** — "Bin ich am Freitag frei" looks into the calendar, "I have
+  to be up at five" sets an alarm, "Oma wird im Mai achtzig" is a birthday to keep. "Don't stop the
+  timer" and "Should I stop it?" stop nothing.
 - 🔁 **Follows the conversation** — "Lösch sie", "und Butter", "nein, Lisa", "lieber halb acht": what
   was said a moment ago is put back in, and your app gets the full request.
 - ➕ **Two requests in one sentence** — "Wie viele Notizen habe ich und was ist mein nächster
@@ -105,16 +108,16 @@ against a neutral reference catalogue of 81 skills in 23 areas (notes, reminders
 contacts, messages, documents, settings and more), about 33,000 training sentences and a corpus of
 real sentences.
 
-Concepts: **27 families, 194 words** in four languages - "appointment", "meeting" and "Termin"
+Concepts: **44 families, 447 words** in four languages - "appointment", "meeting" and "Termin"
 stand for one another.
 
 | Language | Verb words | Keywords (expanded) | Model parameters |
 |---|---|---|---|
 | German | 160 | 4034 | 1617504 |
-| English | 94 | 2102 | 1617504 |
+| English | 94 | 2028 | 1617504 |
 | Polish | 153 | 2335 | 1617504 |
 | Czech | 130 | 2078 | 1617504 |
-| **All four** | **537** | **10549** | **6470016** |
+| **All four** | **537** | **10475** | **6470016** |
 
 - **Verb words** - the words of the action groups (create, show, open, search, cancel, ...) the
   library reads a sentence with; your keywords only name the subject.
@@ -137,8 +140,8 @@ stand for one another.
   rules, the networks and the meaning vectors no longer take turns: every skill, and "none of
   these", is scored from all of them at once, the way a language model picks a tool. Clear enough,
   it acts; shared between two, it asks; mostly "none", it leaves the sentence alone. On 32,811
-  training sentences held back from the model it acts rightly on 82 % and wrongly on 5 %.
-- **Corpus** - 1,149 of 1,168 everyday sentences and conversations reach the meant skill, or are
+  training sentences held back from the model it acts rightly on 86 % and wrongly on 5 %.
+- **Corpus** - 1,171 of 1,174 everyday sentences and conversations reach the meant skill, or are
   rightly left alone; no category may ever drop.
 
 ---

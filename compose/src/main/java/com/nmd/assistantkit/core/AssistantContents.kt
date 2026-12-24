@@ -42,7 +42,13 @@ object AssistantContents {
     /** The same for what is asked to be written down, and not for what somebody only runs out of. */
     internal fun asked(sentence: String, keepsDates: Boolean = false, today: LocalDate): String? {
         val reading = Reading(sentence, keepsDates, today)
-        return reading.quoted() ?: reading.behindColon() ?: reading.told() ?: if (reading.isOnlyAddressed) null else reading.leftOver()
+        // What is dictated stays whole, whatever it says: "New note: Netflix is too expensive, cancel it".
+        (reading.quoted() ?: reading.behindColon())?.let { return it }
+        if (!AssistantAims.opensNew(AssistantEngine.tokenize(sentence))) AssistantWithin.of(sentence, today)?.let { within ->
+            // "Der Kaffee ist alle, setz den auf die Liste" - and "Der Türcode ist 4711, merk dir das".
+            return within.thing ?: Reading(within.reason, keepsDates, today).stated()
+        }
+        return reading.told() ?: if (reading.isOnlyAddressed) null else reading.leftOver()
     }
 
     /**
@@ -248,6 +254,22 @@ object AssistantContents {
             toldFrom = at
             if ((first..last).all { isFiller(words[it].plain) }) return null
             return cut()?.let { if (isClause) AssistantClause.asSaid(it, today) else it }
+        }
+
+        /** What a sentence says that is wanted written down as it is: "Die Heizung muss entlüftet werden". */
+        fun stated(): String? {
+            // "Ich muss noch die Steuer machen" is about the tax, and not about who has to do it.
+            HAVING_TO.find(sentence)?.let { duty ->
+                first = words.indexOfFirst { it.range.first > duty.range.last }.takeIf { it >= 0 } ?: return null
+                trimDates()
+                // "Ich muss morgen **zum** Zahnarzt" - with no verb behind it, that is only the way there.
+                if (first < last && words[first].plain in (if (words[last].plain.endsWith("en")) ARTICLES else ARTICLES + THERE)) first++
+                return cut()?.replace(STILL, " ")
+            }
+            val from = first
+            trimDates()
+            val content = cut() ?: return null
+            return if (first == from) content else AssistantClause.withoutDay(content)
         }
 
         fun leftOver(): String? {
@@ -500,7 +522,7 @@ object AssistantContents {
 
         /** The word before the day and the time that end at [at] - or [at] when none does. */
         private fun beforeDate(at: Int): Int =
-            ((first..at).firstOrNull { behindDate(it) == at + 1 } ?: return at) - 1
+            ((maxOf(first, at - MOST_BEFORE)..at).firstOrNull { behindDate(it) == at + 1 } ?: return at) - 1
 
         private fun isNumber(at: Int) = words[at].plain.let { it.all(Char::isDigit) || AssistantTimes.isHour(it) }
 
@@ -561,6 +583,18 @@ object AssistantContents {
 
     /** How many words the receiver of a message takes: "Schreib meiner Schwester Anna, dass". */
     private const val MOST_RECEIVER = 3
+
+    /** Who has to do it, said before what is to be done: "Ich muss noch", "I still have to". */
+    private val HAVING_TO = Regex(
+        """^(?:(?:ich|wir)\s+(?:muss|müssen|soll|sollte|sollten|sollen)|(?:i|we)\s+(?:still\s+|really\s+|also\s+)*(?:have to|need to|must|should|gotta|have got to)|""" +
+            """(?:jeszcze\s+)?(?:muszę|musimy|powinnam|powinienem)|(?:ještě\s+)?(?:musím|musíme|měl bych|měla bych))\s+""" +
+            """(?:(?:noch|mal|unbedingt|dringend|auch|jeszcze|ještě|still|remember to|not forget to)\s+)*""", RegexOption.IGNORE_CASE
+    )
+    private val THERE = setOf("zu", "zum", "zur", "ins")
+    private val STILL = Regex("""\s+(?:noch|unbedingt|dringend)\s+""")
+
+    /** How many words before the end of a sentence the day it ends with may begin. */
+    private const val MOST_BEFORE = 14
 
     /** How many words more than its first a day with its time takes: "am letzten Freitag im Monat um halb acht". */
     private const val MOST_WHEN = 8

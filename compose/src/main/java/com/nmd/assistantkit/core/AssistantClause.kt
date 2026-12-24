@@ -26,6 +26,25 @@ internal object AssistantClause {
         return said.joinToString(" ") + mark + clause.drop(end)
     }
 
+    /**
+     * A German sentence whose day was taken off its front, put right again: "kommt der Schornsteinfeger" -
+     * "Der Schornsteinfeger kommt", "ist Elternabend" - "Elternabend".
+     */
+    fun withoutDay(clause: String): String {
+        val words = clause.trim().split(' ').filter { it.isNotBlank() }
+        val verb = words.first()
+        if (words.size < 2 || verb.first().isUpperCase() || !isFinite(verb, "", 0)) return clause
+        val behind = words.drop(1)
+        val subject = if (behind[0].lowercase() in SPEAKERS) 1 else {
+            val noun = behind.indexOfFirst { it.first().isUpperCase() }.takeIf { it in 0..MOST_DAY && (it == 0 || behind[0].lowercase() in ARTICLES) } ?: return clause
+            noun + 1
+        }
+        if (subject == behind.size && verb in BEING) return behind.joinToString(" ")
+        return (behind.take(subject) + verb + behind.drop(subject)).joinToString(" ")
+    }
+
+    private val BEING = setOf("ist", "sind", "wird", "gibt")
+
     /** How many words stand before the verb: the one it is about, or the day it begins with. */
     private fun opening(words: List<String>, today: LocalDate): Int? {
         val first = words.firstOrNull()?.lowercase() ?: return null

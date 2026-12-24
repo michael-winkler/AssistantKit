@@ -261,7 +261,8 @@ object AssistantSemantics {
         words.forEachIndexed { at, word ->
             if (isNegation(word, index) &&
                 words.getOrNull(at + 1) !in PSEUDO &&
-                !remembers(words, at) && !stillNot(query, words, at, index.language) && !isGone(words, at)
+                !remembers(words, at) && !stillNot(query, words, at, index.language) && !isGone(words, at) &&
+                !(at > 1 && AssistantAims.isHeadedNew(words, index.language)) && !isSent(query, words, at, index.language)
             ) {
                 taken[at] = true
                 tokens += AssistantSemanticToken(
@@ -270,20 +271,27 @@ object AssistantSemantics {
             }
         }
 
+        // "Lösch meinen **Plan**" makes nothing: the word is a noun there, and the order stands before it.
+        // And "**Mach** die Liste leer" says with its last word what is done.
+        val verbs = BooleanArray(words.size) { at ->
+            taken[at] || AssistantAims.isNounIn(words, at, index.language) || words[at] in LIGHT && words.drop(at + 1).any { it in EMPTYING }
+        }
+
         AssistantVocabulary.groups(index.language).forEach { (group, phrases) ->
             val category = AssistantSemanticCategory.of(group)
 
             phrases.sortedWith(LONGEST_FIRST).forEach { phrase ->
                 val parts = phrase.split(SPACE).filter { it.isNotBlank() }
-                var found = consume(parts, words, taken)
+                val free = if (category.isCreating && parts.size == 1) verbs else taken
+                var found = consume(parts, words, free)
 
                 while (found != null) {
                     val claimed = found
-                    claimed.forEach { taken[it] = true }
+                    claimed.forEach { taken[it] = true; verbs[it] = true }
                     tokens += AssistantSemanticToken(
                         category, phrase, clause = clauses[claimed.first()]
                     )
-                    found = consume(parts, words, taken)
+                    found = consume(parts, words, free)
                 }
             }
         }
@@ -348,7 +356,7 @@ object AssistantSemantics {
             }
         }
 
-        return AssistantMeaning(tokens, asksYesNo = asksYesNo(words))
+        return AssistantMeaning(tokens, asksYesNo = asksYesNo(words) || index.language == CZECH && asksWhetherTo(words))
     }
 
     /**
@@ -369,10 +377,31 @@ object AssistantSemantics {
      * This says nothing about **what** is being asked, only that something is. What the sentence
      * is about stays with the matcher (see [AssistantMeaning.asksState]).
      */
+    /**
+     * Whether the word at [at] stands in what is sent and not in the order to send it: "Send an email to
+     * Emilia **saying don't wait**". The order comes first, and somebody is named who gets it.
+     */
+    private fun isSent(query: String, words: List<String>, at: Int, language: String): Boolean {
+        if (at < LEAST_ORDER || !AssistantSayings.isSentTo(query, language)) return false
+        return words.subList(0, at).let { before -> before.any { it in SAYING } || query.indexOfFirst { it in ",:;." }.let { sign -> sign > 0 && AssistantEngine.tokenize(query.take(sign)).size <= at } }
+    }
+
+    /** "Schreib Tom nicht": within so many words the order itself may be refused. */
+    private const val LEAST_ORDER = 3
+    private val SAYING = setOf("saying", "says", "that", "dass", "ze", "zeby", "aby", "at", "informacja", "informacji", "whether", "ob", "message", "text")
+
+    /** "**Mám zastavit** minutku": Czech asks with the "have" of having something, and a verb behind it. */
+    private fun asksWhetherTo(words: List<String>): Boolean = words.firstOrNull() == "mam" && words.getOrNull(1).orEmpty().let { it.length > LEAST_VERB && it.endsWith("t") }
+    private const val LEAST_VERB = 4
+
     private fun asksYesNo(words: List<String>): Boolean {
         val first = words.firstOrNull() ?: return false
         val second = words.getOrNull(1) ?: return false
 
+        // "Hab ich gemacht" tells.
+        if (AssistantAims.isDone(words)) return false
+        // "Hab meine Tablette genommen" leaves out who, and a question never does.
+        if (first in OWN_VERBS && second != "ich") return false
         return first in QUESTION_VERBS && second in QUESTION_PERSONS ||
                 first in THING_QUESTION_VERBS && second in THINGS ||
                 first in YES_NO_STARTS ||
@@ -402,7 +431,7 @@ object AssistantSemantics {
      * lists so that neither language's short words reach into the other.
      */
     private val OTHER_QUESTION_VERBS =
-        setOf("do", "does", "did", "is", "are", "am", "have", "has", "can", "will", "anything", "any")
+        setOf("do", "does", "did", "is", "are", "am", "have", "has", "can", "will", "should", "shall", "anything", "any")
 
     private val OTHER_QUESTION_PERSONS = setOf("i", "my", "me", "there", "on", "we")
 
@@ -485,6 +514,9 @@ object AssistantSemantics {
     )
     private val NO_LONGER = setOf("mehr", "left", "anymore", "more", "juz", "uz")
     private val WANTING = setOf("will", "moechte", "brauche", "brauch", "want", "need", "chce", "chci", "potrzebuje", "potrebuji")
+
+    private val LIGHT = setOf("mach", "mache", "machst", "machen", "make", "get", "zrob", "udelej")
+    private val EMPTYING = setOf("leer", "empty", "pusta", "puste", "pusty", "prazdny", "prazdna", "prazdne")
 
     /** "Still", in the four languages - what a "not yet" is said with. */
     private val STILL = setOf("noch", "still", "jeszcze", "jeste")
@@ -585,6 +617,7 @@ object AssistantSemantics {
      * These are the modals, the three auxiliaries and the few verbs of sufficing; a full verb in
      * first place is an imperative and stays one.
      */
+    private val OWN_VERBS = setOf("hab", "habe", "bin", "brauche")
     private val QUESTION_VERBS = setOf(
         "muss", "kann", "darf", "soll", "will", "moechte", "brauche",
         "habe", "hab", "bin", "wird", "werde",

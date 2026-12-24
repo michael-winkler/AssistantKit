@@ -116,6 +116,9 @@ class AssistantDecisionFitTest {
                 val first = mean[i] / (1 - Math.pow(0.9, step.toDouble()).toFloat())
                 val second = spread[i] / (1 - Math.pow(0.99, step.toDouble()).toFloat())
                 weights[i] += rate * first / (sqrt(second) + 1e-8f)
+                // What speaks for something never ends up speaking against it, whatever else makes up for it.
+                val isAgainst = AssistantDecision.Evidence.entries[i].weight < 0
+                weights[i] = if (isAgainst) minOf(weights[i], 0f) else maxOf(weights[i], 0f)
             }
         }
         return weights

@@ -203,6 +203,7 @@ internal object AssistantMentions {
      */
     fun changed(query: String, said: String, today: LocalDate): String? {
         shifted(query, said)?.let { return changed(it, said, today) }
+        quartered(query, said)?.let { return changed(it, said, today) }
         val all = wordsOf(query)
         // "Am Samstag aber erst um neun" changes the day and the time.
         val days = AssistantPeriods.words(query, today)
@@ -274,6 +275,15 @@ internal object AssistantMentions {
             }
             else -> null
         }
+    }
+
+    /** "Mach **viertel nach** draus": the hour that was said before, "halb sieben" and "sieben" alike. `null` where one is said now. */
+    private fun quartered(query: String, said: String): String? {
+        val words = wordsOf(query)
+        val at = words.indexOfFirst { it.plain in CLOCK_WORDS && it.plain != "uhr" }.takeIf { it >= 0 && words.getOrNull(it + 1)?.plain in CLOCK_JOINTS } ?: return null
+        if (words.any { isValue(it.plain) }) return null
+        val hour = wordsOf(said).lastOrNull { AssistantTimes.isHour(it.plain) }?.text?.trim(*MARKS) ?: return null
+        return (words.take(at + 2).map { it.text } + hour + words.drop(at + 2).map { it.text }).joinToString(" ")
     }
 
     /** The same for a day: "Erinnere mich heute Abend an die Tabletten" - "mach morgen draus", "und morgen Abend auch". */
@@ -392,37 +402,42 @@ internal object AssistantMentions {
         val person: String? = run {
             val end = words.indexOfFirst { it.plain in CLAUSES || ':' in it.mark }.let { if (it < 0) words.size else it }
             // A name is one wherever it stands: "Hast du die Nummer von Peter".
-            val named = (0 until end).firstOrNull { AssistantNames.isName(words[it].plain) && isStrange(words[it]) }
+            val named = (0 until end).firstOrNull {
+                // ... and so is what one calls somebody: "Wann hat **Mama** Geburtstag".
+                AssistantNames.isName(words[it].plain) && isStrange(words[it]) || AssistantKinds.of(words[it].plain, index.language) == AssistantKinds.Kind.RELATIVE
+            }
             val start = named?.let { at ->
                 (at downTo 1).firstOrNull { !isStrange(words[it - 1]) || !words[it - 1].text.first().isUpperCase() } ?: 0
             } ?: (0 until end).firstOrNull { at ->
                 isStrange(words[at]) && (at == 0 || words[at - 1].plain !in ABOUT && words.getOrNull(at - 2)?.plain !in ABOUT)
             } ?: return@run null
-            val last = (start until end).takeWhile { isStrange(words[it]) }.last()
+            val last = (start until end).takeWhile { isStrange(words[it]) }.lastOrNull() ?: start
             val first = if (start > 0 && words[start - 1].plain in OWNERS) start - 1 else start
             words.subList(first, last + 1).joinToString(" ") { it.text }.replace(OWNED, "$1").trim(*MARKS)
         }
 
         /** The thing itself without what was to be done with it: "die Notiz über den Urlaub". */
         val thing: String? = run {
-            fun isNoun(word: Word) = !isVerb(word, topic, index) && word.plain !in AUXILIARY && word.plain !in NEW &&
+            fun isNoun(word: Word) = !isVerb(word, topic, index) && word.plain !in AUXILIARY && word.plain !in NEW && word.plain !in ASKED &&
                 !AssistantEngine.asksQuestion(word.plain, index.language) && (word.plain in known || isStrange(word))
             val start = words.indexOfFirst(::isNoun).takeIf { it >= 0 } ?: return@run null
             val end = words.indexOfLast { isNoun(it) || it.plain in dates }
-            // "Mein nächster Termin", "das letzte Foto": which one it is belongs to it.
-            val which = (start downTo 1).firstOrNull { !isWhich(words[it - 1]) } ?: 0
+            // "Mein nächster Termin", "das letzte Foto": which one it is belongs to it - and which ones somebody
+            // asked for, "Hab ich **ungelesene** Nachrichten". "Open tasks" may as well be an order.
+            val which = (start downTo 1).firstOrNull { !isWhich(words[it - 1]) && !(isSome(words[it - 1]) && (it > 1 || !AssistantEngine.isVerb(words[0].plain, index))) } ?: 0
             val first = if (which > 0 && words[which - 1].plain.let { it in ARTICLES || it in OWNERS }) which - 1 else which
             words.subList(first, maxOf(start, end) + 1).filterNot { it.plain in AUXILIARY }
                 .joinToString(" ") { it.text }.trim(*MARKS)
         }
 
         private fun isWhich(word: Word) = WHICH.any(word.plain::startsWith)
+        private fun isSome(word: Word) = !topic.writes && SOME_OF_THEM.any(word.plain::startsWith)
 
         /** The word in front of [part]. */
         fun before(part: String): String? =
             wordsOf(said.substringBefore(part)).lastOrNull { it.plain !in ARTICLES }?.plain
 
-        private fun isStrange(word: Word) = word.plain in strange && word.plain !in AUXILIARY &&
+        private fun isStrange(word: Word) = word.plain in strange && word.plain !in AUXILIARY && word.plain !in ASKED &&
             !isVerb(word, topic, index) && !AssistantEngine.asksQuestion(word.plain, index.language)
     }
 
@@ -498,6 +513,14 @@ internal object AssistantMentions {
 
     /** Which of several: "der nächste", "das letzte", by their beginnings. */
     private val WHICH = words("naechst letzt vorig next last latest previous nastepn najbliz ostatni zeszl ubiegl poprzedni przyszl dalsi pristi nejbliz posledni minul predchozi")
+
+    /** Which of them: "ungelesene Nachrichten", "offene Aufgaben", by their beginnings. */
+    private val SOME_OF_THEM = words("ungelesen neu offen unread new open nieprzeczytan nowe nowych otwart neprecten nove novych otevren")
+
+    /** What asks for things, and is no part of what they are called. */
+    private val ASKED = words(
+        "welche welcher welches welchen irgendwelche which any some czy jakie jaki jaka jakies ktore ktory ktora jestli zda nejake jake jaky jaka ktere"
+    )
 
     /** What a change of mind, or one more of the same, is said with beside the new value. */
     private val CHANGING = words(

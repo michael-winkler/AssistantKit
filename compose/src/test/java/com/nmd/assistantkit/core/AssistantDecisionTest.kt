@@ -88,9 +88,14 @@ class AssistantDecisionTest {
     @Test
     fun `more evidence never speaks against its own side`() {
         val opposing = setOf(
-            AssistantDecision.Evidence.MAKES_AND_OPENS,
             AssistantDecision.Evidence.ASKS_AND_WRITES,
-            AssistantDecision.Evidence.DAY_AND_OPENS
+            AssistantDecision.Evidence.DAY_AND_OPENS,
+            AssistantDecision.Evidence.AIM_AGAINST,
+            AssistantDecision.Evidence.NAMED_ELSEWHERE,
+            AssistantDecision.Evidence.UNHEARD,
+            AssistantDecision.Evidence.NOT_TOLD,
+            // Whoever speaks of their own things does not speak of something else.
+            AssistantDecision.Evidence.NONE_NAMED_OWN
         )
         AssistantDecision.Evidence.entries.forEach {
             assertTrue(it.name, if (it in opposing) it.weight < 0 else it.weight > 0)

@@ -2,6 +2,7 @@ package com.nmd.assistantkit.core
 
 import com.nmd.assistantkit.corpus.CorpusCatalog
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -45,6 +46,19 @@ class AssistantTakingBackTest {
             "Remind me to drop the kids at school", "Note it down as a task, cancel the subscription",
             "Write that down as a to-do, cancel the subscription"
         )
+        // Who is off, or can go, is somebody.
+        notSaid("en", "My brother is off today", "Emma is off tomorrow", "We can go on Monday")
+        said("en", "The barbecue is off", "That note can go")
+    }
+
+    /** The "no" is about the taking away, and not about the thing. */
+    @Test
+    fun whatIsStillNeededStays() {
+        notSaid("de", "Ich brauche den Wecker noch, nicht ausschalten", "Die Notiz kann nicht weg", "Ich kann den Friseur nicht absagen")
+        notSaid("en", "I need the alarm, don't turn it off", "I'm not going to cancel the haircut", "I still want that note, please don't delete it")
+        notSaid("pl", "Potrzebuję budzika, nie wyłączaj go")
+        notSaid("cs", "Potřebuju budík, nevypínej ho")
+        said("de", "Ich brauche den Wecker nicht mehr, schalt ihn aus")
     }
 
     @Test
@@ -83,5 +97,15 @@ class AssistantTakingBackTest {
         val index = CorpusCatalog.index(language)
         val wrong = sentences.filter { AssistantTakingBack.isMeant(it, index, today) != expected }
         assertEquals(emptyList<String>(), wrong)
+    }
+
+    /** Somebody who is off has the day to themselves, and no appointment is called off by that. */
+    @Test
+    fun somebodyWhoIsOff() {
+        val today = LocalDate.of(2026, 3, 11)
+        assertTrue(AssistantTakingBack.isSomebodyOff("Kate is off on Monday", "en", today))
+        assertTrue(AssistantTakingBack.isSomebodyOff("My brother is off today", "en", today))
+        assertFalse(AssistantTakingBack.isSomebodyOff("Swimming is off on Monday", "en", today))
+        assertFalse((AssistantEngine.understand("Kate is off on Monday", CorpusCatalog.index("en"), today) as? AssistantUnderstanding.Act)?.skill?.id == CorpusCatalog.APPOINTMENT_CANCEL)
     }
 }

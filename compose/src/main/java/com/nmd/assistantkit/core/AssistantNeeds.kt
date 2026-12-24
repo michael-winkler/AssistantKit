@@ -48,16 +48,72 @@ internal object AssistantNeeds {
     fun plainly(sentence: String, language: String, today: LocalDate, isUnheard: Boolean = true): List<String> {
         val (plain, known) = PLAIN[language] ?: return emptyList()
         val thing = of(sentence, today, isShared = false) ?: return emptyList()
+        // "We need a holiday", "Ich brauche einen Arzt": nobody buys these.
+        if (AssistantEngine.tokenize(thing).any { AssistantKinds.of(it, language) in NEVER_BOUGHT }) return emptyList()
         return listOfNotNull("$plain $thing", "$plain $known".takeIf { isUnheard && of(sentence, today) != null })
     }
+
+    /**
+     * What is to go on **the** list, whichever that is: "Schreib Butter auf die Liste" - "Butter". A list
+     * of things to buy and one of things to do are both called that, and only what goes on it tells them
+     * apart. `null` for something to do, "Keller aufräumen", and in English, whose verbs look like its nouns.
+     */
+    fun listed(sentence: String, language: String): String? {
+        val thing = LISTED[language]?.find(sentence.trim().trimEnd('.', '!'))?.groups?.get(1)?.value ?: return null
+        val words = AssistantEngine.tokenize(thing)
+        return thing.takeIf { words.size in 1..MOST && words.none { AssistantContents.isKept(it) } && DOING.getValue(language).none { it.containsMatchIn(thing) } }
+    }
+
+    /**
+     * The plainest way to ask what is to be bought, where [question] asks for that: "What do I still have to
+     * buy" - "What do I need to buy". The "still have to" is how things to do are asked for, and the last
+     * word says that these are none.
+     */
+    fun asked(question: String, language: String): String? {
+        val (shape, plain) = ASKED[language] ?: return null
+        return plain.takeIf { shape.containsMatchIn(question.trim().trimEnd('?', '.', '!')) && !question.trim().equals("$plain?", ignoreCase = true) }
+    }
+
+    private val ASKED = mapOf(
+        "de" to (shape("""^(?:(?:und|so|also|sag mal)[,]?\s+)?was\s.*\b(?:einkaufen|kaufen|besorgen)(?:\s+gehen)?$""") to "Was muss ich einkaufen"),
+        "en" to (shape("""^(?:(?:and|so|ok|okay)[,]?\s+)?what\s.*\b(?:to|should|must|i|we)\s+(?:buy|get from the (?:store|shop|supermarket)|pick up from the (?:store|shop|supermarket))$""") to "What do I need to buy"),
+        "pl" to (shape("""^(?:(?:a|i|to)\s+)?co\s.*\s(?:kupić|kupic|dokupić|dokupic)$""") to "Co muszę kupić"),
+        "cs" to (shape("""^(?:(?:a|tak)\s+)?co\s.*\s(?:koupit|nakoupit|dokoupit)$""") to "Co musím koupit")
+    )
+
+    /**
+     * "Ich hab alles eingekauft, mach die Liste leer": which list, is said by what comes before. `null` where
+     * [sentence] names the list itself or says nothing of buying.
+     */
+    fun shoppingList(sentence: String, language: String): String? {
+        val (bought, list, name) = SHOPPED[language] ?: return null
+        val order = sentence.substringAfterLast(',', "").trim()
+        return if (order.isEmpty() || !bought.containsMatchIn(sentence.substringBeforeLast(','))) null
+        else order.replace(list, name).takeIf { it != order }
+    }
+
+    private val SHOPPED = mapOf(
+        "de" to Triple(shape("""\b(?:eingekauft|einkaufen|gekauft|besorgt|supermarkt|einkauf)\b"""), shape("""\bliste\b"""), "Einkaufsliste"),
+        "en" to Triple(shape("""\b(?:shopping|bought|supermarket|groceries|grocery)\b"""), shape("""(?<!shopping )\blist\b"""), "shopping list"),
+        "pl" to Triple(shape("""(?:kupił|zakup|sklep)"""), shape("""\blistę(?!\p{L}|\s+zakup)"""), "listę zakupów"),
+        "cs" to Triple(shape("""(?:nakoup|koupil|nákup|obchod)"""), shape("""(?<!nákupní )\bseznam\b"""), "nákupní seznam")
+    )
+
+    /** The plainest ways to say in [language] that [thing] is needed, the last with something everybody buys. */
+    fun needed(thing: String, language: String): List<String> = PLAIN[language]?.let { (plain, known) -> listOf("$plain $thing", "$plain $known") }.orEmpty()
 
     private val PLAIN = mapOf(
         "de" to ("Wir brauchen" to "Milch"), "en" to ("We need" to "milk"), "pl" to ("Potrzebujemy" to "mleko"), "cs" to ("Potřebujeme" to "mléko")
     )
 
+    private val NEVER_BOUGHT = setOf(
+        AssistantKinds.Kind.OCCASION, AssistantKinds.Kind.VISIT, AssistantKinds.Kind.RELATIVE, AssistantKinds.Kind.PLACE, AssistantKinds.Kind.ELSEWHERE,
+        AssistantKinds.Kind.SPORT, AssistantKinds.Kind.SERVICE, AssistantKinds.Kind.LANGUAGE, AssistantKinds.Kind.MONEY
+    )
+
     /** What runs out as well and is on nobody's list. */
     private val NOT_BOUGHT = ("akku handy konto bildschirm display tank liste einkaufsliste kalender postfach raum zimmer kopf haus zeit geld hilfe rat " +
-        "pause taxi plan idee ideen loesung ruhe luft lust battery phone account screen list inbox calendar room house office time money help advice break rest " +
+        "pause taxi plan idee ideen loesung ruhe luft lust battery phone account screen list inbox calendar room house office time money help advice break rest holiday vacation " +
         "idea ideas solution energy jemand jemanden someone somebody kogos nekoho bateria telefon lista czas pieniadze pomoc pomocy przerwa przerwy mobil ucet seznam cas penize pauza pauzu")
         .split(' ').toSet()
 
@@ -70,6 +126,19 @@ internal object AssistantNeeds {
     private const val MORE = """(?:(?:noch|mal|wieder|dringend|unbedingt|bald|auch|neue[nrs]?|mehr|ein|eine|einen|ein paar|""" +
         """some|more|new|another|a|an|a few|jeszcze|nowe|nowy|nową|ještě|nový|nové|novou|zase|znowu)\s+)*"""
     private const val FEW = """(?:(?:fast|bald|schon|jetzt|gleich|beinahe|auch|nun|nearly|almost|just|also|all|completely|już|prawie|už|skoro)\s+)*"""
+
+    private const val PASSING = """(?:(?:mir|bitte|mal|noch|auch|doch|mi|jeszcze|proszę|ještě|prosím|taky)\s+)*"""
+    private val LISTED = mapOf(
+        "de" to shape(START + """(?:bitte\s+)?(?:setze?|schreibe?|packe?|tue?|nimm|mache?|notiere?|trage?)\s+$PASSING(\S.*?)\s+$PASSING(?:mit\s+)?(?:auf die liste|drauf)(?:\s+(?:bitte|ein))?$"""),
+        "pl" to shape(START + """(?:proszę\s+)?(?:dopisz|wpisz|zapisz|dodaj|wrzuć|napisz)\s+$PASSING(\S.*?)\s+(?:do listy|na listę)(?:\s+proszę)?$"""),
+        "cs" to shape(START + """(?:prosím\s+)?(?:dej|napiš|připiš|přidej|zapiš|hoď)\s+$PASSING(\S.*?)\s+(?:na seznam|do seznamu)(?:\s+prosím)?$""")
+    )
+
+    /** A verb among what goes on the list: "Keller aufräumen", "umyć okna", "zaplatit účet". */
+    private val DOING = mapOf(
+        "de" to listOf(Regex("""(?:^|\s)\p{Ll}+(?:en|ern|eln)$""")), "pl" to listOf(Regex("""\p{Ll}(?:ć|c)\s""", RegexOption.IGNORE_CASE)),
+        "cs" to listOf(Regex("""\p{Ll}[aeěiíyý]t\s""", RegexOption.IGNORE_CASE))
+    )
 
     private val OWN = listOf(
         shape(START + """ich\s+(?:brauche?|bräuchte)\s+$MORE(\S.*)$"""),

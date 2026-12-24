@@ -129,4 +129,37 @@ class AssistantRequestsTest {
         listOf("Ich hoffe dass ich mach was du sagst", "Mach das Licht aus").forEach { assertNull(it, order(it)) }
         assertNull(order("I want to call Mark", "en"))
     }
+
+    /** A smiley or three dots behind the sentence ask for nothing, and are no reason to fall over. */
+    @Test
+    fun whatHasNoWordsAsksForNothing() {
+        assertEquals(1, pieces("Zeig mir den Kalender! \uD83D\uDE00", "de").size)
+        listOf("Zeig mir den Kalender! \uD83D\uDE00", "Zeig mir den Kalender. :)", "Notier, dass Paul später kommt und :-)", "Erinnere mich an Reis, Nudeln, ...")
+            .forEach { assertEquals(it, null, act(it).also) }
+    }
+
+    /** "After that" comes before what is to be done next - and before a noun it only says when. */
+    @Test
+    fun afterThatIsNotAfterThatThing() {
+        assertEquals(2, pieces("Ring Emma and after that show my notes", "en").size)
+        assertEquals(1, pieces("Write down that we eat first and after that meeting go home", "en").filter { it.startsWith("meeting") }.size + 1)
+        assertEquals(null, act("Erinnere mich daran, die Wäsche aufzuhängen und nach dem Essen den Timer zu stoppen").also)
+    }
+
+    /** The second half says what the first one means. */
+    @Test
+    fun whatIsNotNeededIsTakenAwayOnce() {
+        val act = act("Ich brauche die Notiz nicht mehr, lösch sie")
+        assertEquals(CorpusCatalog.NOTE_DELETE, act.skill.id)
+        assertEquals(null, act.also)
+    }
+
+    /** A pasted letter is one note. It is read in one go, not once more for each of its sentences. */
+    @Test(timeout = 20_000)
+    fun aLongTextIsOneNote() {
+        val letter = "Liebe Nachbarn, wie jedes Jahr wird im Mai der Hof gestrichen. Bitte räumt die Fahrräder weg, was stehen bleibt, kommt in den Keller. ".repeat(40)
+        val act = act("Neue Notiz: $letter")
+        assertEquals(CorpusCatalog.NOTE_CREATE, act.skill.id)
+        assertEquals(null, act.also)
+    }
 }

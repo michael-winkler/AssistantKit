@@ -1,9 +1,11 @@
 package com.nmd.assistantkit.core
 
+import com.nmd.assistantkit.corpus.CorpusCatalog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 /**
  * What the assistant is allowed to do on a guess.
@@ -206,5 +208,33 @@ class AssistantSafetyTest {
     private companion object {
 
         const val TOLERANCE = 0.001f
+    }
+
+    /**
+     * An app need not say that a timer that is stopped is gone: what starts or stops something is held back
+     * by a "no" and by a question, and runs at once where it is ordered.
+     */
+    @Test
+    fun `what stops something is not stopped by a refusal or a question`() {
+        fun runs(language: String, query: String): Boolean {
+            val act = AssistantEngine.understand(query, CorpusCatalog.index(language), LocalDate.of(2026, 3, 11)) as? AssistantUnderstanding.Act
+            return act?.skill?.id == CorpusCatalog.TIMER_STOP && !AssistantPolicy.confirms(act.skill, act.confidence)
+        }
+        listOf(
+            "de" to "Den Timer nicht stoppen", "de" to "Stopp mir bloß den Timer nicht", "de" to "Ich brauche den Timer noch, nicht ausschalten",
+            "de" to "Vergiss den Timer nicht", "de" to "Halt den Timer bitte nicht an", "pl" to "Ten minutnik jest mi potrzebny, nie wyłączaj go", "de" to "Soll ich den Timer ausmachen?", "en" to "Please don't stop the timer", "en" to "I need that timer, don't stop it",
+            "en" to "Shall I stop the timer?", "pl" to "Nie zatrzymuj tego minutnika", "cs" to "Nezastavuj tu minutku"
+        ).forEach { (language, query) -> assertFalse(query, runs(language, query)) }
+        listOf("de" to "Mach den Timer aus", "en" to "Stop the timer", "pl" to "Wyłącz minutnik", "cs" to "Vypni minutku")
+            .forEach { (language, query) -> assertTrue(query, runs(language, query)) }
+    }
+
+    /** "Vergiss ... nicht" sounds like calling something off, and wants to be reminded of it. */
+    @Test
+    fun `what is not to be forgotten is a reminder and never taken away`() {
+        listOf("Vergiss den Timer nicht", "Vergiss den Wecker nicht", "Vergiss den Friseur am Dienstag nicht", "Vergiss den Termin mit Sandra nicht").forEach { query ->
+            val act = AssistantEngine.understand(query, CorpusCatalog.index("de"), LocalDate.of(2026, 3, 11)) as? AssistantUnderstanding.Act
+            assertEquals(query, CorpusCatalog.REMINDER_CREATE, act?.skill?.id)
+        }
     }
 }

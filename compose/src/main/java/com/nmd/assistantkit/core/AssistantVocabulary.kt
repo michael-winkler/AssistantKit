@@ -126,7 +126,8 @@ object AssistantVocabulary {
             synonyms.values.fold(listOf(keyword)) { variants, family ->
                 variants.flatMap { variant ->
                     val padded = " $variant "
-                    val verb = family.firstOrNull { " $it " in padded && it != variant }
+                    // "Phone book" books nothing: an English verb never stands behind its object.
+                    val verb = family.firstOrNull { " $it " in padded && it != variant && !(language == "en" && variant.endsWith(" $it")) }
                     if (verb == null) listOf(variant) else family.map { synonym ->
                         padded.replace(" $verb ", " $synonym ").trim()
                     }

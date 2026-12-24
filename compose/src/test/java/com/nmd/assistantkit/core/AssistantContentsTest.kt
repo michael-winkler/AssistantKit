@@ -201,4 +201,12 @@ class AssistantContentsTest {
         assertEquals("Ich komme später", besides("dass ich später komme"))
         listOf("ich denke am Freitag", "so gegen elf", "Friday would be good", "in anderthalb Stunden", "acht").forEach { assertEquals(it, null, besides(it)) }
     }
+
+    /** What is dictated may hold an order itself, and stays whole. */
+    @Test
+    fun `a dictated text is kept whole`() = check(
+        "New note: The gym is too expensive, cancel it" to "The gym is too expensive, cancel it",
+        "Neue Notiz: Das Fitnessstudio ist zu teuer, kündige es" to "Das Fitnessstudio ist zu teuer, kündige es",
+        "Notiz: Der Kurs ist voll, sag ihn ab" to "Der Kurs ist voll, sag ihn ab"
+    )
 }

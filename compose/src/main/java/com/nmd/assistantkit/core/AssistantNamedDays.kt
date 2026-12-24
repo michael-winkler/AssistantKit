@@ -23,7 +23,16 @@ internal object AssistantNamedDays {
     fun day(name: String, year: Int): LocalDate? = NAMES[name.trim().replace(SPACES, " ")]?.invoke(year)
 
     /** Every name, the longest first: "Christmas Eve" before "Christmas". */
-    val PATTERN: String by lazy { NAMES.keys.sortedByDescending { it.length }.joinToString("|") { it.replace(" ", "\\s+") } }
+    val PATTERN: String by lazy { pattern(NAMES.keys) }
+
+    /**
+     * The names that can only be the day, without an "on" before them. "Weihnachten bei Oma" says as much what is on
+     * as when, and "Silvester" may be somebody.
+     */
+    val ALONE: String by lazy { pattern(NAMES.keys.filter { name -> DAYS.any { name.endsWith(it) } }) }
+    private val DAYS = listOf("eve", " day", "tag", "abend", "freitag", "mittwoch", "advent", "neujahr", "vecer", "wigilia", "wigilie", " monday", " sunday", " friday")
+
+    private fun pattern(names: Collection<String>) = names.sortedByDescending { it.length }.joinToString("|") { it.replace(" ", "\\s+") }
 
     /** The Sunday of Easter. */
     fun easter(year: Int): LocalDate {

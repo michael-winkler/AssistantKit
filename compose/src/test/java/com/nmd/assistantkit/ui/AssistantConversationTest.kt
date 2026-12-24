@@ -484,7 +484,7 @@ class AssistantConversationTest {
 
     private companion object {
         /** A reminder, an appointment or a task - nobody can tell but the person. */
-        const val ASKED = "Morgen Zahnarzt eintragen"
+        const val ASKED = "Morgen Rasen mähen eintragen"
         const val TIMEOUT = 40_000L
         const val SLOW = 300L
         const val STEP = 20L
