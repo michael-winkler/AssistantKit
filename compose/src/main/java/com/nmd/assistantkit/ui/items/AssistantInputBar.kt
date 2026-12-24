@@ -1,14 +1,19 @@
 package com.nmd.assistantkit.ui.items
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,6 +32,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -35,6 +43,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -63,11 +72,13 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nmd.assistantkit.R
 import com.nmd.assistantkit.ui.AnimatedBorderWidth
+import com.nmd.assistantkit.text.UiText
 import com.nmd.assistantkit.ui.AssistantItemPreviews
 import com.nmd.assistantkit.ui.AssistantRoundIconButton
 import com.nmd.assistantkit.ui.AssistantTheme
@@ -77,11 +88,14 @@ import com.nmd.assistantkit.ui.animatedBorder
 import com.nmd.assistantkit.ui.assistantBackgroundColor
 import com.nmd.assistantkit.ui.assistantBorderColor
 import com.nmd.assistantkit.ui.assistantBrandColor
+import com.nmd.assistantkit.ui.assistantControlBorderColor
 import com.nmd.assistantkit.ui.assistantFieldActionColor
 import com.nmd.assistantkit.ui.assistantIconButtonShapes
 import com.nmd.assistantkit.ui.assistantOnBrandColor
 import com.nmd.assistantkit.ui.assistantSheetBackgroundColor
 import com.nmd.assistantkit.ui.assistantTextSecondaryColor
+import com.nmd.assistantkit.ui.models.AssistantChip
+import com.nmd.assistantkit.ui.models.AssistantChipAction
 import com.nmd.assistantkit.ui.noAutofill
 import com.nmd.assistantkit.ui.rememberCallerTextFieldState
 import com.nmd.assistantkit.ui.tabMovesFocus
@@ -137,10 +151,15 @@ private val InputFieldPadding = 12.dp
  * only knew about the bottom would slide its send button underneath them. The background is laid
  * down *before* the insets so it still reaches the physical edge; only the pill moves in.
  *
+ * **What is typed need not be finished.** Above the field stands what may be meant by it (see
+ * `AssistantCompletion`), in one line that is swiped: with the keyboard open a phone has a hand's
+ * breadth left, and that belongs to the conversation.
+ *
  * @param canSpeak Whether the device has speech recognition (see `AssistantDevice`).
  * @param isThinking Whether the assistant is working - then the border runs.
  * @param contentMaxWidth The widest the content of the bar gets; the bar itself is always as wide
  *   as the screen.
+ * @param completions What may be meant by what is typed so far.
  */
 @Composable
 fun AssistantInputBar(
@@ -153,7 +172,9 @@ fun AssistantInputBar(
     onSend: () -> Unit,
     onSpeak: () -> Unit,
     modifier: Modifier = Modifier,
-    contentMaxWidth: Dp = Dp.Unspecified
+    contentMaxWidth: Dp = Dp.Unspecified,
+    completions: List<AssistantChip> = emptyList(),
+    onCompletionClick: (AssistantChip) -> Unit = {}
 ) {
     val haptics = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -168,7 +189,7 @@ fun AssistantInputBar(
     Column(modifier = modifier.fillMaxWidth()) {
         HorizontalDivider(thickness = 1.dp, color = assistantBorderColor)
 
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 // Background *before* the insets: that way the area reaches the screen edge.
@@ -189,6 +210,8 @@ fun AssistantInputBar(
                 )
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
         ) {
+            AssistantCompletions(completions = completions, onClick = onCompletionClick)
+
             // The field and the button beside it, as in a messenger: the button is the one
             // green thing at the bottom of the screen and is found without looking for it.
             Row(verticalAlignment = Alignment.Bottom) {
@@ -412,6 +435,63 @@ fun AssistantInputBar(
     }
 }
 
+/**
+ * What may be meant by what is typed so far.
+ *
+ * A clock stands before what the person asked before, the symbol of the subject before everything
+ * else.
+ */
+@Composable
+private fun AssistantCompletions(completions: List<AssistantChip>, onClick: (AssistantChip) -> Unit) {
+    // The last ones stand there until the line has closed over them.
+    val shown = remember { arrayOf(completions) }
+    if (completions.isNotEmpty()) shown[0] = completions
+
+    AnimatedVisibility(
+        visible = completions.isNotEmpty(),
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut()
+    ) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(items = shown[0], key = { it.id }) { chip ->
+                Surface(
+                    onClick = { onClick(chip) },
+                    modifier = Modifier.padding(bottom = 4.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    // A chip to tap: the frame of a control, not the hairline.
+                    border = BorderStroke(1.dp, assistantControlBorderColor)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = chip.icon?.vector ?: Icons.Outlined.History,
+                            // Decorative: the words beside it are what is asked.
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = assistantBrandColor
+                        )
+                        Text(
+                            text = chip.label.asString(),
+                            modifier = Modifier
+                                .padding(start = 6.dp)
+                                .widthIn(max = CompletionMaxWidth),
+                            fontSize = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A sentence of one's own may be long; the next one has to look out beside it. */
+private val CompletionMaxWidth = 260.dp
+
 private const val SWAP_SCALE = 0.7f
 private const val INPUT_MAX_LINES = 4
 
@@ -433,6 +513,26 @@ private fun AssistantInputBarThinkingPreview() {
             onValueChange = {},
             onSend = {},
             onSpeak = {}
+        )
+    }
+}
+
+@AssistantItemPreviews
+@Composable
+private fun AssistantInputBarCompletionsPreview() {
+    AssistantTheme {
+        AssistantInputBar(
+            value = "Erin",
+            enabled = true,
+            isThinking = false,
+            canSpeak = true,
+            isAnswering = false,
+            onValueChange = {},
+            onSend = {},
+            onSpeak = {},
+            completions = listOf("Erinnere mich an den Müll", "Erinnerung anlegen", "Erinnerungen").map { text ->
+                AssistantChip(id = text, label = UiText.DynamicString(text), action = AssistantChipAction.Ask(text))
+            }
         )
     }
 }

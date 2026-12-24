@@ -65,7 +65,8 @@ object AssistantIndexBuilder {
                         .orEmpty(),
                     verbs = command.verbs,
                     stopWords = stopWords
-                )
+                ),
+                example = skill.exampleRes?.let(string)
             )
         }
 

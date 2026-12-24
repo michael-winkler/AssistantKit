@@ -40,7 +40,9 @@ data class AssistantSkillEntry(
      * match against it - but the intent model learns from it beside these phrases: it is the
      * catalogue's own sentence about the skill and the only one a skill without training has.
      */
-    val trainingPhrases: List<String> = keywords
+    val trainingPhrases: List<String> = keywords,
+    /** The sentence the welcome pane shows for the skill, as it reads there. */
+    val example: String? = null
 ) {
 
     @Volatile

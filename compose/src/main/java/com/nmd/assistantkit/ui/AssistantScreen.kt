@@ -288,6 +288,7 @@ fun AssistantScreen(
         onChipClick = viewModel::onChipClick,
         onSummaryRowClick = viewModel::onSummaryRowClick,
         onInputChange = viewModel::onInputChange,
+        onCompletionClick = viewModel::onCompletionClick,
         onSend = viewModel::onSend,
         onSpeak = listen
     )
@@ -413,6 +414,7 @@ private fun AssistantContent(
     onChipClick: (AssistantChip) -> Unit,
     onSummaryRowClick: (String) -> Unit,
     onInputChange: (String) -> Unit,
+    onCompletionClick: (AssistantChip) -> Unit,
     onSend: () -> Unit,
     onSpeak: () -> Unit
 ) {
@@ -763,6 +765,8 @@ private fun AssistantContent(
                         onSend = onSend,
                         onSpeak = onSpeak,
                         contentMaxWidth = fieldMaxWidth,
+                        completions = state.completions,
+                        onCompletionClick = onCompletionClick,
                         modifier = rowModifier
                     )
                 }
@@ -854,6 +858,7 @@ private fun AssistantScreenPreview() {
             onChipClick = {},
             onSummaryRowClick = {},
             onInputChange = {},
+            onCompletionClick = {},
             onSend = {},
             onSpeak = {}
         )

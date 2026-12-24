@@ -263,6 +263,7 @@ data class AssistantMessage(
  * their way. The buttons rest until they are there.
  * @property isAnswering A question of the assistant is open. The input then invites an **answer**
  * instead of a new question - the same field, a different job, and saying so costs one word.
+ * @property completions What may be meant by what is typed so far, to be tapped instead of finished.
  */
 data class AssistantUiState(
     val messages: List<AssistantMessage> = emptyList(),
@@ -289,6 +290,7 @@ data class AssistantUiState(
     val isListening: Boolean = false,
     val transcript: String = "",
     val isDictationClosing: Boolean = false,
+    val completions: List<AssistantChip> = emptyList(),
 
     /**
      * The first name of whoever is signed in; empty when the app does not know it. The welcome pane

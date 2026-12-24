@@ -56,6 +56,9 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
 
 - 💬 **A complete assistant screen** — welcome, suggestions, a searchable list of all functions,
   conversation, history and help sheet, in one composable: `AssistantScreen()`.
+- ⌨️ **Offers what may be meant while you type** — what was asked before, the names of your skills and
+  their example sentences stand above the field, and one tap asks. A question with many answers
+  offers those that fit.
 - 🧠 **Robust on-device matching** — typos, inflections, sound-alikes, negations ("nicht") and
   follow-ups ("und danach?") are understood without a model.
 - 🔁 **Follows the conversation** — "Lösch sie", "und Butter", "nein, Lisa", "lieber halb acht": what

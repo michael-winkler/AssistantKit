@@ -167,7 +167,28 @@ class AssistantConversationTest {
         assertTrue("written after all", host.done.isEmpty())
     }
 
+    @Test
+    fun whatIsTypedIsCompleted() = runBlocking {
+        withContext(main) { viewModel.onInputChange("Notizen z") }
+        settle { state().completions.isNotEmpty() }
+        val chip = state().completions.first { (it.action as? AssistantChipAction.StartSkill)?.skillId == CorpusCatalog.NOTE_COUNT }
+        withContext(main) { viewModel.onCompletionClick(chip) }
+        settle { host.done.isNotEmpty() }
+        assertEquals(CorpusCatalog.NOTE_COUNT, host.done.single().first)
+        assertEquals("" to emptyList<Any>(), state().input to state().completions)
+    }
+
+    @Test
+    fun anEmptyInputOffersNothing() = runBlocking {
+        withContext(main) { viewModel.onInputChange("Kontak") }
+        settle { state().completions.isNotEmpty() }
+        withContext(main) { viewModel.onInputChange("") }
+        assertTrue(state().completions.isEmpty())
+    }
+
     // ------------------------------------------------------------------- helpers
+
+    private fun state() = viewModel.state.value
 
     private suspend fun tap(skillId: String) {
         val chip = last().chips.first { (it.action as? AssistantChipAction.StartSkill)?.skillId == skillId }

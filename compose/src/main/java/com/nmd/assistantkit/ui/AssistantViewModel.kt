@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.nmd.assistantkit.R
 import com.nmd.assistantkit.core.Assistant
 import com.nmd.assistantkit.core.AssistantAbility
+import com.nmd.assistantkit.core.AssistantCompletion
 import com.nmd.assistantkit.core.AssistantContext
 import com.nmd.assistantkit.core.AssistantContextResolver
 import com.nmd.assistantkit.core.AssistantConversation
@@ -168,6 +169,9 @@ class AssistantViewModel : ViewModel() {
 
     /** The question the person may still answer by a choice - see [learn]. */
     private var choice: Choice? = null
+
+    /** The search for what may be meant by what is typed so far - see [onInputChange]. */
+    private var completing: Job? = null
 
     /**
      * A sentence whose reading is the person's to decide.
@@ -381,6 +385,7 @@ class AssistantViewModel : ViewModel() {
             it.copy(
                 messages = emptyList(),
                 input = "",
+                completions = emptyList(),
                 detail = null,
                 picker = null,
                 pickerTitle = null,
@@ -557,6 +562,7 @@ class AssistantViewModel : ViewModel() {
                 messages = lines,
                 topic = topic?.let { skill -> UiText.StringResource(skill.titleRes) },
                 input = "",
+                completions = emptyList(),
                 detail = null,
                 picker = null,
                 pickerTitle = null,
@@ -677,15 +683,74 @@ class AssistantViewModel : ViewModel() {
         AssistantStorage.start { store.keep(conversation) }
     }
 
-    /** The text in the input field. */
-    fun onInputChange(value: String) = _state.update { it.copy(input = value) }
+    /** The text in the input field, and beside it what may be meant by it. */
+    fun onInputChange(value: String) {
+        val isEmpty = value.isBlank()
+        _state.update { it.copy(input = value, completions = if (isEmpty) emptyList() else it.completions) }
+        completing?.cancel()
+        if (isEmpty) return
+        completing = viewModelScope.launch {
+            // Nobody reads while they type; the next letter is often there before the answer to this one.
+            delay(COMPLETE_MILLIS.milliseconds)
+            val offers = completionsOf(value)
+            _state.update { if (it.input == value) it.copy(completions = offers) else it }
+        }
+    }
+
+    /** What may be meant by [typed]: an answer to the open question, or something to ask for. */
+    private suspend fun completionsOf(typed: String): List<AssistantChip> {
+        if (awaitingConfirm || !_state.value.isInputEnabled) return emptyList()
+        val index = index
+        val open = step
+        if (open != null) {
+            val options = open.options.filter { it.label is UiText.DynamicString }
+            val fitting = withContext(Dispatchers.Default) {
+                AssistantCompletion.of(typed, options.map { (it.label as UiText.DynamicString).value })
+            }
+            return fitting.map { options[it] }
+                .map { AssistantChip(CHIP_COMPLETION + it.value, it.label, AssistantChipAction.Answer(it.value, it.label), context.topic?.icon) }
+        }
+        val asked = _state.value.history.mapNotNull { it.question }
+        val isOffered = offeredSnapshot()
+        val offers = withContext(Dispatchers.Default) { AssistantCompletion.of(typed, asked, index, isOffered) }
+        return offers.map { offer ->
+            AssistantChip(
+                id = CHIP_COMPLETION + offer.text,
+                label = UiText.DynamicString(offer.text),
+                action = offer.skill?.takeIf { offer.isName }?.let { AssistantChipAction.StartSkill(it.id) }
+                    ?: AssistantChipAction.Ask(offer.text),
+                icon = offer.skill?.icon
+            )
+        }
+    }
+
+    /** One of the [AssistantUiState.completions]: what was typed so far is done with. */
+    fun onCompletionClick(chip: AssistantChip) {
+        if (isBusy) return
+        clearInput()
+        val action = chip.action
+        val open = step
+        if (action is AssistantChipAction.Answer) {
+            if (open == null) return
+            addUser(action.label)
+            applyAnswer(open, action.value)
+        } else {
+            dispatchChip(chip, echo = true)
+        }
+    }
+
+    private fun clearInput() {
+        completing?.cancel()
+        _state.update { it.copy(input = "", completions = emptyList()) }
+    }
+
 
     /** Send whatever stands in the input field. */
     fun onSend() {
         val text = _state.value.input.trim()
         if (text.isBlank() || isBusy) return
 
-        _state.update { it.copy(input = "") }
+        clearInput()
         handle(text)
     }
 
@@ -698,6 +763,7 @@ class AssistantViewModel : ViewModel() {
             isListening = true,
             transcript = "",
             isDictationClosing = false,
+            completions = emptyList(),
             voice = AssistantVoiceStatus.LISTENING,
             voiceLevel = 0f
         )
@@ -2661,6 +2727,11 @@ class AssistantViewModel : ViewModel() {
 
         /** How long the screen has to itself before the models start learning. */
         const val WARM_UP_MILLIS = 600L
+
+        /** How long a letter has to stand before anything is offered for it. */
+        const val COMPLETE_MILLIS = 120L
+
+        const val CHIP_COMPLETION = "_completion_"
 
         /** How long nothing more has to be said until it is kept: an answer is often two messages. */
         const val KEEP_MILLIS = 300L

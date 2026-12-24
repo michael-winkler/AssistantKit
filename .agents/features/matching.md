@@ -111,6 +111,12 @@
   of its kind or the thing just named; a "nein" that finds neither stays. "Äpfel nein Birnen" needs no
   comma. The host's flow gets the settled sentence.
 
+## While somebody types
+- `AssistantCompletion`: what was asked before, then what the app calls its skills, then the sentences
+  they give as examples. Every word typed has to begin a word of what is offered; the last one may only
+  have been begun. Off the main thread, once a letter has stood for a moment.
+- With a question for one of many answers open, the answers that fit are offered instead.
+
 ## In the middle of an operation
 - `AssistantLine.read` works out off the main thread everything one line can mean while an operation
   runs; the view model only picks. With a question for a **text** open, any words are the answer.
