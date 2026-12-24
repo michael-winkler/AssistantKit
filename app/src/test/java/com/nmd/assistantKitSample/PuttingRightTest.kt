@@ -91,11 +91,11 @@ class PuttingRightTest {
         awaits(COUNTED)
         tapText(string(KitR.string.assistant_not_meant))
         awaits(string(KitR.string.assistant_not_meant_question))
-        tapText(string(R.string.reminder_create_title))
+        tapText(string(R.string.note_create_title))
         settle()
 
         openLearnt()
-        compose.onNodeWithText(string(KitR.string.assistant_learnt_means, string(R.string.reminder_create_title))).assertIsDisplayed()
+        compose.onNodeWithText(string(KitR.string.assistant_learnt_means, string(R.string.note_create_title))).assertIsDisplayed()
 
         compose.onNodeWithContentDescription(string(KitR.string.assistant_learnt_forget_one)).performClick()
         settle()

@@ -16,10 +16,12 @@
 
     <string name="notes_desc">Shows all your notes.</string>
     <string name="notes_keys">notes,note,notebook,my notes,open notes</string>
+    <string name="notes_training">Open my notes|What did I write down the other day?|My notes, please|I want to read through the stuff I jotted down|Take me to the notes screen|Notes|Can I see everything I\'ve saved so far?|Pull up that packing list I noted for Spain|Gonna have a quick scroll through my notes|Where do I find the things I had you write down?|Bring up the page with all the notes on it|Would you mind showing me my notebook?|I need to check a note, the plumber\'s number is in there|Back to the list of notes</string>
     <string name="note_count_title">Count notes</string>
     <string name="note_count_desc">Tells you how many notes you have.</string>
     <string name="note_count_example">How many notes do I have?</string>
     <string name="note_count_keys">how many notes,number of notes,count notes,how many notes do i have</string>
+    <string name="note_count_training">How many notes do I have?|Count my notes|Number of notes|Have I hit fifty notes yet?|Could you tell me the total for my notes?|Just curious how big my note collection has gotten|Notes, how many now?|Give me a tally of everything I\'ve jotted down|Is there even a single note in here?|What\'s my note count|I bet I\'ve got loads of notes, what\'s the actual figure?|Don\'t read them out, only say how many notes there are|Are there more than a dozen notes saved?|Do the maths for me, how many entries are in the notebook</string>
     <plurals name="note_count_result">
         <item quantity="one">You have %1$d note.</item>
         <item quantity="other">You have %1$d notes.</item>
@@ -28,6 +30,7 @@
     <string name="note_create_desc">Creates a new note – I ask for the text.</string>
     <string name="note_create_example">Create a new note</string>
     <string name="note_create_keys">create note,new note,write note,add note,write down,jot down,take a note</string>
+    <string name="note_create_training">Make a new note|Write down that the spare key is under the blue flowerpot|Jot this down for me|Shopping list: bananas, oat milk, bin bags|Got a great idea for the novel, let me get it on paper|Can you take a note?|Note to self, Emma\'s favourite wine is Rioja|Put down locker number 218 so I have it somewhere|New note, gift ideas for Dad are a drill and wool socks|I\'d like to save a thought before it slips away|Please keep a record that the car had 42,000 miles at its service|Quick memo|Add a note saying the paint in the hallway is called Misty Grey|The Wi-Fi code here is sunflower77, hang on to that for me</string>
     <string name="note_create_intro">Sure, let’s create a note.</string>
     <string name="note_create_ask_text">What should the note say?</string>
     <string name="note_create_label_text">Text</string>
@@ -38,10 +41,12 @@
 
     <string name="reminders_desc">Shows your reminders.</string>
     <string name="reminders_keys">reminders,reminder,alarm,appointments</string>
+    <string name="reminders_training">Show my reminders|What reminders have I got coming up?|Reminders|Did I already set one for the dentist?|Let me look over what you\'re going to remind me about|Anything you\'re meant to nudge me about on Thursday?|Could you open the reminder list, please?|Need to double-check what time that reminder for Mum\'s flight is|Go to reminders|Which of my reminders repeat every week?|When\'s the next reminder due|I can\'t recall what I asked you to remind me of|All upcoming reminders on screen|See if the rent is still in my reminders</string>
     <string name="reminder_create_title">Create reminder</string>
     <string name="reminder_create_desc">Creates a reminder – I ask for the day, time and text.</string>
     <string name="reminder_create_example">Remind me tomorrow at 9</string>
     <string name="reminder_create_keys">remind me,create reminder,new reminder,add reminder,set reminder,dont let me forget</string>
+    <string name="reminder_create_training">Remind me to call Sarah at 5 pm|Set a reminder|Every Tuesday at eight, tell me to put the recycling out|I\'m bound to forget otherwise, so give me a nudge|Can you remind me about something later?|Pick up the dry cleaning tomorrow at noon, don\'t let me forget|Ping me in half an hour to check the oven|Dentist on March 12th at 9:15, I\'ll need a heads-up|Would you let me know on Friday morning that the library books are due?|Reminder for tonight, feed Tom\'s cat|I need prompting to take my vitamins each day at 7 am|My memory\'s hopeless, please add a reminder for me|Buy birthday candles this Saturday, remind me around ten|Give me a shout Sunday evening about ironing my shirts</string>
     <string name="reminder_create_intro">Sure, let’s create a reminder.</string>
     <string name="reminder_ask_date">On which day?</string>
     <string name="reminder_ask_time">At what time?</string>
@@ -56,10 +61,12 @@
     <string name="reminder_clear_title">Delete reminders</string>
     <string name="reminder_clear_desc">Deletes all reminders.</string>
     <string name="reminder_clear_keys">delete reminders,delete all reminders,remove reminders,clear reminders</string>
+    <string name="reminder_clear_training">Delete all my reminders|Clear reminders|Get rid of every reminder I\'ve got|I don\'t want to be reminded of anything any more|Can you wipe the whole reminder list?|These alerts are driving me mad, bin the lot of my reminders|No more reminders at all, thanks|Fresh start, please empty out my reminders|Everything\'s done, so the reminders can all go|Is there a way to remove all reminders in one go?|Cancel each and every reminder, including the weekly ones|Trash them all, the reminders I mean|I\'m off on holiday from Monday, scrap all the reminders|Leave nothing in the reminders, erase the lot</string>
     <string name="reminder_clear_done">All reminders are deleted.</string>
 
     <string name="settings_desc">Opens the app’s settings.</string>
     <string name="settings_keys">settings,options,preferences,configuration</string>
+    <string name="settings_training">Go to settings|Bigger text|Settings|How do I switch on dark mode?|I\'d like to change the language to French|My eyes hurt, this screen is way too bright|Turn off the notification sound|Where are the preferences?|Can I tweak how this app looks?|Let me into the options menu, would you|Want to pick a different colour theme|There must be somewhere to configure this thing|Show me the app\'s privacy and permission controls|The default font is awful, I\'d rather have another one</string>
 
     <string name="job_unknown">I can’t do that in this app.</string>
 </resources>

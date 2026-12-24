@@ -18,10 +18,12 @@
 
     <string name="notes_desc">Zeigt alle deine Notizen.</string>
     <string name="notes_keys">notizen,notiz,notizbuch,meine notizen,merkzettel,notizen oeffnen</string>
+    <string name="notes_training">Zeig mir mal meine Notizen|Was hab ich mir eigentlich alles aufgeschrieben?|Notizen|Ich will nochmal nachlesen, was ich gestern notiert habe|Mach bitte die Liste mit meinen Zetteln auf|Wo sind denn meine ganzen Aufzeichnungen hin?|Kurz durch meine Notizen blättern|Alle Notizen auf den Bildschirm|Lass mal sehen, was ich so festgehalten hab|Zurück zur Notizübersicht|Könntest du mir das Notizbuch aufschlagen?|Da stand doch irgendwo die Adresse von Jonas, ich schau selbst in den Notizen|Einen alten Eintrag durchlesen|Ich brauch den Einkaufszettel, den ich notiert hatte</string>
     <string name="note_count_title">Notizen zählen</string>
     <string name="note_count_desc">Sagt dir, wie viele Notizen du hast.</string>
     <string name="note_count_example">Wie viele Notizen habe ich?</string>
     <string name="note_count_keys">wie viele notizen,anzahl notizen,notizen zaehlen,wie viele notizen habe ich</string>
+    <string name="note_count_training">Wie viele Notizen habe ich?|Zähl mal meine Notizen|Anzahl der Notizen|Sind das schon mehr als hundert Zettel?|Kannst du mir sagen, wie viel ich schon aufgeschrieben habe?|Notizen insgesamt?|Mich interessiert nur die Zahl, nicht der Inhalt der Notizen|Wie voll ist mein Notizbuch inzwischen?|Hab ich überhaupt irgendeine Notiz gespeichert?|Bei welcher Zahl stehen wir mit den Notizen|Sag mir bitte die genaue Menge an Einträgen|Na, wie viele sind es denn mittlerweile geworden, die Notizen?|Ich glaub, ich hab viel zu viele Notizen, wie viele genau?|Durchzählen bitte, alle Zettel</string>
     <plurals name="note_count_result">
         <item quantity="one">Du hast %1$d Notiz.</item>
         <item quantity="other">Du hast %1$d Notizen.</item>
@@ -30,6 +32,7 @@
     <string name="note_create_desc">Legt eine neue Notiz an – ich frage nach dem Text.</string>
     <string name="note_create_example">Neue Notiz anlegen</string>
     <string name="note_create_keys">notiz anlegen,neue notiz,notiz schreiben,notiz erstellen,schreib auf,notier,aufschreiben</string>
+    <string name="note_create_training">Notier dir, dass Oma keine Nüsse verträgt|Neue Notiz|Schreib auf: Milch, Eier und Backpapier|Ich muss mal schnell was aufschreiben|Halt bitte fest, dass das WLAN-Passwort bei Tante Gerda am Router klebt|Kannst du dir was für mich merken?|Idee fürs Geburtstagsgeschenk für Lena, ein Töpferkurs|Mir ist grad was eingefallen, das darf nicht verloren gehen|Leg einen Zettel an mit der Schuhgröße von Max, 34|Notiz: Parkplatz Ebene 3, Reihe C|Hast du mal was zu schreiben für mich?|Pack Olivenöl und Klopapier auf einen Einkaufszettel|Der Handwerker heißt Brandt und will 80 Euro die Stunde, schreib das mit|Würdest du einen Gedanken von mir festhalten?</string>
     <string name="note_create_intro">Gern, ich lege eine Notiz an.</string>
     <string name="note_create_ask_text">Was soll in der Notiz stehen?</string>
     <string name="note_create_label_text">Text</string>
@@ -40,10 +43,12 @@
 
     <string name="reminders_desc">Zeigt deine Erinnerungen.</string>
     <string name="reminders_keys">erinnerungen,erinnerung,wecker,termine</string>
+    <string name="reminders_training">Welche Erinnerungen stehen an?|Zeig meine Erinnerungen|Erinnerungen|Woran wolltest du mich heute noch erinnern?|Hab ich für Freitag schon eine Erinnerung drin?|Bitte die Erinnerungsliste aufmachen|Ich will nachsehen, ob der Zahnarzt schon als Erinnerung drinsteht|Was kommt diese Woche noch an Erinnerungen|Lass mich mal gucken, wann du dich das nächste Mal meldest|Steht der Müll noch bei den Erinnerungen?|Übersicht über alles, woran ich erinnert werde|Geh mal zu den Erinnerungen rüber|Eine Erinnerung nachschauen, ich weiß die Uhrzeit nicht mehr|Darf ich mal sehen, welche Erinnerungen sich wiederholen?</string>
     <string name="reminder_create_title">Erinnerung anlegen</string>
     <string name="reminder_create_desc">Legt eine Erinnerung an – ich frage nach Tag, Uhrzeit und Text.</string>
     <string name="reminder_create_example">Erinnere mich morgen um 9</string>
     <string name="reminder_create_keys">erinnere mich,erinnerung anlegen,neue erinnerung,erinnerung erstellen,erinner mich,denk dran</string>
+    <string name="reminder_create_training">Erinnere mich morgen um acht an die Tabletten|Jeden Montag um 19 Uhr Mülltonne rausstellen, sag mir dann Bescheid|Neue Erinnerung|Kannst du mich an etwas erinnern?|Sonst vergesse ich das wieder, gib mir rechtzeitig Bescheid|In zwei Stunden Wäsche aufhängen, nicht vergessen lassen|Am 3. Mai hat Papa Geburtstag, weck mich da mit einem Hinweis um neun|Freitag 14:30 Friseur, bitte vorher melden|Stups mich heute Abend an, dass ich Sabine zurückrufe|Ich brauche täglich um 7 einen Hinweis zum Blumengießen|Wärst du so lieb und meldest dich Donnerstagmittag wegen der Miete?|Ich hab ein Gedächtnis wie ein Sieb, mach mir eine Erinnerung|Übermorgen früh Brötchen holen, erinner mich dran|Denk für mich dran, dass am Samstag um zehn das Paket abgeholt werden muss</string>
     <string name="reminder_create_intro">Gern, ich lege eine Erinnerung an.</string>
     <string name="reminder_ask_date">An welchem Tag?</string>
     <string name="reminder_ask_time">Um wie viel Uhr?</string>
@@ -58,10 +63,12 @@
     <string name="reminder_clear_title">Erinnerungen löschen</string>
     <string name="reminder_clear_desc">Löscht alle Erinnerungen.</string>
     <string name="reminder_clear_keys">erinnerungen loeschen,alle erinnerungen loeschen,erinnerungen entfernen</string>
+    <string name="reminder_clear_training">Lösch alle Erinnerungen|Alle Erinnerungen weg|Ich will an gar nichts mehr erinnert werden|Kannst du die ganzen Erinnerungen bitte entfernen?|Räum die Erinnerungsliste komplett leer|Das nervt nur noch, schmeiß sämtliche Erinnerungen raus|Erinnerungen löschen|Wie werd ich alle Erinnerungen auf einmal los?|Ab morgen hab ich Urlaub, da soll keine einzige Erinnerung mehr kommen, tilg sie alle|Tabula rasa bei den Erinnerungen|Die sind alle längst erledigt, die Erinnerungen können weg|Nimm jede Erinnerung raus, auch die wiederkehrenden|Ich fang bei den Erinnerungen von vorne an, mach reinen Tisch|Vergiss einfach alles, woran du mich erinnern solltest</string>
     <string name="reminder_clear_done">Alle Erinnerungen sind gelöscht.</string>
 
     <string name="settings_desc">Öffnet die Einstellungen der App.</string>
     <string name="settings_keys">einstellungen,optionen,konfiguration,einstellung</string>
+    <string name="settings_training">Öffne die Einstellungen|Schrift größer|Einstellungen|Wo kann ich die Sprache umstellen?|Das ist mir viel zu hell, gibt es einen dunklen Modus?|Ich möchte den Benachrichtigungston ändern|Geh mal in die Optionen|Kann man die App irgendwie anpassen?|Bring mich bitte dahin, wo man alles konfigurieren kann|Andere Farben wären schön|Vibration ausschalten|Ich kann das kaum lesen, die Buchstaben sind winzig|Unter welchem Menüpunkt ändere ich die Berechtigungen fürs Mikrofon?|Will was an der App verstellen</string>
 
     <string name="job_unknown">Das kann ich in dieser App nicht.</string>
 </resources>
