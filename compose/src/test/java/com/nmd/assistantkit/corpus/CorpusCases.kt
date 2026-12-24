@@ -309,7 +309,12 @@ internal object CorpusCases {
         "Ok Google äh nein ich meine öffne die Einstellungen" to SETTINGS,
         "Du sag mal was hab ich denn heute so für Termine" to APPOINTMENT_NEXT,
         "Ich bräuchte da mal eine Erinnerung für übermorgen" to REMINDER_CREATE,
-        "Könnte man vielleicht die Kontakte aufrufen" to CONTACTS
+        "Könnte man vielleicht die Kontakte aufrufen" to CONTACTS,
+        // The way a recogniser writes: no comma before the order or the "nein".
+        "Ich sitze gleich im Theater mach bitte das Handy leise" to SILENT_MODE,
+        "Die Kleine schläft endlich mach das Handy leise" to SILENT_MODE,
+        "Setz Äpfel nein Birnen auf die Einkaufsliste" to SHOPPING_ADD,
+        "Zeig mir lieber die Notizen" to NOTES
     )
 
     private val deTypo = listOf(
@@ -571,7 +576,9 @@ internal object CorpusCases {
         "We don't have any rice left" to SHOPPING_ADD,
         "Ask Susan if she is coming on Friday" to MESSAGE_SEND,
         "Wake me at six, actually make that seven" to ALARM_CREATE,
-        "I'm in the cinema, put the phone on silent" to SILENT_MODE
+        "I'm in the cinema, put the phone on silent" to SILENT_MODE,
+        "I'm at the movies put the phone on silent" to SILENT_MODE,
+        "The baby is asleep put the phone on silent" to SILENT_MODE
     )
 
     private val enNoise = listOf(

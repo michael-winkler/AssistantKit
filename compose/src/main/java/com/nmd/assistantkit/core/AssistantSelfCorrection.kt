@@ -72,11 +72,22 @@ internal object AssistantSelfCorrection {
                 val behind = behindMarker(at)
                 if (behind == at || behind > words.lastIndex) continue
                 // One "nein" alone corrects behind a pause, or a value by one of its kind.
-                val isPlain = behind - at > 1 || words[at].plain !in bare || words[at - 1].isPaused || words[behind - 1].isPaused
+                val isPlain = behind - at > 1 || isBetweenThings(at) || words[at].plain !in bare || words[at - 1].isPaused || words[behind - 1].isPaused
                 (values(at, behind) ?: if (isPlain) thing(at, behind) else null)?.let { return Sentence(it, index, today) }
             }
             return null
         }
+
+        /**
+         * "Äpfel nein Birnen", the way a recogniser writes it: a "nein" between two things takes the
+         * first one back. The English "no" says "without" there, except between two names; "nie" and
+         * "ne" always do.
+         */
+        private fun isBetweenThings(at: Int): Boolean = when (words[at].plain) {
+            "nein", "nee" -> true
+            "no" -> words[at - 1].isNamed && words[at + 1].isNamed
+            else -> false
+        } && isThing(words[at - 1]) && isThing(words[at + 1])
 
         /** The sentence with the value behind the "äh" at [at] in place of the one right before it. */
         fun replaced(at: Int): List<Word>? = values(at, at + 1, isBeside = true)

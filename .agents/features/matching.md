@@ -103,13 +103,13 @@
    - `AssistantContents.beforeTold`: "Tell Mike I'm running ten minutes late" is "Tell Mike", and no
      timer. Somebody else told is always a message ("Gib Lena Bescheid"), oneself a reminder.
    - `AssistantRequests.orderBehindReason`: "Ich bin gleich im Kino, mach das Handy leise" is the order
-     at its end.
+     at its end - without the comma as well, which a recogniser leaves out.
 
 ## Taken back in the same breath
 - `AssistantSelfCorrection.settled` runs before anything else reads the sentence: "Dienstag, nein,
   Mittwoch" is Wednesday, "Milch, ich meine Hafermilch" oat milk, an "äh" is gone. Only a value by one
-  of its kind or the thing just named; a "nein" that finds neither stays. The host's flow gets the
-  settled sentence.
+  of its kind or the thing just named; a "nein" that finds neither stays. "Äpfel nein Birnen" needs no
+  comma. The host's flow gets the settled sentence.
 
 ## Dates and times
 - `AssistantNumbers` reads one to ninety-nine in words, in the four languages; lengths

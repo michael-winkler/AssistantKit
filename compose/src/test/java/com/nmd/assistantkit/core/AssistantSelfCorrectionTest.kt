@@ -64,4 +64,11 @@ class AssistantSelfCorrectionTest {
         check("de", "Ähm, zeig mir, äh, die Notizen" to "zeig mir, die Notizen")
         check("en", "Um, show me my, uh, notes" to "show me my, notes")
     }
+
+    /** A recogniser writes no commas. */
+    @Test
+    fun aNoBetweenTwoThingsNeedsNoComma() {
+        check("de", "Setz Äpfel nein Birnen auf die Liste" to "Setz Birnen auf die Liste")
+        check("en", "Call Susan no Mark" to "Call Mark", "I have no notes" to "I have no notes")
+    }
 }

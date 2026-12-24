@@ -111,4 +111,14 @@ class AssistantRequestsTest {
         assertNull(order("Ich hab am Freitag Friseur, trag das ein", isWhole = true))
         listOf("Bitte, mach das Licht aus", "Ich will Kaffee, Tee", "Kalender", ",").forEach { assertNull(it, order(it)) }
     }
+
+    @Test
+    fun theOrderBehindAReasonNeedsNoComma() {
+        fun order(said: String, language: String = "de") = AssistantRequests.orderBehindReason(said, CorpusCatalog.index(language), today)
+        assertEquals("mach das Handy leise", order("Ich sitze im Konzert mach das Handy leise"))
+        assertEquals("tell Mark", order("I'm on the train tell Mark", "en"))
+        // Somebody does it there, and nobody is told to.
+        listOf("Ich hoffe dass ich mach was du sagst", "Mach das Licht aus").forEach { assertNull(it, order(it)) }
+        assertNull(order("I want to call Mark", "en"))
+    }
 }

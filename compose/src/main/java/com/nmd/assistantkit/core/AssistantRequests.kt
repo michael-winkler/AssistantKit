@@ -77,7 +77,8 @@ internal object AssistantRequests {
         isWhole: Boolean = false,
         isAnyReason: Boolean = false
     ): String? {
-        val pieces = pieces(sentence, index.language).takeIf { it.size == 2 && it[1].isBesides } ?: return null
+        val pieces = pieces(sentence, index.language).let { said -> if (said.size == 1) pieces(paused(sentence, index), index.language) else said }
+            .takeIf { it.size == 2 && it[1].isBesides } ?: return null
         val (reason, order) = pieces.map { AssistantEngine.tokenize(it.text).filterNot { word -> word in BREATHS } }
         val isReason = isAnyReason && reason.size > 1 && reason.none { AssistantEngine.isVerb(it, index) || it in ORDERING } ||
             reason.firstOrNull() in SPEAKERS && reason.getOrNull(1) !in WANTING ||
@@ -91,6 +92,32 @@ internal object AssistantRequests {
             })
         }
     }
+
+    /**
+     * [sentence] with the comma a recogniser leaves out: "Ich bin gleich im Kino mach das Handy leise".
+     * An order in the middle of a sentence that began with something else is one of its own - unless
+     * somebody does it there: "dass ich mach", "I want to call Lena".
+     */
+    private fun paused(sentence: String, index: AssistantIndex): String {
+        val words = WORD.findAll(sentence.trim()).map { it.value }.toList()
+        val plain = words.map { AssistantEngine.normalize(it).trim() }
+        fun orders(at: Int) = plain[at].let { it in ORDERING || AssistantContents.isSaidToSomebody(it) || AssistantEngine.isVerb(it, index) } &&
+            INFINITIVE[index.language]?.containsMatchIn(plain[at]) != true
+        if (words.size < SHORTEST_REASON + 2 || orders(0) || plain[0] in ASKING) return sentence
+        val at = (SHORTEST_REASON until words.lastIndex).firstOrNull { orders(it) && plain[it - 1] !in DOING && !orders(it - 1) } ?: return sentence
+        val from = if (plain[at - 1] in BREATHS) at - 1 else at
+        return words.take(from).joinToString(" ") + ", " + words.drop(from).joinToString(" ")
+    }
+
+    /** How many words say why, at least: "Tobias antwortet nicht". */
+    private const val SHORTEST_REASON = 3
+
+    /** Who does what stands behind them, and what leads to it: that is no order. */
+    private val DOING = setOf(
+        "ich", "du", "er", "sie", "es", "wir", "ihr", "man", "i", "you", "he", "she", "it", "we", "they", "to", "zu", "will", "would", "can", "could", "should",
+        "must", "ll", "d", "dont", "t", "not", "the", "a", "an", "my", "der", "die", "das", "den", "dem", "ein", "eine", "einen", "mein", "meine", "meinen",
+        "and", "und", "i", "a", "nie", "ne", "ja", "ty", "on", "ona"
+    )
 
     /** The pieces of [sentence] in the order said; one where nothing is chained. */
     fun pieces(sentence: String, language: String): List<Piece> {
