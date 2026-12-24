@@ -51,17 +51,17 @@ object AssistantDiagnostics {
     /** One reading, in a line - the shape the result is, and what it landed on. */
     private fun describe(result: AssistantUnderstanding): String = when (result) {
         is AssistantUnderstanding.Act ->
-            result::class.simpleName + " " + result.skill.id + " @ " + result.confidence
+            "Act " + result.skill.id + " @ " + result.confidence
 
         is AssistantUnderstanding.Explain ->
-            result::class.simpleName + " " + result.entry.id
+            "Explain " + result.entry.id
 
         is AssistantUnderstanding.NeedsClarification ->
-            result::class.simpleName + " " + result.doubt.name + " " +
+            "NeedsClarification " + result.doubt.name + " " +
                     result.candidates.joinToString(SEPARATOR) { it.id }
 
         is AssistantUnderstanding.Unclear ->
-            result::class.simpleName + " " + result.suggestions.joinToString(SEPARATOR) { it.id }
+            "Unclear " + result.suggestions.joinToString(SEPARATOR) { it.id }
     }
 
     private fun StringBuilder.line(label: String, value: String) {

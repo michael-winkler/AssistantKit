@@ -18,7 +18,7 @@ class AssistantR8Test {
 
     private val byName = Regex(
         """Class\.forName|\.getDeclared(Constructor|Field|Method)s?\(|\.get(Method|Field|Constructor)s?\(""" +
-            """|ServiceLoader|\.newInstance\(|::class\.qualifiedName|::class\.java\.name\b|javaClass\.name\b""" +
+            """|ServiceLoader|\.newInstance\(|::class\.qualifiedName|::class\.java\.name\b|javaClass\.name\b|\bsimpleName\b""" +
             """|\bgetIdentifier\(|kotlin\.reflect\.full|@Serializable\b|Gson\b|Moshi\b"""
     )
 

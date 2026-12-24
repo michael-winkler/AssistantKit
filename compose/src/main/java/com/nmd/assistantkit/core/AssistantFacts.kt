@@ -41,7 +41,14 @@ internal object AssistantFacts {
     /** What [query] asks a telephone for - or `null` where it asks for anything else, or [index] has it itself. */
     fun of(query: String, index: AssistantIndex, today: LocalDate): Fact? {
         val fact = of(query, index.language, today) ?: return null
-        val own = OWN.getValue(fact::class.java.simpleName)
+        // Never by the name of its class: R8 renames that in the app somebody installs, and in no test.
+        val own = when (fact) {
+            is Fact.Time -> CLOCK
+            is Fact.Day -> CALENDAR
+            is Fact.Until -> COUNTDOWN
+            is Fact.Week -> WEEKS
+            is Fact.Sum -> CALCULATOR
+        }
         return fact.takeIf { index.skills.none { entry -> entry.keywords.any { it in own } } }
     }
 
@@ -302,13 +309,15 @@ internal object AssistantFacts {
     )
 
     /** What a catalogue calls it that answers this itself - see [of]. */
-    private val OWN = mapOf(
-        "Time" to setOf("uhrzeit", "wie spaet", "wie spaet ist es", "what time is it", "current time", "clock", "godzina", "ktora godzina", "kolik je hodin", "hodiny"),
-        "Day" to setOf("datum", "welcher tag", "welcher tag ist heute", "date", "todays date", "what day is it", "data", "dzisiejsza data", "dnesni datum"),
-        "Until" to setOf("tage bis", "days until", "dni do"),
-        "Week" to setOf("kalenderwoche", "kw", "calendar week", "numer tygodnia", "cislo tydne"),
-        "Sum" to setOf("rechner", "taschenrechner", "rechnen", "calculator", "kalkulator", "kalkulacka")
+    private val CLOCK = setOf(
+        "uhrzeit", "wie spaet", "wie spaet ist es", "what time is it", "current time", "clock", "godzina", "ktora godzina", "kolik je hodin", "hodiny"
     )
+    private val CALENDAR = setOf(
+        "datum", "welcher tag", "welcher tag ist heute", "date", "todays date", "what day is it", "data", "dzisiejsza data", "dnesni datum"
+    )
+    private val COUNTDOWN = setOf("tage bis", "days until", "dni do")
+    private val WEEKS = setOf("kalenderwoche", "kw", "calendar week", "numer tygodnia", "cislo tydne")
+    private val CALCULATOR = setOf("rechner", "taschenrechner", "rechnen", "calculator", "kalkulator", "kalkulacka")
 
     private val IN = setOf("in", "w", "we", "v", "ve")
 
