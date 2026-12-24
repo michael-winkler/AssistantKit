@@ -233,6 +233,30 @@ data class AssistantIndex(
         }.toSet()
     }
 
+    /** What the app wrote down for each skill, word for word, and whose it is - nobody's, where two have the same. */
+    private val written: Map<String, AssistantSkill?> by lazy {
+        val all = HashMap<String, AssistantSkill?>()
+        skills.forEach { entry ->
+            // Not the keywords put together from subjects and verbs: "change the configuration" is our wording.
+            (entry.trainingPhrases + entry.title + listOfNotNull(entry.example)).forEach { text ->
+                val words = wordsOf(text)
+                all[words] = entry.skill.takeIf { words !in all || all[words]?.id == it.id }
+            }
+        }
+        all
+    }
+
+    /**
+     * The skill the app itself wrote [said] down for: as its title, a keyword, its example or a sentence it was taught.
+     *
+     * An example is there to be tapped, and a sentence is taught because it was not understood. Both have to do
+     * what they say, whatever speaks for something else. With another number in it, it is the same sentence. `null`
+     * where nobody wrote it down, and where two skills did.
+     */
+    internal fun writtenFor(said: String): AssistantSkill? = written[wordsOf(said)]
+
+    private fun wordsOf(text: String): String = AssistantEngine.tokenize(text).joinToString(" ").replace(NUMBER, "0")
+
     /** What the screens are called, and which of them a sentence names. */
     internal val parts: AssistantSubjects by lazy {
         AssistantSubjects(skills, (stopWords + commandWords).flatMap(AssistantEngine::tokenize).toSet(), language)
@@ -253,6 +277,7 @@ data class AssistantIndex(
         scopeModel
         outsideMeanings
         subjects
+        written
         viewed
         parts
         told
@@ -265,6 +290,8 @@ data class AssistantIndex(
         get() = skills.isNotEmpty()
 
     private companion object {
+
+        val NUMBER = Regex("""\d+""")
 
         /** The share of an action's sentences that have to want the same - see [aims]. */
         const val MOST_OF_THEM = 0.8f
@@ -1759,10 +1786,13 @@ object AssistantEngine {
         var counted = AssistantCount()
         val query = AssistantSelfCorrection.settled(query, index, today)
 
-        val read = several(query, index, today, isOffered, lessons) { counted += it }
+        // What this person showed the same words to mean goes before what the app wrote.
+        val written = if (lessons.same(query, today) == null) index.writtenFor(query)?.takeIf { skill -> offered(index, isOffered).any { it.skill.id == skill.id } } else null
+        val read = written?.let { skill -> asWritten(skill, read(query, index, today, isOffered) { counted = it }) }
+            ?: several(query, index, today, isOffered, lessons) { counted += it }
             ?: one(query, index, today, isOffered, lessons) { counted = it }
         fun again(said: String) = one(said, index, today, isOffered, lessons) { more -> counted += more }
-        val result = plainly(read, query, index, today, ::again).let { plain ->
+        val result = if (written != null) read else plainly(read, query, index, today, ::again).let { plain ->
             // "Neue notz Wlan geht nicht": the slip hides what the rest of it is about.
             if (plain is AssistantUnderstanding.Act || plain is AssistantUnderstanding.Explain) plain
             else index.parts.spelled(query)?.takeIf { said -> AssistantAims.of(said, index.language).let { it == AssistantAim.MAKE || it == AssistantAim.TAKE } }
@@ -1801,6 +1831,13 @@ object AssistantEngine {
                 }
             )
         )
+    }
+
+    /** What the app itself wrote down for [skill] is that and nothing else; what the rules [read] in it is offered beside it. */
+    private fun asWritten(skill: AssistantSkill, read: AssistantUnderstanding): AssistantUnderstanding.Act {
+        val found = read as? AssistantUnderstanding.Act
+        return if (found?.skill?.id == skill.id) found.copy(confidence = 1f)
+        else AssistantUnderstanding.Act(skill, alternatives = listOfNotNull(found?.skill), scores = found?.scores.orEmpty())
     }
 
     /** Reads [query] as one request, whatever stands in it. */

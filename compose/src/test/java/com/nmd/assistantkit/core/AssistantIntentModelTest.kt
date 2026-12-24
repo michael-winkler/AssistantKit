@@ -99,9 +99,10 @@ class AssistantIntentModelTest {
         assertFalse(changed.intentModel.predict("freie tage erholung").any { it.skill == request })
     }
 
+    /** In other words than the app's own: those are taken as they stand (see [AssistantWrittenTest]). */
     @Test
     fun `learned matches ask and never act`() {
-        val result = AssistantEngine.understand("freie tage erholung", index)
+        val result = AssistantEngine.understand("erholung freie tage", index)
         assertTrue(result is AssistantUnderstanding.NeedsClarification)
         result as AssistantUnderstanding.NeedsClarification
         assertEquals(request, result.candidates.first())
@@ -110,7 +111,7 @@ class AssistantIntentModelTest {
 
     @Test
     fun `questions and dates retain the learned subject`() {
-        listOf("freie tage erholung?", "freie tage erholung morgen").forEach { query ->
+        listOf("erholung freie tage?", "freie tage erholung morgen").forEach { query ->
             val result = AssistantEngine.understand(query, index)
             assertTrue(query, result is AssistantUnderstanding.NeedsClarification)
             assertEquals(request, (result as AssistantUnderstanding.NeedsClarification).candidates.first())

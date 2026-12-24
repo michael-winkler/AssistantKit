@@ -119,7 +119,7 @@ class AssistantConversationTest {
 
     @Test
     fun aGuessThatWasRightIsNotAskedAboutAgain() = runBlocking {
-        val guessed = "Informiere Tom, dass ich später komme"
+        val guessed = "Lass Tom bitte wissen, dass es bei mir später wird"
         say(guessed)
         assertEquals(R.string.assistant_confirm_run, last().resource)
         say("ja")

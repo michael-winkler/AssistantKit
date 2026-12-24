@@ -101,6 +101,6 @@ class AssistantLessonsTest {
         const val ASKED = "Morgen Rasen mähen eintragen"
 
         /** Understood, but not surely. */
-        const val GUESSED = "Informiere Tom, dass ich später komme"
+        const val GUESSED = "Lass Tom bitte wissen, dass es bei mir später wird"
     }
 }

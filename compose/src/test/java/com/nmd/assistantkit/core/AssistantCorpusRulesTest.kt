@@ -264,10 +264,14 @@ class AssistantCorpusRulesTest {
         }
     }
 
-    /** What the networks alone find is asked about before anything is written. */
+    /**
+     * What the networks alone find is asked about before anything is written.
+     *
+     * With a word in front, because the app's own sentence is no finding: it says itself what it is for.
+     */
     @Test
     fun aWritingReadingTheRulesDidNotFindIsNeverSure() {
-        val sentences = CorpusTraining.all("de").values.flatten().map { it.text }.filterIndexed { at, _ -> at % 400 == 0 }
+        val sentences = CorpusTraining.all("de").values.flatten().map { "Du, ${it.text}" }.filterIndexed { at, _ -> at % 400 == 0 }
         assertTrue(sentences.size > 15)
         sentences.forEach { sentence ->
             val ruled = AssistantEngine.openContextOf(sentence, german, today)?.ruled ?: return@forEach
