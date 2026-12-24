@@ -269,6 +269,57 @@ class AssistantConversationTest {
         assertEquals(1, host.done.size)
     }
 
+    /** A request that holds its thread cannot be interrupted - and nobody has to wait for it. */
+    @Test
+    fun evenWhatHoldsItsThreadIsStopped() = runBlocking {
+        host.blocks = TIMEOUT / 4
+        val began = System.nanoTime()
+        withContext(main) {
+            viewModel.onInputChange("Wie viele Notizen habe ich")
+            viewModel.onSend()
+        }
+        withTimeout(TIMEOUT) { while (!state().canStop) delay(STEP) }
+        withContext(main) { viewModel.onStop() }
+        settle { last().resource == R.string.assistant_stopped }
+        assertTrue("waited for it", (System.nanoTime() - began) / 1_000_000 < TIMEOUT / 4)
+        host.blocks = 0L
+    }
+
+    /** What was looked up in the middle of an operation is given up, and nothing else. */
+    @Test
+    fun stoppingInTheMiddleKeepsWhatWaits() = runBlocking {
+        say("Erinnere mich an die Wäsche und zeig mir die Kontakte")
+        host.takes = TIMEOUT
+        withContext(main) {
+            viewModel.onInputChange("Wie viele Notizen habe ich")
+            viewModel.onSend()
+        }
+        withTimeout(TIMEOUT) { while (!state().canStop) delay(STEP) }
+        withContext(main) { viewModel.onStop() }
+        settle { last().resource == R.string.assistant_confirm_question }
+        host.takes = 0L
+        say("ja")
+        assertEquals("Erinnere mich an die Wäsche", host.done.single().second)
+        assertTrue("the contacts were forgotten", last().opens(CorpusCatalog.CONTACTS))
+    }
+
+    /** A new conversation does not wait for the answer of the old one. */
+    @Test
+    fun aNewConversationIsFreeAtOnce() = runBlocking {
+        host.takes = TIMEOUT
+        withContext(main) {
+            viewModel.onInputChange("Wie viele Notizen habe ich")
+            viewModel.onSend()
+        }
+        withTimeout(TIMEOUT) { while (!state().canStop) delay(STEP) }
+        withContext(main) { viewModel.onRestartClick() }
+        settle { state().isInputEnabled && !state().canStop }
+        assertTrue("answered into the new one", messages().isEmpty())
+        host.takes = 0L
+        say("Wie viele Notizen habe ich")
+        assertEquals(1, host.done.size)
+    }
+
     /** Somebody presses back while the app is still writing it down. */
     @Test
     fun whatIsBeingSentIsNotCalledOff() = runBlocking {
@@ -352,6 +403,7 @@ class AssistantConversationTest {
 
         /** How long looking something up takes, sending something, and what is done before the summary. */
         var takes = 0L
+        var blocks = 0L
         var sends = 0L
         var checks = 0L
 
@@ -372,6 +424,7 @@ class AssistantConversationTest {
 
         override suspend fun runJob(job: String, query: String): AssistantJobResult {
             delay(takes)
+            if (blocks > 0L) withContext(Dispatchers.IO) { Thread.sleep(blocks) }
             done += job to query
             return AssistantJobResult(success = true, text = UiText.DynamicString(job))
         }

@@ -55,6 +55,7 @@ import com.nmd.assistantkit.ui.models.AssistantUiState
 import com.nmd.assistantkit.ui.models.AssistantVoiceStatus
 import java.time.LocalTime
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -70,8 +71,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.random.Random
@@ -182,7 +183,7 @@ class AssistantViewModel : ViewModel() {
     private var heardBefore: AssistantHeard? = null
 
     /** What only looks something up and may be called off - see [onStop]. */
-    private var looking: Job? = null
+    private var looking: CompletableDeferred<Unit>? = null
 
     /** The search for what may be meant by what is typed so far - see [onInputChange]. */
     private var completing: Job? = null
@@ -1739,12 +1740,13 @@ class AssistantViewModel : ViewModel() {
                 )
                 val result = if (skill.writes) Assistant.host().runJob(job, spokenText)
                 else stoppable { Assistant.host().runJob(job, spokenText) }
-                stopThinking()
+                // Another one may be at work by now, begun when this one was called off.
+                if (looking == null) stopThinking()
                 if (result == null) {
-                    waiting.clear()
-                    if (before == resets) post(
-                        AssistantMessage(nextId++, AssistantRole.BOT, UiText.StringResource(R.string.assistant_stopped))
-                    )
+                    if (before != resets) return
+                    // Asked in the middle of an operation, only this answer is given up, and not what waits behind it.
+                    if (flow == null) waiting.clear()
+                    post(AssistantMessage(nextId++, AssistantRole.BOT, UiText.StringResource(R.string.assistant_stopped)))
                     return
                 }
                 // An answer that was only looked up belongs to the conversation that asked. What was
@@ -1863,25 +1865,32 @@ class AssistantViewModel : ViewModel() {
     /**
      * Does [work] as long as nobody calls it off, and `null` where somebody did (see [onStop]). Only for
      * what looks something up: what writes is not left half done.
+     *
+     * A request that holds its thread ends when the network lets it, up to half a minute later. So the work
+     * is told to stop and nobody waits for it; what it still brings is not listened to.
      */
-    private suspend fun <T> stoppable(work: suspend () -> T): T? = coroutineScope {
-        val running = async { work() }
-        looking = running
+    private suspend fun <T> stoppable(work: suspend () -> T): T? {
+        val running = viewModelScope.async { work() }
+        val stop = CompletableDeferred<Unit>()
+        looking = stop
         _state.update { it.copy(canStop = true) }
-        try {
-            running.await()
-        } catch (stopped: CancellationException) {
-            // The screen itself is gone, or only this one thing was called off.
-            if (running.isCancelled && isActive) null else throw stopped
+        return try {
+            select {
+                running.onAwait { it }
+                stop.onAwait { null }
+            }
         } finally {
-            looking = null
-            _state.update { it.copy(canStop = false) }
+            running.cancel()
+            if (looking === stop) {
+                looking = null
+                _state.update { it.copy(canStop = false) }
+            }
         }
     }
 
     /** Calls off what is running - see [AssistantUiState.canStop]. */
     fun onStop() {
-        looking?.cancel()
+        looking?.complete(Unit)
     }
 
     /**
@@ -2848,6 +2857,8 @@ class AssistantViewModel : ViewModel() {
         values.clear()
         answered.clear()
         replaced.clear()
+        // Nobody waits for the answer any more. Last, as it may go on at once with what stands here.
+        looking?.complete(Unit)
     }
 
     private companion object {

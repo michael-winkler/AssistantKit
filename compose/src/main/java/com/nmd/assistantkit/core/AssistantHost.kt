@@ -126,6 +126,10 @@ interface AssistantHost {
      * dispatcher of its own (`withContext(Dispatchers.IO)`); the assistant shows that it is
      * working until the result is there.
      *
+     * What only looks something up may be called off meanwhile. The call is cancelled then and its
+     * result no longer wanted; whatever holds its thread may run out by itself, nobody waits for it.
+     * What writes ([AssistantSkill.writes]) is never cut short.
+     *
      * @param job The id from [AssistantSkill.job].
      * @param query What the user said, unchanged - a job may read a period or a date out of it.
      */
