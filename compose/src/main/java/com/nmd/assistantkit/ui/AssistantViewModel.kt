@@ -782,7 +782,8 @@ class AssistantViewModel : ViewModel() {
         val action = chip.action
         val open = step
         if (action is AssistantChipAction.Answer) {
-            if (open == null) return
+            // Only what the open question offers: a day is no answer to "which list?".
+            if (open == null || open.options.none { it.value == action.value }) return
             addUser(action.label)
             applyAnswer(open, action.value)
         } else {
@@ -791,12 +792,24 @@ class AssistantViewModel : ViewModel() {
     }
 
     private fun clearInput() {
+        dropCompletions()
+        _state.update { it.copy(input = "") }
+    }
+
+    /**
+     * Takes away what is offered for the text in the field, and lets nothing more come in for it. It was
+     * worked out for one question, and would answer the next one with a value of the last.
+     */
+    private fun dropCompletions() {
         completing?.cancel()
-        _state.update { it.copy(input = "", completions = emptyList()) }
+        _state.update { it.copy(completions = emptyList()) }
     }
 
     /** Puts a sentence said before back into the field, to be changed. */
-    fun onMessageEdit(text: String) = _state.update { it.copy(input = text, inputFocus = it.inputFocus + 1) }
+    fun onMessageEdit(text: String) {
+        dropCompletions()
+        _state.update { it.copy(input = text, inputFocus = it.inputFocus + 1) }
+    }
 
     /** Sends a sentence said before once more. */
     fun onMessageSendAgain(text: String) = handle(text)
@@ -2037,6 +2050,7 @@ class AssistantViewModel : ViewModel() {
     /** Asks a question of the running operation. */
     private fun ask(next: AssistantStep) {
         step = next
+        dropCompletions()
         // A question is standing: the input row answers it instead of starting something new.
         _state.update { it.copy(isAnswering = true) }
 
@@ -2234,6 +2248,7 @@ class AssistantViewModel : ViewModel() {
     /** Fetches the information and puts the summary up. */
     private fun askConfirmation() {
         val running = flow ?: return
+        dropCompletions()
 
         viewModelScope.launch {
             think(UiText.StringResource(R.string.assistant_checking))
@@ -2850,6 +2865,7 @@ class AssistantViewModel : ViewModel() {
         heard = null
         heardBefore = null
         selectedResult = null
+        dropCompletions()
         _state.update { it.copy(topic = null, isAnswering = false) }
         flow = null
         step = null

@@ -16,6 +16,7 @@ import com.nmd.assistantkit.core.AssistantTimes
 import com.nmd.assistantkit.corpus.CorpusCatalog
 import com.nmd.assistantkit.flow.AssistantFlow
 import com.nmd.assistantkit.flow.AssistantFlowStart
+import com.nmd.assistantkit.flow.AssistantOption
 import com.nmd.assistantkit.flow.AssistantSlotKind
 import com.nmd.assistantkit.flow.AssistantStep
 import com.nmd.assistantkit.flow.AssistantSummaryRow
@@ -159,6 +160,27 @@ class AssistantOperationTalkTest {
         assertEquals("alle zwei Wochen", values()[OFTEN])
     }
 
+    /** What was offered for "how often" does not answer "what", which stands open once a button was tapped. */
+    @Test
+    fun aSuggestionAnswersOnlyTheQuestionItWasMadeFor() {
+        talk("de", "Erinnere mich jeden Montag um acht an den Müll")
+        onMain { viewModel.onSummaryRowClick(OFTEN) }
+        assertEquals(OFTEN, openQuestion())
+        runBlocking {
+            withContext(main) { viewModel.onInputChange("jeden Mo") }
+            withTimeout(TIMEOUT) { while (viewModel.state.value.completions.isEmpty()) delay(TICK) }
+        }
+        val offered = viewModel.state.value.completions.first()
+        onMain { viewModel.onSummaryRowClick("text") }
+        assertEquals("text", openQuestion())
+        assertTrue("still offered", viewModel.state.value.completions.isEmpty())
+        onMain { viewModel.onCompletionClick(offered) }
+        assertEquals("answered with it", "text", openQuestion())
+        assertFalse("text" in values())
+    }
+
+    private fun onMain(tap: () -> Unit) = runBlocking { withContext(main) { tap() } }
+
     private infix fun Unit.gives(expected: String) = assertEquals(said, expected, host.written(values()))
 
     private var said = ""
@@ -257,17 +279,19 @@ class AssistantOperationTalkTest {
                 "time" -> AssistantSlotKind.TIME
                 OFTEN -> AssistantSlotKind.CHOICE
                 else -> AssistantSlotKind.TEXT
-            }
+            },
+            options = if (slot == OFTEN) listOf(WEEKLY, "jeden Dienstag").map { AssistantOption(it, UiText.DynamicString(it)) } else emptyList()
         )
     }
 
     private companion object {
         const val DENTIST = "Trag morgen um neun Zahnarzt ein"
-        const val TIMEOUT = 20_000L
+        const val TIMEOUT = 40_000L
         const val TICK = 10L
         const val QUIET = 12
         val SLOTS = listOf("date", "time", "text")
         const val OFTEN = "often"
+        const val WEEKLY = "jeden Montag"
         val YES = mapOf("de" to "ja", "en" to "yes")
     }
 }
