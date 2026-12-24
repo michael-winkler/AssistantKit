@@ -211,6 +211,18 @@ class AssistantConversationTest {
         assertEquals(2, host.done.size)
     }
 
+    /** Saying what was meant takes back nothing that is saved. */
+    @Test
+    fun whatIsSavedOffersNoOtherMeaning() = runBlocking {
+        say("Erinnere mich an die Wäsche")
+        assertEquals(CorpusCatalog.REMINDER_CREATE, last().heard?.skillId)
+        val before = messages().size
+        withContext(main) { viewModel.onChipClick(last().summaryConfirm ?: throw AssertionError("no summary")) }
+        settle { messages().size > before }
+        assertEquals("Erinnere mich an die Wäsche", host.done.single().second)
+        assertEquals(null, last().heard)
+    }
+
     /** What a sentence means to the person goes before what everybody means by it. */
     @Test
     fun evenAFactMayBeMeantOtherwise() = runBlocking {

@@ -2430,6 +2430,11 @@ class AssistantViewModel : ViewModel() {
             val isCurrent = before == resets
 
             val skill = catalog.byJob(running.job)
+            // What is saved is not taken back by saying what was meant.
+            if (result.success) {
+                heard = null
+                heardBefore = null
+            }
 
             post(
                 AssistantMessage(
