@@ -178,6 +178,7 @@
     <string name="assistant_stopped">In Ordnung, ich habe aufgehört.</string>
     <string name="assistant_not_meant">Nicht gemeint?</string>
     <string name="assistant_not_meant_question">Was hast du gemeint? Ich merke es mir für das nächste Mal.</string>
+    <string name="assistant_not_meant_question_once">Was hast du gemeint?</string>
     <string name="assistant_learnt_title">Was ich gelernt habe</string>
     <string name="assistant_learnt_menu_hint">Deine Sätze und was sie heißen</string>
     <string name="assistant_learnt_lead">Diese Sätze verstehe ich so, wie du es mir gesagt hast. Sie bleiben auf deinem Gerät.</string>

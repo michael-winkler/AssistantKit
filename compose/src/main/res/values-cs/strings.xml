@@ -181,8 +181,9 @@
     <string name="assistant_action_copy_own">Kopírovat</string>
     <string name="assistant_action_stop">Zastavit</string>
     <string name="assistant_stopped">Dobře, přestal jsem.</string>
-    <string name="assistant_not_meant">Něco jiného?</string>
-    <string name="assistant_not_meant_question">Co to mělo znamenat? Zapamatuju si to na příště.</string>
+    <string name="assistant_not_meant">Není to ono?</string>
+    <string name="assistant_not_meant_question">Co máš na mysli? Zapamatuju si to na příště.</string>
+    <string name="assistant_not_meant_question_once">Co máš na mysli?</string>
     <string name="assistant_learnt_title">Co jsem se naučil</string>
     <string name="assistant_learnt_menu_hint">Tvoje věty a co znamenají</string>
     <string name="assistant_learnt_lead">Těmto větám rozumím podle tvého vysvětlení. Zůstávají v tvém zařízení.</string>
@@ -194,7 +195,7 @@
     <string name="assistant_learnt_forget_all_message">Mám zapomenout všechno, co jsem se od tebe naučil?</string>
     <string name="assistant_learnt_empty_title">Zatím jsem se nic nenaučil</string>
     <string name="assistant_learnt_empty">Řekni mi jednou, co věta znamená, a příště jí porozumím hned.</string>
-    <string name="assistant_learnt_empty_hint">Pod špatnou odpovědí: „Něco jiného?“</string>
+    <string name="assistant_learnt_empty_hint">Pod špatnou odpovědí: „Není to ono?“</string>
     <string name="assistant_history_search">Prohledat rozhovory</string>
     <string name="assistant_history_no_match">K tomu není v historii nic.</string>
     <string name="assistant_help_title">Nápověda</string>

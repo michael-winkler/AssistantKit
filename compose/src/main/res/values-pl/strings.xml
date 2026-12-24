@@ -183,6 +183,7 @@
     <string name="assistant_stopped">W porządku, przerwano.</string>
     <string name="assistant_not_meant">Nie o to chodziło?</string>
     <string name="assistant_not_meant_question">O co ci chodziło? Zapamiętam to na następny raz.</string>
+    <string name="assistant_not_meant_question_once">O co ci chodziło?</string>
     <string name="assistant_learnt_title">Czego się nauczyłem</string>
     <string name="assistant_learnt_menu_hint">Twoje zdania i ich znaczenie</string>
     <string name="assistant_learnt_lead">Te zdania rozumiem tak, jak mi powiedziano. Zostają na twoim urządzeniu.</string>

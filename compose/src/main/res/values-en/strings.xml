@@ -175,6 +175,7 @@
     <string name="assistant_stopped">All right, I have stopped.</string>
     <string name="assistant_not_meant">Not what you meant?</string>
     <string name="assistant_not_meant_question">What did you mean? I will remember it for next time.</string>
+    <string name="assistant_not_meant_question_once">What did you mean?</string>
     <string name="assistant_learnt_title">What I have learnt</string>
     <string name="assistant_learnt_menu_hint">Your sentences and what they mean</string>
     <string name="assistant_learnt_lead">I understand these sentences the way you told me to. They stay on your device.</string>

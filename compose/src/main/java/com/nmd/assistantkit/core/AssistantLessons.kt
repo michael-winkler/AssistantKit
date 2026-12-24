@@ -75,9 +75,7 @@ class AssistantLessons(private val all: List<AssistantLesson> = emptyList()) {
         today: LocalDate = Assistant.today()
     ): AssistantLessons {
         val words = wordsOf(sentence, today)
-        // "Morgen um acht" was for something this time and will be for something else the next.
-        val saysNothing = words.all { it.length < WORD || it in index.stopWords || AssistantTimes.isHour(it) }
-        if (saysNothing || words.size > LONG) return this
+        if (!isWorthKeeping(words, index)) return this
         val before = all.firstOrNull { it.words == words }
         val learnt = AssistantLesson(sentence, skillId, isSure || before?.skillId == skillId, words)
         return AssistantLessons((listOf(learnt) + all.filterNot { it.words == words }).take(LIMIT))
@@ -89,12 +87,6 @@ class AssistantLessons(private val all: List<AssistantLesson> = emptyList()) {
     /** The lessons, newest first. */
     fun toList(): List<AssistantLesson> = all
 
-    /** The words of a sentence without its day and its numbers: "morgen um 8" is what changes. */
-    private fun wordsOf(sentence: String, today: LocalDate): List<String> {
-        val dates = AssistantPeriods.words(sentence, today)
-        return AssistantEngine.tokenize(sentence).filterNot { it in dates || it.any(Char::isDigit) }
-    }
-
     /** What a sentence does, asks or refuses, without what it is about. */
     private fun doing(sentence: String, index: AssistantIndex, today: LocalDate): Set<AssistantSemanticCategory> =
         AssistantSemantics.read(sentence, index, today).categories.filterTo(mutableSetOf()) { it !in THINGS }
@@ -103,6 +95,20 @@ class AssistantLessons(private val all: List<AssistantLesson> = emptyList()) {
 
         /** Nothing learnt yet. */
         val NONE = AssistantLessons()
+
+        /** Whether what [sentence] was for can be learnt - see [with]. */
+        internal fun isWorthKeeping(sentence: String, index: AssistantIndex, today: LocalDate = Assistant.today()): Boolean =
+            isWorthKeeping(wordsOf(sentence, today), index)
+
+        /** "Morgen um acht" was for something this time and will be for something else the next. */
+        private fun isWorthKeeping(words: List<String>, index: AssistantIndex): Boolean =
+            words.size <= LONG && words.any { it.length >= WORD && it !in index.stopWords && !AssistantTimes.isHour(it) }
+
+        /** The words of a sentence without its day and its numbers: "morgen um 8" is what changes. */
+        private fun wordsOf(sentence: String, today: LocalDate): List<String> {
+            val dates = AssistantPeriods.words(sentence, today)
+            return AssistantEngine.tokenize(sentence).filterNot { it in dates || it.any(Char::isDigit) }
+        }
 
         /** How near in meaning a sentence has to be to follow another one's lesson. */
         private const val ALIKE = 0.75f

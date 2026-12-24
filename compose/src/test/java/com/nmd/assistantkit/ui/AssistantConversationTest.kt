@@ -224,6 +224,26 @@ class AssistantConversationTest {
         assertEquals("told the date again", null, last().highlight)
     }
 
+    /** What was meant may be said in so many words as well, and is kept as promised. */
+    @Test
+    fun whatWasMeantMayBeTyped() = runBlocking {
+        val sentence = "Welcher Tag ist heute"
+        say(sentence)
+        notMeant()
+        say("Ich wollte heute einmal in meinen Kalender schauen")
+        settle { learnt().isNotEmpty() }
+        assertEquals(sentence, learnt().single().lesson.sentence)
+        say(sentence)
+        assertEquals("told the date again", null, last().highlight)
+    }
+
+    /** Numbers alone are nothing to remember. */
+    @Test
+    fun nothingIsPromisedThatCannotBeKept() = runBlocking {
+        say("Was ist 17 mal 23")
+        notMeant(R.string.assistant_not_meant_question_once)
+    }
+
     @Test
     fun whatIsTypedIsCompleted() = runBlocking {
         withContext(main) { viewModel.onInputChange("Notizen z") }
@@ -356,11 +376,11 @@ class AssistantConversationTest {
     private fun state() = viewModel.state.value
     private fun learnt() = state().learnt
 
-    private suspend fun notMeant() {
+    private suspend fun notMeant(question: Int = R.string.assistant_not_meant_question) {
         val before = messages().size
         withContext(main) { viewModel.onNotMeant(last()) }
         settle { messages().size > before }
-        assertEquals(R.string.assistant_not_meant_question, last().resource)
+        assertEquals(question, last().resource)
     }
 
     private suspend fun tap(skillId: String) {

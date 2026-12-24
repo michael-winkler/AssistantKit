@@ -201,8 +201,10 @@ class AssistantViewModel : ViewModel() {
      *
      * @property isAsked whether the assistant asked. Then the choice is an answer and counts at once;
      * a button beside an answer already given may be curiosity (see [AssistantLesson.isSure]).
+     * @property isWrong whether it was answered already, and wrongly (see [onNotMeant]): whatever is said next is
+     * what was meant.
      */
-    private class Choice(val sentence: String, val skills: List<AssistantSkill>, val isAsked: Boolean)
+    private class Choice(val sentence: String, val skills: List<AssistantSkill>, val isAsked: Boolean, val isWrong: Boolean = false)
 
     /**
      * What earlier choices taught; kept by [lessonStore] where the screen handed one in. Changed
@@ -1522,6 +1524,7 @@ class AssistantViewModel : ViewModel() {
             post(AssistantFactReply.message(nextId++, found.fact, index.language, Assistant.clock()))
             return
         }
+        val wrong = choice?.takeIf { it.isWrong }
         choice = null
         val turn = found.turn ?: return
         val reading = turn.reading
@@ -1544,7 +1547,7 @@ class AssistantViewModel : ViewModel() {
             is AssistantUnderstanding.Act -> {
                 misses = 0
                 val request = turn.request
-                learnFromReply(said, text, result.skill)
+                if (wrong != null) learn(wrong.sentence, result.skill) { true } else learnFromReply(said, text, result.skill)
                 context = said.about(result.skill, request)
                 (listOfNotNull(result.also) + result.further).forEachIndexed { at, skill ->
                     waiting += skill to result.requests.getOrElse(at + 1) { "" }
@@ -1900,13 +1903,13 @@ class AssistantViewModel : ViewModel() {
             val index = index
             val isOffered = offeredSnapshot()
             think(UiText.StringResource(R.string.assistant_thinking))
-            val others = withContext(Dispatchers.Default) {
+            val (others, isLearnt) = withContext(Dispatchers.Default) {
                 AssistantEngine.candidates(wrong.sentence, index, Assistant.today(), isOffered)
-                    .filter { it.id != wrong.skillId }.take(MAX_OTHERS)
+                    .filter { it.id != wrong.skillId }.take(MAX_OTHERS) to AssistantLessons.isWorthKeeping(wrong.sentence, index)
             }
             stopThinking()
             if (before != resets) return@launch
-            choice = Choice(wrong.sentence, others, isAsked = true)
+            choice = Choice(wrong.sentence, others, isAsked = true, isWrong = true)
             context = AssistantContext(query = wrong.sentence, pending = others, doubt = AssistantDoubt.REPHRASE)
             heard = null
             heardBefore = null
@@ -1915,7 +1918,8 @@ class AssistantViewModel : ViewModel() {
                 AssistantMessage(
                     id = nextId++,
                     role = AssistantRole.BOT,
-                    text = UiText.StringResource(R.string.assistant_not_meant_question),
+                    // "Was ist 17 mal 23" is nothing to remember, and nothing is promised then.
+                    text = UiText.StringResource(if (isLearnt) R.string.assistant_not_meant_question else R.string.assistant_not_meant_question_once),
                     chips = others.map { skillChip(it) } + listOfNotNull(helpCatalogChip())
                 )
             )
