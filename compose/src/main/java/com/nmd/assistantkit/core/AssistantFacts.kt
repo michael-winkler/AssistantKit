@@ -150,6 +150,13 @@ internal object AssistantFacts {
                 parts += number
                 rest = rest.drop(length)
             } else {
+                val power = POWERS[language].orEmpty().firstNotNullOfOrNull { (power, said) -> said.find(rest)?.let { power to it.value.length } }
+                if (power != null) {
+                    parts += '^'
+                    parts += power.first.toBigDecimal()
+                    rest = rest.drop(power.second)
+                    continue
+                }
                 val operator = OPERATORS.firstNotNullOfOrNull { (sign, said) -> said.find(rest)?.let { sign to it.value.length } } ?: return null
                 parts += operator.first
                 rest = rest.drop(operator.second)
@@ -174,10 +181,9 @@ internal object AssistantFacts {
     private fun number(text: String, language: String): Pair<BigDecimal, Int>? {
         DIGITS.find(text)?.let { match ->
             val plain = match.value.replace(" ", "")
-            // "1.500" is one and a half in English and fifteen hundred in German.
-            val groups = if (language == "en") ',' else '.'
-            val isGrouped = Regex("""\d{1,3}(?:\$groups\d{3})+(?!\d)""").containsMatchIn(plain)
-            val number = (if (isGrouped) plain.replace(groups.toString(), "") else plain).replace(',', '.')
+            // "1.500" is one and a half in English and fifteen hundred in German - and "0.125" is less than one in both.
+            val (groups, isGrouped) = if (language == "en") "," to GROUPED_BY_COMMAS.matches(plain) else "." to GROUPED_BY_DOTS.matches(plain)
+            val number = (if (isGrouped) plain.replace(groups, "") else plain).replace(',', '.')
             return number.toBigDecimalOrNull()?.let { it to match.value.length }
         }
         // The longest run of words that is a number: "zwanzig", "twenty five", "two hundred and fifty".
@@ -241,8 +247,18 @@ internal object AssistantFacts {
         '×' to Regex("""^\s*(?:×|\*|x(?=\s*\d)|mal\b|times\b|multiplied\s+by\b|multipliziert\s+mit\b|razy\b|pomnozone\s+przez\b|krat\b)"""),
         '+' to Regex("""^\s*(?:\+|plus\b|dodac\b)"""),
         '−' to Regex("""^\s*(?:-|−|–|minus\b|weniger\b|odjac\b)"""),
-        '^' to Regex("""^\s*(?:\^|hoch\b|to\s+the\s+power\s+of\b|do\s+potegi\b|na\b(?=\s+\w+$))""")
+        '^' to Regex("""^\s*(?:\^|hoch\b|to\s+the\s+power\s+of\b|do\s+potegi\b)""")
     )
+
+    /** A power that is said behind its number: "neun zum Quadrat", "pět na druhou". */
+    private val POWERS: Map<String, List<Pair<Int, Regex>>> = mapOf(
+        "de" to listOf(2 to Regex("""^\s*(?:²|(?:zum|im) quadrat\b)"""), 3 to Regex("""^\s*(?:³|zur dritten\b)""")),
+        "en" to listOf(2 to Regex("""^\s*(?:²|squared\b)"""), 3 to Regex("""^\s*(?:³|cubed\b)""")),
+        "pl" to listOf(2 to Regex("""^\s*(?:²|do kwadratu\b)"""), 3 to Regex("""^\s*(?:³|do szescianu\b)""")),
+        "cs" to listOf(2 to Regex("""^\s*(?:²|na druhou\b)"""), 3 to Regex("""^\s*(?:³|na treti\b)"""))
+    )
+    private val GROUPED_BY_DOTS = Regex("""-?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?""")
+    private val GROUPED_BY_COMMAS = Regex("""-?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?""")
     private val BINDS = mapOf('+' to 1, '−' to 1, '×' to 2, '÷' to 2, '%' to 3, '^' to 4)
     private val UNSURE = Regex("""[\d\s./−–-]+""")
     private val NTH = Regex("""\d+(?:st|nd|rd|th)?""")

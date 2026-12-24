@@ -83,7 +83,10 @@ class AssistantFactsTest {
     @Test
     fun sumsAreWorkedOut() = listOf(
         Triple("de", "Was ist 17 mal 23?", "391"), Triple("de", "wie viel sind zwölf plus dreißig", "42"), Triple("en", "what's 144 divided by 12", "12"),
-        Triple("pl", "ile to jest 7 razy 8", "56"), Triple("cs", "kolik je 15 minus 6", "9")
+        Triple("pl", "ile to jest 7 razy 8", "56"), Triple("cs", "kolik je 15 minus 6", "9"),
+        // A dot is a thousand only where one can stand.
+        Triple("de", "Was ist 0.125 mal 8?", "1"), Triple("de", "Was ist 1.500 mal 2?", "3000"), Triple("en", "what is 1.500 times 2", "3"),
+        Triple("de", "Was ist neun zum Quadrat?", "81"), Triple("cs", "kolik je 5 na druhou", "25")
     ).forEach { (language, said, result) ->
         val sum = fact(said, language) as? Fact.Sum
         assertTrue(said, sum != null && sum.isExact && sum.result.compareTo(BigDecimal(result)) == 0)
@@ -92,7 +95,9 @@ class AssistantFactsTest {
     @Test
     fun whatIsNoQuestionForATelephoneIsLeftAlone() = listOf(
         "de" to "Um wie viel Uhr ist mein Termin?", "de" to "Wie spät kommt das Paket?", "de" to "Welcher Tag passt dir?", "en" to "What time is my flight?",
-        "en" to "Set a timer for 5 minutes", "de" to "Stell den Wecker auf 7", "de" to "Zwei plus Kinder"
+        "en" to "Set a timer for 5 minutes", "de" to "Stell den Wecker auf 7", "de" to "Zwei plus Kinder",
+        // Three by four is the size of something.
+        "pl" to "3 na 4"
     ).forEach { (language, said) -> assertNull(said, fact(said, language)) }
 
     @Test
