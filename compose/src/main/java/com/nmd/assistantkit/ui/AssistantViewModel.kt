@@ -289,6 +289,7 @@ class AssistantViewModel : ViewModel() {
         this.history = history
         this.usage = usage
         this.lessonStore = lessons
+        Assistant.readIcons()
 
         _state.update {
             it.copy(
@@ -619,13 +620,14 @@ class AssistantViewModel : ViewModel() {
     /** Removes one conversation from the history. */
     fun onHistoryDelete(id: Long) {
         val taught = lessonStore
+        val index = index
         updateHistory { store, running ->
             store.remove(id)
             // The last one gone is a history cleared, conversation by conversation - whether the
             // screen is still there to see it or not.
             if (store.count(except = running) == 0) {
                 lessons = forgotten(taught)
-                showLessons()
+                showLessons(index)
             }
         }
     }
@@ -678,16 +680,21 @@ class AssistantViewModel : ViewModel() {
 
     /** Changes what was learnt from choices - one change after the other, so that none is lost. */
     private fun remember(change: (AssistantLessons) -> AssistantLessons) {
+        val index = index
         remembering = AssistantStorage.start {
             lessons = change(lessons)
-            showLessons()
+            showLessons(index)
         }
     }
 
-    /** What was learnt, as the pane shows it. What no longer has a capability behind it is left out. */
-    private fun showLessons() {
+    /**
+     * What was learnt, as the pane shows it. What no longer has a capability behind it is left out - by [index], and
+     * not by the host: this runs beside the main thread, the only one a host is asked on.
+     */
+    private fun showLessons(index: AssistantIndex) {
+        val skills = index.skills.associate { it.skill.id to it.skill }
         val learnt = lessons.toList().filter { it.isSure }.mapNotNull { lesson ->
-            catalog.byId(lesson.skillId)?.let { AssistantLearnt(lesson, UiText.StringResource(it.titleRes), it.icon) }
+            skills[lesson.skillId]?.let { AssistantLearnt(lesson, UiText.StringResource(it.titleRes), it.icon) }
         }
         _state.update { it.copy(learnt = learnt) }
     }

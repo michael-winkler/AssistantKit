@@ -315,9 +315,19 @@ object Assistant {
 
     private var host: AssistantHost? = null
 
+    /** What [readIcons] found. The history looks its icons up beside the main thread, and a host is asked on it. */
+    @Volatile
+    private var icons: Map<String, AssistantIcon>? = null
+
     /** Registers the host app. Exactly once, from `Application.onCreate()`. */
     fun install(host: AssistantHost) {
         this.host = host
+        icons = null
+    }
+
+    /** Asks the host for its icons, once for each time the assistant is opened. */
+    internal fun readIcons() {
+        icons = host?.icons?.associateBy { it.key }
     }
 
     /**
@@ -332,7 +342,9 @@ object Assistant {
 
     /** The icon of this key: one of the module's own, or one the host brings ([AssistantHost.icons]). */
     fun icon(key: String): AssistantIcon? =
-        AssistantIcon.entries.firstOrNull { it.key == key } ?: host?.icons?.firstOrNull { it.key == key }
+        AssistantIcon.entries.firstOrNull { it.key == key } ?: icons.let { read ->
+            if (read != null) read[key] else host?.icons?.firstOrNull { it.key == key }
+        }
 
     /**
      * The clock of the registered host ([AssistantHost.clock]), or the device's own while none is

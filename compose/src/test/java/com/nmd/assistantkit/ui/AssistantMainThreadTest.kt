@@ -88,6 +88,7 @@ class AssistantMainThreadTest {
     fun setUp() {
         Dispatchers.setMain(main)
         readOn.clear()
+        askedOn.clear()
         opened(context to database)
         Assistant.install(Host())
         AssistantLeftConversation.take()
@@ -170,6 +171,8 @@ class AssistantMainThreadTest {
         viewModel.await { it.history.isEmpty() }
         assertTrue(AssistantStorage.start { lessons.read().toList() }.await().isEmpty())
         assertFalse(MAIN in storedOn)
+        // Lessons and the icons of the history are shown by what the host brings, and it is asked on one thread.
+        assertEquals(setOf(MAIN), askedOn.toSet())
     }
 
     /** Nothing has to be put away first: what the system closes says no goodbye. */
@@ -320,9 +323,10 @@ class AssistantMainThreadTest {
     private class Host : AssistantHost {
 
         override val catalog = object : AssistantCatalogSource {
-            override val skills = INDEX.skills.map { entry ->
+            private val all = INDEX.skills.map { entry ->
                 entry.skill.let { if (it.ability == AssistantAbility.OPEN) it else it.copy(job = it.id) }
             }
+            override val skills get() = all.also { askedOn += thread() }
             override val starters = emptyList<AssistantSkill>()
             override fun byId(id: String) = skills.firstOrNull { it.id == id }
             override fun byJob(job: String) = skills.firstOrNull { it.job == job }
@@ -364,6 +368,9 @@ class AssistantMainThreadTest {
 
         /** Where sentences were read. Beside the index, which is learnt once for all of the tests. */
         val readOn: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+        /** Where the host was asked for its catalogue. */
+        val askedOn: MutableSet<String> = ConcurrentHashMap.newKeySet()
         val INDEX = CorpusCatalog.index("de").let {
             it.copy(stopWords = Watched(it.stopWords), greetingWords = Watched(it.greetingWords))
         }
