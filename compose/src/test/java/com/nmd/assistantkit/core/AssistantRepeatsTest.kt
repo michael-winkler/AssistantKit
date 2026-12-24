@@ -142,4 +142,11 @@ class AssistantRepeatsTest {
 
     @Test
     fun itCanBeSaidAgainAsItWasSaid() = assertEquals("jeden Montag", AssistantRepeats.of("Erinnere mich jeden Montag um acht an den Müll")?.said)
+
+    /** "Czwarty" and "čtvrtý" are the fourth, and the Thursday begins like them. */
+    @Test
+    fun aThursdayIsNoFourth() = listOf(
+        "basen co czwartek o 19" to "FREQ=WEEKLY;BYDAY=TH", "każdy czwartek basen" to "FREQ=WEEKLY;BYDAY=TH", "každý čtvrtek bazén" to "FREQ=WEEKLY;BYDAY=TH",
+        "co czwarty tydzień raport" to "FREQ=WEEKLY;INTERVAL=4", "każdy czwarty czwartek miesiąca" to "FREQ=MONTHLY;BYDAY=4TH"
+    ).areRead()
 }

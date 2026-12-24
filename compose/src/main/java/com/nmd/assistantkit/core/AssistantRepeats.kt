@@ -608,7 +608,8 @@ object AssistantRepeats {
         /** Whether a comma stands before the word at [at]. */
         private fun isListed(at: Int): Boolean = at in 1..words.lastIndex && ',' in text.substring(words[at - 1].range.last + 1, words[at].range.first)
 
-        private fun ordinal(at: Int): Int? = ORDINALS.firstOrNull { (stem, _) -> stem.matches(word(at)) }?.second
+        /** "Každý čtvrtý" is every fourth one, "každý čtvrtek" a Thursday. */
+        private fun ordinal(at: Int): Int? = if (AssistantPeriods.weekday(word(at)) != null) null else ORDINALS.firstOrNull { (stem, _) -> stem.matches(word(at)) }?.second
             ?: (DAY_NUMBER.find(word(at))?.groupValues?.get(1)?.toInt() ?: AssistantWordedDays.ordinal(word(at)))?.takeIf { it in 1..MOST_DAY }
     }
 
