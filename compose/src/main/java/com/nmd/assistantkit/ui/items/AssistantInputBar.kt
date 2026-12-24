@@ -266,8 +266,8 @@ fun AssistantInputBar(
                                         val send = (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
                                             !event.isShiftPressed
                                         if (!send) return@onPreviewKeyEvent false
-                                        // Only where the send button would take it: something typed, no answer running.
-                                        val ready = enabled && !isAnswering && state.text.isNotBlank()
+                                        // Only where the send button would take it: something typed, nothing at work.
+                                        val ready = enabled && state.text.isNotBlank()
                                         if (event.type == KeyEventType.KeyDown && ready) onSend()
                                         true
                                     },
