@@ -72,7 +72,9 @@ internal object AssistantSelfCorrection {
                 val behind = behindMarker(at)
                 if (behind == at || behind > words.lastIndex) continue
                 // One "nein" alone corrects behind a pause, or a value by one of its kind.
-                val isPlain = behind - at > 1 || isBetweenThings(at) || words[at].plain !in bare || words[at - 1].isPaused || words[behind - 1].isPaused
+                // "Kup chleb, **nie** mleko" is a "not": as a correction it has a pause of its own.
+                val isPlain = behind - at > 1 || isBetweenThings(at) || words[at].plain !in bare || words[behind - 1].isPaused ||
+                    words[at - 1].isPaused && words[at].plain !in NOT_AS_WELL
                 (values(at, behind) ?: if (isPlain) thing(at, behind) else null)?.let { return Sentence(it, index, today) }
             }
             return null
@@ -227,6 +229,8 @@ internal object AssistantSelfCorrection {
         "pl" to phrases("nie, to znaczy, znaczy, albo nie, a nie, czekaj, przepraszam, raczej, albo raczej, chcialem powiedziec, chcialam powiedziec"),
         "cs" to phrases("ne, teda, vlastne, respektive, pardon, pockej, nebo ne, chci rict, myslim, radsi, promin")
     )
+
+    private val NOT_AS_WELL = words("nie ne")
 
     /** Those of them that say something else as well and need a pause beside them. */
     private val BARE: Map<String, Set<String>> = mapOf(

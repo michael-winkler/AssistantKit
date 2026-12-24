@@ -57,6 +57,10 @@ class AssistantSelfCorrectionTest {
             ).map { it to it }.toTypedArray()
         )
         check("en", *listOf("Make it dark", "I have no notes", "Actually show me the calendar").map { it to it }.toTypedArray())
+        // The Polish and the Czech "no" are a "not" as well.
+        check("pl", *listOf("Ten budzik jest mi potrzebny, nie wyłączaj go", "Kup masło, nie margarynę").map { it to it }.toTypedArray())
+        check("cs", *listOf("Kup máslo, ne margarín").map { it to it }.toTypedArray())
+        check("pl", "Kup masło, nie, margarynę" to "Kup margarynę")
     }
 
     @Test
