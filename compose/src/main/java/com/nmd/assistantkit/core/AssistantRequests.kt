@@ -50,6 +50,11 @@ internal object AssistantRequests {
         val requests = mutableListOf<Pair<String, AssistantUnderstanding.Act>>()
         var piece = pieces.first()
         for (next in pieces.drop(1)) {
+            // "Montags und mittwochs" is one answer to how often.
+            if (AssistantRepeats.isAcross((piece + next).text, piece.text.length, today)) {
+                piece += next
+                continue
+            }
             val before = piece.text.takeIf(grammar::asks)?.let(grammar.read)
             val follows = before?.let { grammar.after(piece.text, it.skill, next) }
             if (follows == null) {

@@ -78,6 +78,14 @@ class AssistantRequestsTest {
         ).forEach { assertEquals(it, null, act(it).also) }
     }
 
+    /** "Montags und mittwochs" is one answer to how often - and "montags ..., freitags ..." are two reminders. */
+    @Test
+    fun howOftenIsNotCutInTwo() {
+        listOf("Trag montags und mittwochs um acht Hanteln ein", "Erinnere mich am 1. und 15. jedes Monats an die Miete", "Erinnere mich jeden Montag und jeden Freitag an die Bücherei")
+            .forEach { assertEquals(it, null, act(it).also) }
+        assertEquals(CorpusCatalog.REMINDER_CREATE, act("Erinnere mich montags an den Müll und erinnere mich freitags an die Wäsche").also?.id)
+    }
+
     @Test
     fun twoNotesAreTwo() {
         val act = act("Erinnere mich morgen an die Milch und erinnere mich am Freitag an die Wäsche")

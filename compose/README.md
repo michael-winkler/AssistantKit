@@ -277,6 +277,10 @@ val day = AssistantRepeats.first(text)               // the first of them
 val rest = AssistantRepeats.without(text)            // what is left for the time and the text
 ```
 
+Where it ends ("until Friday", "for two weeks") and which days are left out ("except Sundays") is part of
+the rule. For something that comes once, `AssistantDates.day(text, ahead = true)` reads "on January 5th",
+said in December, as the coming one.
+
 Put what was said (`repeat.said`) into a slot of its own and a row into the summary. The flow need not
 ask for it - `next` never returns that step - but it can be changed there once `stepFor(slot, values)`
 returns the step for it.

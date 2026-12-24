@@ -41,9 +41,12 @@ object AssistantDates {
      * kind is only asked about when the first found **nothing**: a sentence with two written dates
      * in it names two days, and picking one of them because a period reader happened to match would
      * be a guess dressed up as a reading.
+     *
+     * @param ahead whether only a day still to come can be meant, as in a reminder: "am 5. Januar", said in
+     * December, is the coming one then and not the last. A written year stays as it is.
      */
-    fun day(text: String, today: LocalDate = Assistant.today()): LocalDate? {
-        val written = days(text, today)
+    fun day(text: String, today: LocalDate = Assistant.today(), ahead: Boolean = false): LocalDate? {
+        val written = days(text, today, ahead)
 
         if (written.isNotEmpty()) return written.singleOrNull()
 
@@ -52,9 +55,10 @@ object AssistantDates {
             ?.from
     }
 
-    /** Every day [text] names, in the order they appear. */
-    fun days(text: String, today: LocalDate = Assistant.today()): List<LocalDate> =
-        AssistantPeriods.days(normalize(text), today)
+    /** Every day [text] names, in the order they appear. For [ahead] see [day]. */
+    fun days(text: String, today: LocalDate = Assistant.today(), ahead: Boolean = false): List<LocalDate> =
+        AssistantPeriods.writtenDays(normalize(text), today)
+            .map { if (ahead && it.isYearless && it.date < today) it.date.plusYears(1) else it.date }
 
     /**
      * Which day is meant as the start and which as the end.
