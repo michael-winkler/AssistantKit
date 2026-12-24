@@ -143,6 +143,9 @@ class AssistantViewModel : ViewModel() {
      */
     private val replaced = mutableMapOf<String, String>()
 
+    /** The value that was opened again to be changed: from there "back" leaves it as it was - see [goBack]. */
+    private var reopened: String? = null
+
     /** The open question of the running operation. */
     private var step: AssistantStep? = null
 
@@ -1099,6 +1102,7 @@ class AssistantViewModel : ViewModel() {
         values.remove(slot)?.let { replaced[slot] = it }
         answered.remove(slot)
         awaitingConfirm = false
+        reopened = slot
 
         (running.stepFor(slot, values) ?: running.next(values))?.let { ask(it) }
     }
@@ -2055,22 +2059,43 @@ class AssistantViewModel : ViewModel() {
         _state.update { it.copy(isAnswering = true) }
 
         val total = flow?.stepCount ?: 0
-        // What somebody said without being asked - how often it comes back - was no question.
-        val asked = flow?.let { running -> values.keys.count { running.next(values - it)?.slot == it } } ?: 0
-
         post(
             AssistantMessage(
                 id = nextId++,
                 role = AssistantRole.BOT,
                 text = next.question,
                 chips = stepChips(next),
-                progress = if (total > 0) {
-                    AssistantProgress(current = asked + 1, total = total)
-                } else {
-                    null
-                }
+                // A value that is only changed is no step on the way.
+                progress = flow?.takeIf { total > 0 && next.slot != reopened }
+                    ?.let { AssistantProgress(current = position(it, next).coerceAtMost(total), total = total) }
             )
         )
+    }
+
+    /**
+     * Which question of [running] this is: one more than it would have asked for what is known by now.
+     *
+     * What somebody said without being asked - how often it comes back - was no question. Only the operation
+     * knows what it asks for, and in which order; so it is asked its questions once from the beginning, with
+     * some answer in the place of those that are still open. Where it cannot do anything with one that it has
+     * never given out itself, the count ends there.
+     */
+    private fun position(running: AssistantFlow, open: AssistantStep): Int {
+        val given = mutableMapOf<String, String>()
+        var known = 0
+        while (given.size < running.stepCount) {
+            val asked = runCatching { running.next(given) }.getOrNull()?.takeIf { it.slot !in given } ?: break
+            if (asked.slot != open.slot && asked.slot in values) known++
+            given[asked.slot] = values[asked.slot] ?: asked.anyAnswer()
+        }
+        return known + 1
+    }
+
+    private fun AssistantStep.anyAnswer(): String = options.firstOrNull()?.value ?: when (kind) {
+        AssistantSlotKind.DATE -> Assistant.today().toString()
+        AssistantSlotKind.TIME -> "12:00"
+        AssistantSlotKind.NUMBER -> "1"
+        else -> "-"
     }
 
     /** The suggestions under a question. */
@@ -2128,8 +2153,8 @@ class AssistantViewModel : ViewModel() {
             )
         }
 
-        // A way back only exists once there is something to take back.
-        if (answered.isNotEmpty()) {
+        // A way back only exists once there is something to take back, or to leave as it was.
+        if (answered.isNotEmpty() || current.slot == reopened) {
             add(
                 AssistantChip(
                     id = CHIP_BACK,
@@ -2163,6 +2188,7 @@ class AssistantViewModel : ViewModel() {
     /** "Die Uhrzeit ist falsch": the question of that value once more, as a tap on its line does. */
     private fun askAgain(step: AssistantStep) {
         awaitingConfirm = false
+        reopened = step.slot
         ask(step)
     }
 
@@ -2216,6 +2242,7 @@ class AssistantViewModel : ViewModel() {
             if (slot !in answered) answered += slot
         }
         step = null
+        reopened = null
 
         val running = flow ?: return
         val next = running.next(values)
@@ -2225,14 +2252,18 @@ class AssistantViewModel : ViewModel() {
         if (next != null) ask(next) else askConfirmation()
     }
 
-    /** One question back: the last answer is discarded and asked again. */
+    /**
+     * One question back: the last answer is discarded and asked again.
+     *
+     * A value that was opened from the finished summary is left as it was, and the summary is back. No other
+     * answer is lost for having looked at it - and nobody would notice: what was said without being asked
+     * for is never asked for again.
+     */
     private fun goBack() {
         val running = flow ?: return
-        val last = answered.removeLastOrNull() ?: return
-
-        values.remove(last)?.let { replaced[last] = it }
-        awaitingConfirm = false
-        step = null
+        val open = step
+        val old = open?.slot?.takeIf { it == reopened }?.let { values[it] ?: replaced[it] }
+        val last = if (open != null && old != null) null else answered.removeLastOrNull() ?: return
 
         post(
             AssistantMessage(
@@ -2241,6 +2272,13 @@ class AssistantViewModel : ViewModel() {
                 text = UiText.StringResource(R.string.assistant_step_back)
             )
         )
+        if (open != null && old != null) return applyAnswer(open, old)
+        if (last == null) return
+
+        values.remove(last)?.let { replaced[last] = it }
+        awaitingConfirm = false
+        step = null
+        reopened = null
 
         (running.stepFor(last, values) ?: running.next(values))?.let { ask(it) }
     }
@@ -2873,6 +2911,7 @@ class AssistantViewModel : ViewModel() {
         values.clear()
         answered.clear()
         replaced.clear()
+        reopened = null
         // Nobody waits for the answer any more. Last, as it may go on at once with what stands here.
         looking?.complete(Unit)
     }

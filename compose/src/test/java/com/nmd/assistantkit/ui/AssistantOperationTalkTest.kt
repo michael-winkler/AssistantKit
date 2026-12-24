@@ -160,6 +160,46 @@ class AssistantOperationTalkTest {
         assertEquals("alle zwei Wochen", values()[OFTEN])
     }
 
+    /** A value is looked at from the summary and left as it is: "back" loses nothing. */
+    @Test
+    fun backFromAnOpenedValueLeavesEverything() {
+        listOf(OFTEN, "date", "text").forEach { slot ->
+            talk("de", "Erinnere mich jeden Montag um acht an den Müll")
+            val before = values()
+            onMain { viewModel.onSummaryRowClick(slot) }
+            assertEquals(slot, openQuestion())
+            say("zurück")
+            assertEquals(slot, before, values())
+            assertTrue("$slot: no summary", summaryOnScreen())
+        }
+        // "The time is wrong" opens it just the same.
+        talk("de", DENTIST, "die Uhrzeit ist falsch", "zurück") gives "2026-03-12 09:00 Zahnarzt"
+        assertTrue(summaryOnScreen())
+        // In the middle of the questions it still takes back the last answer.
+        talk("de", "Neuer Termin", "morgen", "um neun", "zurück") gives "2026-03-12 - -"
+        assertEquals("time", openQuestion())
+    }
+
+    @Test
+    fun theQuestionsAreCountedAsTheyAreAsked() {
+        fun step() = viewModel.state.value.messages.last { it.role == AssistantRole.BOT }.progress?.let { it.current to it.total }
+        talk("de", "Neuer Termin")
+        assertEquals(1 to 3, step())
+        say("morgen")
+        assertEquals(2 to 3, step())
+        // The last one missing, whichever it is, and what was never asked for does not count.
+        talk("de", "Erinnere mich um neun an den Zahnarzt")
+        assertEquals("date", openQuestion())
+        assertEquals(3 to 3, step())
+        talk("de", "Erinnere mich jeden Montag an den Müll")
+        assertEquals("time", openQuestion())
+        assertEquals(3 to 3, step())
+        // What is only changed is no step.
+        talk("de", DENTIST)
+        onMain { viewModel.onSummaryRowClick("time") }
+        assertEquals(null, step())
+    }
+
     /** What was offered for "how often" does not answer "what", which stands open once a button was tapped. */
     @Test
     fun aSuggestionAnswersOnlyTheQuestionItWasMadeFor() {
@@ -245,6 +285,7 @@ class AssistantOperationTalkTest {
         override suspend fun runJob(job: String, query: String) = AssistantJobResult(true, UiText.DynamicString(job))
         override fun flowFor(job: String): AssistantFlow = object : AssistantFlow {
             override val job = job
+            override val stepCount = SLOTS.size
             override suspend fun prepare() = AssistantFlowStart.Ready(UiText.DynamicString("!"), step(SLOTS.first()))
             override fun next(values: Map<String, String>) = SLOTS.firstOrNull { it !in values }?.let(::step)
             override fun stepFor(slot: String, values: Map<String, String>) = step(slot)
