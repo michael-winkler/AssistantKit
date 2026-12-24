@@ -640,7 +640,7 @@ object AssistantPeriods {
                 // "May I see my notes" asks for permission and names no month.
                 monthOf(token) != null && (token !in WORDS_TOO ||
                         tokens.getOrNull(at - 1) in MONTH_LEADS ||
-                        tokens.getOrNull(at - 1)?.let(::plainNumber) != null) -> found += token
+                        listOf(at - 1, at + 1).any { tokens.getOrNull(it)?.let(::plainNumber) != null }) -> found += token
 
                 token in MONTHS_SHORT && tokens.getOrNull(at - 1)?.let(::plainNumber) != null ->
                     found += token
@@ -815,42 +815,42 @@ object AssistantPeriods {
     // All of them the way [fold] spells them.
     private val WORD_THIS_WEEK = listOf(
         "diese woche", "dieser woche", "this week", "tento tyden", "tomto tydnu", "ten tydzien",
-        "tym tygodniu", "aktuelle woche", "aktuellen woche", "laufende woche", "laufenden woche"
+        "tym tygodniu", "tohoto tydne", "tego tygodnia", "aktuelle woche", "aktuellen woche", "laufende woche", "laufenden woche"
     )
     private val WORD_LAST_WEEK = listOf(
         "letzte woche", "letzter woche", "letzten woche", "vergangene woche",
         "vergangenen woche", "vorige woche", "vorigen woche", "last week",
-        "minuly tyden", "minulem tydnu", "zeszly tydzien", "zeszlym tygodniu",
-        "ubiegly tydzien", "ubieglym tygodniu"
+        "minuly tyden", "minulem tydnu", "minuleho tydne", "zeszly tydzien", "zeszlym tygodniu", "zeszlego tygodnia",
+        "ubiegly tydzien", "ubieglym tygodniu", "ubieglego tygodnia"
     )
     private val WORD_WEEK_BEFORE_LAST =
         listOf("vorletzte woche", "vorletzter woche", "vorletzten woche", "week before last")
     private val WORD_NEXT_WEEK = listOf(
         "naechste woche", "naechster woche", "naechsten woche", "kommende woche",
-        "kommenden woche", "next week", "pristi tyden", "pristim tydnu", "nastepny tydzien",
-        "nastepnym tygodniu", "przyszly tydzien", "przyszlym tygodniu"
+        "kommenden woche", "next week", "pristi tyden", "pristim tydnu", "pristiho tydne", "nastepny tydzien",
+        "nastepnym tygodniu", "nastepnego tygodnia", "przyszly tydzien", "przyszlym tygodniu", "przyszlego tygodnia"
     )
     private val WORD_WEEK_AFTER_NEXT = listOf(
         "uebernaechste woche", "uebernaechster woche", "uebernaechsten woche", "week after next"
     )
     private val WORD_THIS_MONTH = listOf(
         "diesen monat", "dieser monat", "diesem monat", "this month", "tento mesic",
-        "tomto mesici", "tym miesiacu", "ten miesiac"
+        "tomto mesici", "tohoto mesice", "tym miesiacu", "ten miesiac", "tego miesiaca"
     )
     private val WORD_LAST_MONTH = listOf(
         "letzten monat", "letzter monat", "letzte monat", "vergangenen monat", "vergangene monat",
-        "vorigen monat", "last month", "minuly mesic", "minulem mesici",
-        "zeszly miesiac", "zeszlym miesiacu", "ubieglym miesiacu"
+        "vorigen monat", "last month", "minuly mesic", "minulem mesici", "minuleho mesice",
+        "zeszly miesiac", "zeszlym miesiacu", "zeszlego miesiaca", "ubieglym miesiacu", "ubieglego miesiaca"
     )
     private val WORD_NEXT_MONTH = listOf(
         "naechsten monat", "naechster monat", "naechstem monat", "kommenden monat", "next month",
-        "pristi mesic", "pristim mesici", "przyszly miesiac", "przyszlym miesiacu",
-        "nastepnym miesiacu"
+        "pristi mesic", "pristim mesici", "pristiho mesice", "przyszly miesiac", "przyszlym miesiacu", "przyszlego miesiaca",
+        "nastepnym miesiacu", "nastepnego miesiaca"
     )
     private val WORD_TODAY = listOf("heute", "heutig", "today", "dnes", "dzis")
     private val WORD_YESTERDAY = listOf("gestern", "gestrig", "yesterday", "vcera", "vcerejs", "wczoraj")
     private val WORD_BEFORE_YESTERDAY = listOf("vorgestern", "predevcirem", "przedwczoraj")
-    private val WORD_TOMORROW = listOf("morgen", "tomorrow", "zitra", "jutro")
+    private val WORD_TOMORROW = listOf("morgen", "tomorrow", "zitra", "zitrka", "jutro", "jutra")
     private val WORD_AFTER_TOMORROW = listOf("uebermorgen", "pozitri", "pojutrze")
 
     /** What is tomorrow's: "der morgige Termin", "jutrzejszy plan". */

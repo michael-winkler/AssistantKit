@@ -178,4 +178,13 @@ class AssistantPeriodsTest {
     fun `the last day of a span lies behind the first`() {
         assertEquals(listOf("2026-06-15", "2026-06-17"), AssistantDates.days("von Montag bis Mittwoch", wednesday).map { it.toString() })
     }
+
+    /** "Since last week", "from next month": Polish and Czech bend the words of it. */
+    @Test
+    fun aWeekIsReadInItsOtherForms() {
+        assertEquals("2026-03-16..2026-03-22", span("od przyszłego tygodnia"))
+        assertEquals("2026-03-16..2026-03-22", span("od příštího týdne"))
+        assertEquals("2026-03-09..2026-03-15", span("do końca tego tygodnia"))
+        assertEquals("2026-04-01..2026-04-30", span("od příštího měsíce"))
+    }
 }

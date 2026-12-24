@@ -95,4 +95,8 @@ class AssistantWordedDaysTest {
     fun theMonthOfASpanIsSaidOnce() = assertEquals(
         listOf("2026-04-03", "2026-04-07"), AssistantDates.days("vom dritten bis siebten April", today).map { it.toString() }
     )
+
+    /** "From tomorrow on": Polish and Czech bend that word as well. */
+    @Test
+    fun tomorrowIsReadInItsOtherForms() = check("Od jutra bez cukru" to "2026-03-12", "Od zítřka bez cukru" to "2026-03-12")
 }
