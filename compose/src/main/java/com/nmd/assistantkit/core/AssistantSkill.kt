@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Straighten
@@ -61,14 +62,15 @@ class AssistantIcon(val key: String, val vector: ImageVector) {
         /** The answer to a greeting - a waving hand, not the question mark of "not understood". */
         val GREETING = AssistantIcon("GREETING", Icons.Outlined.WavingHand)
 
-        /** What a telephone knows by itself: the time, a day, a sum, a measure (see [AssistantFacts]). */
+        /** What a telephone knows by itself: the time, a day, a sum, a measure, a coin (see [AssistantFacts]). */
         internal val CLOCK = AssistantIcon("FACT_TIME", Icons.Outlined.Schedule)
         internal val CALENDAR = AssistantIcon("FACT_DAY", Icons.Outlined.CalendarToday)
         internal val SUM = AssistantIcon("FACT_SUM", Icons.Outlined.Calculate)
         internal val MEASURE = AssistantIcon("FACT_MEASURE", Icons.Outlined.Straighten)
+        internal val CHANCE = AssistantIcon("FACT_CHANCE", Icons.Outlined.Casino)
 
         /** The module's own icons - everything else comes from the app ([AssistantHost.icons]). */
-        val entries: List<AssistantIcon> = listOf(HELP, SEARCH, GREETING, CLOCK, CALENDAR, SUM, MEASURE)
+        val entries: List<AssistantIcon> = listOf(HELP, SEARCH, GREETING, CLOCK, CALENDAR, SUM, MEASURE, CHANCE)
     }
 }
 

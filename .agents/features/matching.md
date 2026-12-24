@@ -132,6 +132,8 @@
 - `AssistantMeasures`: one measure in another. Only what is the same everywhere and every day - no
   money, no months, no cups of flour. A new measure is one line for each language: how it is written
   behind a number, then whatever else it is known by.
+- `AssistantChance`: a coin, dice, any number between two others, one of several things. It says only
+  what is thrown; how it falls is up to `AssistantFactReply`, whose chip throws again.
 - `AssistantBigNumbers` reads numbers of any size in words, `AssistantNamedDays` the holidays that
   move and those that do not; `AssistantFactReply` words the answer as a card.
 

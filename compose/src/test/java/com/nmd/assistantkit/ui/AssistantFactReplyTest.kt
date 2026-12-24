@@ -1,10 +1,12 @@
 package com.nmd.assistantkit.ui
 
 import com.nmd.assistantkit.core.AssistantFacts
+import com.nmd.assistantkit.ui.models.AssistantChipAction
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,9 +21,9 @@ class AssistantFactReplyTest {
 
     private val app = RuntimeEnvironment.getApplication()
 
-    private fun reply(said: String, language: String, today: String) = LocalDate.parse(today).let { day ->
+    private fun reply(said: String, language: String, today: String, random: Random = Random) = LocalDate.parse(today).let { day ->
         val clock = Clock.fixed(day.atTime(LocalTime.NOON).atZone(BERLIN).toInstant(), BERLIN)
-        AssistantFactReply.message(1, AssistantFacts.of(said, language, day) ?: throw AssertionError(said), language, clock)
+        AssistantFactReply.message(1, said, AssistantFacts.of(said, language, day) ?: throw AssertionError(said), language, clock, random)
     }
 
     /** The first of January may belong to the last week of the year before. */
@@ -63,6 +65,23 @@ class AssistantFactReplyTest {
         assertEquals("≈ 8,05 Kilometer", rounded.highlight?.lead?.asString(app))
         assertEquals("5 Meilen", rounded.highlight?.title?.asString(app))
         assertEquals("1 Tag sind 1.440 Minuten.", reply("Wie viele Minuten hat ein Tag?", "de", "2026-03-11").text.asString(app))
+    }
+
+    /** Every side comes up, and nothing that is not one - and it is thrown again with one tap. */
+    @Test
+    @Config(qualifiers = "de")
+    fun whatIsLeftToChanceFallsEveryWay() {
+        fun all(said: String) = (1..400).map { reply(said, "de", "2026-03-11", Random(it)).highlight!!.lead.asString(app) }.toSet()
+        assertEquals(setOf("Kopf", "Zahl"), all("Wirf eine Münze"))
+        assertEquals((1..6).map(Int::toString).toSet(), all("Würfel mal"))
+        assertEquals((2..12).map(Int::toString).toSet(), all("Wirf zwei Würfel"))
+        assertEquals((5..9).map(Int::toString).toSet(), all("Nenn mir eine Zahl zwischen 5 und 9"))
+        assertEquals(setOf("Kino", "Theater"), all("Entscheide für mich: Kino oder Theater"))
+
+        val reply = reply("Wirf zwei Würfel", "de", "2026-03-11", Random(1))
+        val (first, second) = reply.highlight!!.title.asString(app).split(" + ").map(String::toInt)
+        assertEquals("Gewürfelt: $first + $second = ${first + second}.", reply.text.asString(app))
+        assertEquals(AssistantChipAction.Ask("Wirf zwei Würfel"), reply.chips.single().action)
     }
 
     private companion object {

@@ -10,7 +10,7 @@ import java.time.temporal.IsoFields
 
 /**
  * What a telephone knows by itself: the time, the date, how long it is until a day, what seventeen
- * times twenty-three makes, and how many kilometres five miles are.
+ * times twenty-three makes, how many kilometres five miles are - and how a coin falls.
  *
  * "Wie spät ist es" was not understood, and nothing makes an assistant look duller. Answered is only what
  * takes no network and no catalogue. An app that has the thing itself goes first: see [of].
@@ -49,6 +49,18 @@ internal object AssistantFacts {
 
         /** How many of what: "5 Meilen". */
         data class Amount(val number: BigDecimal, val unit: String)
+
+        /** A coin is thrown ([AssistantChance]). */
+        data object Coin : Fact
+
+        /** So many dice are, with so many [sides] each. */
+        data class Dice(val count: Int, val sides: Int) : Fact
+
+        /** Any number of those between [from] and [to], and both of them. */
+        data class AnyNumber(val from: Int, val to: Int) : Fact
+
+        /** One of [all], whichever it is. */
+        data class AnyOf(val all: List<String>) : Fact
     }
 
     /** What [query] asks a telephone for - or `null` where it asks for anything else, or [index] has it itself. */
@@ -62,6 +74,7 @@ internal object AssistantFacts {
             is Fact.Week -> WEEKS
             is Fact.Sum -> CALCULATOR
             is Fact.Measured -> CONVERTER
+            is Fact.Coin, is Fact.Dice, is Fact.AnyNumber, is Fact.AnyOf -> CHANCE
         }
         return fact.takeIf { index.skills.none { entry -> entry.keywords.any { it in own } } }
     }
@@ -70,6 +83,7 @@ internal object AssistantFacts {
         if (query.length > LONGEST) return null
         sum(query, language)?.let { return it }
         AssistantMeasures.of(query, language)?.let { return it }
+        AssistantChance.of(query, language)?.let { return it }
         val asking = ASKING[language] ?: return null
         val line = AssistantEngine.tokenize(query).joinToString(" ").replace(AT_THE_MOMENT, " ")
         // A day keeps every word of its name: "New Year's Eve", "Tag der Deutschen Einheit".
@@ -412,6 +426,7 @@ internal object AssistantFacts {
     private val COUNTDOWN = setOf("tage bis", "days until", "dni do")
     private val WEEKS = setOf("kalenderwoche", "kw", "calendar week", "numer tygodnia", "cislo tydne")
     private val CALCULATOR = setOf("rechner", "taschenrechner", "rechnen", "calculator", "kalkulator", "kalkulacka")
+    private val CHANCE = setOf("wuerfel", "wuerfeln", "muenze", "muenzwurf", "zufallszahl", "coin", "dice", "random number", "kostka", "kosci", "moneta", "losowa liczba", "kostky", "mince", "nahodne cislo")
     private val CONVERTER = setOf("umrechner", "umrechnen", "einheiten umrechnen", "converter", "unit converter", "convert units", "przelicznik", "przelicznik jednostek", "prevodnik", "prevod jednotek")
 
     private val IN = setOf("in", "w", "we", "v", "ve", "auf", "na")

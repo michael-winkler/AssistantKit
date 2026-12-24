@@ -1523,7 +1523,7 @@ class AssistantViewModel : ViewModel() {
         if (found.fact != null) {
             misses = 0
             heard = AssistantHeard(text, skillId = "")
-            post(AssistantFactReply.message(nextId++, found.fact, index.language, Assistant.clock()))
+            post(AssistantFactReply.message(nextId++, text, found.fact, index.language, Assistant.clock()))
             return
         }
         val wrong = choice?.takeIf { it.isWrong }

@@ -92,6 +92,14 @@
     <string name="assistant_fact_week_short">TÝDEN</string>
     <string name="assistant_fact_measured">%1$s je %2$s.</string>
     <string name="assistant_fact_measured_about">%1$s je asi %2$s.</string>
+    <string name="assistant_fact_coin">Mince ukazuje: %1$s.</string>
+    <string name="assistant_fact_coin_title">Hod mincí</string>
+    <string name="assistant_fact_heads">Panna</string>
+    <string name="assistant_fact_tails">Orel</string>
+    <string name="assistant_fact_dice">Padlo: %1$s.</string>
+    <string name="assistant_fact_dice_title">Kostka</string>
+    <string name="assistant_fact_any">Říkám: %1$s.</string>
+    <string name="assistant_fact_again">Ještě jednou</string>
     <plurals name="assistant_fact_days">
         <item quantity="one">DEN</item>
         <item quantity="few">DNY</item>

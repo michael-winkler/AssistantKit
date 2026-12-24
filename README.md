@@ -76,9 +76,9 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
 - ✏️ **Change your mind at any time** — asked for the day, "morgen um neun, Zahnarzt" answers the next
   questions as well; "eine Stunde später", "ja, aber am Freitag" or "nein, als Erinnerung" change what
   stands there, and "zeig mir erst den Kalender" is shown before the question comes again.
-- 🧮 **Time, date, sums and measures** — "Wie spät ist es in New York", "How many days until Easter",
-  "Was sind 19 Prozent von 240" and "What's 70 Fahrenheit in Celsius" are answered by itself, unless
-  your app has a skill for that.
+- 🧮 **What a phone knows by itself** — "Wie spät ist es in New York", "How many days until Easter",
+  "Was sind 19 Prozent von 240", "What's 70 Fahrenheit in Celsius" and "Wirf eine Münze" are answered
+  without your app, unless it has a skill for that.
 - 📅 **Dates and times in plain words** — "morgen um 9", "Fr 14 Uhr", "am letzten Freitag im Monat", "fünf nach
   halb acht", "in anderthalb Stunden", "vom 21.12. bis 02.01.", "jeden zweiten Montag" are read into values and pre-fill
   the flow - and so is the text: "Erinnere mich morgen um 8 an den Zahnarzt" is asked nothing more,

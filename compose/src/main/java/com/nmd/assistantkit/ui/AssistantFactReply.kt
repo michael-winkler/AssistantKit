@@ -6,6 +6,8 @@ import com.nmd.assistantkit.core.AssistantFacts.Fact
 import com.nmd.assistantkit.core.AssistantHighlight
 import com.nmd.assistantkit.core.AssistantIcon
 import com.nmd.assistantkit.text.UiText
+import com.nmd.assistantkit.ui.models.AssistantChip
+import com.nmd.assistantkit.ui.models.AssistantChipAction
 import com.nmd.assistantkit.ui.models.AssistantMessage
 import com.nmd.assistantkit.ui.models.AssistantRole
 import com.nmd.assistantkit.ui.models.AssistantTone
@@ -21,6 +23,7 @@ import java.time.format.TextStyle
 import java.time.temporal.IsoFields
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
+import kotlin.random.Random
 
 /**
  * What a telephone knows by itself ([AssistantFacts]), said the way the language of the app writes it.
@@ -30,8 +33,11 @@ import java.util.Locale
  */
 internal object AssistantFactReply {
 
-    /** @param clock the one of the host, whose hour everything else here goes by as well. */
-    fun message(id: Long, fact: Fact, language: String, clock: Clock): AssistantMessage {
+    /**
+     * @param said the question, for what can be asked again right away.
+     * @param clock the one of the host, whose hour everything else here goes by as well.
+     */
+    fun message(id: Long, said: String, fact: Fact, language: String, clock: Clock, random: Random = Random): AssistantMessage {
         val locale = Locale.getDefault().takeIf { it.language == language } ?: Locale.forLanguageTag(language)
         val (text, highlight) = when (fact) {
             is Fact.Time -> time(fact, LocalDateTime.now(fact.zone?.let(clock::withZone) ?: clock), locale)
@@ -46,6 +52,10 @@ internal object AssistantFactReply {
             is Fact.Week -> week(fact, LocalDate.now(clock), locale)
             is Fact.Sum -> sum(fact, locale)
             is Fact.Measured -> measured(fact, locale)
+            is Fact.Coin -> coin(random)
+            is Fact.Dice -> dice(fact, random)
+            is Fact.AnyNumber -> any(numbers(locale).format(random.nextLong(fact.from.toLong(), fact.to + 1L)), numbers(locale).run { "${format(fact.from)} – ${format(fact.to)}" })
+            is Fact.AnyOf -> any(fact.all.random(random), fact.all.joinToString(" · "))
         }
         return AssistantMessage(
             id = id,
@@ -57,10 +67,38 @@ internal object AssistantFactReply {
                 is Fact.Time -> AssistantIcon.CLOCK
                 is Fact.Sum -> AssistantIcon.SUM
                 is Fact.Measured -> AssistantIcon.MEASURE
-                else -> AssistantIcon.CALENDAR
+                is Fact.Coin, is Fact.Dice, is Fact.AnyNumber, is Fact.AnyOf -> AssistantIcon.CHANCE
+                is Fact.Day, is Fact.Until, is Fact.Week -> AssistantIcon.CALENDAR
+            },
+            // Nobody throws a coin only once.
+            chips = when (fact) {
+                is Fact.Coin, is Fact.Dice, is Fact.AnyNumber, is Fact.AnyOf ->
+                    listOf(AssistantChip(id = AGAIN, label = UiText.StringResource(R.string.assistant_fact_again), action = AssistantChipAction.Ask(said)))
+                else -> emptyList()
             }
         )
     }
+
+    private fun coin(random: Random): Pair<UiText, AssistantHighlight> {
+        val side = UiText.StringResource(if (random.nextBoolean()) R.string.assistant_fact_heads else R.string.assistant_fact_tails)
+        return UiText.StringResource(R.string.assistant_fact_coin, side) to AssistantHighlight(lead = side, title = UiText.StringResource(R.string.assistant_fact_coin_title))
+    }
+
+    /** Several dice are told one by one: "3 + 5 = 8". */
+    private fun dice(fact: Fact.Dice, random: Random): Pair<UiText, AssistantHighlight> {
+        val thrown = List(fact.count) { random.nextInt(1, fact.sides + 1) }
+        val sum = thrown.sum().toString()
+        val each = thrown.joinToString(" + ")
+        return UiText.StringResource(R.string.assistant_fact_dice, if (fact.count == 1) sum else "$each = $sum") to AssistantHighlight(
+            lead = said(sum),
+            title = if (fact.count == 1) UiText.StringResource(R.string.assistant_fact_dice_title) else said(each),
+            subtitle = said("1 – ${fact.sides}").takeIf { fact.sides != USUAL_SIDES }
+        )
+    }
+
+    /** One out of all of [these]. */
+    private fun any(one: String, these: String): Pair<UiText, AssistantHighlight> =
+        UiText.StringResource(R.string.assistant_fact_any, one) to AssistantHighlight(lead = said(one), title = said(these))
 
     private fun time(fact: Fact.Time, now: LocalDateTime, locale: Locale): Pair<UiText, AssistantHighlight> {
         val time = now.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
@@ -102,7 +140,7 @@ internal object AssistantFactReply {
 
     /** "17 × 23 = 391", and "10 ÷ 3 ≈ 3,3333" where the decimals go on. */
     private fun sum(sum: Fact.Sum, locale: Locale): Pair<UiText, AssistantHighlight> {
-        val numbers = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = MOST_DECIMALS }
+        val numbers = numbers(locale)
         val asked = sum.said.joinToString("") { part ->
             when (part) {
                 is BigDecimal -> numbers.format(part)
@@ -119,12 +157,14 @@ internal object AssistantFactReply {
 
     /** "5 Meilen sind etwa 8,05 Kilometer": what it is large, and below it what it is the same as. */
     private fun measured(fact: Fact.Measured, locale: Locale): Pair<UiText, AssistantHighlight> {
-        val numbers = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = MOST_DECIMALS }
+        val numbers = numbers(locale)
         val asked = fact.said.joinToString(" ") { "${numbers.format(it.number)} ${it.unit}" }
         val result = "${numbers.format(fact.result)} ${fact.unit}"
         val text = if (fact.isExact) R.string.assistant_fact_measured else R.string.assistant_fact_measured_about
         return UiText.StringResource(text, asked, result) to AssistantHighlight(lead = said(if (fact.isExact) result else "≈ $result"), title = said(asked))
     }
+
+    private fun numbers(locale: Locale): NumberFormat = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = MOST_DECIMALS }
 
     private fun full(date: LocalDate, locale: Locale): String =
         date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
@@ -135,4 +175,8 @@ internal object AssistantFactReply {
     private const val PERCENT = '%'
     private const val POWER = '^'
     private const val MOST_DECIMALS = 6
+
+    /** Any other number of them is worth a line. */
+    private const val USUAL_SIDES = 6
+    private const val AGAIN = "fact_again"
 }

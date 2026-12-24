@@ -92,6 +92,14 @@
     <string name="assistant_fact_week_short">TYDZ.</string>
     <string name="assistant_fact_measured">%1$s to %2$s.</string>
     <string name="assistant_fact_measured_about">%1$s to około %2$s.</string>
+    <string name="assistant_fact_coin">Moneta pokazuje: %1$s.</string>
+    <string name="assistant_fact_coin_title">Rzut monetą</string>
+    <string name="assistant_fact_heads">Orzeł</string>
+    <string name="assistant_fact_tails">Reszka</string>
+    <string name="assistant_fact_dice">Wypadło: %1$s.</string>
+    <string name="assistant_fact_dice_title">Kostka</string>
+    <string name="assistant_fact_any">Mówię: %1$s.</string>
+    <string name="assistant_fact_again">Jeszcze raz</string>
     <plurals name="assistant_fact_days">
         <item quantity="one">DZIEŃ</item>
         <item quantity="few">DNI</item>

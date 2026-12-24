@@ -92,6 +92,14 @@
     <string name="assistant_fact_week_short">WEEK</string>
     <string name="assistant_fact_measured">%1$s is %2$s.</string>
     <string name="assistant_fact_measured_about">%1$s is about %2$s.</string>
+    <string name="assistant_fact_coin">The coin shows: %1$s.</string>
+    <string name="assistant_fact_coin_title">Coin toss</string>
+    <string name="assistant_fact_heads">Heads</string>
+    <string name="assistant_fact_tails">Tails</string>
+    <string name="assistant_fact_dice">Rolled: %1$s.</string>
+    <string name="assistant_fact_dice_title">Die</string>
+    <string name="assistant_fact_any">I say: %1$s.</string>
+    <string name="assistant_fact_again">Once more</string>
     <plurals name="assistant_fact_days">
         <item quantity="one">DAY</item>
         <item quantity="other">DAYS</item>

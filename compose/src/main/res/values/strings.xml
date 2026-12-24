@@ -92,6 +92,14 @@
     <string name="assistant_fact_week_short">KW</string>
     <string name="assistant_fact_measured">%1$s sind %2$s.</string>
     <string name="assistant_fact_measured_about">%1$s sind etwa %2$s.</string>
+    <string name="assistant_fact_coin">Die Münze zeigt: %1$s.</string>
+    <string name="assistant_fact_coin_title">Münzwurf</string>
+    <string name="assistant_fact_heads">Kopf</string>
+    <string name="assistant_fact_tails">Zahl</string>
+    <string name="assistant_fact_dice">Gewürfelt: %1$s.</string>
+    <string name="assistant_fact_dice_title">Würfel</string>
+    <string name="assistant_fact_any">Ich sage: %1$s.</string>
+    <string name="assistant_fact_again">Noch einmal</string>
     <plurals name="assistant_fact_days">
         <item quantity="one">TAG</item>
         <item quantity="other">TAGE</item>
