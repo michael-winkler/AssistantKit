@@ -82,9 +82,10 @@
     <string name="assistant_thanks_reply_3">Immer gern!</string>
     <!-- Was ein Telefon von sich aus weiss: Uhrzeit, Datum, Tage bis zu einem Tag, Kalenderwoche. -->
     <string name="assistant_fact_time">Es ist %1$s Uhr.</string>
-    <string name="assistant_fact_time_in">In %1$s ist es %2$s Uhr.</string>
+    <string name="assistant_fact_time_in">%1$s ist es %2$s Uhr.</string>
     <string name="assistant_fact_today">Heute ist %1$s.</string>
     <string name="assistant_fact_day">Das ist %1$s.</string>
+    <string name="assistant_fact_day_past">Das war %1$s.</string>
     <string name="assistant_fact_until_today">Das ist heute.</string>
     <string name="assistant_fact_week">Wir haben Kalenderwoche %1$d.</string>
     <string name="assistant_fact_week_of">Kalenderwoche %1$d, %2$d</string>

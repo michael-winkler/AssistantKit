@@ -82,9 +82,10 @@
     <string name="assistant_thanks_reply_3">Zawsze chętnie!</string>
     <!-- What a telephone knows by itself: the time, the date, the days until one, the week. -->
     <string name="assistant_fact_time">Jest %1$s.</string>
-    <string name="assistant_fact_time_in">W %1$s jest %2$s.</string>
+    <string name="assistant_fact_time_in">%1$s jest %2$s.</string>
     <string name="assistant_fact_today">Dziś jest %1$s.</string>
     <string name="assistant_fact_day">To %1$s.</string>
+    <string name="assistant_fact_day_past">To %1$s.</string>
     <string name="assistant_fact_until_today">To dziś.</string>
     <string name="assistant_fact_week">Jest %1$d. tydzień roku.</string>
     <string name="assistant_fact_week_of">Tydzień %1$d, %2$d</string>

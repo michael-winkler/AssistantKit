@@ -22,8 +22,12 @@ internal object AssistantFacts {
 
     sealed interface Fact {
 
-        /** The time - in [zone], where a [place] was named. */
-        data class Time(val zone: ZoneId? = null, val place: String? = null) : Fact
+        /**
+         * The time - in [zone], where a [place] was named.
+         *
+         * @property where the place with the words before it, as they were said: "in der Schweiz", "we Francji".
+         */
+        data class Time(val zone: ZoneId? = null, val place: String? = null, val where: String? = null) : Fact
 
         /** What day [date] is. */
         data class Day(val date: LocalDate, val isToday: Boolean) : Fact
@@ -56,44 +60,72 @@ internal object AssistantFacts {
         if (query.length > LONGEST) return null
         sum(query, language)?.let { return it }
         val asking = ASKING[language] ?: return null
-        val said = AssistantEngine.tokenize(query).filterNot { it in asking.beside }
+        val line = AssistantEngine.tokenize(query).joinToString(" ").replace(AT_THE_MOMENT, " ")
+        // A day keeps every word of its name: "New Year's Eve", "Tag der Deutschen Einheit".
+        val name = NAMED_DAY.find(line)
+        val (year, rest) = year(name?.let { line.removeRange(it.range) } ?: line, today)
+        val said = rest.split(' ').filterNot { it.isEmpty() || it in asking.beside }
         if (said.isEmpty()) return null
         fun asks(about: Asking.About) = about.any(said)
 
-        if (asks(asking.time)) return zoned(query, said, asking.time.words) ?: Fact.Time().takeIf { said.all(asking.time.words::contains) }
-        if (asks(asking.week) && said.all(asking.week.words::contains)) return Fact.Week(today.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR))
-        // What is left once the question is gone has to be a day.
-        fun dayIn(words: Set<String>): Pair<LocalDate?, Boolean> {
-            val rest = said.filterNot(words::contains)
-            if (rest.isEmpty()) return null to true
-            AssistantNamedDays.day(rest.joinToString(" "), today)?.let { return it to true }
-            val dates = AssistantPeriods.words(query, today)
-            val days = AssistantDates.days(query, today)
-            return days.singleOrNull() to (days.size == 1 && said.all { it in words || it in dates || NTH.matches(it) })
+        if (name == null && year == null) {
+            if (asks(asking.time)) return zoned(query, said, asking.time.words) ?: Fact.Time().takeIf { said.all(asking.time.words::contains) }
+            if (asks(asking.week) && said.all(asking.week.words::contains)) return Fact.Week(today.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR))
         }
-        if (asks(asking.until)) {
-            val (day, isAll) = dayIn(asking.until.words)
-            // A day without its year is the coming one: "bis zum dritten Mai" in December.
-            val coming = day?.takeIf { isAll }?.let { if (it < today && it.year == today.year && !YEAR.containsMatchIn(query)) it.plusYears(1) else it }
-            if (coming != null && coming >= today) return Fact.Until(coming, ChronoUnit.DAYS.between(today, coming).toInt())
+        val isOver = said.any { it in asking.past }
+        // What is left once the question is gone has to be the day.
+        fun dayIn(words: Set<String>): LocalDate? = when {
+            name != null -> if (said.all(words::contains)) inYear(year, isOver, today) { AssistantNamedDays.day(name.value, it) } else null
+            else -> {
+                val dates = AssistantPeriods.words(query, today)
+                AssistantPeriods.writtenDays(AssistantDates.normalize(query), today).singleOrNull()
+                    ?.takeIf { said.all { word -> word in words || word in dates || NTH.matches(word) } }
+                    ?.let { day -> if (day.isYearless) inYear(year, isOver, today) { day.date.withYear(it) } else day.date }
+            }
         }
+        if (asks(asking.until)) dayIn(asking.until.words)?.takeIf { it >= today }?.let { return Fact.Until(it, ChronoUnit.DAYS.between(today, it).toInt()) }
         if (asks(asking.day)) {
-            val (day, isAll) = dayIn(asking.day.words)
-            if (isAll) return Fact.Day(day ?: today, isToday = (day ?: today) == today)
+            val day = dayIn(asking.day.words)
+            if (day != null && (day != today || name != null)) return Fact.Day(day, isToday = day == today)
+            if (year == null && said.all { it in asking.day.words || it in asking.today } && asking.isAboutToday(said)) return Fact.Day(today, isToday = true)
         }
         return null
+    }
+
+    /**
+     * The one meant of a day that comes every year: that of the [year] somebody names, else the coming one - or the
+     * last one, where it [isOver]: "An welchem Tag **war** Weihnachten?"
+     */
+    private fun inYear(year: Int?, isOver: Boolean, today: LocalDate, day: (Int) -> LocalDate?): LocalDate? {
+        if (year != null) return day(year)
+        val date = day(today.year) ?: return null
+        return when {
+            isOver && date > today -> day(today.year - 1)
+            !isOver && date < today -> day(today.year + 1)
+            else -> date
+        }
+    }
+
+    /** The year [line] speaks of - "dieses Jahr", "next year", "2027" - and what else it says. */
+    private fun year(line: String, today: LocalDate): Pair<Int?, String> {
+        YEARS.forEach { (years, words) -> words.find(line)?.let { return today.year + years to line.removeRange(it.range) } }
+        return YEAR.find(line)?.let { it.groupValues[1].toInt() to line.removeRange(it.range) } ?: (null to line)
     }
 
     /** "What time is it in New York": the clocks of the world are on the telephone. */
     private fun zoned(query: String, said: List<String>, words: Set<String>): Fact.Time? {
         val at = said.indexOfLast { it in IN }.takeIf { it >= 0 } ?: return null
         if (!said.take(at).all(words::contains)) return null
-        val place = said.drop(at + 1).dropLastWhile { it in words }.joinToString(" ")
+        val behind = said.drop(at + 1)
+        val article = behind.firstOrNull()?.takeIf { it in ARTICLES }
+        val place = behind.drop(if (article == null) 0 else 1).dropLastWhile { it in words }.joinToString(" ")
         val zone = ZONES[place] ?: return null
         // The name as it was said: "Nowym Jorku" is right behind its "w".
         val count = place.count { it == ' ' } + 1
-        val named = query.trim().trimEnd('?', '.', '!').split(SPACES).windowed(count).lastOrNull { AssistantEngine.tokenize(it.joinToString(" ")).joinToString(" ") == place }
-        return Fact.Time(zone, (named ?: listOf(place)).joinToString(" ") { word -> word.replaceFirstChar(Char::uppercase) })
+        val written = query.trim().trimEnd('?', '.', '!').split(SPACES)
+        val named = written.windowed(count).lastOrNull { AssistantEngine.tokenize(it.joinToString(" ")).joinToString(" ") == place } ?: listOf(place)
+        val name = named.joinToString(" ") { word -> word.replaceFirstChar(Char::uppercase) }
+        return Fact.Time(zone, name, listOfNotNull(said[at], article, name).joinToString(" "))
     }
 
     // --- Sums ---
@@ -213,7 +245,6 @@ internal object AssistantFacts {
     )
     private val BINDS = mapOf('+' to 1, '−' to 1, '×' to 2, '÷' to 2, '%' to 3, '^' to 4)
     private val UNSURE = Regex("""[\d\s./−–-]+""")
-    private val YEAR = Regex("""\b\d{4}\b""")
     private val NTH = Regex("""\d+(?:st|nd|rd|th)?""")
     private val HUNDRED = BigDecimal(100)
     const val ROOT_SIGN = '√'
@@ -242,11 +273,39 @@ internal object AssistantFacts {
 
     // --- The questions ---
 
-    /** What one language asks with. */
-    private class Asking(beside: String, val time: About, val day: About, val until: About, val week: About) {
+    private val NAMED_DAY by lazy { Regex("""\b(?:${AssistantNamedDays.PATTERN})\b""") }
+
+    /** "At" and "in" speak of something else in any other place: "What time is it at?" */
+    private val AT_THE_MOMENT = Regex("""\b(?:im (?:moment|augenblick)|zur zeit|at the moment|w tej chwili|v tuto chvili)\b""")
+
+    /** Which year is meant, counted from this one. */
+    private val YEARS = listOf(
+        0 to Regex("""\b(?:in )?(?:diese[sm] jahr|heuer|this year|w tym roku|tego roku|letos)\b"""),
+        1 to Regex("""\b(?:im |in )?(?:(?:naechste[sn]|kommende[sn]) jahr|next year|(?:w )?(?:przyszlym|nastepnym) roku|(?:v )?pristim roce|pristi rok)\b"""),
+        -1 to Regex("""\b(?:im |in )?(?:(?:letzte[sn]|vorige[sn]) jahr|last year|(?:w )?(?:zeszlym|ubieglym) roku|loni|(?:v )?minulem roce)\b""")
+    )
+    private val YEAR = Regex("""\b(?:im jahre? |in |w (?=\d+ roku)|w roku |v roce )?((?:19|20|21)\d\d)(?: roku)?\b""")
+
+    /**
+     * What one language asks with.
+     *
+     * @property past the words that say it is over: the last Christmas, not the coming one.
+     * @property bound the words that speak of a day named beside them: "**Wann** ist das?" does not ask what day it
+     * is, nor does "What's **on** today?"
+     * @property pointing those that mean something said before, unless one of [today] is there as well.
+     */
+    private class Asking(
+        beside: String, val time: About, val day: About, val until: About, val week: About, past: String, bound: String, pointing: String, today: String
+    ) {
 
         /** The words that change nothing: "Kannst du mir bitte sagen ...". */
         val beside: Set<String> = beside.split(' ').toSet()
+        val past: Set<String> = past.split(' ').toSet()
+        val today: Set<String> = today.split(' ').toSet()
+        private val bound: Set<String> = bound.split(' ').toSet() + this.past
+        private val pointing: Set<String> = pointing.split(' ').toSet()
+
+        fun isAboutToday(said: List<String>): Boolean = said.none(bound::contains) && (said.none(pointing::contains) || said.any(today::contains))
 
         /**
          * One thing to ask for.
@@ -266,45 +325,53 @@ internal object AssistantFacts {
                 "sag sage nenn nenne verrat verrate zeig zeige weisst gib danke assistent",
             time = Asking.About("wie spaet,viel uhr,wieviel uhr,uhrzeit,die zeit,sagt uhr", "wie spaet viel wieviel uhr uhrzeit zeit die der welche ist es haben wir hat hast was ein wird"),
             day = Asking.About(
-                "welches datum,welcher tag,welchen tag,welchem tag,datum heute,das datum,wochentag,wievielte,wievielten,was tag,wann ist",
-                "welches welcher welchen welchem datum tag tage wochentag der den dem das die wievielte wievielten ist haben hat wir heute heutige heutigen fuer ein einen was es an am auf faellt " +
-                    "wann ist war im in woche und diesem dieses jahr"
+                "welches datum,welcher tag,welchen tag,welchem tag,datum heute,das datum,wochentag,wievielte,wievielten,was tag,wann",
+                "welches welcher welchen welchem datum tag tage wochentag der den dem das die wievielte wievielten ist sind haben hat wir heute heutige heutigen fuer ein einen was es an am auf " +
+                    "faellt fiel war waren im in woche und"
             ),
             until = Asking.About(
                 "viele tage bis,wieviele tage bis,lange bis,viele tage noch,vielen tagen,wievielen tagen,wann ist noch",
                 "wie viele wieviele viel wieviel lange tage tagen wochen sind ist es dauert noch bis zum zur zu in vielen wievielen dem den der das hin"
             ),
-            week = Asking.About("kalenderwoche,kw,welche woche", "welche kalenderwoche kw woche haben ist wir es heute diese der die in sind nummer hat was fuer eine")
+            week = Asking.About("kalenderwoche,kw,welche woche", "welche kalenderwoche kw woche haben ist wir es heute diese der die in sind nummer hat was fuer eine"),
+            past = "war waren fiel", bound = "wann an am auf faellt dem im in", pointing = "das", today = "heute heutige heutigen datum"
         ),
         "en" to Asking(
             beside = "hey hello ok okay so please just actually exactly right currently current exact can could you tell me us say show give know do have got check thanks assistant again",
-            time = Asking.About("what time,whats time,time is it,the time,time now,what hour,clock say", "what whats s time the is it now hour clock does say on i at moment"),
+            time = Asking.About("what time,whats time,time is it,the time,time now,what hour,clock say", "what whats s time the is it now hour clock does say i"),
             day = Asking.About(
-                "what day,which day,what date,whats date,the date,todays date,day week,weekday,whats today,when is,when s",
-                "what whats s which day date the of week weekday is it today todays on does fall will be was a an this year and when for now"
+                "what day,which day,what date,whats date,the date,todays date,day week,weekday,whats today,what today,when",
+                "what whats s which day date the of week weekday is it today todays on does did fall will be was a an this and when for now"
             ),
             until = Asking.About("days until,days till,days to,long until,long till,days before,many days,long to", "how many long much days weeks is it are there left until till til to before the of from now away in"),
-            week = Asking.About("week number,calendar week,which week,what week", "what whats s which week number calendar is it the of year this are we in now today")
+            week = Asking.About("week number,calendar week,which week,what week", "what whats s which week number calendar is it the of year this are we now today"),
+            past = "was did", bound = "when on does fall will be", pointing = "", today = "today todays date"
         ),
         "pl" to Asking(
             beside = "hej czesc ok prosze teraz wlasnie dokladnie aktualnie aktualna aktualny czy mozesz mi nam powiedz powiedziec podaj podac pokaz wiesz dziekuje asystencie",
             time = Asking.About("godzina,godzine,jaki czas", "ktora jaka jest godzina godzine mamy jaki czas to"),
             day = Asking.About(
-                "jaki dzien,ktory dzien,jaka data,data dzisiaj,dzisiejsza data,dzisiejsza date,dzien tygodnia,ktorego dzisiaj,ktorego dzis,date,kiedy jest,kiedy sa,kiedy wypada",
-                "jaki ktory jaka ktorego jest mamy dzien data date dzisiejsza dzis dzisiaj tygodnia bedzie byl to wypada wypadaja w kiedy sa roku tym"
+                "jaki dzien,ktory dzien,jaka data,data dzisiaj,dzisiejsza data,dzisiejsza date,dzien tygodnia,ktorego dzisiaj,ktorego dzis,date,kiedy",
+                "jaki ktory jaka ktorego jest mamy dzien data date dzisiejsza dzis dzisiaj tygodnia bedzie beda byl byla bylo byly to wypada wypadaja wypadl wypadla wypadlo wypadaly w kiedy sa"
             ),
             until = Asking.About("dni do,dlugo do,dni zostalo", "ile dni zostalo pozostalo jest jeszcze do za jak dlugo tygodni"),
-            week = Asking.About("ktory tydzien,numer tygodnia,jaki tydzien", "ktory jaki numer tydzien tygodnia tygodnie mamy jest roku dzis dzisiaj to")
+            week = Asking.About("ktory tydzien,numer tygodnia,jaki tydzien", "ktory jaki numer tydzien tygodnia tygodnie mamy jest roku dzis dzisiaj to"),
+            past = "byl byla bylo byly wypadl wypadla wypadlo wypadaly", bound = "kiedy w bedzie beda wypada wypadaja", pointing = "to",
+            today = "dzis dzisiaj dzisiejsza data date"
         ),
         "cs" to Asking(
             beside = "hej ahoj ok prosim ted prave presne presny aktualni aktualne muzes mohl bys mi nam rekni rict povez ukaz vis diky asistente",
             time = Asking.About("kolik hodin,jaky cas,kolik hodiny,hodin je", "kolik je hodin hodina hodiny jaky cas to mame"),
             day = Asking.About(
-                "kolikateho,jaky den,jake datum,co den,ktery den,den tydnu,den v tydnu,dnesni datum,kdy je,kdy jsou",
-                "kolikateho co je jsou za den dnes dneska jaky jake ktery datum dnesni mame v tydnu bude byl pripada vychazi na kdy letos to"
+                "kolikateho,jaky den,jake datum,co den,ktery den,den tydnu,den v tydnu,dnesni datum,kdy",
+                "kolikateho co je jsou za den dnes dneska jaky jake ktery datum dnesni mame v tydnu bude budou byl byla bylo byly pripada pripadaji pripadl pripadla pripadlo vychazi vychazeji " +
+                    "vysel vysla vyslo na kdy to"
             ),
             until = Asking.About("dni do,dlouho do,dnu do,zbyva do,dni zbyva", "kolik dni dnu zbyva zbyvaji jeste je do za jak dlouho tydnu"),
-            week = Asking.About("kolikaty tyden,cislo tydne,jaky tyden,ktery tyden", "kolikaty jaky ktery cislo tyden tydne je mame v roce dnes ted")
+            week = Asking.About("kolikaty tyden,cislo tydne,jaky tyden,ktery tyden", "kolikaty jaky ktery cislo tyden tydne je mame v roce dnes ted"),
+            past = "byl byla bylo byly pripadl pripadla pripadlo vysel vysla vyslo", bound = "kdy na bude budou pripada pripadaji vychazi vychazeji", pointing = "to",
+            // "Co je to za den": that is how one asks for today.
+            today = "dnes dneska dnesni datum za"
         )
     )
 
@@ -319,7 +386,10 @@ internal object AssistantFacts {
     private val WEEKS = setOf("kalenderwoche", "kw", "calendar week", "numer tygodnia", "cislo tydne")
     private val CALCULATOR = setOf("rechner", "taschenrechner", "rechnen", "calculator", "kalkulator", "kalkulacka")
 
-    private val IN = setOf("in", "w", "we", "v", "ve")
+    private val IN = setOf("in", "w", "we", "v", "ve", "auf", "na")
+
+    /** "In **der** Schweiz", "in **the** Czech Republic". */
+    private val ARTICLES = setOf("der", "die", "den", "dem", "the")
 
     /** The clock of a city: those the calendar of time zones is named after, and what they are called elsewhere. */
     private val ZONES: Map<String, ZoneId> by lazy {

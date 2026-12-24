@@ -36,7 +36,11 @@ internal object AssistantFactReply {
         val (text, highlight) = when (fact) {
             is Fact.Time -> time(fact, LocalDateTime.now(fact.zone?.let(clock::withZone) ?: clock), locale)
             is Fact.Day -> UiText.StringResource(
-                if (fact.isToday) R.string.assistant_fact_today else R.string.assistant_fact_day, full(fact.date, locale)
+                when {
+                    fact.isToday -> R.string.assistant_fact_today
+                    fact.date < LocalDate.now(clock) -> R.string.assistant_fact_day_past
+                    else -> R.string.assistant_fact_day
+                }, full(fact.date, locale)
             ) to leaf(fact.date, locale)
             is Fact.Until -> until(fact, locale)
             is Fact.Week -> week(fact, LocalDate.now(clock), locale)
@@ -61,7 +65,10 @@ internal object AssistantFactReply {
         // Elsewhere it may be another day already.
         val day = said(full(now.toLocalDate(), locale))
         return if (fact.place == null) UiText.StringResource(R.string.assistant_fact_time, time) to AssistantHighlight(said(time), day)
-        else UiText.StringResource(R.string.assistant_fact_time_in, fact.place, time) to AssistantHighlight(said(time), said(fact.place), subtitle = day)
+        else {
+            val where = (fact.where ?: fact.place).replaceFirstChar { it.titlecase(locale) }
+            UiText.StringResource(R.string.assistant_fact_time_in, where, time) to AssistantHighlight(said(time), said(fact.place), subtitle = day)
+        }
     }
 
     /** A leaf of a calendar: the month over the day, and the weekday beside it. */
@@ -69,7 +76,8 @@ internal object AssistantFactReply {
         lead = said(date.dayOfMonth.toString()),
         caption = said(date.format(DateTimeFormatter.ofPattern("LLL", locale)).uppercase(locale)),
         title = said(date.dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }),
-        subtitle = UiText.StringResource(R.string.assistant_fact_week_of, date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR), date.year)
+        // The first of January may still belong to the last week of the year before.
+        subtitle = UiText.StringResource(R.string.assistant_fact_week_of, date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR), date.get(IsoFields.WEEK_BASED_YEAR))
     )
 
     private fun until(fact: Fact.Until, locale: Locale): Pair<UiText, AssistantHighlight> =

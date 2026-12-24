@@ -16,10 +16,11 @@ import java.time.temporal.TemporalAdjusters
 internal object AssistantNamedDays {
 
     /** The coming day called [name], today included - or `null` where no day is called that. */
-    fun day(name: String, today: LocalDate): LocalDate? {
-        val inYear = NAMES[name.trim().replace(SPACES, " ")] ?: return null
-        return inYear(today.year).let { if (it < today) inYear(today.year + 1) else it }
-    }
+    fun day(name: String, today: LocalDate): LocalDate? =
+        day(name, today.year)?.let { if (it < today) day(name, today.year + 1) else it }
+
+    /** The day called [name] in [year]. */
+    fun day(name: String, year: Int): LocalDate? = NAMES[name.trim().replace(SPACES, " ")]?.invoke(year)
 
     /** Every name, the longest first: "Christmas Eve" before "Christmas". */
     val PATTERN: String by lazy { NAMES.keys.sortedByDescending { it.length }.joinToString("|") { it.replace(" ", "\\s+") } }

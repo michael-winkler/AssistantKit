@@ -16,7 +16,9 @@ class AssistantFactsTest {
     /** A Wednesday. */
     private val today = LocalDate.of(2026, 3, 11)
 
-    private fun fact(said: String, language: String) = AssistantFacts.of(said, language, today)
+    private fun fact(said: String, language: String, today: LocalDate = this.today) = AssistantFacts.of(said, language, today)
+
+    private fun day(said: String, language: String, today: String = "2026-03-11") = (fact(said, language, LocalDate.parse(today)) as? Fact.Day)?.date?.toString()
 
     @Test
     fun theTimeIsTold() = listOf(
@@ -26,7 +28,8 @@ class AssistantFactsTest {
 
     @Test
     fun theTimeElsewhereIsTold() = listOf(
-        Triple("de", "Wie spät ist es in Tokio?", "Asia/Tokyo"), Triple("en", "what time is it in New York", "America/New_York")
+        Triple("de", "Wie spät ist es in Tokio?", "Asia/Tokyo"), Triple("en", "what time is it in New York", "America/New_York"),
+        Triple("de", "Wie spät ist es in der Schweiz?", "Europe/Zurich"), Triple("pl", "Która jest godzina na Islandii?", "Atlantic/Reykjavik")
     ).forEach { (language, said, zone) -> assertEquals(said, ZoneId.of(zone), (fact(said, language) as? Fact.Time)?.zone) }
 
     @Test
@@ -34,6 +37,36 @@ class AssistantFactsTest {
         assertEquals(Fact.Day(today, isToday = true), fact("Welcher Tag ist heute?", "de"))
         assertEquals(Fact.Day(today, isToday = true), fact("what's the date today", "en"))
         assertEquals(LocalDate.of(2026, 12, 24), (fact("Welcher Wochentag ist Heiligabend?", "de") as? Fact.Day)?.date)
+    }
+
+    /** "When is it?" is about what was said before, and "What's on today?" about the calendar. */
+    @Test
+    fun whatPointsAtSomethingElseIsNotToday() = listOf(
+        "de" to "Wann ist das genau?", "de" to "An welchem Tag war das?", "en" to "When is it?", "en" to "Which day is it on?", "en" to "whats on today",
+        "en" to "What time is it at?", "pl" to "Kiedy to jest?", "cs" to "Kdy je to?"
+    ).forEach { (language, said) -> assertNull(said, fact(said, language)) }
+
+    /** "New Year's Eve" is not the eve of something, and "Tag der Deutschen Einheit" no day of the week. */
+    @Test
+    fun aDayIsKnownByItsWholeName() {
+        assertEquals("2026-12-31", day("When is New Year's Eve?", "en"))
+        assertEquals("2026-12-26", day("When is Boxing Day?", "en"))
+        assertEquals("2026-10-03", day("Wann ist der Tag der Deutschen Einheit?", "de"))
+        assertEquals("2026-05-26", day("Kiedy jest Dzień Matki?", "pl"))
+        assertEquals("2026-12-24", day("Kdy je Štědrý den?", "cs"))
+    }
+
+    /** A day of every year: the coming one, the last one where it "was", and any that is named. */
+    @Test
+    fun theYearIsTheOneThatIsMeant() {
+        assertEquals("2027-01-01", day("What day is January 1st?", "en", today = "2026-12-24"))
+        assertEquals("2027-01-01", day("Welcher Wochentag ist der erste Januar?", "de", today = "2026-12-24"))
+        assertEquals("2026-12-25", day("An welchem Tag war Weihnachten?", "de", today = "2026-12-28"))
+        assertEquals("2027-03-28", day("When is Easter next year?", "en"))
+        assertEquals("2030-12-31", day("Auf welchen Tag fällt Silvester 2030?", "de"))
+        assertEquals("1990-05-03", day("Welcher Wochentag war der 3. Mai 1990?", "de"))
+        // "Yesterday" is one day and moves nowhere.
+        assertEquals("2026-03-10", day("Welcher Tag war gestern?", "de"))
     }
 
     @Test

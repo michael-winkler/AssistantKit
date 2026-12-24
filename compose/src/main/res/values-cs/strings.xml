@@ -82,9 +82,10 @@
     <string name="assistant_thanks_reply_3">Kdykoli rádo!</string>
     <!-- What a telephone knows by itself: the time, the date, the days until one, the week. -->
     <string name="assistant_fact_time">Je %1$s.</string>
-    <string name="assistant_fact_time_in">V %1$s je %2$s.</string>
+    <string name="assistant_fact_time_in">%1$s je %2$s.</string>
     <string name="assistant_fact_today">Dnes je %1$s.</string>
     <string name="assistant_fact_day">To je %1$s.</string>
+    <string name="assistant_fact_day_past">To je %1$s.</string>
     <string name="assistant_fact_until_today">To je dnes.</string>
     <string name="assistant_fact_week">Je %1$d. týden v roce.</string>
     <string name="assistant_fact_week_of">%1$d. týden, %2$d</string>
