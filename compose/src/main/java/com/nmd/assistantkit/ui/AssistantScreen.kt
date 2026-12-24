@@ -669,6 +669,7 @@ private fun AssistantContent(
                             onSummaryRowClick = onSummaryRowClick,
                             onEdit = onMessageEdit,
                             onSendAgain = onMessageSendAgain,
+                            canSend = state.isInputEnabled,
                             // Only what was said last can still be put right; the talk has moved on from
                             // everything before it.
                             onNotMeant = onNotMeant.takeIf { position == state.messages.lastIndex },

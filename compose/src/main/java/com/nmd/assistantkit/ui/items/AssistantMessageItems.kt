@@ -144,6 +144,8 @@ private val AvatarSize = 30.dp
  * @param onSendAgain Sends one once more as it is.
  * @param onNotMeant The sentence before was taken for something else than was meant - offered where the
  * answer knows what it was taken for ([AssistantMessage.heard]).
+ * @param canSend Whether a sentence would be taken right now. While an answer is on its way, sending one once
+ * more is greyed out instead of doing nothing.
  */
 @Composable
 fun AssistantMessageItem(
@@ -155,7 +157,8 @@ fun AssistantMessageItem(
     isContinued: Boolean = false,
     onEdit: ((String) -> Unit)? = null,
     onSendAgain: ((String) -> Unit)? = null,
-    onNotMeant: ((AssistantMessage) -> Unit)? = null
+    onNotMeant: ((AssistantMessage) -> Unit)? = null,
+    canSend: Boolean = true
 ) {
     val isUser = message.role == AssistantRole.USER
 
@@ -181,6 +184,7 @@ fun AssistantMessageItem(
                     text = message.text.asString(),
                     onEdit = onEdit,
                     onSendAgain = onSendAgain,
+                    canSend = canSend,
                     modifier = Modifier.widthIn(max = bubbleWidth)
                 )
             } else {
@@ -272,6 +276,7 @@ private fun UserBubble(
     text: String,
     onEdit: ((String) -> Unit)?,
     onSendAgain: ((String) -> Unit)?,
+    canSend: Boolean,
     modifier: Modifier = Modifier
 ) {
     var isOpen by remember { mutableStateOf(false) }
@@ -324,7 +329,8 @@ private fun UserBubble(
                     text = stringResource(R.string.assistant_action_send_again),
                     imageVector = Icons.Outlined.Refresh,
                     dismiss = dismiss,
-                    onClick = { onSendAgain(text) }
+                    onClick = { onSendAgain(text) },
+                    enabled = canSend
                 )
             }
             AssistantMoreActionsItem(
