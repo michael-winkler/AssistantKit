@@ -138,7 +138,7 @@ object AssistantPeriods {
             )
 
             // The whole word: "morgens" is a time of day.
-            names(lower, WORD_TOMORROW, whole = true) -> day(
+            names(lower, WORD_TOMORROW, whole = true) || names(lower, WORD_OF_TOMORROW) -> day(
                 today.plusDays(1),
                 R.string.assistant_date_tomorrow
             )
@@ -493,6 +493,9 @@ object AssistantPeriods {
             word.startsWith(name) && word.length - name.length <= WEEKDAY_ENDING
         }?.value
 
+    /** The day [word] names, normalised as [fold] does, with a part of the day behind it or not. */
+    internal fun weekday(word: String): DayOfWeek? = weekdayNamed(word)
+
     /** The same for one certain day only: "montags" is every Monday and not the coming one. */
     private fun weekdayNamed(word: String): DayOfWeek? = WEEKDAYS[word] ?: SLAVIC_WEEKDAYS[word]
         ?: WEEKDAYS.entries.firstOrNull { (name, _) ->
@@ -754,7 +757,7 @@ object AssistantPeriods {
         if (WORD_BEFORE_YESTERDAY.any { token.startsWith(it) }) return today.minusDays(2)
         // Whole word, not a prefix: "morgens" means in the morning and is not a day.
         if (WORD_AFTER_TOMORROW.any { token == it }) return today.plusDays(2)
-        if (WORD_TOMORROW.any { token == it }) return today.plusDays(1)
+        if (WORD_TOMORROW.any { token == it } || WORD_OF_TOMORROW.any { token.startsWith(it) }) return today.plusDays(1)
         if (WORD_TODAY.any { token.startsWith(it) } || token == "heut" || token == "tonight") return today
         if (WORD_YESTERDAY.any { token.startsWith(it) }) return today.minusDays(1)
 
@@ -844,11 +847,14 @@ object AssistantPeriods {
         "pristi mesic", "pristim mesici", "przyszly miesiac", "przyszlym miesiacu",
         "nastepnym miesiacu"
     )
-    private val WORD_TODAY = listOf("heute", "today", "dnes", "dzis")
-    private val WORD_YESTERDAY = listOf("gestern", "yesterday", "vcera", "wczoraj")
+    private val WORD_TODAY = listOf("heute", "heutig", "today", "dnes", "dzis")
+    private val WORD_YESTERDAY = listOf("gestern", "gestrig", "yesterday", "vcera", "vcerejs", "wczoraj")
     private val WORD_BEFORE_YESTERDAY = listOf("vorgestern", "predevcirem", "przedwczoraj")
     private val WORD_TOMORROW = listOf("morgen", "tomorrow", "zitra", "jutro")
     private val WORD_AFTER_TOMORROW = listOf("uebermorgen", "pozitri", "pojutrze")
+
+    /** What is tomorrow's: "der morgige Termin", "jutrzejszy plan". */
+    private val WORD_OF_TOMORROW = listOf("morgig", "zitrejs", "jutrzejsz")
 
     /** What puts a weekday into the week after this one, or the one before. */
     private val WORD_NEXT = listOf("naechst", "kommend", "next", "pristi", "nastepn", "przyszl")

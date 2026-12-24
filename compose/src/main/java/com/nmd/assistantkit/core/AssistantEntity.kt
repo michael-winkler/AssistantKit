@@ -257,7 +257,9 @@ object AssistantTimes {
         val clock = LocalTime.parse(time)
         val plain = AssistantDates.normalize(text)
         val isSmall = isSaid && clock.hour in SMALL_HOURS && !isWritten(text, time) && !EARLY.containsMatchIn(plain)
-        if (clock.hour !in 1..11 || !isSmall && !LATE.containsMatchIn(plain)) return time
+        // "Every night at ten" is before midnight, "every night at three" behind it.
+        val isLate = LATE.containsMatchIn(plain) || clock.hour in BEDTIME && NIGHTLY.containsMatchIn(plain)
+        if (clock.hour !in 1..11 || !isSmall && !isLate) return time
         return clock.plusHours(HALF_DAY.toLong()).format(DateTimeFormatter.ofPattern(PATTERN))
     }
 
@@ -501,9 +503,11 @@ object AssistantTimes {
 
     /** The parts of a day behind noon. */
     private val LATE = Regex(
-        """\b(?:(?:heute|morgen|am|gestern|\w+tag|mittwoch)\s+(?:abend|nachmittag)|abends|nachmittags|""" +
-                """\w+(?:tag|woch|sonn)(?:abend|nachmittag)|tonight|evening|afternoon|wieczorem|po\s+poludniu|vecer|odpoledne)\b"""
+        """\b(?:(?:heute|morgen|am|gestern|jeden|\w+tag|mittwoch)\s+(?:abend|nachmittag)|abends|nachmittags|""" +
+                """\w+(?:tag|woch|sonn)(?:abend|nachmittag)|tonight|evening|afternoon|wieczor(?:em|a)?|po\s+poludniu|vecer|odpoledne)\b"""
     )
+    private val NIGHTLY = Regex("""\b(?:nightly|every\s+night|each\s+night|jede\s+nacht)\b""")
+    private val BEDTIME = 7..11
 
     /** "9-17 Uhr", which [RANGE] only reads with its spaces. */
     private val TIGHT_RANGE = Regex("""(?<![\d.-])(\d{1,2})[-–](\d{1,2})(?=(?::\d{2})?\s*uhr)""")

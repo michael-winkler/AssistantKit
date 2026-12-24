@@ -48,6 +48,8 @@ class AssistantWordedDaysTest {
         "devátého května" to "2026-05-09",
         "am 17." to "2026-03-17",
         "on the 5th" to "2026-04-05",
+        "the 22nd of April" to "2026-04-22",
+        "until the 20th" to "2026-03-20",
         "Ende Mai" to "2026-05-31",
         "am Ende des Monats" to "2026-03-31",
         "koniec miesiąca" to "2026-03-31"
@@ -68,6 +70,16 @@ class AssistantWordedDaysTest {
         "Remind me the day after tomorrow about the bins" to "2026-03-13",
         "the day before yesterday" to "2026-03-09",
         "tomorrow" to "2026-03-12"
+    )
+
+    /** A day may be a word that describes something else. */
+    @Test
+    fun whatBelongsToADayNamesIt() = check(
+        "die morgige Fahrt" to "2026-03-12",
+        "der heutige Einkauf" to "2026-03-11",
+        "das gestrige Spiel" to "2026-03-10",
+        "jutrzejsza wizyta" to "2026-03-12",
+        "zítřejší výlet" to "2026-03-12"
     )
 
     /** Whichever is said first. */

@@ -55,6 +55,9 @@ internal object AssistantWordedDays {
         fun day(match: MatchResult, today: LocalDate): LocalDate? = runCatching { read(match, today) }.getOrNull()
     }
 
+    /** The day of a month a word counts: "fünfzehnten", "first". */
+    internal fun ordinal(word: String): Int? = ORDINALS[word]
+
     /** Which one of a month: 1 to 5, or 0 for the last. */
     private fun place(word: String): Int? = when {
         LAST.any(word::startsWith) -> 0
@@ -142,6 +145,13 @@ internal object AssistantWordedDays {
                 val month = AssistantPeriods.monthOf(match.groupValues[2]) ?: return@Shape null
                 LocalDate.of(match.groupValues[3].toIntOrNull() ?: today.year, month, ORDINALS.getValue(match.groupValues[1]))
             },
+            // "The 25th of March": the same with a number.
+            Shape(Regex(MONTH_NAMES), Regex("""\b(\d{1,2})(?:st|nd|rd|th)\s+of\s+([a-z]+)\b(?:\s+(\d{4})\b)?""")) { match, today ->
+                val month = AssistantPeriods.monthOf(match.groupValues[2]) ?: return@Shape null
+                val day = match.groupValues[1].toInt()
+                val first = LocalDate.of(match.groupValues[3].toIntOrNull() ?: today.year, month, 1)
+                first.takeIf { day in 1..it.lengthOfMonth() }?.withDayOfMonth(day)
+            },
             Shape(Regex(MONTH_NAMES), Regex("""\b([a-z]+)\s+(?:the\s+)?($ordinals)\b(?!\s+[a-z]*(?:tag|day)\b)""")) { match, today ->
                 val month = AssistantPeriods.monthOf(match.groupValues[1])?.takeIf { match.groupValues[1].last() != 's' }
                 LocalDate.of(today.year, month ?: return@Shape null, ORDINALS.getValue(match.groupValues[2]))
@@ -151,7 +161,7 @@ internal object AssistantWordedDays {
             Shape(
                 Regex("""\bam\s|\bzum\s|\bden\s|\bthe\s|\bdne\s"""),
                 Regex(
-                    """(?<=\b(?:am|zum|fuer den|bis zum|on the|by the|for the|dne)\s)(?:(\d{1,2})(?:\.(?!\d)|st\b|nd\b|rd\b|th\b)|($ordinals)\b)""" +
+                    """(?<=\b(?:am|zum|fuer den|bis zum|on the|by the|for the|until the|till the|before the|dne)\s)(?:(\d{1,2})(?:\.(?!\d)|st\b|nd\b|rd\b|th\b)|($ordinals)\b)""" +
                         """(?!\s*(?:\d|[a-z]*tag|woche|monat|mal\b|stock|advent|weihnacht|versuch|platz|floor|time|day|week|month|try|bis\b|$DAY))"""
                 ),
                 unless = Regex("""\b(?:$MONTH_NAMES)""")

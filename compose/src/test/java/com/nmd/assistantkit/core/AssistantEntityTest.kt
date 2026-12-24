@@ -325,6 +325,10 @@ class AssistantEntityTest {
             assertEquals(it, listOf("03:00"), AssistantTimes.times(it))
         }
         assertEquals(listOf("09:00"), AssistantTimes.times("um neun"))
+        // Every evening is one of them as well, and a night has two ends.
+        assertEquals(listOf("19:00"), AssistantTimes.times("jeden Abend um sieben"))
+        assertEquals(listOf("22:00"), AssistantTimes.times("every night at ten"))
+        assertEquals(listOf("03:00"), AssistantTimes.times("every night at three"))
     }
 
     @Test
