@@ -90,6 +90,8 @@
     <string name="assistant_fact_week">Wir haben Kalenderwoche %1$d.</string>
     <string name="assistant_fact_week_of">Kalenderwoche %1$d, %2$d</string>
     <string name="assistant_fact_week_short">KW</string>
+    <string name="assistant_fact_measured">%1$s sind %2$s.</string>
+    <string name="assistant_fact_measured_about">%1$s sind etwa %2$s.</string>
     <plurals name="assistant_fact_days">
         <item quantity="one">TAG</item>
         <item quantity="other">TAGE</item>

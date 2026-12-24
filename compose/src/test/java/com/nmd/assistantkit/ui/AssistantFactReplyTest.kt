@@ -54,6 +54,17 @@ class AssistantFactReplyTest {
     fun theWordBeforeAPlaceIsTheOneThatWasSaid() =
         assertEquals("Ve Vídni je 12:00.", reply("Kolik je hodin ve Vídni?", "cs", "2026-03-11").text.asString(app))
 
+    /** Rounded or not is said, and the number stands large, with its measure behind it. */
+    @Test
+    @Config(qualifiers = "de")
+    fun aMeasureIsSaidInTheWordsOfTheQuestion() {
+        val rounded = reply("wie viele kilometer sind 5 meilen", "de", "2026-03-11")
+        assertEquals("5 Meilen sind etwa 8,05 Kilometer.", rounded.text.asString(app))
+        assertEquals("≈ 8,05 Kilometer", rounded.highlight?.lead?.asString(app))
+        assertEquals("5 Meilen", rounded.highlight?.title?.asString(app))
+        assertEquals("1 Tag sind 1.440 Minuten.", reply("Wie viele Minuten hat ein Tag?", "de", "2026-03-11").text.asString(app))
+    }
+
     private companion object {
         val BERLIN: ZoneId = ZoneId.of("Europe/Berlin")
     }

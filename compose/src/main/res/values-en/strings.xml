@@ -90,6 +90,8 @@
     <string name="assistant_fact_week">It is week %1$d of the year.</string>
     <string name="assistant_fact_week_of">Week %1$d of %2$d</string>
     <string name="assistant_fact_week_short">WEEK</string>
+    <string name="assistant_fact_measured">%1$s is %2$s.</string>
+    <string name="assistant_fact_measured_about">%1$s is about %2$s.</string>
     <plurals name="assistant_fact_days">
         <item quantity="one">DAY</item>
         <item quantity="other">DAYS</item>

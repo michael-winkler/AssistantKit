@@ -45,6 +45,7 @@ internal object AssistantFactReply {
             is Fact.Until -> until(fact, locale)
             is Fact.Week -> week(fact, LocalDate.now(clock), locale)
             is Fact.Sum -> sum(fact, locale)
+            is Fact.Measured -> measured(fact, locale)
         }
         return AssistantMessage(
             id = id,
@@ -55,6 +56,7 @@ internal object AssistantFactReply {
             icon = when (fact) {
                 is Fact.Time -> AssistantIcon.CLOCK
                 is Fact.Sum -> AssistantIcon.SUM
+                is Fact.Measured -> AssistantIcon.MEASURE
                 else -> AssistantIcon.CALENDAR
             }
         )
@@ -113,6 +115,15 @@ internal object AssistantFactReply {
         val result = numbers.format(sum.result)
         val sign = if (sum.isExact) "=" else "≈"
         return said("$asked $sign $result") to AssistantHighlight(lead = said(if (sum.isExact) result else "$sign $result"), title = said(asked))
+    }
+
+    /** "5 Meilen sind etwa 8,05 Kilometer": what it is large, and below it what it is the same as. */
+    private fun measured(fact: Fact.Measured, locale: Locale): Pair<UiText, AssistantHighlight> {
+        val numbers = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = MOST_DECIMALS }
+        val asked = fact.said.joinToString(" ") { "${numbers.format(it.number)} ${it.unit}" }
+        val result = "${numbers.format(fact.result)} ${fact.unit}"
+        val text = if (fact.isExact) R.string.assistant_fact_measured else R.string.assistant_fact_measured_about
+        return UiText.StringResource(text, asked, result) to AssistantHighlight(lead = said(if (fact.isExact) result else "≈ $result"), title = said(asked))
     }
 
     private fun full(date: LocalDate, locale: Locale): String =

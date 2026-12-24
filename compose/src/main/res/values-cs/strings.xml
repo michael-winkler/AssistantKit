@@ -90,6 +90,8 @@
     <string name="assistant_fact_week">Je %1$d. týden v roce.</string>
     <string name="assistant_fact_week_of">%1$d. týden, %2$d</string>
     <string name="assistant_fact_week_short">TÝDEN</string>
+    <string name="assistant_fact_measured">%1$s je %2$s.</string>
+    <string name="assistant_fact_measured_about">%1$s je asi %2$s.</string>
     <plurals name="assistant_fact_days">
         <item quantity="one">DEN</item>
         <item quantity="few">DNY</item>

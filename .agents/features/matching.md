@@ -129,6 +129,9 @@
 - `AssistantFacts`: the time (also in large cities), the date, the days until a day, the week, sums.
   Every word of the question has to be known for it: one too many, and the sentence is read like any
   other. A skill of the app whose keywords ask for the same thing goes first, and so does a lesson.
+- `AssistantMeasures`: one measure in another. Only what is the same everywhere and every day - no
+  money, no months, no cups of flour. A new measure is one line for each language: how it is written
+  behind a number, then whatever else it is known by.
 - `AssistantBigNumbers` reads numbers of any size in words, `AssistantNamedDays` the holidays that
   move and those that do not; `AssistantFactReply` words the answer as a card.
 

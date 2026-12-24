@@ -1152,11 +1152,12 @@ private fun AssistantHighlightCard(highlight: AssistantHighlight) {
                         .background(assistantSoftBrandColor)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     color = assistantHeadingColor,
-                    fontSize = 22.sp,
                     lineHeight = 28.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
-                    softWrap = false
+                    softWrap = false,
+                    // "≈ 12.345,68 Quadratkilometer" is one line on a small phone too.
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 22.sp, stepSize = 2.sp)
                 )
                 AssistantHighlightText(
                     highlight = highlight,

@@ -52,7 +52,7 @@ class AssistantNeutralityTest {
 
     /**
      * The module draws only the icons the conversation needs (help, search, greeting), those of the
-     * answers it gives by itself (the time, a day, a sum) and neutral ones for its previews. What a
+     * answers it gives by itself (the time, a day, a sum, a measure) and neutral ones for its previews. What a
      * subject of an app looks like, the app hands in.
      */
     @Test
@@ -62,7 +62,7 @@ class AssistantNeutralityTest {
             made.findAll(file.text()).map { file.name to it.groupValues[1] }.toList()
         }
         val wrong = found.filterNot { (file, key) ->
-            (file == "AssistantSkill.kt" && key in setOf("HELP", "SEARCH", "GREETING", "FACT_TIME", "FACT_DAY", "FACT_SUM")) ||
+            (file == "AssistantSkill.kt" && key in setOf("HELP", "SEARCH", "GREETING", "FACT_TIME", "FACT_DAY", "FACT_SUM", "FACT_MEASURE")) ||
                 (file == "AssistantPreviewIcons.kt" && key.startsWith("preview_"))
         }
         assertTrue("icons of an app in the module: $wrong", wrong.isEmpty())

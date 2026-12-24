@@ -9,8 +9,8 @@ import java.time.temporal.ChronoUnit
 import java.time.temporal.IsoFields
 
 /**
- * What a telephone knows by itself: the time, the date, how long it is until a day, and what seventeen
- * times twenty-three makes.
+ * What a telephone knows by itself: the time, the date, how long it is until a day, what seventeen
+ * times twenty-three makes, and how many kilometres five miles are.
  *
  * "Wie spät ist es" was not understood, and nothing makes an assistant look duller. Answered is only what
  * takes no network and no catalogue. An app that has the thing itself goes first: see [of].
@@ -40,6 +40,15 @@ internal object AssistantFacts {
 
         /** What [said] makes, as it is written: "17 × 23". Not [isExact] where the decimals go on. */
         data class Sum(val said: List<Any>, val result: BigDecimal, val isExact: Boolean) : Fact
+
+        /**
+         * What [said] is in another measure: [result] of [unit] ([AssistantMeasures]), each called as it is
+         * behind its number - "1 mila", "3 mile", "5 mil".
+         */
+        data class Measured(val said: List<Amount>, val result: BigDecimal, val unit: String, val isExact: Boolean) : Fact
+
+        /** How many of what: "5 Meilen". */
+        data class Amount(val number: BigDecimal, val unit: String)
     }
 
     /** What [query] asks a telephone for - or `null` where it asks for anything else, or [index] has it itself. */
@@ -52,6 +61,7 @@ internal object AssistantFacts {
             is Fact.Until -> COUNTDOWN
             is Fact.Week -> WEEKS
             is Fact.Sum -> CALCULATOR
+            is Fact.Measured -> CONVERTER
         }
         return fact.takeIf { index.skills.none { entry -> entry.keywords.any { it in own } } }
     }
@@ -59,6 +69,7 @@ internal object AssistantFacts {
     fun of(query: String, language: String, today: LocalDate): Fact? {
         if (query.length > LONGEST) return null
         sum(query, language)?.let { return it }
+        AssistantMeasures.of(query, language)?.let { return it }
         val asking = ASKING[language] ?: return null
         val line = AssistantEngine.tokenize(query).joinToString(" ").replace(AT_THE_MOMENT, " ")
         // A day keeps every word of its name: "New Year's Eve", "Tag der Deutschen Einheit".
@@ -178,7 +189,7 @@ internal object AssistantFacts {
     }
 
     /** The number [text] begins with, and how many letters it takes. */
-    private fun number(text: String, language: String): Pair<BigDecimal, Int>? {
+    fun number(text: String, language: String): Pair<BigDecimal, Int>? {
         DIGITS.find(text)?.let { match ->
             val plain = match.value.replace(" ", "")
             // "1.500" is one and a half in English and fifteen hundred in German - and "0.125" is less than one in both.
@@ -401,6 +412,7 @@ internal object AssistantFacts {
     private val COUNTDOWN = setOf("tage bis", "days until", "dni do")
     private val WEEKS = setOf("kalenderwoche", "kw", "calendar week", "numer tygodnia", "cislo tydne")
     private val CALCULATOR = setOf("rechner", "taschenrechner", "rechnen", "calculator", "kalkulator", "kalkulacka")
+    private val CONVERTER = setOf("umrechner", "umrechnen", "einheiten umrechnen", "converter", "unit converter", "convert units", "przelicznik", "przelicznik jednostek", "prevodnik", "prevod jednotek")
 
     private val IN = setOf("in", "w", "we", "v", "ve", "auf", "na")
 
