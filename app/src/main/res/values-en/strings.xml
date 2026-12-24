@@ -45,9 +45,11 @@
     <string name="reminder_create_intro">Sure, let’s create a reminder.</string>
     <string name="reminder_ask_date">On which day?</string>
     <string name="reminder_ask_time">At what time?</string>
+    <string name="reminder_ask_repeats">How often? For example every Monday.</string>
     <string name="reminder_ask_text">What should I remind you of?</string>
     <string name="reminder_label_date">Day</string>
     <string name="reminder_label_time">Time</string>
+    <string name="reminder_label_repeats">Repeats</string>
     <string name="reminder_label_text">Text</string>
     <string name="reminder_done">Reminder saved for %1$s at %2$s.</string>
     <string name="reminder_clear_title">Delete reminders</string>

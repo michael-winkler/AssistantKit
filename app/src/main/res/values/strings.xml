@@ -47,9 +47,11 @@
     <string name="reminder_create_intro">Gern, ich lege eine Erinnerung an.</string>
     <string name="reminder_ask_date">An welchem Tag?</string>
     <string name="reminder_ask_time">Um wie viel Uhr?</string>
+    <string name="reminder_ask_repeats">Wie oft? Zum Beispiel jeden Montag.</string>
     <string name="reminder_ask_text">Woran soll ich dich erinnern?</string>
     <string name="reminder_label_date">Tag</string>
     <string name="reminder_label_time">Uhrzeit</string>
+    <string name="reminder_label_repeats">Wiederholung</string>
     <string name="reminder_label_text">Text</string>
     <string name="reminder_done">Erinnerung für %1$s um %2$s gespeichert.</string>
     <string name="reminder_clear_title">Erinnerungen löschen</string>

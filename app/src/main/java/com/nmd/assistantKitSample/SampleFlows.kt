@@ -3,6 +3,7 @@ package com.nmd.assistantKitSample
 import com.nmd.assistantkit.core.AssistantContents
 import com.nmd.assistantkit.core.AssistantDates
 import com.nmd.assistantkit.core.AssistantJobResult
+import com.nmd.assistantkit.core.AssistantRepeats
 import com.nmd.assistantkit.core.AssistantTimes
 import com.nmd.assistantkit.flow.AssistantFlow
 import com.nmd.assistantkit.flow.AssistantFlowStart
@@ -66,6 +67,9 @@ class NoteCreateFlow : AssistantFlow {
 /**
  * Day, time and text. What the first sentence already says ("morgen um 9 an den Zahnarzt") is
  * filled in by [prefill], so the assistant only asks for what is missing.
+ *
+ * How often it comes back ("jeden Montag") is never asked for: whoever wants that says so, and the
+ * summary shows it. Without that line one Monday would be written down and nobody would notice.
  */
 class ReminderCreateFlow : AssistantFlow {
 
@@ -79,28 +83,34 @@ class ReminderCreateFlow : AssistantFlow {
     )
 
     override fun prefill(text: String): Map<String, String> = buildMap {
-        AssistantDates.day(text)?.let { put(SLOT_DATE, it.toString()) }
+        (AssistantRepeats.first(text) ?: AssistantDates.day(text))?.let { put(SLOT_DATE, it.toString()) }
         AssistantTimes.times(text).firstOrNull()?.let { put(SLOT_TIME, it) }
-        AssistantContents.text(text)?.let { put(SLOT_TEXT, it) }
+        AssistantRepeats.of(text)?.let { put(SLOT_REPEATS, it.said) }
+        AssistantContents.text(AssistantRepeats.without(text))?.let { put(SLOT_TEXT, it) }
     }
 
     override fun parse(step: AssistantStep, input: String): String? = when (step.slot) {
-        SLOT_DATE -> AssistantDates.day(input)?.toString()
+        SLOT_DATE -> (AssistantRepeats.first(input) ?: AssistantDates.day(input))?.toString()
         SLOT_TIME -> AssistantTimes.time(input)
+        SLOT_REPEATS -> AssistantRepeats.of(input)?.said
         else -> input.trim().ifBlank { null }
     }
 
     override fun next(values: Map<String, String>): AssistantStep? =
         listOf(SLOT_DATE, SLOT_TIME, SLOT_TEXT).firstOrNull { it !in values }?.let(::step)
 
-    override fun summary(values: Map<String, String>): List<AssistantSummaryRow> = listOf(
+    // The repetition is not asked for, but it can be changed once it is there.
+    override fun stepFor(slot: String, values: Map<String, String>): AssistantStep = step(slot)
+
+    override fun summary(values: Map<String, String>): List<AssistantSummaryRow> = listOfNotNull(
         row(R.string.reminder_label_date, readable(values[SLOT_DATE]), SLOT_DATE),
         row(R.string.reminder_label_time, values[SLOT_TIME].orEmpty(), SLOT_TIME),
+        values[SLOT_REPEATS]?.let { row(R.string.reminder_label_repeats, it, SLOT_REPEATS) },
         row(R.string.reminder_label_text, values[SLOT_TEXT].orEmpty(), SLOT_TEXT)
     )
 
     override suspend fun submit(values: Map<String, String>): AssistantJobResult {
-        val day = readable(values[SLOT_DATE])
+        val day = values[SLOT_REPEATS] ?: readable(values[SLOT_DATE])
         val time = values[SLOT_TIME].orEmpty()
         SampleStore.reminders += "$day $time ${values[SLOT_TEXT].orEmpty()}"
         return AssistantJobResult(
@@ -113,6 +123,7 @@ class ReminderCreateFlow : AssistantFlow {
     private fun step(slot: String) = when (slot) {
         SLOT_DATE -> AssistantStep(slot, UiText.StringResource(R.string.reminder_ask_date), AssistantSlotKind.DATE)
         SLOT_TIME -> AssistantStep(slot, UiText.StringResource(R.string.reminder_ask_time), AssistantSlotKind.TIME)
+        SLOT_REPEATS -> AssistantStep(slot, UiText.StringResource(R.string.reminder_ask_repeats), AssistantSlotKind.CHOICE)
         else -> AssistantStep(slot, UiText.StringResource(R.string.reminder_ask_text), AssistantSlotKind.TEXT)
     }
 
@@ -126,6 +137,7 @@ class ReminderCreateFlow : AssistantFlow {
     private companion object {
         const val SLOT_DATE = "date"
         const val SLOT_TIME = "time"
+        const val SLOT_REPEATS = "repeats"
         const val SLOT_TEXT = "text"
     }
 }
