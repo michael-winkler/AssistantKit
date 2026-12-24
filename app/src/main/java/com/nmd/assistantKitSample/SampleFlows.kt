@@ -83,47 +83,55 @@ class ReminderCreateFlow : AssistantFlow {
     )
 
     override fun prefill(text: String): Map<String, String> = buildMap {
-        (AssistantRepeats.first(text) ?: AssistantDates.day(text))?.let { put(SLOT_DATE, it.toString()) }
+        dayOf(text)?.let { put(SLOT_DATE, it) }
         AssistantTimes.times(text).firstOrNull()?.let { put(SLOT_TIME, it) }
         AssistantRepeats.of(text)?.let { put(SLOT_REPEATS, it.said) }
         AssistantContents.text(AssistantRepeats.without(text))?.let { put(SLOT_TEXT, it) }
     }
 
     override fun parse(step: AssistantStep, input: String): String? = when (step.slot) {
-        SLOT_DATE -> (AssistantRepeats.first(input) ?: AssistantDates.day(input))?.toString()
+        SLOT_DATE -> dayOf(input)
         SLOT_TIME -> AssistantTimes.time(input)
         SLOT_REPEATS -> AssistantRepeats.of(input)?.said
         else -> input.trim().ifBlank { null }
     }
 
+    // A reminder is about a day still to come: "am 5. Januar", said in December, is the next one.
+    private fun dayOf(text: String): String? =
+        (AssistantRepeats.first(text) ?: AssistantDates.day(text, ahead = true))?.toString()
+
     override fun next(values: Map<String, String>): AssistantStep? =
         listOf(SLOT_DATE, SLOT_TIME, SLOT_TEXT).firstOrNull { it !in values }?.let(::step)
 
-    // The repetition is not asked for, but it can be changed once it is there.
+    // The repetition is not asked for, but it can be changed or left out once it is there.
     override fun stepFor(slot: String, values: Map<String, String>): AssistantStep = step(slot)
 
     override fun summary(values: Map<String, String>): List<AssistantSummaryRow> = listOfNotNull(
         row(R.string.reminder_label_date, readable(values[SLOT_DATE]), SLOT_DATE),
         row(R.string.reminder_label_time, values[SLOT_TIME].orEmpty(), SLOT_TIME),
-        values[SLOT_REPEATS]?.let { row(R.string.reminder_label_repeats, it, SLOT_REPEATS) },
+        repetition(values)?.let { row(R.string.reminder_label_repeats, it, SLOT_REPEATS) },
         row(R.string.reminder_label_text, values[SLOT_TEXT].orEmpty(), SLOT_TEXT)
     )
 
     override suspend fun submit(values: Map<String, String>): AssistantJobResult {
-        val day = values[SLOT_REPEATS] ?: readable(values[SLOT_DATE])
+        val repetition = repetition(values)
+        val day = repetition ?: readable(values[SLOT_DATE])
         val time = values[SLOT_TIME].orEmpty()
         SampleStore.reminders += "$day $time ${values[SLOT_TEXT].orEmpty()}"
         return AssistantJobResult(
             success = true,
-            text = UiText.StringResource(R.string.reminder_done, day, time),
+            text = UiText.StringResource(if (repetition == null) R.string.reminder_done else R.string.reminder_done_repeats, day, time),
             route = SampleRoute.REMINDERS
         )
     }
 
+    /** Skipped, the value is empty: the reminder comes once. */
+    private fun repetition(values: Map<String, String>): String? = values[SLOT_REPEATS]?.ifEmpty { null }
+
     private fun step(slot: String) = when (slot) {
         SLOT_DATE -> AssistantStep(slot, UiText.StringResource(R.string.reminder_ask_date), AssistantSlotKind.DATE)
         SLOT_TIME -> AssistantStep(slot, UiText.StringResource(R.string.reminder_ask_time), AssistantSlotKind.TIME)
-        SLOT_REPEATS -> AssistantStep(slot, UiText.StringResource(R.string.reminder_ask_repeats), AssistantSlotKind.CHOICE)
+        SLOT_REPEATS -> AssistantStep(slot, UiText.StringResource(R.string.reminder_ask_repeats), AssistantSlotKind.CHOICE, optional = true)
         else -> AssistantStep(slot, UiText.StringResource(R.string.reminder_ask_text), AssistantSlotKind.TEXT)
     }
 

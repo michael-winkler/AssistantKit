@@ -29,4 +29,20 @@ class SampleFlowsTest {
         assertFalse("repeats" in values)
         assertFalse(flow.summary(values).any { it.slot == "repeats" })
     }
+
+    /** Yesterday's date without its year is next year's: nobody is reminded of what is over. */
+    @Test
+    fun aDayWithoutItsYearIsStillToCome() {
+        val yesterday = LocalDate.now().minusDays(1)
+        val values = flow.prefill("Erinnere mich am ${yesterday.dayOfMonth}.${yesterday.monthValue}. um sieben an die Tonne")
+        assertEquals(yesterday.plusYears(1), LocalDate.parse(values["date"]))
+    }
+
+    /** Skipping the question how often takes the repetition away. */
+    @Test
+    fun whatComesBackCanBeMadeToComeOnce() {
+        val values = flow.prefill("Erinnere mich jeden Dienstag um sieben an die Tonne") + ("repeats" to "")
+        assertFalse(flow.summary(values).any { it.slot == "repeats" })
+        assertTrue(flow.stepFor("repeats", values).optional)
+    }
 }

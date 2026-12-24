@@ -54,6 +54,7 @@
     <string name="reminder_label_repeats">Wiederholung</string>
     <string name="reminder_label_text">Text</string>
     <string name="reminder_done">Erinnerung für %1$s um %2$s gespeichert.</string>
+    <string name="reminder_done_repeats">Erinnerung gespeichert: %1$s um %2$s.</string>
     <string name="reminder_clear_title">Erinnerungen löschen</string>
     <string name="reminder_clear_desc">Löscht alle Erinnerungen.</string>
     <string name="reminder_clear_keys">erinnerungen loeschen,alle erinnerungen loeschen,erinnerungen entfernen</string>

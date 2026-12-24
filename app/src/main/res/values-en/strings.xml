@@ -52,6 +52,7 @@
     <string name="reminder_label_repeats">Repeats</string>
     <string name="reminder_label_text">Text</string>
     <string name="reminder_done">Reminder saved for %1$s at %2$s.</string>
+    <string name="reminder_done_repeats">Reminder saved: %1$s at %2$s.</string>
     <string name="reminder_clear_title">Delete reminders</string>
     <string name="reminder_clear_desc">Deletes all reminders.</string>
     <string name="reminder_clear_keys">delete reminders,delete all reminders,remove reminders,clear reminders</string>
