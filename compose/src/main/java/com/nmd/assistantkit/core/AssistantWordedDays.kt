@@ -24,7 +24,9 @@ internal object AssistantWordedDays {
             if (wording.isIn(lower)) {
                 lower = wording.shape.replace(lower) { match ->
                     val date = wording.day(match, today) ?: return@replace match.value
-                    " %02d.%02d.%04d ".format(java.util.Locale.ROOT, date.dayOfMonth, date.monthValue, date.year)
+                    val day = " %02d.%02d.".format(java.util.Locale.ROOT, date.dayOfMonth, date.monthValue)
+                    // Without its year where none was said: only then may the day be put into another one.
+                    if (wording.isYearless(match)) "$day " else "$day%04d ".format(java.util.Locale.ROOT, date.year)
                 }
             }
         }
@@ -42,11 +44,13 @@ internal object AssistantWordedDays {
      *
      * @property hint what has to be in a sentence for the longer [shape] to be tried at all.
      * @property unless what makes the same words mean something else.
+     * @property isYearless whether the day and the month are said, and no year.
      */
     private class Shape(
         val hint: Regex,
         val shape: Regex,
         val unless: Regex? = null,
+        val isYearless: (MatchResult) -> Boolean = { false },
         val read: (MatchResult, LocalDate) -> LocalDate?
     ) {
         fun isIn(text: String): Boolean = hint.containsMatchIn(text) && unless?.containsMatchIn(text) != true
@@ -137,22 +141,22 @@ internal object AssistantWordedDays {
                 month(match.groupValues[1], name, today)?.with(TemporalAdjusters.lastDayOfMonth())
             },
             // "vom dritten bis siebten April": the month is said once and belongs to both.
-            Shape(Regex(MONTH_NAMES), Regex("""\b($ordinals)(?=\s+(?:bis|to|till|until|do|az)\s+(?:zum\s+|the\s+)?(?:$ordinals)\s+(?:of\s+)?([a-z]+)\b)""")) { match, today ->
+            Shape(Regex(MONTH_NAMES), Regex("""\b($ordinals)(?=\s+(?:bis|to|till|until|do|az)\s+(?:zum\s+|the\s+)?(?:$ordinals)\s+(?:of\s+)?([a-z]+)\b)"""), isYearless = { true }) { match, today ->
                 LocalDate.of(today.year, AssistantPeriods.monthOf(match.groupValues[2]) ?: return@Shape null, ORDINALS.getValue(match.groupValues[1]))
             },
             // "am ersten April", "the third of May", "pierwszego kwietnia" - with a year behind it.
-            Shape(Regex(MONTH_NAMES), Regex("""\b($ordinals)\s+(?:of\s+)?([a-z]+)\b(?:\s+(\d{4})\b)?""")) { match, today ->
+            Shape(Regex(MONTH_NAMES), Regex("""\b($ordinals)\s+(?:of\s+)?([a-z]+)\b(?:\s+(\d{4})\b)?"""), isYearless = ::isYearLeftOut) { match, today ->
                 val month = AssistantPeriods.monthOf(match.groupValues[2]) ?: return@Shape null
                 LocalDate.of(match.groupValues[3].toIntOrNull() ?: today.year, month, ORDINALS.getValue(match.groupValues[1]))
             },
             // "The 25th of March": the same with a number.
-            Shape(Regex(MONTH_NAMES), Regex("""\b(\d{1,2})(?:st|nd|rd|th)\s+of\s+([a-z]+)\b(?:\s+(\d{4})\b)?""")) { match, today ->
+            Shape(Regex(MONTH_NAMES), Regex("""\b(\d{1,2})(?:st|nd|rd|th)\s+of\s+([a-z]+)\b(?:\s+(\d{4})\b)?"""), isYearless = ::isYearLeftOut) { match, today ->
                 val month = AssistantPeriods.monthOf(match.groupValues[2]) ?: return@Shape null
                 val day = match.groupValues[1].toInt()
                 val first = LocalDate.of(match.groupValues[3].toIntOrNull() ?: today.year, month, 1)
                 first.takeIf { day in 1..it.lengthOfMonth() }?.withDayOfMonth(day)
             },
-            Shape(Regex(MONTH_NAMES), Regex("""\b([a-z]+)\s+(?:the\s+)?($ordinals)\b(?!\s+[a-z]*(?:tag|day)\b)""")) { match, today ->
+            Shape(Regex(MONTH_NAMES), Regex("""\b([a-z]+)\s+(?:the\s+)?($ordinals)\b(?!\s+[a-z]*(?:tag|day)\b)"""), isYearless = { true }) { match, today ->
                 val month = AssistantPeriods.monthOf(match.groupValues[1])?.takeIf { match.groupValues[1].last() != 's' }
                 LocalDate.of(today.year, month ?: return@Shape null, ORDINALS.getValue(match.groupValues[2]))
             },
@@ -174,6 +178,9 @@ internal object AssistantWordedDays {
             }
         )
     }
+
+    /** The year stands in the third group of these. */
+    private fun isYearLeftOut(match: MatchResult): Boolean = match.groupValues[3].isEmpty()
 
     private fun weekday(word: String, today: LocalDate): DayOfWeek? = base(word, today)?.dayOfWeek
 

@@ -192,14 +192,12 @@ object AssistantDates {
             return if (ahead && to < today) from.plusYears(1)..to.plusYears(1) else from..to
         }
 
-        if (to < from) {
-            when {
-                second.isYearless -> to = to.withYear(from.year)
-                    .let { if (it < from) it.plusYears(1) else it }
+        when {
+            second.isYearless -> to = to.withYear(from.year)
+                .let { if (it < from) it.plusYears(1) else it }
 
-                first.isYearless -> from = from.withYear(to.year)
-                    .let { if (it > to) it.minusYears(1) else it }
-            }
+            first.isYearless -> from = from.withYear(to.year)
+                .let { if (it > to) it.minusYears(1) else it }
         }
 
         return if (from <= to) from..to else null

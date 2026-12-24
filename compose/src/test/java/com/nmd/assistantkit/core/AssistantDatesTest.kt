@@ -245,4 +245,23 @@ class AssistantDatesTest {
         assertEquals(monday, range?.start)
         assertEquals(monday.plusDays(2), range?.endInclusive)
     }
+
+    /** Said in words, a day has no year either, and is moved like one in digits. */
+    @Test
+    fun aDaySaidInWordsIsStillToCome() {
+        val december = LocalDate.of(2026, 12, 20)
+        listOf("am ersten Januar", "on the first of January", "January first", "am 1. Januar").forEach {
+            assertEquals(it, LocalDate.of(2027, 1, 1), AssistantDates.day(it, december, ahead = true))
+        }
+        assertEquals(LocalDate.of(2026, 1, 1), AssistantDates.day("am ersten Januar 2026", december, ahead = true))
+        assertEquals(LocalDate.of(2026, 12, 21)..LocalDate.of(2027, 1, 2), AssistantDates.range("vom einundzwanzigsten Dezember bis zweiten Januar", december))
+    }
+
+    /** One year stands for both ends of a span, wherever it is written. */
+    @Test
+    fun theYearOfOneEndIsTheYearOfTheOther() {
+        val march = LocalDate.of(2026, 3, 11)
+        assertEquals(LocalDate.of(2027, 4, 3)..LocalDate.of(2027, 4, 7), AssistantDates.range("vom 3.4. bis 7.4.2027", march))
+        assertEquals(LocalDate.of(2025, 4, 3)..LocalDate.of(2025, 4, 7), AssistantDates.range("vom 3.4.2025 bis 7.4.", march))
+    }
 }
