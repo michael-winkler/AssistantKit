@@ -269,6 +269,37 @@ class AssistantConversationTest {
         assertEquals(1, host.done.size)
     }
 
+    /** Somebody presses back while the app is still writing it down. */
+    @Test
+    fun whatIsBeingSentIsNotCalledOff() = runBlocking {
+        say("Erinnere mich an die Wäsche und zeig mir die Kontakte")
+        host.sends = SLOW
+        withContext(main) {
+            viewModel.onChipClick(last().summaryConfirm!!)
+            assertTrue("left the assistant", viewModel.onBackRequest())
+        }
+        settle { host.done.isNotEmpty() }
+        assertEquals("Erinnere mich an die Wäsche", host.done.single().second)
+        assertTrue("said to be cancelled", messages().none { it.divider != null })
+        assertTrue("what came next was lost", last().opens(CorpusCatalog.CONTACTS))
+    }
+
+    /** What the app looks up before the summary goes on reading, whatever happens on screen. */
+    @Test
+    fun callingItOffTakesNothingFromUnderTheApp() = runBlocking {
+        host.checks = SLOW
+        withContext(main) {
+            viewModel.onInputChange("Erinnere mich an die Wäsche")
+            viewModel.onSend()
+        }
+        withTimeout(TIMEOUT) { while (host.given == null) delay(STEP) }
+        withContext(main) { viewModel.onBackRequest() }
+        settle { messages().any { it.divider != null } }
+        delay(SLOW)
+        assertEquals("Erinnere mich an die Wäsche", host.given?.get("text"))
+        assertTrue("a summary of nothing", messages().none { it.summaryConfirm != null })
+    }
+
     // ------------------------------------------------------------------- helpers
 
     private fun state() = viewModel.state.value
@@ -319,8 +350,13 @@ class AssistantConversationTest {
     private class Host : AssistantHost {
         val done = mutableListOf<Pair<String, String>>()
 
-        /** How long looking something up takes. */
+        /** How long looking something up takes, sending something, and what is done before the summary. */
         var takes = 0L
+        var sends = 0L
+        var checks = 0L
+
+        /** What an operation was given to look up before its summary. */
+        var given: Map<String, String>? = null
 
         override val catalog = object : AssistantCatalogSource {
             override val skills = CorpusCatalog.index("de").skills.map { entry ->
@@ -349,7 +385,12 @@ class AssistantConversationTest {
             override fun next(values: Map<String, String>) = step.takeIf { "text" !in values }
             override fun summary(values: Map<String, String>) =
                 values.map { AssistantSummaryRow(UiText.DynamicString(it.key), UiText.DynamicString(it.value), it.key) }
+            override suspend fun beforeSummary(values: Map<String, String>) {
+                if (checks > 0L) given = values
+                delay(checks)
+            }
             override suspend fun submit(values: Map<String, String>): AssistantJobResult {
+                delay(sends)
                 done += job to values.getValue("text")
                 return AssistantJobResult(success = true, text = UiText.DynamicString(job))
             }
@@ -360,6 +401,7 @@ class AssistantConversationTest {
         /** A reminder, an appointment or a task - nobody can tell but the person. */
         const val ASKED = "Morgen Zahnarzt eintragen"
         const val TIMEOUT = 40_000L
+        const val SLOW = 300L
         const val STEP = 20L
         const val QUIET = 15
     }

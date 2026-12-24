@@ -212,6 +212,9 @@ class AssistantViewModel : ViewModel() {
      */
     private var isReading = false
 
+    /** The prepared operation is on its way to the app - see [confirm]. */
+    private var isSending = false
+
     /** Whether something is at work that a second input would get in the way of. */
     private val isBusy get() = isReading || !_state.value.isInputEnabled
 
@@ -422,7 +425,8 @@ class AssistantViewModel : ViewModel() {
      * what the user was in the middle of - and it would land them two screens further out than
      * they came from, which reads as the app losing its place.
      *
-     * So it unwinds in the order the user built it up:
+     * While an operation is being sent the press does nothing; it is a matter of a moment. Otherwise it
+     * unwinds in the order the user built it up:
      * 1. a running operation is cancelled - the conversation stays,
      * 2. a conversation goes into the history and the suggestions come back,
      * 3. only then does the assistant close.
@@ -435,6 +439,9 @@ class AssistantViewModel : ViewModel() {
      * caller may leave the screen.
      */
     fun onBackRequest(): Boolean {
+        // What is on its way is no longer to be called off: "cancelled" would stand under what was written.
+        if (isSending) return true
+
         if (flow != null || step != null || awaitingConfirm) {
             cancel()
             return true
@@ -2221,7 +2228,8 @@ class AssistantViewModel : ViewModel() {
 
         viewModelScope.launch {
             think(UiText.StringResource(R.string.assistant_checking))
-            running.beforeSummary(values)
+            // A copy: whoever cancels meanwhile empties the values, and the app may still be reading them.
+            running.beforeSummary(values.toMap())
             stopThinking()
             // Cancelled meanwhile: a summary of nothing would wait for a confirmation for ever.
             if (flow !== running) return@launch
@@ -2294,10 +2302,22 @@ class AssistantViewModel : ViewModel() {
         val running = flow ?: return
         awaitingConfirm = false
 
+        // From this moment on, and with what stands there now: the first line below may run a moment later.
+        isSending = true
+        val given = values.toMap()
+        val before = resets
+
         viewModelScope.launch {
             think(UiText.StringResource(R.string.assistant_saving))
-            val result = running.submit(values.toMap())
+            val result = try {
+                running.submit(given)
+            } finally {
+                isSending = false
+            }
             stopThinking()
+            // The conversation may have been put away meanwhile. Somebody still has to know what became of it,
+            // but nothing goes on from there.
+            val isCurrent = before == resets
 
             val skill = catalog.byJob(running.job)
 
@@ -2325,7 +2345,7 @@ class AssistantViewModel : ViewModel() {
                                     )
                                 )
                             }
-                        } else {
+                        } else if (isCurrent) {
                             // The attempt stays alive: whoever mistyped one digit should be able
                             // to repeat it without answering everything again.
                             add(
@@ -2341,7 +2361,7 @@ class AssistantViewModel : ViewModel() {
                 )
             )
 
-            if (result.success) {
+            if (result.success && isCurrent) {
                 reset()
                 goOn()
             }
