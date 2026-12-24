@@ -148,11 +148,16 @@ object SampleAssistantHost : AssistantHost {
             )
 
             SampleJob.REMINDER_CLEAR -> {
+                val cleared = SampleStore.reminders.toList()
                 SampleStore.reminders.clear()
                 AssistantJobResult(
                     success = true,
                     text = UiText.StringResource(R.string.reminder_clear_done),
-                    route = SampleRoute.REMINDERS
+                    route = SampleRoute.REMINDERS,
+                    undo = {
+                        SampleStore.reminders.addAll(0, cleared)
+                        AssistantJobResult(success = true, text = UiText.StringResource(R.string.reminder_clear_undone), route = SampleRoute.REMINDERS)
+                    }
                 )
             }
 

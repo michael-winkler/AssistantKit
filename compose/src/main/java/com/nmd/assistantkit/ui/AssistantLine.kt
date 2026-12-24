@@ -37,7 +37,11 @@ internal class AssistantLine(
     /** What it says to the running operation, `null` without one or when it says nothing to it. */
     val answer: Answer?,
     /** What it asks for besides the running operation: something to look at, or what comes after a yes. */
-    val request: Request? = null
+    val request: Request? = null,
+    /** It asks to take back what was done last, whenever that was. */
+    val undoes: Boolean = false,
+    /** It takes back what was done a moment ago: "ach nee, doch nicht". */
+    val regrets: Boolean = false
 ) {
 
     sealed interface Answer {
@@ -101,12 +105,14 @@ internal class AssistantLine(
             operation: Operation?,
             index: AssistantIndex,
             isOffered: (AssistantSkill) -> Boolean = { true },
-            today: LocalDate = Assistant.today()
+            today: LocalDate = Assistant.today(),
+            done: AssistantSkill? = null
         ): AssistantLine {
             val confirmed = AssistantReferences.agrees(text)
             val answer = if (confirmed) null else operation?.let { answer(text, it, index, today) }
             val request = operation?.takeIf { !confirmed && !AssistantReferences.refuses(text) }
                 ?.let { request(text, it, answer, index, isOffered, today) }
+            val named = done?.let { namesOf(it, index) }
             return AssistantLine(
                 // "Alles gut" may be the text that was asked for.
                 cancels = AssistantReferences.refuses(text) || operation?.step == null && AssistantReferences.declines(text),
@@ -115,9 +121,16 @@ internal class AssistantLine(
                 confirms = confirmed || request?.place == Place.AFTER && AssistantReferences.behindYes(text) != null,
                 reply = last?.let { AssistantReplyResolver.resolve(text, it, selection) },
                 answer = answer.takeIf { request == null },
-                request = request
+                request = request,
+                // A question for a text takes it: "Vrať to" may be what somebody wants to be reminded of.
+                undoes = operation?.step?.kind != AssistantSlotKind.TEXT && AssistantReferences.undoes(text, named.orEmpty()),
+                regrets = AssistantReferences.regrets(text, named?.takeIf { !done.destroys })
             )
         }
+
+        /** What [skill] is called, for whoever says "lösch die Notiz wieder" of what it just made. */
+        private fun namesOf(skill: AssistantSkill, index: AssistantIndex): Set<String> =
+            index.skills.firstOrNull { it.skill.id == skill.id }?.let { AssistantEngine.tokenize(it.title).toSet() }.orEmpty()
 
         /**
          * What [text] asks for in the middle of [operation] beside answering it - or `null`. A question

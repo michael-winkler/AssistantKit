@@ -31,6 +31,10 @@ data class AssistantFallback(
  * @property isAlert The call worked, but what it found is bad news - a certificate that has run out.
  * Said in the negative tone instead of the success green, which made "abgelaufen vor 420 Tagen"
  * look like good news.
+ * @property undo Takes back what was just done: the entry that was made goes, the list that was cleared is
+ * there again. `null` where that cannot be done. The assistant offers it as a button under the answer and
+ * for "mach das rückgängig", and says [text] of what it returns. That result may bring an [undo] of its own,
+ * which then does it once more. It is kept in memory with the conversation, and not in the history.
  */
 data class AssistantJobResult(
     val success: Boolean,
@@ -38,7 +42,8 @@ data class AssistantJobResult(
     val route: Any? = null,
     val detail: AssistantDetail? = null,
     val asks: Boolean = false,
-    val isAlert: Boolean = false
+    val isAlert: Boolean = false,
+    val undo: (suspend () -> AssistantJobResult)? = null
 )
 
 /**

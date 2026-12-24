@@ -45,11 +45,16 @@ class NoteCreateFlow : AssistantFlow {
     )
 
     override suspend fun submit(values: Map<String, String>): AssistantJobResult {
-        SampleStore.notes += values[SLOT_TEXT].orEmpty()
+        val note = values[SLOT_TEXT].orEmpty()
+        SampleStore.notes += note
         return AssistantJobResult(
             success = true,
             text = UiText.PluralResource(R.plurals.note_create_done, SampleStore.notes.size, SampleStore.notes.size),
-            route = SampleRoute.NOTES
+            route = SampleRoute.NOTES,
+            undo = {
+                SampleStore.notes.remove(note)
+                AssistantJobResult(success = true, text = UiText.StringResource(R.string.note_create_undone))
+            }
         )
     }
 
@@ -117,11 +122,16 @@ class ReminderCreateFlow : AssistantFlow {
         val repetition = repetition(values)
         val day = repetition ?: readable(values[SLOT_DATE])
         val time = values[SLOT_TIME].orEmpty()
-        SampleStore.reminders += "$day $time ${values[SLOT_TEXT].orEmpty()}"
+        val reminder = "$day $time ${values[SLOT_TEXT].orEmpty()}"
+        SampleStore.reminders += reminder
         return AssistantJobResult(
             success = true,
             text = UiText.StringResource(if (repetition == null) R.string.reminder_done else R.string.reminder_done_repeats, day, time),
-            route = SampleRoute.REMINDERS
+            route = SampleRoute.REMINDERS,
+            undo = {
+                SampleStore.reminders.remove(reminder)
+                AssistantJobResult(success = true, text = UiText.StringResource(R.string.reminder_undone))
+            }
         )
     }
 

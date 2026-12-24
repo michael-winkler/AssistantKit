@@ -5,6 +5,7 @@ import com.nmd.assistantkit.core.AssistantConversation
 import com.nmd.assistantkit.core.AssistantDetail
 import com.nmd.assistantkit.core.AssistantHighlight
 import com.nmd.assistantkit.core.AssistantIcon
+import com.nmd.assistantkit.core.AssistantJobResult
 import com.nmd.assistantkit.core.AssistantLesson
 import com.nmd.assistantkit.flow.AssistantOption
 import com.nmd.assistantkit.flow.AssistantSummaryRow
@@ -124,6 +125,13 @@ sealed interface AssistantChipAction {
 
     /** Opens the time picker. */
     data object OpenTimePicker : AssistantChipAction
+
+    /**
+     * Takes back what the message it stands under says was done (see `AssistantJobResult.undo`).
+     *
+     * It carries what does so for the reason [ShowDetail] carries its data.
+     */
+    data class Undo(val undo: suspend () -> AssistantJobResult) : AssistantChipAction
 
     /** One question back - the last answer is discarded. */
     data object Back : AssistantChipAction

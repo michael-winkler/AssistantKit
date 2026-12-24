@@ -50,6 +50,9 @@
     <string name="assistant_action_create">Utwórz</string>
     <string name="assistant_action_retry">Spróbuj ponownie</string>
     <string name="assistant_action_again">Dodaj kolejny</string>
+    <string name="assistant_action_undo">Cofnij</string>
+    <string name="assistant_undo_impossible">Tego niestety nie mogę cofnąć.</string>
+    <string name="assistant_undo_nothing">Nie mam tu czego cofnąć.</string>
     <string name="assistant_action_speak">Mów</string>
     <string name="assistant_action_all_topics">Wszystkie tematy pomocy</string>
     <string name="assistant_action_module_help">Co mogę zrobić w „%1$s”?</string>
@@ -222,7 +225,7 @@
     <string name="assistant_help_q_voice">Czy mogę pytać głosem?</string>
     <string name="assistant_help_a_voice">Tak, przez mikrofon w polu wpisywania. Mów spokojnie, pauza niczego nie kończy. Haczyk wstawia rozpoznany tekst do pola, gdzie możesz go poprawić, strzałka wysyła go od razu.</string>
     <string name="assistant_help_q_undo">Czy mogę coś cofnąć?</string>
-    <string name="assistant_help_a_undo">Przed wykonaniem zawsze: dotknij wiersza podsumowania, aby go zmienić, albo przerwij operację. Później obowiązuje to, na co pozwala dany moduł.</string>
+    <string name="assistant_help_a_undo">Przed wykonaniem zawsze: dotknij wiersza podsumowania, aby go zmienić, albo przerwij operację. Potem pod odpowiedzią jest „Cofnij”, jeśli aplikacja potrafi to cofnąć. Możesz to też powiedzieć: „Cofnij to”.</string>
     <string name="assistant_help_show_functions">Zobacz wszystkie funkcje</string>
     <string name="assistant_action_help">Pomoc</string>
     <string name="assistant_voice_take">Wstaw do pola wpisywania</string>

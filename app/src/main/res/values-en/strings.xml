@@ -38,6 +38,7 @@
         <item quantity="one">Note saved. You now have %1$d note.</item>
         <item quantity="other">Note saved. You now have %1$d notes.</item>
     </plurals>
+    <string name="note_create_undone">The note is gone again.</string>
 
     <string name="reminders_desc">Shows your reminders.</string>
     <string name="reminders_keys">reminders,reminder,alarm,appointments</string>
@@ -58,11 +59,13 @@
     <string name="reminder_label_text">Text</string>
     <string name="reminder_done">Reminder saved for %1$s at %2$s.</string>
     <string name="reminder_done_repeats">Reminder saved: %1$s at %2$s.</string>
+    <string name="reminder_undone">The reminder is gone again.</string>
     <string name="reminder_clear_title">Delete reminders</string>
     <string name="reminder_clear_desc">Deletes all reminders.</string>
     <string name="reminder_clear_keys">delete reminders,delete all reminders,remove reminders,clear reminders</string>
     <string name="reminder_clear_training">Delete all my reminders|Clear reminders|Get rid of every reminder I\'ve got|I don\'t want to be reminded of anything any more|Can you wipe the whole reminder list?|These alerts are driving me mad, bin the lot of my reminders|No more reminders at all, thanks|Fresh start, please empty out my reminders|Everything\'s done, so the reminders can all go|Is there a way to remove all reminders in one go?|Cancel each and every reminder, including the weekly ones|Trash them all, the reminders I mean|I\'m off on holiday from Monday, scrap all the reminders|Leave nothing in the reminders, erase the lot</string>
     <string name="reminder_clear_done">All reminders are deleted.</string>
+    <string name="reminder_clear_undone">Your reminders are back.</string>
 
     <string name="settings_desc">Opens the app’s settings.</string>
     <string name="settings_keys">settings,options,preferences,configuration</string>

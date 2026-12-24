@@ -1,6 +1,8 @@
 package com.nmd.assistantkit.ui
 
 import com.nmd.assistantkit.core.AssistantContext
+import com.nmd.assistantkit.core.AssistantJobResult
+import com.nmd.assistantkit.text.UiText
 import com.nmd.assistantkit.ui.models.AssistantChipAction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,6 +35,7 @@ class AssistantLeftConversationTest {
     fun `only harmless buttons come back with it`() {
         assertTrue(AssistantChipAction.OpenSkill("x").isHarmless)
         assertTrue(AssistantChipAction.Ask("x").isHarmless)
+        assertTrue("what was opened to look at it", AssistantChipAction.Undo { AssistantJobResult(true, UiText.DynamicString("x")) }.isHarmless)
         assertFalse(AssistantChipAction.RunSkill("x").isHarmless)
         assertFalse(AssistantChipAction.StartSkill("x").isHarmless)
         assertFalse(AssistantChipAction.Back.isHarmless)

@@ -68,8 +68,8 @@ For each thing a person may ask:
 `prepare()` (intro and first step) · `prefill(text)` - take what the first sentence already says
 with `AssistantDates`, `AssistantTimes`, `AssistantDurations` · `parse(step, input)` (one value or
 `null` to ask again) · `next(values)` · `summary(values)` (rows with their `slot`, each editable) ·
-`submit(values)` (the write; return a `route` to offer "Open"). Slot kinds: `DATE`, `TIME`,
-`CHOICE`, `TEXT`, `NUMBER`.
+`submit(values)` (the write; return a `route` to offer "Open" and an `undo` that takes it back - then
+"undo that" works, and a button does). Slot kinds: `DATE`, `TIME`, `CHOICE`, `TEXT`, `NUMBER`.
 
 ## 4. Prove it understands (JVM test, no device)
 

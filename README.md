@@ -85,6 +85,8 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
   and "Elternabend Dienstag um sieben" says all of it without an order.
 - ✅ **Safe by design** — writing actions are confirmed, destructive ones always asked about, and
   nothing is carried out on a guess.
+- ↩️ **Takes it back** — "Mach das rückgängig", "ach nee, doch nicht" right after, or a tap on the
+  button under the answer: what your app can undo, the assistant undoes.
 - 🎙️ **Speech input** — dictate in-app: the words appear while you speak, a pause ends nothing, and
   the text lands in the field to be read and corrected - or is sent right away. No foreign dialog
   on top; the microphone only appears where a recognizer exists.

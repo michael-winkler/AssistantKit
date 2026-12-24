@@ -165,6 +165,13 @@
   question comes again; what writes waits until the operation is finished; "vergiss es, zeig mir ..."
   ends it; "nein, als Erinnerung" starts the other operation with the values given so far.
 
+## Once it is done
+- `AssistantReferences.undoes` ("mach das rückgängig", "take that back") is about what was carried out
+  last, whenever that was, and said once more about the one before. `regrets` ("ach nee, doch nicht",
+  "lösch das wieder") is so only right under the answer. "Kann ich das rückgängig machen?" is a question.
+- What takes it back is the host's (`AssistantJobResult.undo`). Where it brings none, the answer says so.
+  While an operation is open nothing is done yet: there the last answer goes, or the operation.
+
 ## Dates and times
 - `AssistantNumbers` reads one to ninety-nine in words, in the four languages; lengths
   (`AssistantDurations`) and times take them wherever they take digits.

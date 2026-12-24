@@ -174,7 +174,7 @@ class AssistantConversationTest {
         val chip = last().chips.first { it.action is AssistantChipAction.StartSkill }
         say("nein")
         withContext(main) { viewModel.onChipClick(chip.copy(action = AssistantChipAction.StartSkill(CorpusCatalog.REMINDER_CREATE))) }
-        settle { (last().text as? UiText.DynamicString)?.value == "?" }
+        settle { last().words == "?" }
 
         say("zurück")
         assertTrue("no answer at all", messages().any { it.divider != null })
@@ -397,7 +397,149 @@ class AssistantConversationTest {
         assertTrue("a summary of nothing", messages().none { it.summaryConfirm != null })
     }
 
+    @Test
+    fun whatWasWrittenIsTakenBack() = runBlocking {
+        host.takesBack = true
+        say("Erinnere mich an die Wäsche")
+        say("ja")
+        assertEquals(1, host.done.size)
+
+        say("Das war falsch, mach das rückgängig")
+        assertTrue("still written", host.done.isEmpty())
+        assertEquals("taken back", last().words)
+        assertTrue("the button is still there", messages().none { it.undo != null })
+
+        say("Mach das rückgängig")
+        assertEquals("nothing is left", R.string.assistant_undo_nothing, last().resource)
+    }
+
+    /** The button does the same, and once only. */
+    @Test
+    fun theButtonTakesItBack() = runBlocking {
+        host.takesBack = true
+        say("Setz Milch auf die Einkaufsliste")
+        say("ja")
+        say("Erinnere mich an die Wäsche")
+        say("ja")
+        assertEquals(2, host.done.size)
+
+        takeBack(messages().first { it.undo != null })
+        assertEquals("another one went", "Erinnere mich an die Wäsche", host.done.single().second)
+        assertEquals(1, messages().count { it.undo != null })
+
+        say("Mach das rückgängig")
+        assertTrue(host.done.isEmpty())
+    }
+
+    @Test
+    fun saidTwiceItReachesTheOneBefore() = runBlocking {
+        host.takesBack = true
+        say("Setz Milch auf die Einkaufsliste")
+        say("ja")
+        say("Erinnere mich an die Wäsche")
+        say("ja")
+        say("Mach das rückgängig")
+        assertEquals("Setz Milch auf die Einkaufsliste", host.done.single().second)
+        say("Mach das auch rückgängig")
+        assertTrue(host.done.isEmpty())
+    }
+
+    /** "Doch nicht" is about what was done a moment ago, and about nothing else later. */
+    @Test
+    fun aChangeOfMindIsEnoughRightAfter() = runBlocking {
+        host.takesBack = true
+        say("Erinnere mich an die Wäsche")
+        say("ja")
+        say("Wie viele Notizen habe ich")
+        say("Ach nee, doch nicht")
+        assertEquals("Erinnere mich an die Wäsche", host.done.first().second)
+
+        say("Erinnere mich an den Müll")
+        say("ja")
+        assertEquals(3, host.done.size)
+        say("Ach nee, doch nicht")
+        assertEquals("still written", 2, host.done.size)
+    }
+
+    @Test
+    fun whatCannotBeTakenBackIsSaid() = runBlocking {
+        say("Mach das rückgängig")
+        assertEquals(R.string.assistant_undo_nothing, last().resource)
+
+        say("Erinnere mich an die Wäsche")
+        say("ja")
+        assertTrue("a button that does nothing", last().undo == null)
+        say("Mach das rückgängig")
+        assertEquals(R.string.assistant_undo_impossible, last().resource)
+        assertTrue("no way to change it", last().opens(CorpusCatalog.REMINDER_CREATE))
+        assertEquals(1, host.done.size)
+    }
+
+    /** Where nothing is written yet, that is all it can be about. */
+    @Test
+    fun insideAnOperationItIsAboutTheOperation() = runBlocking {
+        host.takesBack = true
+        say("Setz Milch auf die Einkaufsliste")
+        say("ja")
+        say("Erinnere mich an die Wäsche")
+        say("Mach das rückgängig")
+        assertEquals("Setz Milch auf die Einkaufsliste", host.done.single().second)
+        assertTrue("the operation is still open", messages().any { it.divider != null })
+    }
+
+    /** What was tapped above is taken back, and the open question is asked once more. */
+    @Test
+    fun anOpenOperationGoesOn() = runBlocking {
+        host.takesBack = true
+        say("Setz Milch auf die Einkaufsliste")
+        say("ja")
+        say("Erinnere mich an die Wäsche")
+        takeBack(messages().first { it.undo != null })
+        settle { last().summaryConfirm != null }
+        assertTrue(host.done.isEmpty())
+        say("ja")
+        assertEquals("Erinnere mich an die Wäsche", host.done.single().second)
+    }
+
+    /** The "ja" after it answers no question that was asked before. */
+    @Test
+    fun aQuestionThatWaitedIsLetGo() = runBlocking {
+        host.takesBack = true
+        say("Setz Milch auf die Einkaufsliste")
+        say("ja")
+        say("Lösch alle Erinnerungen")
+        assertEquals(R.string.assistant_confirm_run, last().resource)
+        takeBack(messages().first { it.undo != null })
+        say("ja")
+        assertTrue("deleted after all: ${host.done}", host.done.isEmpty())
+    }
+
+    @Test
+    fun whatDidNotWorkCanBeTriedAgain() = runBlocking {
+        host.takesBack = true
+        say("Erinnere mich an die Wäsche")
+        say("ja")
+        host.isOffline = true
+        say("Mach das rückgängig")
+        assertEquals("not now", last().words)
+        assertEquals(1, host.done.size)
+
+        host.isOffline = false
+        assertEquals(R.string.assistant_action_retry, (last().chips.single().label as UiText.StringResource).resId)
+        takeBack(last())
+        assertTrue(host.done.isEmpty())
+    }
+
     // ------------------------------------------------------------------- helpers
+
+    private suspend fun takeBack(message: AssistantMessage) {
+        val before = messages().size
+        withContext(main) { viewModel.onChipClick(message.undo!!) }
+        settle { messages().size > before + 1 }
+    }
+
+    private val AssistantMessage.undo get() = chips.firstOrNull { it.action is AssistantChipAction.Undo }
+    private val AssistantMessage.words: String? get() = (text as? UiText.DynamicString)?.value
 
     private fun state() = viewModel.state.value
     private fun learnt() = state().learnt
@@ -456,6 +598,10 @@ class AssistantConversationTest {
         /** What an operation was given to look up before its summary. */
         var given: Map<String, String>? = null
 
+        /** Whether what an operation wrote can be taken back, and whether that works. */
+        var takesBack = false
+        var isOffline = false
+
         override val catalog = object : AssistantCatalogSource {
             override val skills = CorpusCatalog.index("de").skills.map { entry ->
                 entry.skill.let { if (it.ability == AssistantAbility.OPEN) it else it.copy(job = it.id) }
@@ -490,8 +636,16 @@ class AssistantConversationTest {
             }
             override suspend fun submit(values: Map<String, String>): AssistantJobResult {
                 delay(sends)
-                done += job to values.getValue("text")
-                return AssistantJobResult(success = true, text = UiText.DynamicString(job))
+                val made = job to values.getValue("text")
+                done += made
+                return AssistantJobResult(success = true, text = UiText.DynamicString(job), undo = if (takesBack) suspend { takeBack(made) } else null)
+            }
+
+            private suspend fun takeBack(made: Pair<String, String>): AssistantJobResult {
+                delay(sends)
+                if (isOffline) return AssistantJobResult(success = false, text = UiText.DynamicString("not now"))
+                done.remove(made)
+                return AssistantJobResult(success = true, text = UiText.DynamicString("taken back"))
             }
         }
     }

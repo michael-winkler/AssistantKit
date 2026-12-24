@@ -50,6 +50,9 @@
     <string name="assistant_action_create">Create</string>
     <string name="assistant_action_retry">Try again</string>
     <string name="assistant_action_again">Add another</string>
+    <string name="assistant_action_undo">Undo</string>
+    <string name="assistant_undo_impossible">I can\'t take that back, sorry.</string>
+    <string name="assistant_undo_nothing">There is nothing here I could take back.</string>
     <string name="assistant_action_speak">Speak</string>
     <string name="assistant_action_all_topics">All help topics</string>
     <string name="assistant_action_module_help">What can I do in “%1$s”?</string>
@@ -214,7 +217,7 @@
     <string name="assistant_help_q_voice">Can I ask by voice?</string>
     <string name="assistant_help_a_voice">Yes, through the microphone in the input row. Take your time, a pause ends nothing. The tick puts what was recognized into the input so you can correct it, the arrow sends it right away.</string>
     <string name="assistant_help_q_undo">Can I undo something?</string>
-    <string name="assistant_help_a_undo">Before anything is carried out, at any time: tap a line of the summary to change it, or cancel the operation. Afterwards, whatever the module itself allows applies.</string>
+    <string name="assistant_help_a_undo">Before anything is carried out, at any time: tap a line of the summary to change it, or cancel the operation. Afterwards the answer offers “Undo” if the app can take it back. You can also just say it: “Undo that”.</string>
     <string name="assistant_help_show_functions">See all functions</string>
     <string name="assistant_action_help">Help</string>
     <string name="assistant_voice_take">Put into the input</string>

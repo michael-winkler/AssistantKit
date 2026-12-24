@@ -50,6 +50,9 @@
     <string name="assistant_action_create">Vytvořit</string>
     <string name="assistant_action_retry">Zkusit znovu</string>
     <string name="assistant_action_again">Zadat další</string>
+    <string name="assistant_action_undo">Vrátit zpět</string>
+    <string name="assistant_undo_impossible">To bohužel vzít zpět nedokážu.</string>
+    <string name="assistant_undo_nothing">Tady není co vzít zpět.</string>
     <string name="assistant_action_speak">Mluvit</string>
     <string name="assistant_action_all_topics">Všechna témata nápovědy</string>
     <string name="assistant_action_module_help">Co mohu dělat v „%1$s“?</string>
@@ -222,7 +225,7 @@
     <string name="assistant_help_q_voice">Můžu se ptát hlasem?</string>
     <string name="assistant_help_a_voice">Ano, mikrofonem v řádku zadávání. Mluv v klidu, pauza nic neukončí. Fajfka vloží rozpoznaný text do zadání, kde ho můžeš opravit, šipka ho rovnou odešle.</string>
     <string name="assistant_help_q_undo">Můžu něco vzít zpět?</string>
-    <string name="assistant_help_a_undo">Před provedením kdykoli: klepni na řádek souhrnu a změň ho, nebo operaci zruš. Potom platí to, co dovolí příslušný modul.</string>
+    <string name="assistant_help_a_undo">Před provedením kdykoli: klepni na řádek souhrnu a změň ho, nebo operaci zruš. Potom je pod odpovědí „Vrátit zpět“, pokud to aplikace umí. Můžeš to i říct: „Vrať to zpět“.</string>
     <string name="assistant_help_show_functions">Zobrazit všechny funkce</string>
     <string name="assistant_action_help">Nápověda</string>
     <string name="assistant_voice_take">Vložit do zadání</string>

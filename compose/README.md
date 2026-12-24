@@ -270,6 +270,26 @@ class ReminderCreateFlow : AssistantFlow {
 Slot kinds: `DATE` and `TIME` (with pickers), `CHOICE` (chips, optionally `searchable` in a
 sheet), `TEXT` and `NUMBER`. Every row of the summary can be edited before saving.
 
+**Taking it back.** Bring an `undo` with the result - of a flow or of a job that writes - and the
+answer offers it: as a button, for "undo that" at any time, and for "actually, never mind" right after.
+
+```kotlin
+override suspend fun submit(values: Map<String, String>): AssistantJobResult {
+    val id = repository.add(values)
+    return AssistantJobResult(
+        success = true,
+        text = UiText.DynamicString("Reminder saved."),
+        route = Route.Reminders,
+        undo = {
+            repository.remove(id)
+            AssistantJobResult(success = true, text = UiText.DynamicString("The reminder is gone again."))
+        }
+    )
+}
+```
+
+Without one the assistant says that it cannot take it back, and offers to open the entry.
+
 **What comes back.** "Every other Monday at eight" names a day as well, and a flow that only asks
 `AssistantDates` writes down one Monday. `AssistantRepeats` reads how often:
 

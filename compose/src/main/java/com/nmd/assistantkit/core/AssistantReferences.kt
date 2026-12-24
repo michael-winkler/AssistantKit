@@ -9,6 +9,34 @@ object AssistantReferences {
     /** The whole input asks to see the last answer again ("nochmal", "repeat that"). */
     fun repeats(text: String): Boolean = normalized(text) in REPEAT
 
+    /**
+     * The whole input asks to take back what was done: "mach das rückgängig", "nimm das wieder zurück",
+     * "undo that", "cofnij to", "vrať to". Whoever asks whether that can be done, or not to do it, does not.
+     *
+     * @param named the words that name what was done, normalised: "mach **die Notiz** rückgängig".
+     */
+    internal fun undoes(text: String, named: Set<String> = emptySet()): Boolean = AssistantEngine.tokenize(text).let { said ->
+        val around = AROUND_UNDO + named
+        !NOT_UNDOING.containsMatchIn(said.joinToString(" ")) &&
+            (said.any { it in UNDOING } && said.all { it in UNDOING || it in around } || isMadeOf(said, UNDOING_PAIRS, around))
+    }
+
+    /**
+     * The whole input regrets what was done a moment ago: "ach nee, doch nicht", "das war ein Versehen", "lösch
+     * das wieder", "scratch that". Said any later, that is about something else.
+     *
+     * @param made the words that name what was made, normalised: "lösch **die Notiz** wieder". `null` where nothing
+     * was: after a deletion, deleting is not what takes it back.
+     */
+    internal fun regrets(text: String, made: Set<String>? = emptySet()): Boolean = AssistantEngine.tokenize(text).let { said ->
+        isRefusal(said) && said.indices.any { from -> (from + 1..said.size).any { said.subList(from, it).joinToString(" ") in REGRETTING } } ||
+            made != null && isMadeOf(said, DELETING, AROUND_UNDO + made)
+    }
+
+    /** Whether [said] is one of [pairs], in any order, with nothing but [around] beside it. */
+    private fun isMadeOf(said: List<String>, pairs: List<Set<String>>, around: Set<String>): Boolean =
+        pairs.any { pair -> said.containsAll(pair) && said.all { it in pair || it in around } }
+
     /** The whole input asks for one step back ("zurück", "go back"). */
     fun goesBack(text: String): Boolean = normalized(text) in BACK
 
@@ -310,6 +338,49 @@ object AssistantReferences {
         "cancel this", "rozmyslilem sie", "rozmyslilam sie", "rozmyslel jsem si to", "rozmyslela jsem si to", "forget about it", "forget that", "scratch that", "drop it", "not needed", "no need", "zapomnij", "zapomen",
         "stopp", "don t", "dont", "don t do it", "do not", "cancel that", "cancel it", "not now", "nie trzeba", "jednak nie", "to nic", "zostaw to",
         "radsi ne", "radeji ne", "neni treba", "zrus to"
+    ).normalizedWords()
+    /** What says by itself that something is to be as it was ... */
+    private val UNDOING = (
+        "rueckgaengig ungeschehen widerrufen widerrufe widerruf ruecknehmen zuruecknehmen zuruecknimmst wiederherstellen undo undone revert unsend " +
+            "restore cofnij cofnac cofniesz cofnijcie wycofaj wycofac odkrec przywroc przywrocic vrat vratit vratis odvolej obnov obnovit"
+        ).split(' ').toSet()
+
+    /** ... what does so only together ... */
+    private val UNDOING_PAIRS = pairs(
+        "nimm zurueck, nimmst zurueck, nehmen zurueck, nehme zurueck, hol zurueck, stell her, stelle her, take back, put back, bring back, " +
+            "vezmi zpet, vzit zpet, dej zpatky, vezmi zpatky"
+    )
+
+    /** ... and what does so only right after it was done: later "lösch das" may be about anything. */
+    private val DELETING = pairs(
+        "mach weg, tu weg, nimm raus, loesch wieder, loesche wieder, streich wieder, entferne wieder, loesch das, loesche das, loesch ihn, loesch sie, loesch es, " +
+            "delete that, delete it, delete this, remove that, remove it, remove this, scrap that, " +
+            "usun to, usun ja, usun go, skasuj to, skasuj ja, skasuj go, wyrzuc to, smaz to, smaz ho, smaz ji, vymaz to, vymaz ho, vymaz ji, odstran to"
+    )
+
+    private fun pairs(list: String): List<Set<String>> = list.split(", ").map { it.split(' ').toSet() }
+
+    /** ... and what is said around it. */
+    private val AROUND_UNDO = (
+        "das es ihn sie den die dies dieses der wieder bitte mal doch ach och oh nein nee noe ne ups hoppla sorry ich habe hab mich kannst koenntest du mach machen mache " +
+            "gleich schnell sofort jetzt war falsch ein eine fehler versehen aus noch letzte letzten letztes aktion eintrag eingabe aenderung schritt eben gerade und so nochmal " +
+            "wollte nicht gar was moment halt stopp alles auch davor " +
+            "that this it them the last action one please can could you would oops no wait actually my mistake just was a an i didn t mean to do did what again thing entry change step wrong " +
+            "all everything too as well before " +
+            "to ostatnia ostatnie ostatni akcje wpis zmiane prosze nie jednak czekaj moj moja blad pomylka mozesz bylo byla przez ja chce chcialem chcialam chwila wszystko tez " +
+            "zase zpet zpatky prosim posledni akci zaznam zmenu pockej omyl omylem byl muzes jeste chci chtel chtela spatne vsechno taky"
+        ).split(' ').toSet()
+
+    /** "Mach das nicht rückgängig", "can I undo that?". */
+    private val NOT_UNDOING = Regex("""\bnicht (?:wieder |mehr |noch |gleich )?(?:rueckgaengig|ungeschehen|widerruf\w*|\w*zurueck\w*)\b|\b(?:can|could|do|did) i\b""")
+
+    /** The refusals that make sense after it is done: "nein" and "schon gut" are not among them. */
+    private val REGRETTING = setOf(
+        "doch nicht", "lieber nicht", "vergiss es", "vergiss das", "vergiss es einfach", "abbrechen", "abbruch", "brich ab", "brich das ab", "brich es ab", "brauch ich doch nicht",
+        "brauche ich doch nicht", "habs mir anders ueberlegt", "ich habs mir anders ueberlegt", "ich habe es mir anders ueberlegt", "ich hab es mir anders ueberlegt",
+        "war ein versehen", "das war ein versehen", "never mind", "nevermind", "forget it", "forget that", "forget about it", "scratch that", "call it off", "drop it",
+        "cancel", "cancel this", "cancel that", "cancel it", "changed my mind", "i changed my mind", "i ve changed my mind", "anuluj", "jednak nie", "zapomnij", "zapomnij o tym",
+        "rozmyslilem sie", "rozmyslilam sie", "zrusit", "zrus to", "zapomen", "zapomen na to", "radsi ne", "radeji ne", "rozmyslel jsem si to", "rozmyslela jsem si to"
     ).normalizedWords()
     private val RATHER = setOf("lieber", "stattdessen", "rather", "instead", "raczej", "radsi", "radeji")
     private val OR_RATHER = RATHER + setOf("und", "sondern", "dann", "and", "then", "i", "a", "potem", "pak")

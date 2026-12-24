@@ -40,6 +40,7 @@
         <item quantity="one">Notiz gespeichert. Du hast jetzt %1$d Notiz.</item>
         <item quantity="other">Notiz gespeichert. Du hast jetzt %1$d Notizen.</item>
     </plurals>
+    <string name="note_create_undone">Die Notiz ist wieder weg.</string>
 
     <string name="reminders_desc">Zeigt deine Erinnerungen.</string>
     <string name="reminders_keys">erinnerungen,erinnerung,wecker,termine</string>
@@ -60,11 +61,13 @@
     <string name="reminder_label_text">Text</string>
     <string name="reminder_done">Erinnerung für %1$s um %2$s gespeichert.</string>
     <string name="reminder_done_repeats">Erinnerung gespeichert: %1$s um %2$s.</string>
+    <string name="reminder_undone">Die Erinnerung ist wieder weg.</string>
     <string name="reminder_clear_title">Erinnerungen löschen</string>
     <string name="reminder_clear_desc">Löscht alle Erinnerungen.</string>
     <string name="reminder_clear_keys">erinnerungen loeschen,alle erinnerungen loeschen,erinnerungen entfernen</string>
     <string name="reminder_clear_training">Lösch alle Erinnerungen|Alle Erinnerungen weg|Ich will an gar nichts mehr erinnert werden|Kannst du die ganzen Erinnerungen bitte entfernen?|Räum die Erinnerungsliste komplett leer|Das nervt nur noch, schmeiß sämtliche Erinnerungen raus|Erinnerungen löschen|Wie werd ich alle Erinnerungen auf einmal los?|Ab morgen hab ich Urlaub, da soll keine einzige Erinnerung mehr kommen, tilg sie alle|Tabula rasa bei den Erinnerungen|Die sind alle längst erledigt, die Erinnerungen können weg|Nimm jede Erinnerung raus, auch die wiederkehrenden|Ich fang bei den Erinnerungen von vorne an, mach reinen Tisch|Vergiss einfach alles, woran du mich erinnern solltest</string>
     <string name="reminder_clear_done">Alle Erinnerungen sind gelöscht.</string>
+    <string name="reminder_clear_undone">Deine Erinnerungen sind wieder da.</string>
 
     <string name="settings_desc">Öffnet die Einstellungen der App.</string>
     <string name="settings_keys">einstellungen,optionen,konfiguration,einstellung</string>

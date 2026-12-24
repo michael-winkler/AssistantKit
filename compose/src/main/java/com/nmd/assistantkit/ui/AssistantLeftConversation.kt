@@ -23,7 +23,9 @@ internal object AssistantLeftConversation {
         val context: AssistantContext,
         val conversationId: Long,
         val topic: UiText?,
-        val at: Long
+        val at: Long,
+        /** The answers that say what was carried out, the newest last. */
+        val done: List<Long> = emptyList()
     )
 
     private val _left = MutableStateFlow<Left?>(null)
@@ -47,14 +49,15 @@ internal object AssistantLeftConversation {
  * Whether a button can come back with an old conversation.
  *
  * Opening, showing and asking again are; anything that answers a question of the moment or carries
- * something out is not - "Ja, machen" from half an hour ago must not book today.
+ * something out is not - "Ja, machen" from half an hour ago must not book today. Taking back what it did
+ * is one: "Öffnen" is how somebody sees that the entry is wrong, and then they come back for it.
  */
 internal val AssistantChipAction.isHarmless: Boolean
     get() = when (this) {
         is AssistantChipAction.Ask, is AssistantChipAction.OpenSkill,
         is AssistantChipAction.LocateSkill, is AssistantChipAction.OpenTarget,
         is AssistantChipAction.ShowDetail, is AssistantChipAction.ShowHelp,
-        is AssistantChipAction.ModuleHelp -> true
+        is AssistantChipAction.ModuleHelp, is AssistantChipAction.Undo -> true
 
         else -> false
     }

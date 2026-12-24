@@ -138,6 +138,9 @@ class AssistantViewModel : ViewModel() {
     /** In which order they were answered - for the step back. */
     private val answered = mutableListOf<String>()
 
+    /** How many of them came with the sentence it was begun with. */
+    private var begunWith = 0
+
     /**
      * The values taken back to be answered again - by the step back or a tap on the summary. The
      * choice with a search marks the old one, so whoever only looks needs no second search.
@@ -164,6 +167,12 @@ class AssistantViewModel : ViewModel() {
      * [AssistantDialogue]).
      */
     private var context = AssistantContext()
+
+    /**
+     * The answers that say what was carried out, the newest last: "mach das rückgängig" is about that one, and
+     * said once more about the one before.
+     */
+    private val done = mutableListOf<Long>()
 
     /** The exact request awaiting an action confirmation, including its parameters. */
     private var pendingRun: PendingRun? = null
@@ -361,6 +370,8 @@ class AssistantViewModel : ViewModel() {
         kept = left.messages
         updateHistory()
         nextId = left.messages.maxOfOrNull { it.id + 1 } ?: nextId
+        done.clear()
+        done += left.done
         _state.update { it.copy(messages = left.messages, topic = left.topic) }
     }
 
@@ -399,7 +410,8 @@ class AssistantViewModel : ViewModel() {
                 context = context.cleared(),
                 conversationId = conversationId,
                 topic = _state.value.topic,
-                at = System.currentTimeMillis()
+                at = System.currentTimeMillis(),
+                done = done.toList()
             )
         )
     }
@@ -418,6 +430,7 @@ class AssistantViewModel : ViewModel() {
         reset()
         waiting.clear()
         misses = 0
+        done.clear()
         context = context.forgotten()
         conversationId = 0L
         _state.update {
@@ -1062,6 +1075,11 @@ class AssistantViewModel : ViewModel() {
 
             is AssistantChipAction.ModuleHelp -> showModuleHelp(action.skillId, echo)
 
+            is AssistantChipAction.Undo -> {
+                if (echo) addUser(chip.label)
+                undo(action)
+            }
+
             AssistantChipAction.OpenPicker -> _state.update {
                 it.copy(
                     picker = step?.options.orEmpty(),
@@ -1221,8 +1239,9 @@ class AssistantViewModel : ViewModel() {
             AssistantLine.Operation(it, step, values.toMap(), answered.toList(), began, sentence)
         }
         val isOffered = offeredSnapshot()
+        val done = newestDone()?.conversationContext?.topic
         return withContext(Dispatchers.Default) {
-            AssistantLine.read(text, last, selection, operation, index, isOffered)
+            AssistantLine.read(text, last, selection, operation, index, isOffered, done = done)
         }
     }
 
@@ -1232,6 +1251,10 @@ class AssistantViewModel : ViewModel() {
 
         when {
             (current != null || awaitingConfirm) && line.cancels -> cancel()
+            // Nothing is done yet: it is the last answer that is meant, or all of it.
+            (current != null || awaitingConfirm) && line.undoes ->
+                if (reopened != null || answered.size > begunWith) goBack() else cancel()
+
             (current != null || awaitingConfirm) && line.goesBack -> goBack()
             line.repeats && replyToMessage(line.reply, last) -> Unit
             (current != null || awaitingConfirm) && !line.confirms && line.request != null -> besides(line.request, current)
@@ -1243,6 +1266,7 @@ class AssistantViewModel : ViewModel() {
             }
 
             (pending != null || context.isWaiting) && line.cancels -> cancel()
+            undoFromText(line, last) -> Unit
             replyToMessage(line.reply, last) -> Unit
             else -> understand(text)
         }
@@ -1499,7 +1523,8 @@ class AssistantViewModel : ViewModel() {
                 Heard(
                     turn = turn,
                     needsTopic = turn.reading.result is AssistantUnderstanding.Unclear &&
-                            AssistantContextResolver.needsTopic(text, index)
+                            AssistantContextResolver.needsTopic(text, index),
+                    undoes = turn.reading.result is AssistantUnderstanding.Unclear && AssistantReferences.undoes(text)
                 )
             }
         }
@@ -1612,6 +1637,19 @@ class AssistantViewModel : ViewModel() {
                     }
                 }
 
+                if (found.undoes) {
+                    misses = 0
+                    context = said.forgotten()
+                    post(
+                        AssistantMessage(
+                            id = nextId++,
+                            role = AssistantRole.BOT,
+                            text = UiText.StringResource(R.string.assistant_undo_nothing)
+                        )
+                    )
+                    return
+                }
+
                 // A near miss was understood in part; it is a question, not a failure.
                 if (result.nearMiss) misses = 0 else misses++
                 if (result.nearMiss && !repairing) choice = Choice(text, result.suggestions, isAsked = true)
@@ -1670,7 +1708,9 @@ class AssistantViewModel : ViewModel() {
         val smallTalk: AssistantSmallTalk? = null,
         val fact: AssistantFacts.Fact? = null,
         val turn: AssistantDialogueTurn? = null,
-        val needsTopic: Boolean = false
+        val needsTopic: Boolean = false,
+        /** Something is to be taken back - and nothing was done, or [undoFromText] had known. */
+        val undoes: Boolean = false
     )
 
     /**
@@ -1971,6 +2011,7 @@ class AssistantViewModel : ViewModel() {
         // "Anzeigen" chip, and the three lines most questions are about cost a tap and a
         // sheet. Now the first of them stand in the answer (see AssistantPreviewCard),
         // each one tappable, and the card itself leads to all of them.
+        if (result.success && (skill.writes || result.undo != null)) done += nextId
         post(
             AssistantMessage(
                 id = nextId++,
@@ -1986,6 +2027,7 @@ class AssistantViewModel : ViewModel() {
                     if (result.success) {
                         result.route?.let { add(openTargetChip(it)) }
                             ?: add(openChip(skill))
+                        result.undo?.let { add(undoChip(it)) }
                     } else {
                         // A failed call is the most common case without reception - the
                         // catalogue helps on from there, and it needs no network.
@@ -1995,6 +2037,94 @@ class AssistantViewModel : ViewModel() {
                 }
             )
         )
+    }
+
+    /**
+     * "Mach das rückgängig", and "ach nee, doch nicht" right under what was done.
+     *
+     * @return whether that was meant. "Doch nicht" is about nothing but the answer it is said to; whoever says
+     * "rückgängig" means what was done last, and is told where that cannot be taken back.
+     */
+    private fun undoFromText(line: AssistantLine, last: AssistantMessage?): Boolean {
+        val done = newestDone() ?: return false
+        val undo = done.chips.firstNotNullOfOrNull { it.action as? AssistantChipAction.Undo }
+        when {
+            undo != null && (line.undoes || line.regrets && done.id == last?.id) -> undo(undo)
+            line.undoes -> post(
+                AssistantMessage(
+                    id = nextId++,
+                    role = AssistantRole.BOT,
+                    text = UiText.StringResource(R.string.assistant_undo_impossible),
+                    // Where it can be changed by hand.
+                    chips = done.chips.filter { it.action is AssistantChipAction.OpenTarget || it.action is AssistantChipAction.OpenSkill }
+                )
+            )
+            else -> return false
+        }
+        return true
+    }
+
+    /** The answer that says what was carried out last and still stands. */
+    private fun newestDone(): AssistantMessage? = done.lastOrNull()?.let { id -> _state.value.messages.lastOrNull { it.id == id } }
+
+    /**
+     * Takes back what was done - see [AssistantJobResult.undo].
+     *
+     * Its button goes at once and not when it is done: tapped twice, more would be gone than was made. Where
+     * it fails, the answer brings another one. An operation that is open meanwhile asks its question again.
+     */
+    private fun undo(action: AssistantChipAction.Undo) {
+        val said = _state.value.messages.lastOrNull { message -> message.chips.any { it.action === action } } ?: return
+        done.remove(said.id)
+        dropChips(said) { it === action }
+        // A "ja" from now on would be about something else than the question that waited for one.
+        pendingRun = null
+        isSending = true
+        val before = resets
+
+        viewModelScope.launch {
+            think(UiText.StringResource(R.string.assistant_saving))
+            val result = try {
+                action.undo()
+            } finally {
+                isSending = false
+            }
+            stopThinking()
+            // What was meant by the sentence it began with is no question any more.
+            heard = null
+            heardBefore = null
+
+            // What it led to is gone.
+            if (result.success) dropChips(said) { it is AssistantChipAction.OpenTarget }
+            // Not taken back, it still stands; and what was taken back may be done once more.
+            if (!result.success || result.undo != null) done += nextId
+            post(
+                AssistantMessage(
+                    id = nextId++,
+                    role = AssistantRole.BOT,
+                    text = result.text,
+                    tone = result.tone(),
+                    icon = said.icon,
+                    chips = buildList {
+                        if (result.success) {
+                            result.route?.let { add(openTargetChip(it)) }
+                            result.undo?.let { add(undoChip(it)) }
+                        } else {
+                            add(undoChip(action.undo, R.string.assistant_action_retry))
+                        }
+                    }
+                )
+            )
+            if (before != resets) return@launch
+            val open = step
+            if (awaitingConfirm) askConfirmation() else if (open != null) ask(open)
+        }
+    }
+
+    private fun dropChips(under: AssistantMessage, which: (AssistantChipAction) -> Boolean) = _state.update { state ->
+        state.copy(messages = state.messages.map { message ->
+            if (message.id == under.id) message.copy(chips = message.chips.filterNot { which(it.action) }) else message
+        })
     }
 
     /**
@@ -2069,6 +2199,7 @@ class AssistantViewModel : ViewModel() {
 
                 values.putAll(prefilled)
                 answered.addAll(prefilled.keys)
+                begunWith = prefilled.size
                 val next = started.next(values)
 
                 // **Only when a question follows.** Where the sentence brought everything, the
@@ -2440,6 +2571,7 @@ class AssistantViewModel : ViewModel() {
                 heardBefore = null
             }
 
+            if (result.success) done += nextId
             post(
                 AssistantMessage(
                     id = nextId++,
@@ -2464,6 +2596,7 @@ class AssistantViewModel : ViewModel() {
                                     )
                                 )
                             }
+                            result.undo?.let { add(undoChip(it)) }
                         } else if (isCurrent) {
                             // The attempt stays alive: whoever mistyped one digit should be able
                             // to repeat it without answering everything again.
@@ -2851,6 +2984,12 @@ class AssistantViewModel : ViewModel() {
         action = AssistantChipAction.OpenTarget(route)
     )
 
+    private fun undoChip(undo: suspend () -> AssistantJobResult, label: Int = R.string.assistant_action_undo) = AssistantChip(
+        id = CHIP_UNDO,
+        label = UiText.StringResource(label),
+        action = AssistantChipAction.Undo(undo)
+    )
+
     private fun retryChip(skill: AssistantSkill) = AssistantChip(
         id = skill.id + CHIP_RETRY,
         label = UiText.StringResource(R.string.assistant_action_retry),
@@ -3049,6 +3188,7 @@ class AssistantViewModel : ViewModel() {
         val PREVIEW_TIMEOUT = 8_000.milliseconds
         const val CHIP_RUN = "_run"
         const val CHIP_RETRY = "_retry"
+        const val CHIP_UNDO = "_undo"
         const val CHIP_PICK = "_pick"
         const val CHIP_DATE = "_date"
         const val CHIP_TIME = "_time"
