@@ -55,7 +55,10 @@ class AssistantWrittenTest {
 
     /** "Visit" stands with two of them, and neither is meant more than the other for that. */
     @Test
-    fun `what two skills have in common says nothing for one of them`() = assertNull(index.writtenFor("visit"))
+    fun `what two skills have in common is asked about`() {
+        val asked = AssistantEngine.interpret("visit", index, today).result as AssistantUnderstanding.NeedsClarification
+        assertEquals(setOf("pets", "visit_book"), asked.candidates.map { it.id }.toSet())
+    }
 
     @Test
     fun `what is not offered is not done`() = assertNull(understood("Our cat is limping since Sunday") { it.id != "visit_book" })

@@ -5,8 +5,9 @@
 2. **Index** (`AssistantIndexBuilder`): the host's skills with their keywords, subject words and
    verb groups (`AssistantWordGroup`), plus optional help entries.
    What the app wrote down itself - a title, a keyword, an example, a practice sentence - is taken at its word
-   before anything is scored (`AssistantIndex.writtenFor`), with any number in it. Not where two skills
-   have the same, and what the person's own choice taught goes first.
+   before anything is scored (`AssistantIndex.writtenFor`), with any number in it. Where several skills
+   have the same and the reading is not clearly one of them, it asks which is meant. What the person's own
+   choice taught goes first.
 3. **Score**: exact keyword, inflection, typo and sound-alike (`AssistantPhonetics`) matches,
    weighted by how much a word separates one skill from the others (`AssistantWeights`).
    German particles are glued back onto their verb, in the input and in keywords alike ("steht

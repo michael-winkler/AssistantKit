@@ -158,8 +158,8 @@ class AssistantIntentModelTest {
             it.copy(trainingPhrases = listOf("freie tage erholung"))
         })
         val result = AssistantEngine.understand("freie tage erholung", ambiguous)
-        // Shared words alone are not evidence of either subject.
-        assertTrue(result is AssistantUnderstanding.Unclear)
+        // The same words for both speak for neither: the person chooses.
+        assertEquals(entries.take(2).map { it.skill }, (result as AssistantUnderstanding.NeedsClarification).candidates)
     }
 
     @Test

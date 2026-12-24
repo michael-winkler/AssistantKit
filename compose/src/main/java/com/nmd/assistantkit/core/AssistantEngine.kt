@@ -233,27 +233,24 @@ data class AssistantIndex(
         }.toSet()
     }
 
-    /** What the app wrote down for each skill, word for word, and whose it is - nobody's, where two have the same. */
-    private val written: Map<String, AssistantSkill?> by lazy {
-        val all = HashMap<String, AssistantSkill?>()
+    /** What the app wrote down, word for word, and the skills it stands with. */
+    private val written: Map<String, List<AssistantSkill>> by lazy {
+        val all = HashMap<String, MutableList<AssistantSkill>>()
         skills.forEach { entry ->
             // Not the keywords put together from subjects and verbs: "change the configuration" is our wording.
-            (entry.trainingPhrases + entry.title + listOfNotNull(entry.example)).forEach { text ->
-                val words = wordsOf(text)
-                all[words] = entry.skill.takeIf { words !in all || all[words]?.id == it.id }
-            }
+            (entry.trainingPhrases + entry.title + listOfNotNull(entry.example)).map(::wordsOf).distinct()
+                .forEach { all.getOrPut(it) { mutableListOf() } += entry.skill }
         }
         all
     }
 
     /**
-     * The skill the app itself wrote [said] down for: as its title, a keyword, its example or a sentence it was taught.
+     * The skills the app itself wrote [said] down for: as a title, a keyword, an example or a sentence they were taught.
      *
      * An example is there to be tapped, and a sentence is taught because it was not understood. Both have to do
-     * what they say, whatever speaks for something else. With another number in it, it is the same sentence. `null`
-     * where nobody wrote it down, and where two skills did.
+     * what they say, whatever speaks for something else. With another number in it, it is the same sentence.
      */
-    internal fun writtenFor(said: String): AssistantSkill? = written[wordsOf(said)]
+    internal fun writtenFor(said: String): List<AssistantSkill> = written[wordsOf(said)].orEmpty()
 
     private fun wordsOf(text: String): String = AssistantEngine.tokenize(text).joinToString(" ").replace(NUMBER, "0")
 
@@ -1787,12 +1784,13 @@ object AssistantEngine {
         val query = AssistantSelfCorrection.settled(query, index, today)
 
         // What this person showed the same words to mean goes before what the app wrote.
-        val written = if (lessons.same(query, today) == null) index.writtenFor(query)?.takeIf { skill -> offered(index, isOffered).any { it.skill.id == skill.id } } else null
+        val owners = if (lessons.same(query, today) != null) emptyList() else index.writtenFor(query).filter { skill -> offered(index, isOffered).any { it.skill.id == skill.id } }
+        val written = owners.singleOrNull()
         val read = written?.let { skill -> asWritten(skill, read(query, index, today, isOffered) { counted = it }) }
             ?: several(query, index, today, isOffered, lessons) { counted += it }
             ?: one(query, index, today, isOffered, lessons) { counted = it }
         fun again(said: String) = one(said, index, today, isOffered, lessons) { more -> counted += more }
-        val result = if (written != null) read else plainly(read, query, index, today, ::again).let { plain ->
+        val result = if (written != null) read else oneOf(owners, plainly(read, query, index, today, ::again)).let { plain ->
             // "Neue notz Wlan geht nicht": the slip hides what the rest of it is about.
             if (plain is AssistantUnderstanding.Act || plain is AssistantUnderstanding.Explain) plain
             else index.parts.spelled(query)?.takeIf { said -> AssistantAims.of(said, index.language).let { it == AssistantAim.MAKE || it == AssistantAim.TAKE } }
@@ -1839,6 +1837,11 @@ object AssistantEngine {
         return if (found?.skill?.id == skill.id) found.copy(confidence = 1f)
         else AssistantUnderstanding.Act(skill, alternatives = listOfNotNull(found?.skill), scores = found?.scores.orEmpty())
     }
+
+    /** The app wrote the same words down for all of [owners]: where nothing tells clearly which one is meant, the person does. */
+    private fun oneOf(owners: List<AssistantSkill>, read: AssistantUnderstanding): AssistantUnderstanding =
+        if (owners.isEmpty() || read is AssistantUnderstanding.Explain || read is AssistantUnderstanding.Act && read.confidence >= CLEARLY) read
+        else AssistantUnderstanding.NeedsClarification(owners.take(MAX_ALTERNATIVES), AssistantDoubt.AMBIGUOUS, AssistantPolicy.DOUBT)
 
     /** Reads [query] as one request, whatever stands in it. */
     private fun one(
@@ -2218,6 +2221,9 @@ object AssistantEngine {
     private val CALCULATION = Regex(
         """\b\d+\s*(mal|x|plus|minus|geteilt|durch|hoch|times|divided|razy|podzielone|krat|deleno)\s*\d+\b"""
     )
+
+    /** From how sure a reading on it needs no question, although the app wrote the words down for several skills. */
+    private const val CLEARLY = 0.7f
 
     /** How many nanoseconds go into a microsecond. */
     private const val NANOS_PER_MICRO = 1_000L
