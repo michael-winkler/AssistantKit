@@ -157,6 +157,8 @@
     <string name="assistant_action_edit">Upravit</string>
     <string name="assistant_action_send_again">Poslat znovu</string>
     <string name="assistant_action_copy_own">Kopírovat</string>
+    <string name="assistant_action_stop">Zastavit</string>
+    <string name="assistant_stopped">Dobře, přestal jsem.</string>
     <string name="assistant_not_meant">Něco jiného?</string>
     <string name="assistant_not_meant_question">Co to mělo znamenat? Zapamatuju si to na příště.</string>
     <string name="assistant_learnt_title">Co jsem se naučil</string>

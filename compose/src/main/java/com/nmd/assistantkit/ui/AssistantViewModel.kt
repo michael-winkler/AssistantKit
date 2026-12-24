@@ -56,6 +56,7 @@ import java.time.LocalTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -68,6 +69,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -177,6 +179,9 @@ class AssistantViewModel : ViewModel() {
 
     /** The one before, for an operation that is called off at its first question: it was not meant. */
     private var heardBefore: AssistantHeard? = null
+
+    /** What only looks something up and may be called off - see [onStop]. */
+    private var looking: Job? = null
 
     /** The search for what may be meant by what is typed so far - see [onInputChange]. */
     private var completing: Job? = null
@@ -1712,8 +1717,16 @@ class AssistantViewModel : ViewModel() {
                         UiText.StringResource(skill.titleRes)
                     )
                 )
-                val result = Assistant.host().runJob(job, spokenText)
+                val result = if (skill.writes) Assistant.host().runJob(job, spokenText)
+                else stoppable { Assistant.host().runJob(job, spokenText) }
                 stopThinking()
+                if (result == null) {
+                    waiting.clear()
+                    if (before == resets) post(
+                        AssistantMessage(nextId++, AssistantRole.BOT, UiText.StringResource(R.string.assistant_stopped))
+                    )
+                    return
+                }
                 // An answer that was only looked up belongs to the conversation that asked. What was
                 // written is reported all the same - somebody has to know that it happened.
                 if (before != resets && !skill.writes) return
@@ -1825,6 +1838,30 @@ class AssistantViewModel : ViewModel() {
                 )
             )
         }
+    }
+
+    /**
+     * Does [work] as long as nobody calls it off, and `null` where somebody did (see [onStop]). Only for
+     * what looks something up: what writes is not left half done.
+     */
+    private suspend fun <T> stoppable(work: suspend () -> T): T? = coroutineScope {
+        val running = async { work() }
+        looking = running
+        _state.update { it.copy(canStop = true) }
+        try {
+            running.await()
+        } catch (stopped: CancellationException) {
+            // The screen itself is gone, or only this one thing was called off.
+            if (running.isCancelled && isActive) null else throw stopped
+        } finally {
+            looking = null
+            _state.update { it.copy(canStop = false) }
+        }
+    }
+
+    /** Calls off what is running - see [AssistantUiState.canStop]. */
+    fun onStop() {
+        looking?.cancel()
     }
 
     /**

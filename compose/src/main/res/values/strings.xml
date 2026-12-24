@@ -156,6 +156,8 @@
     <string name="assistant_action_edit">Bearbeiten</string>
     <string name="assistant_action_send_again">Erneut senden</string>
     <string name="assistant_action_copy_own">Kopieren</string>
+    <string name="assistant_action_stop">Stopp</string>
+    <string name="assistant_stopped">In Ordnung, ich habe aufgehört.</string>
     <string name="assistant_not_meant">Nicht gemeint?</string>
     <string name="assistant_not_meant_question">Was hast du gemeint? Ich merke es mir für das nächste Mal.</string>
     <string name="assistant_learnt_title">Was ich gelernt habe</string>

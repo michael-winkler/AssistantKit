@@ -45,6 +45,7 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -56,8 +57,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -102,6 +105,8 @@ import com.nmd.assistantkit.ui.models.AssistantChipAction
 import com.nmd.assistantkit.ui.noAutofill
 import com.nmd.assistantkit.ui.rememberCallerTextFieldState
 import com.nmd.assistantkit.ui.tabMovesFocus
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 /** Corner of the input row - a pill, as in every messaging app. */
 private val InputCorner = 28.dp
@@ -165,6 +170,8 @@ private val InputFieldPadding = 12.dp
  * @param completions What may be meant by what is typed so far.
  * @param focusRequest Every change of it puts the cursor into the field - see
  *   `AssistantUiState.inputFocus`.
+ * @param canStop What is running may be called off. The button for it stands in the place of the
+ *   microphone, and only once it takes a moment.
  */
 @Composable
 fun AssistantInputBar(
@@ -180,7 +187,9 @@ fun AssistantInputBar(
     contentMaxWidth: Dp = Dp.Unspecified,
     completions: List<AssistantChip> = emptyList(),
     onCompletionClick: (AssistantChip) -> Unit = {},
-    focusRequest: Int = 0
+    focusRequest: Int = 0,
+    canStop: Boolean = false,
+    onStop: () -> Unit = {}
 ) {
     val haptics = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -383,64 +392,70 @@ fun AssistantInputBar(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                // Microphone and send share the same spot.
+                // Not for every answer: a button that comes and goes with each of them only flickers.
+                var takesLong by remember { mutableStateOf(false) }
+                LaunchedEffect(canStop) {
+                    takesLong = false
+                    if (!canStop) return@LaunchedEffect
+                    delay(STOP_AFTER_MILLIS.milliseconds)
+                    takesLong = true
+                }
+
+                // Microphone, send and stop share the same spot.
                 AnimatedContent(
-                    targetState = value.isBlank() && canSpeak,
+                    targetState = when {
+                        canStop && takesLong -> InputAction.STOP
+                        value.isBlank() && canSpeak -> InputAction.SPEAK
+                        else -> InputAction.SEND
+                    },
                     transitionSpec = {
                         (fadeIn() + scaleIn(initialScale = SWAP_SCALE))
                             .togetherWith(fadeOut() + scaleOut(targetScale = SWAP_SCALE))
                     },
                     label = SWAP_LABEL
-                ) { showMicrophone ->
-                    if (showMicrophone) {
-                        // Green like send, in the same place: the one way in that needs no
-                        // keyboard is as easy to find as the one that does.
-                        AssistantTooltip(text = stringResource(R.string.assistant_action_speak)) {
-                            FilledIconButton(
-                                onClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onSpeak()
-                                },
-                                shapes = assistantIconButtonShapes(),
-                                enabled = enabled,
-                                modifier = Modifier.size(ButtonSize),
-                                colors = IconButtonDefaults.filledIconButtonColors(
-                                    containerColor = assistantBrandColor,
-                                    contentColor = assistantOnBrandColor
-                                )
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Mic,
-                                    // A tap target without text has to be labelled.
-                                    contentDescription = stringResource(
-                                        R.string.assistant_action_speak
-                                    )
-                                )
-                            }
+                ) { action ->
+                    // Green all three, in the same place: the one way in that needs no keyboard is
+                    // as easy to find as the one that does.
+                    val label = stringResource(
+                        when (action) {
+                            InputAction.STOP -> R.string.assistant_action_stop
+                            InputAction.SPEAK -> R.string.assistant_action_speak
+                            InputAction.SEND -> R.string.assistant_action_send
                         }
-                    } else {
-                        AssistantTooltip(text = stringResource(R.string.assistant_action_send)) {
-                            FilledIconButton(
-                                onClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    onSend()
+                    )
+                    AssistantTooltip(text = label) {
+                        FilledIconButton(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                when (action) {
+                                    InputAction.STOP -> onStop()
+                                    InputAction.SPEAK -> onSpeak()
+                                    InputAction.SEND -> onSend()
+                                }
+                            },
+                            shapes = assistantIconButtonShapes(),
+                            enabled = when (action) {
+                                // The one thing to be done while everything else waits.
+                                InputAction.STOP -> true
+                                InputAction.SPEAK -> enabled
+                                InputAction.SEND -> enabled && value.isNotBlank()
+                            },
+                            modifier = Modifier.size(ButtonSize),
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = assistantBrandColor,
+                                contentColor = assistantOnBrandColor
+                            )
+                        ) {
+                            Icon(
+                                imageVector = when (action) {
+                                    InputAction.STOP -> Icons.Rounded.Stop
+                                    InputAction.SPEAK -> Icons.Rounded.Mic
+                                    InputAction.SEND -> Icons.AutoMirrored.Rounded.Send
                                 },
-                                shapes = assistantIconButtonShapes(),
-                                enabled = enabled && value.isNotBlank(),
-                                modifier = Modifier.size(ButtonSize),
-                                colors = IconButtonDefaults.filledIconButtonColors(
-                                    containerColor = assistantBrandColor,
-                                    contentColor = assistantOnBrandColor
-                                )
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.Send,
-                                    contentDescription = stringResource(
-                                        R.string.assistant_action_send
-                                    ),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
+                                // A tap target without text has to be labelled.
+                                contentDescription = label,
+                                modifier = Modifier.size(if (action == InputAction.SEND) 20.dp else 24.dp)
+                            )
                         }
                     }
                 }
@@ -448,6 +463,9 @@ fun AssistantInputBar(
         }
     }
 }
+
+/** What the button beside the field does. */
+private enum class InputAction { SPEAK, SEND, STOP }
 
 /**
  * What may be meant by what is typed so far.
@@ -505,6 +523,9 @@ private fun AssistantCompletions(completions: List<AssistantChip>, onClick: (Ass
 
 /** A sentence of one's own may be long; the next one has to look out beside it. */
 private val CompletionMaxWidth = 260.dp
+
+/** How long something takes before it can be called off. */
+private const val STOP_AFTER_MILLIS = 700L
 
 private const val SWAP_SCALE = 0.7f
 private const val INPUT_MAX_LINES = 4

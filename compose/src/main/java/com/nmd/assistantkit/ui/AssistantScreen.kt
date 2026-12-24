@@ -296,6 +296,7 @@ fun AssistantScreen(
         onMessageSendAgain = viewModel::onMessageSendAgain,
         onNotMeant = viewModel::onNotMeant,
         onSend = viewModel::onSend,
+        onStop = viewModel::onStop,
         onSpeak = listen
     )
 
@@ -433,6 +434,7 @@ private fun AssistantContent(
     onMessageSendAgain: (String) -> Unit,
     onNotMeant: (AssistantMessage) -> Unit,
     onSend: () -> Unit,
+    onStop: () -> Unit,
     onSpeak: () -> Unit
 ) {
     val listState = rememberLazyListState()
@@ -801,6 +803,8 @@ private fun AssistantContent(
                         completions = state.completions,
                         onCompletionClick = onCompletionClick,
                         focusRequest = state.inputFocus,
+                        canStop = state.canStop,
+                        onStop = onStop,
                         modifier = rowModifier
                     )
                 }
@@ -898,6 +902,7 @@ private fun AssistantScreenPreview() {
             onMessageSendAgain = {},
             onNotMeant = {},
             onSend = {},
+            onStop = {},
             onSpeak = {}
         )
     }

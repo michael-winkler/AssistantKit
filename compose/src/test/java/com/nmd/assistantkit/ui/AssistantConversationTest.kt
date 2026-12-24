@@ -220,6 +220,24 @@ class AssistantConversationTest {
         assertEquals("the cursor stays elsewhere", before + 1, state().inputFocus)
     }
 
+    @Test
+    fun whatTakesLongCanBeStopped() = runBlocking {
+        host.takes = TIMEOUT
+        withContext(main) {
+            viewModel.onInputChange("Wie viele Notizen habe ich")
+            viewModel.onSend()
+        }
+        withTimeout(TIMEOUT) { while (!state().canStop) delay(STEP) }
+        withContext(main) { viewModel.onStop() }
+        settle { messages().size > 1 }
+        assertEquals(R.string.assistant_stopped, last().resource)
+        assertTrue("done all the same", host.done.isEmpty() && !state().canStop)
+
+        host.takes = 0L
+        say("Wie viele Notizen habe ich")
+        assertEquals(1, host.done.size)
+    }
+
     // ------------------------------------------------------------------- helpers
 
     private fun state() = viewModel.state.value
@@ -270,6 +288,9 @@ class AssistantConversationTest {
     private class Host : AssistantHost {
         val done = mutableListOf<Pair<String, String>>()
 
+        /** How long looking something up takes. */
+        var takes = 0L
+
         override val catalog = object : AssistantCatalogSource {
             override val skills = CorpusCatalog.index("de").skills.map { entry ->
                 entry.skill.let { if (it.ability == AssistantAbility.OPEN) it else it.copy(job = it.id) }
@@ -283,6 +304,7 @@ class AssistantConversationTest {
         override fun buildIndex(resources: Resources) = AssistantIndex()
 
         override suspend fun runJob(job: String, query: String): AssistantJobResult {
+            delay(takes)
             done += job to query
             return AssistantJobResult(success = true, text = UiText.DynamicString(job))
         }

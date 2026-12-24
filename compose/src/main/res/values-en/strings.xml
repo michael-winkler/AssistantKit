@@ -153,6 +153,8 @@
     <string name="assistant_action_edit">Edit</string>
     <string name="assistant_action_send_again">Send again</string>
     <string name="assistant_action_copy_own">Copy</string>
+    <string name="assistant_action_stop">Stop</string>
+    <string name="assistant_stopped">All right, I have stopped.</string>
     <string name="assistant_not_meant">Not what you meant?</string>
     <string name="assistant_not_meant_question">What did you mean? I will remember it for next time.</string>
     <string name="assistant_learnt_title">What I have learnt</string>

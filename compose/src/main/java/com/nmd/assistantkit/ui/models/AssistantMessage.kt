@@ -280,6 +280,7 @@ data class AssistantLearnt(val lesson: AssistantLesson, val title: UiText, val i
  * @property completions What may be meant by what is typed so far, to be tapped instead of finished.
  * @property inputFocus Counts up whenever the input is to be written in: a sentence of one's own was put
  * back into it, to be changed.
+ * @property canStop What is running only looks something up and may be called off.
  * @property learnt What was learnt from the person's own choices, newest first.
  */
 data class AssistantUiState(
@@ -309,6 +310,7 @@ data class AssistantUiState(
     val isDictationClosing: Boolean = false,
     val completions: List<AssistantChip> = emptyList(),
     val inputFocus: Int = 0,
+    val canStop: Boolean = false,
     val learnt: List<AssistantLearnt> = emptyList(),
 
     /**
