@@ -152,6 +152,9 @@ object AssistantContents {
             .filter { it.plain.isNotEmpty() }.toList()
         private val dateWords = AssistantPeriods.words(sentence, today)
 
+        /** The hour of "morgen **8** Zahnarzt". */
+        private val bareHour by lazy(LazyThreadSafetyMode.NONE) { AssistantTimes.bareHour(sentence) }
+
         /** The first and the last word still taken for content, both inclusive. */
         private var first = 0
         private var last = words.lastIndex
@@ -602,7 +605,8 @@ object AssistantContents {
             if (at !in 0..last) return at
             // As much as says when and nothing else: "in einer halben Stunde", "am letzten Freitag im Monat".
             (minOf(last, at + MOST_WHEN) downTo at).firstOrNull { end ->
-                AssistantWhen.isWhen(sentence.substring(words[at].range.first, words[end].range.last + 1).trimEnd { it in EDGES }, today)
+                val part = sentence.substring(words[at].range.first, words[end].range.last + 1).trimEnd { it in EDGES }
+                AssistantWhen.isWhen(part, today) && !isSpokenOf(end)
             }?.let { return it + 1 }
             var end = at
             var next = at
@@ -636,8 +640,8 @@ object AssistantContents {
                 WRITTEN_TIME.matches(word) -> true
                 word in OCLOCK || word in HALF_DAYS -> before != null && isNumber(at - 1)
                 word in ONE -> before in AHEAD && behind in UNITS
-                isNumber(at) -> before in CLOCK_LINKS || behind in OCLOCK || behind in HALF_DAYS || before == "halb" ||
-                    behind in UNITS && before in AHEAD
+                isNumber(at) -> before in CLOCK_LINKS && !isSpokenOf(at) || behind in OCLOCK || behind in HALF_DAYS || before == "halb" ||
+                    behind in UNITS && before in AHEAD || before in dateWords && word.toIntOrNull()?.let { it == bareHour } == true
                 // "in 10 Minuten", "za godzinę" - and not "10 Minuten dehnen".
                 word in UNITS -> before in AHEAD ||
                     before != null && (isNumber(at - 1) || before in ONE) && words.getOrNull(at - 2)?.plain in AHEAD
@@ -645,6 +649,9 @@ object AssistantContents {
                 else -> false
             }
         }
+
+        /** "O **3** paczkach" is about three parcels. */
+        private fun isSpokenOf(at: Int): Boolean = AssistantTimes.isSpokenOf(words.getOrNull(at - 1)?.plain, words.getOrNull(at + 1)?.plain) && isNumber(at)
 
         /** "The girls' night", "morning run", "wieczór gier": there the part of the day says what it is, and not when. */
         private fun isName(at: Int): Boolean {

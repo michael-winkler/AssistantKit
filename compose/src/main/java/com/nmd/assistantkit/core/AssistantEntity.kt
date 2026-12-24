@@ -195,7 +195,8 @@ object AssistantTimes {
      * An explicit range answers first, because it says which of the two is the start; two loose
      * times in a sentence do not. Next comes what is said to be a time - "um 9", "19.30 Uhr",
      * "halb acht", "3 pm" - and only without any of it a bare number counts, unless it belongs to
-     * a date or an amount: "am 12.09. um 9 Uhr" began at twelve, and "in 3 Tagen" at three.
+     * a date or an amount: "am 12.09. um 9 Uhr" began at twelve, "in 3 Tagen" at three, and whoever was to
+     * be reminded of "3 Pakete" was woken at that hour.
      *
      * **"Um drei" is the afternoon.** From one to five nobody has an appointment at night, so what is
      * said to be such a time counts from noon - unless the sentence says otherwise ("nachts um drei",
@@ -206,16 +207,35 @@ object AssistantTimes {
 
         val lower = clock(text)
         val said = CLOCK.findAll(lower).mapNotNull(::clockTime).toList()
-        val found = said.ifEmpty {
-            val plain = lower.replace(DATE_SHAPE, GAP).replace(AMOUNT_RANGE, GAP)
-            LOOSE.findAll(plain)
-                .filterNot { UNIT_BEHIND.matchesAt(plain, it.range.last + 1) || isDayOfMonth(plain, it) }
-                .filter { it.value.matches(SHAPE) }
-                .mapNotNull { time(it.value) }
-                .toList()
-        }
+        val found = said.ifEmpty { bare(lower).mapNotNull(::time) }
 
         return found.singleOrNull()?.let { listOf(afterNoon(it, text, isSaid = said.isNotEmpty())) } ?: found
+    }
+
+    /** The hour [text] names with a number and nothing else, "morgen 8 Zahnarzt" - or `null` where it says a time otherwise or none. */
+    internal fun bareHour(text: String): Int? {
+        val lower = clock(text)
+        return if (CLOCK.containsMatchIn(lower) || range(text) != null) null else bare(lower).singleOrNull()?.toIntOrNull()
+    }
+
+    /** Whether the number between [before] and [behind] is one of things that are spoken of: "o **3** paczkach". */
+    internal fun isSpokenOf(before: String?, behind: String?): Boolean = before in ABOUT_OR_AT && behind != null && SEVERAL_BEHIND.matches(" $behind")
+
+    private fun bare(lower: String): List<String> {
+        val plain = lower.replace(DATE_SHAPE, GAP).replace(AMOUNT_RANGE, GAP)
+        return LOOSE.findAll(plain)
+            .filterNot { UNIT_BEHIND.matchesAt(plain, it.range.last + 1) || isDayOfMonth(plain, it) || isCounting(plain, it) }
+            .map { it.value }.filter { it.matches(SHAPE) }.toList()
+    }
+
+    /**
+     * Whether the bare number says how many there are of what stands behind it: "3 Pakete", "6 beers". Right behind
+     * the day it is the time, "morgen 8 Zahnarzt" - and three at night is none anybody means without a word more.
+     */
+    private fun isCounting(plain: String, number: MatchResult): Boolean {
+        val next = NEXT_WORD.find(plain, number.range.last + 1)?.takeIf { it.range.first == number.range.last + 1 }?.groupValues?.get(1) ?: return false
+        if (next in BEHIND_A_TIME || AssistantPeriods.weekday(next) != null) return false
+        return number.value.toInt() in SMALL_HOURS || !ANY_DAY_BEFORE.containsMatchIn(plain.substring(0, number.range.first))
     }
 
     /**
@@ -361,7 +381,8 @@ object AssistantTimes {
             // "O drugiej notatce" is about the second note: a spoken hour ends what it stands in. So does the one of
             // "budzik na siódmą" and "ab zehn hab ich ..." - "ab zehn Personen" does not.
             val ends = if (match.groupValues[1] in FROM_OR_FOR) SPOKEN_END.matchesAt(lower, behind) || CLAUSE_BEHIND.matchesAt(lower, behind)
-            else word.all { it.isDigit() } || word in PLAIN_HOURS || SPOKEN_END.matchesAt(lower, behind) ||
+            // "O 3 paczkach" is about three parcels.
+            else word.all { it.isDigit() } && !(match.groupValues[1] in ABOUT_OR_AT && SEVERAL_BEHIND.matchesAt(lower, behind)) || word in PLAIN_HOURS || SPOKEN_END.matchesAt(lower, behind) ||
                 match.groupValues[1] in CZECH_AT && word in CZECH_HOURS ||
                 // Nothing one speaks of is counted that far, and nobody says "o szesnastej notatce".
                 hour != null && hour >= FIRST_BEHIND_NOON ||
@@ -543,6 +564,24 @@ object AssistantTimes {
     private val SPOKEN_END =
         Regex("""\s*(?:$|[,.?!]|(?:rano|po|wieczorem|vecer|odpoledne|jutro|dzis|zitra|dnes|w|v|ve|o|z|ze|zeby|na|do)\b|(?:i|oraz|a|lub|nebo)\s+(?:o|v|ve)\b)""")
     private val DAY_BEFORE = Regex("""\b(?:jutro|pojutrze|dzis|dzisiaj|rano|wieczorem|poniedzialek|wtorek|srode|czwartek|piatek|sobote|niedziele)\s+$""")
+    private val ANY_DAY_BEFORE = Regex(
+        """\b(?:heute|morgen|uebermorgen|abend|frueh|mittag|nachmittag|vormittag|[a-z]*tag|today|tomorrow|tonight|morning|afternoon|evening|night|[a-z]*day|jutro|pojutrze|dzis|dzisiaj|rano|""" +
+            """wieczorem|poniedzialek|wtorek|srod[eaay]|czwartek|piatek|sobot[eay]|niedziel[eaai]|dnes|zitra|pozitri|vecer|odpoledne|dopoledne|pondeli|utery|stred[ua]|ctvrtek|patek|sobot[ua]|nedel[ei]),?\s+$"""
+    )
+    private val NEXT_WORD = Regex("""\s+([a-z]{2,})\b""")
+
+    /** What goes on behind a time and is not counted: "8 passt mir", "9 works for me", "7 bitte". */
+    private val BEHIND_A_TIME = (
+        "uhr bitte und oder bis passt waere wird ist geht ginge klingt reicht gut ok okay am im in ab abends morgens nachmittags vormittags mittags nachts frueh frueher dann rum herum circa ca " +
+            "etwa aber wenn fuer mit bei beim zum zur auch schon lieber besser doch genau punkt heute morgen uebermorgen nicht statt anstatt ein draus daraus " +
+            "please and or to till until is works would will sounds fits good fine great on at for with then but if sharp exactly today tomorrow tonight instead not it that oclock am pm " +
+            "prosze lub albo do bedzie jest pasuje moze na we od dobrze rano wieczorem po jutro dzis dzisiaj dopiero raczej nie bo ale " +
+            "prosim nebo az bude je sedi muze na ve od dobre rano vecer odpoledne dopoledne zitra dnes radsi ne ale kdyz"
+        ).split(' ').toSet()
+    private val ABOUT_OR_AT = setOf("o", "v", "ve")
+
+    /** The case in which Polish and Czech speak of several things: "o 3 paczkach", "v 3 obchodech". */
+    private val SEVERAL_BEHIND = Regex("""\s+[a-z]{2,}(?:ach|ech)\b""")
     private val JOINED = Regex("""(?<![\d:.])(\d{1,2})(\s+(?:und|oder|and|or)\s+(?:um\s+|at\s+)?\d{1,2}:\d{2})""")
 
     /** The hours of the night that are meant for the afternoon where nothing says otherwise. */
@@ -581,7 +620,7 @@ object AssistantTimes {
     private val BARE = Regex("""(?:[a-z]+\s+)?(\d{1,4})\s*(?:uhr|h)""")
 
     private val CLOCK = Regex("""(?<![\d:])(\d{1,2}):(\d{2})(?![\d:])""")
-    private val LOOSE = Regex("""(?<![\d.,:])\d{1,2}(?![\d:])""")
+    private val LOOSE = Regex("""(?<![\d.,:a-z])\d{1,2}(?![\d:])""")
     private val ORDINAL_BEHIND = Regex("""(?:\.\s+[a-z]|(?:st|nd|rd|th)\b)""")
     private val WORD = Regex("""[a-z]+""")
     private val SPAN_OF_DAYS = Regex("""^\s*\.?\s*(?:bis|to|till|until|through|do|az|-|–|und|and|i|a)\s*(?:zum\s+|the\s+)?\d{1,2}\.?\s*([a-z]+)""")

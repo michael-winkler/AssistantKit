@@ -144,4 +144,15 @@ class AssistantAnnouncedTest {
         "note to self shelf is 80 cm wide" to "Shelf is 80 cm wide",
         "przypomnij mi o praniu dla mamy o czwartej po południu" to "Praniu dla mamy"
     )
+
+    /** The number is the time or belongs to the thing, and never both. */
+    @Test
+    fun aNumberIsTheTimeOrHowManyThereAre() = check(
+        "morgen 8 Zahnarzt" to "Zahnarzt",
+        "dentist tomorrow 8" to "Dentist",
+        "Freitag 18 Essen bei Oma" to "Essen bei Oma",
+        "Erinnere mich morgen an 3 Pakete" to "3 Pakete",
+        "Remind me about 3 parcels tomorrow" to "3 parcels",
+        "Przypomnij mi o 3 paczkach" to "3 paczkach"
+    )
 }

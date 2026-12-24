@@ -179,7 +179,8 @@
   a beginning alone is no match ("3 Mails"). A week named beside a weekday decides which one.
 - `AssistantTimes.times`: a span first ("von neun bis elf", "from two to four pm"), then what is
   marked as a time ("um 9", "halb acht", "fünf nach halb acht", "ten to six", "3 pm"), and only
-  without any of it a bare number that belongs to no date and no amount. An hour from one to five that
+  without any of it a bare number that belongs to no date and counts nothing: "morgen 8 Zahnarzt" is a
+  time, "3 Pakete" are three. An hour from one to five that
   is said and not written ("um drei") is the afternoon, unless the sentence is about the morning, the
   night or getting up; "von neun bis drei" ends in the afternoon. "Mittags" is twelve.
 

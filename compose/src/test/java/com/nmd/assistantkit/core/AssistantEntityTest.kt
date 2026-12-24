@@ -398,4 +398,20 @@ class AssistantEntityTest {
         assertEquals(80, AssistantDurations.target("časovač hodina dvacet"))
         assertEquals(45, AssistantDurations.target("Der Kuchen braucht noch eine Dreiviertelstunde"))
     }
+
+    /** Whoever was to be reminded of three parcels was woken at three. */
+    @Test
+    fun `how many there are of something is no time`() {
+        listOf(
+            "Erinnere mich morgen an 3 Pakete", "Setz 6 Eier auf die Liste", "Remind me about 3 parcels tomorrow", "put 6 beers on the list", "kup 6 jajek", "Připomeň mi 3 balíky",
+            "Przypomnij mi o 3 paczkach", "Kauf 12 Rosen", "2 Schrauben M6"
+        ).forEach { assertEquals(it, emptyList<String>(), AssistantTimes.times(it)) }
+    }
+
+    @Test
+    fun `a bare number is the time behind its day and in an answer`() {
+        listOf("morgen 8 Zahnarzt", "dentist tomorrow 8", "jutro 8 fryzjer", "zítra 8 zubař", "8", "8 passt mir", "8 works for me", "8 bitte").forEach {
+            assertEquals(it, listOf("08:00"), AssistantTimes.times(it))
+        }
+    }
 }
