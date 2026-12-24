@@ -136,9 +136,11 @@ val commands = assistantCatalog<Route, Nothing> {
   action; a day with a verb of creating and no subject is asked back among these actions.
   `NUMBER` marks the lookup of one item by a reference of five digits and more.
 - `trainingRes` (on `feature` and `action`) names a string of more sentences people say for the
-  skill, separated by `|`. They train the on-device intent model only - never the keywords - so
-  the assistant offers the right skill for wordings the keywords do not cover. Give them in every
-  language the app ships.
+  skill, separated by `|`. **They help more than anything else you can write**: of 240 sentences
+  nobody had written down, the sample app understands 53 % without them, 68 % with seven for each
+  skill and 78 % with fourteen. Give ten to fifteen for every skill, screens included, in every
+  language the app ships, as different from each other as people are - an order, a question, one that
+  only says why, one without a verb.
 
 ### 2) Implement the host
 

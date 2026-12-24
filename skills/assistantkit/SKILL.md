@@ -53,9 +53,15 @@ For each thing a person may ask:
    digits and more ("order 2027003") is the lookup of that one item.
 5. **The job**: a constant handled in `runJob`, or the flow's `submit`.
 6. `isStarter = true` puts it into the suggestions on the welcome pane.
-7. **Teach the learned model.** `trainingRes = R.string.order_lookup_training` with sentences
-   separated by `|` ("Wo steht mein Auftrag|Zeig mir den Stand von Auftrag 2027003"). They train
-   the on-device intent model only, never the keywords; give a handful per skill and language.
+7. **Teach it how people ask - this is what helps most.** `trainingRes = R.string.order_lookup_training`
+   with sentences separated by `|` ("Wo steht mein Auftrag|Ist das Paket für Kunz schon raus?").
+   Write **ten to fifteen for every skill, screens included, in every language**; with fewer than six
+   on average the networks stay out of the decision. Of 240 sentences nobody had written down, the
+   demo app understands 53 % without them, 68 % with seven for each skill and 78 % with fourteen.
+   They have to differ from each other as people do: a plain order, a question, a polite one, one
+   that only says why ("sonst vergesse ich das wieder"), one without a verb, one with a day, a name
+   or a number. The same sentence with another word in it teaches nothing. Two skills that are easily
+   confused need sentences that keep them apart. Translate none of them: write each language anew.
 
 ## 3. Write a flow (when the skill needs values)
 
@@ -91,13 +97,15 @@ fun `people reach the orders`() {
 - One close neighbour each that must **not** reach the skill, and every writing skill with a
   negated sentence ("don't delete ...").
 - A sentence that misses: `println(AssistantDiagnostics.trace(sentence, index))` shows the words,
-  the scores and the decision. Fix it with a keyword (a noun the app uses), a `verbs` group or
-  `impliedBy` - never by copying the sentence into the keywords.
+  the scores and the decision. Fix it with a keyword (a noun the app uses), a `verbs` group,
+  `impliedBy` or a few practice sentences of that kind - never by copying the sentence into the
+  keywords. What the test asks must not stand in `trainingRes`, or it only measures memory.
 
 ## Checklist
 
 - [ ] Host installed in `Application.onCreate()`, screen reachable, routes handed to navigation.
-- [ ] Every skill: strings in every app language, nouns as keywords, `verbs` named.
+- [ ] Every skill: strings in every app language, nouns as keywords, `verbs` named, ten to fifteen
+      practice sentences (`trainingRes`) per language.
 - [ ] Writing skills `confirms`, removing skills `destroys`; nothing writes on a guess.
 - [ ] A JVM test per skill with real sentences, a neighbour and a negation.
 - [ ] Light and dark checked on a device, a sentence typed and spoken.
