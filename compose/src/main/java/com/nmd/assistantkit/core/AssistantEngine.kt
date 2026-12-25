@@ -833,6 +833,17 @@ object AssistantEngine {
     /** From how likely on a skill is carried out: likelier than all the others together. */
     private const val DECIDED = 0.5f
 
+    /**
+     * By how much something has to be likelier than nothing for whoever knows how people talk to be certain of it: where
+     * there is only a question so far, and where something else was found. A step further down, at 0.6, it got as many
+     * sentences wrong as right that had only been asked about before.
+     */
+    private const val CERTAINLY = 0.7f
+    private const val CERTAINLY_ELSE = 0.85f
+
+    /** So much surer than the app is of the contrary it has to be. */
+    private const val SURER = 0.05f
+
     /** How likely it has to be that the sentence is for this app at all before it is asked back. */
     private const val WORTH_ASKING = 0.3f
 
@@ -1919,7 +1930,60 @@ object AssistantEngine {
             query, index, isOffered
         )
         val named = named(narrowed(read, query, index, today, isOffered), query, index, today, isOffered)
-        return taught(takenBack(named, query, index, today, isOffered), query, index, today, isOffered, lessons)
+        val found = takenBack(named, query, index, today, isOffered)
+        return taught(if (isPart) found else certainly(found, ruled, query, index, today, isOffered), query, index, today, isOffered, lessons)
+    }
+
+    /**
+     * [found], unless whoever knows how people talk is certain that it is something else ([AssistantAcquaintance]).
+     *
+     * The rules, and what the app was taught, end where they never heard the like: at a word misspelt, a sum in the middle
+     * of a note, a "no" that refuses nothing - "bis morgen früh will ich nichts hören". What kind of wish that is, is no
+     * question for anybody who knows people. Which of the skills for it is meant, the app knows best.
+     */
+    private fun certainly(
+        found: AssistantUnderstanding,
+        ruled: AssistantUnderstanding,
+        query: String,
+        index: AssistantIndex,
+        today: LocalDate,
+        isOffered: (AssistantSkill) -> Boolean
+    ): AssistantUnderstanding {
+        if (found is AssistantUnderstanding.Explain || found is AssistantUnderstanding.Act && found.requests.isNotEmpty()) return found
+        val known = index.intentModel.acquaintance.of(query)
+        val act = found as? AssistantUnderstanding.Act
+        // Whether something is meant that it never heard of it cannot say.
+        if (known.certainty < (if (act == null) CERTAINLY else CERTAINLY_ELSE) || act != null && (act.skill.id in known.kind || act.skill.id in known.strange)) return found
+        if (AssistantReferences.refuses(query) || AssistantReferences.isEnough(query) || AssistantReferences.undoes(query) || AssistantMeasures.converts(query) ||
+            AssistantAims.isUnwanted(query, index.language)
+        ) return found
+
+        val meaning = AssistantSemantics.read(query, index, today)
+        val skills = offered(index, isOffered).map { it.skill }.distinctBy { it.id }
+        val context = contextOf(ruled, query, index, today, meaning, about = null, topic = null, isOffered = isOffered)
+        val shares = AssistantDecision.weigh(skills, context)
+        // What a sentence is about it hears better than whether that is to stay.
+        val stays = AssistantAims.isToStay(query, index.language) || AssistantAims.isHeld(query)
+        fun isOut(skill: AssistantSkill): Boolean = stays && (skill.destroys || skill.id in index.doing || index.aims[skill.id] == AssistantAim.TAKE) ||
+            skill.destroys && (AssistantSemanticCategory.NEGATION in meaning || !takesAway(query, index))
+        val likely = skills.indices.filter { skills[it].id in known.kind && !isOut(skills[it]) }.sortedByDescending { shares[it] }.map { skills[it] }
+        val meant = likely.firstOrNull() ?: return found
+        if (act != null) {
+            // "Schreib auf, dass Anna kommt" is a note by its own words. "Stopp einen Timer" starts none. And where the app
+            // itself never thought of it, there is a reason for that.
+            val isOrdered = act.skill.writes && (ruled as? AssistantUnderstanding.Act)?.skill?.id == act.skill.id
+            val isAgainst = context.aim != null && index.aims[meant.id].let { it != null && it != context.aim }
+            if (isOrdered || isAgainst || skills[skills.indices.maxBy { shares[it] }].id !in known.kind) return found
+        } else if (shares.last() > known.certainty - SURER) {
+            // "Wann kommt die nächste Bahn" sounds like the trips, and the app is just as sure that it is nothing of its own.
+            return if (found is AssistantUnderstanding.NeedsClarification) found.copy(candidates = (listOf(meant) + found.candidates).distinctBy { it.id }.take(MAX_ALTERNATIVES))
+            else AssistantUnderstanding.Unclear(likely.take(MAX_ALTERNATIVES), nearMiss = true)
+        }
+        return AssistantUnderstanding.Act(
+            skill = meant,
+            alternatives = (listOfNotNull(act?.skill) + likely.drop(1)).take(MAX_ALTERNATIVES),
+            confidence = sureness(meant, context.aim, index)
+        )
     }
 
     /**

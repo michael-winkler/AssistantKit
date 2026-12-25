@@ -11,10 +11,20 @@ package com.nmd.assistantkit.core
  * @param ids the ids of the skills.
  * @param kinds what the network takes each of them for, in the same order ([profile]).
  */
-internal class AssistantAcquaintance(private val ids: List<String>, kinds: List<FloatArray>) {
+internal class AssistantAcquaintance(private val ids: List<String>, private val kinds: List<FloatArray>) {
 
-    /** What a sentence is for: how likely each skill, by its id, and how likely nothing of this app. */
-    class Known(val shares: Map<String, Float>, val none: Float) {
+    /**
+     * What a sentence is for: how likely each skill, by its id, and how likely nothing of this app.
+     *
+     * @property kind the skills for the one kind of wish it most likely is: "Nora's number again?" is a contact to look
+     *   up, and an app may have a search for that and a list of all of them.
+     * @property certainty by how much likelier that kind of wish is than none at all.
+     * @property strange the skills that are nothing the network ever heard of: whether these are meant it cannot say.
+     */
+    class Known(
+        val shares: Map<String, Float>, val none: Float,
+        val kind: Set<String> = emptySet(), val certainty: Float = 0f, val strange: Set<String> = emptySet()
+    ) {
         companion object {
             /** Nobody was asked. */
             val NOTHING = Known(emptyMap(), 0f)
@@ -47,6 +57,8 @@ internal class AssistantAcquaintance(private val ids: List<String>, kinds: List<
         kinds[at].indices.filter { it != AssistantKnowledge.none }.maxByOrNull { kinds[at][it] }
             ?.takeIf { kinds[at][it] >= LEAST }?.let { ids[at] to it }
     }.toMap()
+
+    private val strange: Set<String> = ids.toSet() - purposes.keys
 
     /** Whether [skill] is anything the network ever heard of. What an app calls a skill for may be known to nobody else. */
     fun knows(skill: AssistantSkill): Boolean = skill.id in purposes
@@ -87,7 +99,12 @@ internal class AssistantAcquaintance(private val ids: List<String>, kinds: List<
         if (whose.isEmpty()) return Known.NOTHING
         val shares = FloatArray(ids.size)
         for (label in meant.indices) for (k in shares.indices) shares[k] += meant[label] * whose[label][k]
-        return Known(ids.indices.associate { ids[it] to shares[it] }, (1f - shares.sum()).coerceAtLeast(0f))
+        val most = meant.indices.filter { it != AssistantKnowledge.none }.maxBy { meant[it] }
+        return Known(
+            ids.indices.associate { ids[it] to shares[it] }, (1f - shares.sum()).coerceAtLeast(0f),
+            kind = ids.indices.filter { kinds[it][most] >= LEAST }.map { ids[it] }.toSet(), certainty = meant[most] - meant[AssistantKnowledge.none],
+            strange = strange
+        )
     }
 
     companion object {

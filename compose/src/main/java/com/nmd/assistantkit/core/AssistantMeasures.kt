@@ -67,6 +67,11 @@ internal object AssistantMeasures {
         )
     }
 
+    /** Whether [query] wants one thing reckoned into another: "**Convert** 35 pounds to francs". Known or not, no part of an app does that. */
+    fun converts(query: String): Boolean = query.any(Char::isDigit) && AssistantEngine.tokenize(query).any { it in CONVERTING }
+
+    private val CONVERTING = "umrechnen umrechne umrechnung umgerechnet konvertiere convert converted przelicz przeliczyc prepocitej prepocitat preved prevest".split(' ').toSet()
+
     /**
      * What a [measure] was called.
      *

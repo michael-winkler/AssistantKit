@@ -163,8 +163,14 @@ How people put things - the turns of phrase, the half sentences, what is left ou
 - Everything is deleted only with a word for it or a strong hint ("weg damit"), and what begins or ends something
   is asked about unless the sentence says so.
 - A name with nothing around it is for the host first (`AssistantHost.answerUnmatched`), whatever was spoken of.
-- What it says is evidence among the rest (`KNOWN`, `NONE_KNOWN`), never the answer alone, and what writes
-  is confirmed as always.
+- What it says is evidence among the rest (`KNOWN`, `NONE_KNOWN`), and what writes is confirmed as always.
+- **Where it is certain it has the last word** (`AssistantEngine.certainly`): 0.7 likelier than nothing in place of
+  a question, 0.85 in place of something else. The rules end where they never heard the like - at a word misspelt,
+  at "120 x 25" in a note, which is no sum, at "ich will nichts mehr hören", which refuses nothing. It says which
+  kind of wish that is, and the app which of its skills for it. It is not asked where an order that writes was found
+  by its own words ("schreib auf, dass Anna kommt"), where the sentence wants the contrary done (`AssistantAim`), where
+  the app itself never thought of it, and nothing is deleted on its word. Where the app is as sure that it is nothing
+  of its own as the network is of something ("wann kommt die nächste Bahn"), the nearest skill is only offered.
 - **How it was made**, once and offline: a teacher (`paraphrase-multilingual-mpnet-base-v2`, Apache 2.0)
   learnt from 16,323 sentences in four languages, written for this and labelled; the small network learnt
   from what the teacher says to them, to 110,270 of them with words exchanged and to 100,000 sentences of
