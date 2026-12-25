@@ -60,9 +60,14 @@ internal object AssistantAims {
     fun isToStay(query: String, language: String): Boolean =
         GRAMMARS[language]?.let { grammar -> clausesOf(query).any(grammar::forbids) } == true && !isKept(query, language)
 
-    /** Whether [query] says of something that it is **not** to be put down or sent: "schick ihr bloß nichts", "**don't add** that", "nic neposílej" - and not "sag ihr, sie soll nichts schicken". */
+    /**
+     * Whether [query] says of something that it is **not** to be put down, sent, shown or begun: "schick ihr bloß nichts",
+     * "**don't add** that", "nic neposílej", "öffne jetzt **nicht** die Fotos" - and not "sag ihr, sie soll nichts schicken".
+     */
     fun isUnwanted(query: String, language: String): Boolean = GRAMMARS[language]?.let { grammar ->
-        val (unwanted, rest) = clausesOf(query).partition(grammar::forbidsMaking)
+        val (unwanted, rest) = clausesOf(query).partition { grammar.forbidsMaking(it) || grammar.forbidsLooking(it) }
+        // "Ruf nicht Oma an, sondern Opa" says what is wanted.
+        if (unwanted.any { said -> said.any { it in RATHER } } || rest.any { it.first() in RATHER }) return false
         // "Don't add milk, add butter" - and "can't you add it" asks for it.
         unwanted.isNotEmpty() && rest.all { grammar.aimOf(it) == null } && !query.trimEnd().endsWith('?')
     } == true
@@ -336,6 +341,7 @@ internal object AssistantAims {
      * @property spared what says of a favour that it is not needed, with a few words between.
      * @property lasting the form a verb of taking away has where it is refused: "nie **usuwaj**", "ne**maž**".
      * @property making the same for putting down and sending: "nie **wysyłaj**", "ne**posílej**".
+     * @property looking the same for showing and opening: "nie **otwieraj**", "ne**ukazuj**".
      * @property endings the endings of a verb that is only an order at the end: "Setz Zaun **streichen** auf die Liste" is none.
      */
     private class Grammar(
@@ -344,7 +350,8 @@ internal object AssistantAims {
         val trash: List<List<String>>, val fillers: Set<String>, val verbs: List<Verb>, val off: Set<String> = emptySet(), val nouns: Set<String> = emptySet(),
         val endings: String? = null, val own: Set<String> = emptySet(), val both: Set<String> = emptySet(), val fresh: List<List<String>> = emptyList(),
         val headings: Set<String> = emptySet(), val every: Set<String> = emptySet(), val tellers: Set<String> = emptySet(),
-        val ones: Set<String> = emptySet(), val spared: List<List<String>> = emptyList(), val lasting: Set<String> = emptySet(), val making: Set<String> = emptySet()
+        val ones: Set<String> = emptySet(), val spared: List<List<String>> = emptyList(), val lasting: Set<String> = emptySet(), val making: Set<String> = emptySet(),
+        val looking: Set<String> = emptySet()
     ) {
         /** The words without whom they call and without "could you please". */
         fun opened(words: List<String>): Opened {
@@ -498,7 +505,29 @@ internal object AssistantAims {
             when {
                 bare != said[at] && bare in making -> true
                 said[at] in making -> isRefusedBefore(said, at)
-                else -> kindAt(said, at) in PUTTING && (isRefusedBefore(said, at) || endings != null && said.size <= SHORT && isRefusedBehind(said, at))
+                else -> kindAt(said, at) in PUTTING && (isRefusedBefore(said, at) || endings != null && (said.size <= SHORT || said.last() in ON) && isRefusedBehind(said, at))
+            }
+        }
+
+        /** And for showing and opening: "don't open it", "zeig mir bloß **keine** Termine", "ne**ukazuj**" - and not "I can't see my photos". */
+        fun forbidsLooking(said: List<String>): Boolean = !keeps(said) && said.none { it in ANY_MORE || it in ABLE } && said.indices.any { at ->
+            val bare = said[at].removePrefix("ne")
+            when {
+                bare != said[at] && bare in looking -> true
+                said[at] in looking -> isRefusedBefore(said, at)
+                kindAt(said, at) !in LOOKING -> false
+                // "I **don't see** my photos" is what somebody misses.
+                isRefusedBefore(said, at) -> at < 2 || said[at - 1] == "to" || said[at - 2] !in SELVES
+                endings == null -> false
+                at == said.lastIndex -> said.first() in NEVER
+                // "Öffne **nicht** die Fotos", but "zeig mir **keine erledigten** Aufgaben" wants the others, and "zeig mir,
+                // **was** ich **nicht** habe" all of that.
+                else -> at == 0 && said.none { it in asking } && (1..said.lastIndex).any {
+                    val left = said.lastIndex - it
+                    val next = said.getOrNull(it + 1)
+                    said[it] in NO_ONE && left <= 1 || said[it] == "nicht" &&
+                        (left == 0 || left == 1 && (next in off || next in ON || next in AT_ONCE || next in STAYING) || left == 2 && next in nouns)
+                }
             }
         }
 
@@ -516,7 +545,7 @@ internal object AssistantAims {
 
         /** "Lösch sie **nicht**", "Sag den Termin **nicht** ab", "Lösch **keine** Notizen". */
         private fun isRefusedBehind(said: List<String>, at: Int): Boolean = at == 0 && (1..said.lastIndex).any {
-            said[it] in NO_ONE || said[it] == "nicht" && said.getOrNull(it + 1).let { next -> next == null || next in off || next in AT_ONCE || next in STAYING }
+            said[it] in NO_ONE || said[it] == "nicht" && said.getOrNull(it + 1).let { next -> next == null || next in off || next in AT_ONCE || next in STAYING || next in ON && it + 1 == said.lastIndex }
         }
 
         fun addsDoing(said: List<String>): Boolean = said.indices.any { at ->
@@ -600,6 +629,17 @@ internal object AssistantAims {
     private val INTENDING = words("going want wanted need have like planning supposed allowed ready you me us")
     private val STAYING = words("mehr und bitte")
     private val PUTTING = setOf(Kind.MAKES, Kind.PUTS, Kind.SENDS, Kind.CARRIES)
+    private val LOOKING = setOf(Kind.LOOKS, Kind.OPENS)
+
+    /** "Ruf Oma nicht **an**", but "stell den Wecker nicht **vor** sieben". */
+    private val ON = words("an ein auf ab vor")
+
+    /** What somebody cannot do is nothing they refuse: "ich **kann** meine Termine nicht sehen". */
+    private val ABLE = words("kann koennen konnte cant cannot couldnt can could moge moglem nemuzu nemohu nejde")
+    private val SELVES = words("i we ich wir")
+
+    /** What is wanted instead: "ruf nicht Oma an, **sondern** Opa". */
+    private val RATHER = words("sondern lieber stattdessen but instead rather tylko lecz ale zamiast nybrz radeji misto")
 
     /** "Erinner mich **nicht mehr** daran": something there is already is to stop. */
     private val ANY_MORE = words("mehr anymore more longer juz wiecej uz")
@@ -769,7 +809,7 @@ internal object AssistantAims {
             german(Kind.MAKES, "zeichn nehm nimm", behind = "auf", isClosing = true),
             german(Kind.MAKES, "abhak"),
             german(Kind.CARRIES, "markier", behind = "erledigt fertig"),
-            german(Kind.OPENS, "oeffn"),
+            german(Kind.OPENS, "oeffn aufmach"),
             german(
                 Kind.LOOKS, "zeig pruef ueberpruef check schau guck nachseh nachschau nachguck seh sieh nenn erzaehl les lies vorles auflist " +
                     "find such durchsuch abruf aufruf anzeig beschreib herausfind anseh anschau wiss vorspiel abhoer anhoer raussuch heraussuch " +
@@ -879,7 +919,8 @@ internal object AssistantAims {
     private val POLISH = Grammar(
         spared = phrases("nie musisz mnie,nie musisz mi,nie trzeba mnie,nie trzeba mi"),
         lasting = words("usuwaj usuwac kasuj kasowac odwoluj odwolywac anuluj anulowac wylaczaj wylaczac zatrzymuj zatrzymywac wyrzucaj wyrzucac wykreslaj skreslaj przerywaj czysc wymazuj"),
-        making = words("wysylaj wysylac pisz pisac dzwon dzwonic dodawaj dodawac zapisuj zapisywac ustawiaj ustawiac wpisuj wpisywac wrzucaj notuj"),
+        making = words("wysylaj wysylac pisz pisac dzwon dzwonic dodawaj dodawac zapisuj zapisywac ustawiaj ustawiac wpisuj wpisywac wrzucaj notuj wlaczaj wlaczac uruchamiaj uruchamiac"),
+        looking = words("otwieraj otwierac pokazuj pokazywac wyswietlaj wyswietlac"),
         favours = phrases(
             "czy mozesz,czy moglbys,czy moglabys,czy mozna,mozesz,moglbys,moglabys,chce zebys,chcialbym zebys,chcialabym zebys,chcialbym,chcialabym,chce," +
                 "potrzebuje zebys,zebys,musze,pomoz mi,pomozesz mi,czy pomozesz mi"
@@ -945,7 +986,8 @@ internal object AssistantAims {
     private val CZECH = Grammar(
         spared = phrases("nemusis me,nemusis mi,netreba me,netreba mi"),
         lasting = words("maz mazat rus rusit vypinej vypinat zastavuj zastavovat odstranuj odstranovat vymazavej ukoncuj vyhazuj zahazuj stornuj skrtej vyskrtavej odebirej smaz zrus vypni"),
-        making = words("posilej posilat pis psat volej volat pridavej pridavat zapisuj zapisovat nastavuj nastavovat posli napis pridej zapis nastav zavolej"),
+        making = words("posilej posilat pis psat volej volat pridavej pridavat zapisuj zapisovat nastavuj nastavovat posli napis pridej zapis nastav zavolej zapinej zapinat zapni spoustej spoustet"),
+        looking = words("otvirej otvirat otevirej oteviraj ukazuj ukazovat zobrazuj zobrazovat"),
         favours = phrases(
             "muzes,mohl bys,mohla bys,mohl,mohla,chci abys,chtel bych abys,chtela bych abys,chtel bych,chtela bych,chci,musim,pomoz mi,pomuzes mi"
         ),

@@ -41,8 +41,10 @@ object AssistantDialogue {
         // What was taken back in the same breath is gone before anything reads the sentence.
         val query = AssistantSelfCorrection.settled(AssistantPoliteness.without(query, index.language), index, today)
         // A correction belongs to the previous turn. Read its replacement as the request, while
-        // leaving any negation inside that replacement intact for the normal safety policy.
-        var requestText = if (context.topic != null || context.isWaiting || context.isRepairing) {
+        // leaving any negation inside that replacement intact for the normal safety policy. The first
+        // word of "nie wysyłaj mu nic" corrects nothing: without it the message would be sent.
+        val isRefusal = AssistantAims.isUnwanted(query, index.language) || AssistantAims.isToStay(query, index.language)
+        var requestText = if (!isRefusal && (context.topic != null || context.isWaiting || context.isRepairing)) {
             AssistantReferences.correction(query) ?: query
         } else query
         var reading = AssistantEngine.interpret(requestText, index, today, isOffered, conversation, lessons)

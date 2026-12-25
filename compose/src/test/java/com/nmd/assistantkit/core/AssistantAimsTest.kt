@@ -132,6 +132,21 @@ class AssistantAimsTest {
         wanted("cs", "Napiš Petrovi, že nejedu", "Zapiš neděli")
     }
 
+    /** A plain "no" to being shown something is one, and whoever cannot see a thing wants to. */
+    @Test
+    fun whatIsNotToBeShownIsUnwanted() {
+        fun unwanted(language: String, vararg said: String) = said.forEach { assertTrue(it, AssistantAims.isUnwanted(it, language)) }
+        fun wanted(language: String, vararg said: String) = said.forEach { assertFalse(it, AssistantAims.isUnwanted(it, language)) }
+        unwanted("de", "Öffne jetzt nicht den Kalender", "Zeig mir bloß keine Nachrichten", "Nicht die Notizen aufmachen", "Ruf Oma nicht an", "Mach das Licht nicht an")
+        unwanted("en", "Don't open the notes", "please don't show me the messages now", "I don't want to see my photos")
+        unwanted("pl", "Nie otwieraj kalendarza", "Nie pokazuj mi wiadomości", "Nie włączaj trybu ciemnego")
+        unwanted("cs", "Neotvírej poznámky", "Neukazuj mi kalendář", "Nezapínej tichý režim")
+        wanted("de", "Ich kann meine Termine nicht sehen", "Zeig mir keine erledigten Aufgaben", "Zeig mir was ich noch nicht erledigt habe", "Ruf nicht Oma an, sondern Opa", "Ich sehe meine Fotos nicht", "Stell den Wecker nicht vor sieben")
+        wanted("en", "I can't see my messages", "I don't see my photos", "Don't open the notes, open the calendar", "Show me what I haven't done yet", "Don't let me forget to open the window")
+        wanted("pl", "Nie daj mi zapomnieć o praniu", "Nie widzę swoich zdjęć")
+        wanted("cs", "Ukaž mi neděli", "Nevidím svoje fotky", "Nenech mě zapomenout otevřít okno")
+    }
+
     @Test
     fun whatIsToGoOnBeingThereIsHeld() {
         listOf("die will ich alle behalten", "lass ihn ruhig an", "keep all of it", "just let it run", "leave it on", "niech sobie działa", "nech ji běžet", "zostaw wszystkie")
