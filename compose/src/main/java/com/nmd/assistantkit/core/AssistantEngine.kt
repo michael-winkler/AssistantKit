@@ -1915,9 +1915,7 @@ object AssistantEngine {
         // "Nein, zapomnij o tym": nothing is to be forgotten there. A single "cancel" may be what an app can do.
         if (AssistantReferences.cancels(query) && tokenize(query).size > 1 && !stops(query, index)) return AssistantUnderstanding.Unclear(emptyList())
         // "Schick ihr bloß nichts" has all the words of a message in it, and wants none.
-        if ((ruled as? AssistantUnderstanding.NeedsClarification)?.doubt != AssistantDoubt.NEGATED && AssistantAims.isUnwanted(query, index.language)) {
-            return AssistantUnderstanding.Unclear(emptyList())
-        }
+        if (AssistantAims.isUnwanted(query, index.language)) return AssistantUnderstanding.Unclear(emptyList())
         // The part the rules went by is the part the model is asked about: what was said no to in
         // front of it would only lead it astray.
         val asked = corrected(query, tokenize(query), index) ?: query

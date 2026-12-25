@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.nmd.assistantkit.R
 import com.nmd.assistantkit.core.Assistant
 import com.nmd.assistantkit.core.AssistantAbility
+import com.nmd.assistantkit.core.AssistantAims
 import com.nmd.assistantkit.core.AssistantCompletion
 import com.nmd.assistantkit.core.AssistantContext
 import com.nmd.assistantkit.core.AssistantContextResolver
@@ -1713,6 +1714,13 @@ class AssistantViewModel : ViewModel() {
                             text = UiText.StringResource(R.string.assistant_undo_nothing)
                         )
                     )
+                    return
+                }
+
+                // "Zeig mir bloß keine Termine": that was understood, and nothing is what is to be done.
+                if (result.suggestions.isEmpty() && AssistantAims.isUnwanted(text, index.language)) {
+                    misses = 0
+                    post(AssistantMessage(id = nextId++, role = AssistantRole.BOT, text = UiText.StringResource(R.string.assistant_cancelled_one)))
                     return
                 }
 

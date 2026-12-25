@@ -97,6 +97,16 @@ class AssistantConversationTest {
         assertTrue(messages().any { it.resource == R.string.assistant_cancelled_one })
     }
 
+    /** Whoever says what is not to be done was understood, and needs no list of what else there is. */
+    @Test
+    fun whatIsNotWantedIsLeftWithAWord() = runBlocking {
+        listOf("Zeig mir bitte keine Notizen", "Ruf Anna jetzt nicht an").forEach { said ->
+            say(said)
+            assertEquals(said, R.string.assistant_cancelled_one, last().resource)
+            assertTrue(said, last().chips.isEmpty() && host.done.isEmpty())
+        }
+    }
+
     @Test
     fun aNewSentenceLetsTheRestGo() = runBlocking {
         say("Wie viele Notizen habe ich, lösch alle Erinnerungen und zeig mir die Kontakte")
