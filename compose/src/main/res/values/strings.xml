@@ -222,6 +222,7 @@
     <string name="assistant_help_q_undo">Kann ich etwas rückgängig machen?</string>
     <string name="assistant_help_a_undo">Bevor etwas ausgeführt wird, jederzeit: Tippe eine Zeile der Zusammenfassung an, um sie zu ändern, oder brich den Vorgang ab. Danach steht unter der Antwort „Rückgängig“, wenn die App es zurücknehmen kann. Du kannst es auch sagen: „Mach das rückgängig“.</string>
     <string name="assistant_itself_can">Sag mir einfach in deinen Worten, was du brauchst. Damit kenne ich mich aus:</string>
+    <string name="assistant_itself_can_here">Antworte mir einfach in deinen Worten. Mit „zurück“ kommst du einen Schritt zurück, mit „abbrechen“ hörst du auf.</string>
     <string name="assistant_itself_who">Ich bin der Assistent dieser App: ein Programm, kein Mensch. Was du schreibst, verstehe ich direkt auf deinem Gerät.</string>
     <string name="assistant_itself_listening">Ich höre nur zu, solange das Mikrofon läuft, und das schaltest nur du ein. Was du dann sagst, schreibt die Spracherkennung deines Geräts mit.</string>
     <string name="assistant_itself_data">Ich kenne nur, was du mir sagst und was ich für deine Anfrage in der App nachsehe. Das Gerät verlässt davon nur, was ein Vorgang mitschickt. Gesprochenes wandelt die Spracherkennung deines Geräts in Text um. Was ich mir merke, bleibt auf diesem Gerät, und du kannst es jederzeit löschen.</string>

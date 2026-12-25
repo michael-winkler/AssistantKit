@@ -75,7 +75,8 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
   what is missing, step by step.
 - ✏️ **Change your mind at any time** — asked for the day, "morgen um neun, Zahnarzt" answers the next
   questions as well; "eine Stunde später", "ja, aber am Freitag" or "nein, als Erinnerung" change what
-  stands there, and "zeig mir erst den Kalender" is shown before the question comes again.
+  stands there, and "zeig mir erst den Kalender" or "Welcher Tag ist heute?" is answered before the
+  question comes again.
 - 🧮 **What a phone knows by itself** — "Wie spät ist es in New York", "How many days until Easter",
   "Was sind 19 Prozent von 240", "What's 70 Fahrenheit in Celsius" and "Wirf eine Münze" are answered
   without your app, unless it has a skill for that.

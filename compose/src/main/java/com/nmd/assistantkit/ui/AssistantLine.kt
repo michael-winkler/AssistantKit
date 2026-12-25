@@ -5,7 +5,9 @@ import com.nmd.assistantkit.core.AssistantAbility
 import com.nmd.assistantkit.core.AssistantContents
 import com.nmd.assistantkit.core.AssistantDurations
 import com.nmd.assistantkit.core.AssistantEngine
+import com.nmd.assistantkit.core.AssistantFacts
 import com.nmd.assistantkit.core.AssistantIndex
+import com.nmd.assistantkit.core.AssistantItself
 import com.nmd.assistantkit.core.AssistantPolicy
 import com.nmd.assistantkit.core.AssistantReferences
 import com.nmd.assistantkit.core.AssistantReplyResolver
@@ -41,7 +43,9 @@ internal class AssistantLine(
     /** It asks to take back what was done last, whenever that was. */
     val undoes: Boolean = false,
     /** It takes back what was done a moment ago: "ach nee, doch nicht". */
-    val regrets: Boolean = false
+    val regrets: Boolean = false,
+    /** What it asks in the middle of an operation that no skill is needed for. */
+    val aside: Aside? = null
 ) {
 
     sealed interface Answer {
@@ -63,6 +67,9 @@ internal class AssistantLine(
         /** A question that was answered before is to be asked once more. */
         data class Again(val step: AssistantStep) : Answer
     }
+
+    /** "Welcher Tag ist heute?", "Wer kann das sehen?": answered at once, and the operation goes on. */
+    class Aside(val fact: AssistantFacts.Fact? = null, val itself: List<AssistantItself.Topic> = emptyList())
 
     /** A skill, what was said of it, and what becomes of the operation it was said in. */
     class Request(val skill: AssistantSkill, val said: String, val place: Place)
@@ -112,6 +119,7 @@ internal class AssistantLine(
             val answer = if (confirmed) null else operation?.let { answer(text, it, index, today) }
             val request = operation?.takeIf { !confirmed && !AssistantReferences.refuses(text) }
                 ?.let { request(text, it, answer, index, isOffered, today) }
+            val aside = operation?.takeIf { !confirmed && request == null }?.let { aside(text, it, answer, index, today) }
             val named = done?.let { namesOf(it, index) }
             return AssistantLine(
                 // "Alles gut" may be the text that was asked for.
@@ -120,13 +128,29 @@ internal class AssistantLine(
                 repeats = AssistantReferences.repeats(text),
                 confirms = confirmed || request?.place == Place.AFTER && AssistantReferences.behindYes(text) != null,
                 reply = last?.let { AssistantReplyResolver.resolve(text, it, selection) },
-                answer = answer.takeIf { request == null },
+                answer = answer.takeIf { request == null && aside == null },
                 request = request,
                 // A question for a text takes it: "Vrať to" may be what somebody wants to be reminded of.
                 undoes = operation?.step?.kind != AssistantSlotKind.TEXT && AssistantReferences.undoes(text, named.orEmpty()),
-                regrets = AssistantReferences.regrets(text, named?.takeIf { !done.destroys })
+                regrets = AssistantReferences.regrets(text, named?.takeIf { !done.destroys }),
+                aside = aside
             )
         }
+
+        /**
+         * What [text] asks in the middle of [operation] and the telephone or the assistant can tell. "Welcher Tag ist heute?"
+         * is no answer to "Für wann?", though it names a day; "3 mal 4" may well be one to "Wie viele?".
+         */
+        private fun aside(text: String, operation: Operation, answer: Answer?, index: AssistantIndex, today: LocalDate): Aside? {
+            if (operation.step?.kind == AssistantSlotKind.TEXT) return null
+            AssistantFacts.of(text, index, today)?.takeIf { answer == null || it.isOfTheCalendar }?.let { return Aside(fact = it) }
+            // What is wrong is asked of the values on screen, and starting over is not to lose them unasked.
+            val itself = if (answer == null) AssistantItself.of(text, index) else emptyList()
+            return itself.takeIf { it.isNotEmpty() && AssistantItself.Topic.WRONG !in it && AssistantItself.Topic.NEW !in it }?.let { Aside(itself = it) }
+        }
+
+        private val AssistantFacts.Fact.isOfTheCalendar: Boolean
+            get() = this is AssistantFacts.Fact.Time || this is AssistantFacts.Fact.Day || this is AssistantFacts.Fact.Until || this is AssistantFacts.Fact.Week
 
         /** What [skill] is called, for whoever says "lösch die Notiz wieder" of what it just made. */
         private fun namesOf(skill: AssistantSkill, index: AssistantIndex): Set<String> =

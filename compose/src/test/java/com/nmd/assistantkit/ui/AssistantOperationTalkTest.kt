@@ -128,6 +128,43 @@ class AssistantOperationTalkTest {
         assertTrue(opened(CorpusCatalog.CONTACTS))
     }
 
+    /** "Welcher Tag ist heute?" names a day, and is still no answer to "Für wann?". */
+    @Test
+    fun whatATelephoneKnowsIsToldInBetween() {
+        listOf("Welcher Tag ist heute?", "Wie spät ist es gerade?", "Wie viele Tage sind es noch bis Ostern?", "Auf welchen Tag fällt der 1. Mai?").forEach {
+            talk("de", "Neuer Termin", it) gives "- - -"
+            assertEquals(it, "date", openQuestion())
+            assertEquals("$it: begun, asked, told and asked again", 4, answers().size)
+        }
+        say("morgen") gives "2026-03-12 - -"
+        talk("en", "Add dentist tomorrow at nine", "what time is it") gives "2026-03-12 09:00 Dentist"
+        assertTrue(summaryOnScreen())
+        assertTrue("the question is asked again, not put right", answers().last().heard == null)
+        // How many may be said as a sum, and a text may be anything at all.
+        talk("de", "Neuer Termin", "morgen um neun", "Wie spät ist es") gives "2026-03-12 09:00 Wie spät ist es"
+    }
+
+    @Test
+    fun whatIsAskedAboutTheAssistantIsToldInBetween() {
+        fun told() = (answers().let { it[it.lastIndex - 1] }.text as? UiText.StringResource)?.resId
+        talk("de", DENTIST, "Kann ich das später noch rückgängig machen?") gives "2026-03-12 09:00 Zahnarzt"
+        assertEquals(R.string.assistant_help_a_undo, told())
+        assertTrue(summaryOnScreen())
+        talk("de", "Neuer Termin", "Hörst du mich eigentlich ab?") gives "- - -"
+        assertEquals(R.string.assistant_itself_listening, told())
+        assertEquals("date", openQuestion())
+        // Help is how to answer: nothing is offered that would begin another operation.
+        talk("en", "New appointment", "help") gives "- - -"
+        assertEquals(R.string.assistant_itself_can_here, told())
+        assertTrue(answers().let { it[it.lastIndex - 1] }.chips.isEmpty())
+        // The words it names do what it says.
+        talk("en", "New appointment", "tomorrow", "help", "back") gives "- - -"
+        assertEquals("date", openQuestion())
+        say("cancel")
+        assertEquals(null, openQuestion())
+        assertTrue(host.sent.isEmpty())
+    }
+
     @Test
     fun itBecomesAnotherKindOfThing() {
         listOf("nein, als Erinnerung", "ich wollte doch eine Erinnerung", "mach lieber eine Erinnerung draus").forEach {
@@ -311,6 +348,7 @@ class AssistantOperationTalkTest {
 
     @Suppress("UNCHECKED_CAST")
     private fun values() = (field("values").get(viewModel) as Map<String, String>).toMap()
+    private fun answers() = viewModel.state.value.messages.filter { it.role == AssistantRole.BOT }
     private fun openQuestion() = (field("step").get(viewModel) as AssistantStep?)?.slot
     private fun summaryOnScreen() = field("awaitingConfirm").getBoolean(viewModel)
     private fun opened(skillId: String) = viewModel.state.value.messages.any { message ->

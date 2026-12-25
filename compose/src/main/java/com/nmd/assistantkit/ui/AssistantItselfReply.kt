@@ -15,13 +15,16 @@ internal object AssistantItselfReply {
     /**
      * @param canSpeak whether the device recognises speech at all.
      * @param starters what the app suggests to begin with, for "Was kannst du?".
+     * @param isInOperation whether a question of an operation is open: then "Hilfe" is how to answer it.
      */
-    fun message(id: Long, topic: Topic, canSpeak: Boolean, starters: List<AssistantChip>) = AssistantMessage(
+    fun message(
+        id: Long, topic: Topic, canSpeak: Boolean, starters: List<AssistantChip> = emptyList(), isInOperation: Boolean = false
+    ) = AssistantMessage(
         id = id,
         role = AssistantRole.BOT,
         text = UiText.StringResource(
             when (topic) {
-                Topic.CAN -> R.string.assistant_itself_can
+                Topic.CAN -> if (isInOperation) R.string.assistant_itself_can_here else R.string.assistant_itself_can
                 Topic.WHO -> R.string.assistant_itself_who
                 Topic.LISTENING -> R.string.assistant_itself_listening
                 Topic.DATA -> R.string.assistant_itself_data
@@ -38,7 +41,7 @@ internal object AssistantItselfReply {
             }
         ),
         chips = when (topic) {
-            Topic.CAN -> starters + open(AssistantSheet.CAPABILITIES, R.string.assistant_help_show_functions)
+            Topic.CAN -> if (isInOperation) emptyList() else starters + open(AssistantSheet.CAPABILITIES, R.string.assistant_help_show_functions)
             Topic.LEARNING -> listOf(open(AssistantSheet.LEARNT, R.string.assistant_learnt_title))
             Topic.DATA, Topic.FORGET -> listOf(
                 open(AssistantSheet.HISTORY, R.string.assistant_action_history), open(AssistantSheet.LEARNT, R.string.assistant_learnt_title)

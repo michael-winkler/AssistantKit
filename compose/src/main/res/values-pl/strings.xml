@@ -227,6 +227,7 @@
     <string name="assistant_help_q_undo">Czy mogę coś cofnąć?</string>
     <string name="assistant_help_a_undo">Przed wykonaniem zawsze: dotknij wiersza podsumowania, aby go zmienić, albo przerwij operację. Potem pod odpowiedzią jest „Cofnij”, jeśli aplikacja potrafi to cofnąć. Możesz to też powiedzieć: „Cofnij to”.</string>
     <string name="assistant_itself_can">Powiedz mi po prostu własnymi słowami, czego potrzebujesz. W tym mogę pomóc:</string>
+    <string name="assistant_itself_can_here">Odpowiedz po prostu własnymi słowami. „Wstecz” cofa o krok, „anuluj” kończy.</string>
     <string name="assistant_itself_who">Jestem asystentem tej aplikacji: programem, nie człowiekiem. To, co piszesz, rozumiem bezpośrednio na twoim urządzeniu.</string>
     <string name="assistant_itself_listening">Słucham tylko wtedy, gdy mikrofon jest włączony, a włączyć możesz go tylko ty. To, co wtedy mówisz, zapisuje rozpoznawanie mowy twojego urządzenia.</string>
     <string name="assistant_itself_data">Znam tylko to, co mi powiesz, i to, co sprawdzam w aplikacji na twoją prośbę. Urządzenie opuszcza z tego tylko to, co wysyła konkretna operacja. Mowę zamienia na tekst rozpoznawanie mowy twojego urządzenia. To, co zapamiętuję, zostaje na tym urządzeniu i w każdej chwili możesz to usunąć.</string>

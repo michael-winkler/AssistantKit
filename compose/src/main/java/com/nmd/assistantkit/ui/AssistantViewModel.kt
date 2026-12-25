@@ -1264,6 +1264,7 @@ class AssistantViewModel : ViewModel() {
                 if (reopened != null || answered.size > begunWith) goBack() else cancel()
 
             (current != null || awaitingConfirm) && line.goesBack -> goBack()
+            (current != null || awaitingConfirm) && line.aside != null -> aside(line.aside, text, current)
             line.repeats && replyToMessage(line.reply, last) -> Unit
             (current != null || awaitingConfirm) && !line.confirms && line.request != null -> besides(line.request, current)
             current != null -> applyInput(current, line)
@@ -1278,6 +1279,19 @@ class AssistantViewModel : ViewModel() {
             replyToMessage(line.reply, last) -> Unit
             else -> understand(text)
         }
+    }
+
+    /** Answers what needs no skill in the middle of an operation, and asks its question once more. */
+    private suspend fun aside(aside: AssistantLine.Aside, said: String, current: AssistantStep?) {
+        val before = resets
+        // The time of a breath, as for any other answer.
+        think(UiText.StringResource(R.string.assistant_thinking))
+        delay(THINKING_MILLIS.milliseconds)
+        stopThinking()
+        if (before != resets) return
+        aside.fact?.let { post(AssistantFactReply.message(nextId++, said, it, index.language, Assistant.clock())) }
+        aside.itself.forEach { post(AssistantItselfReply.message(nextId++, it, _state.value.canSpeak, isInOperation = true)) }
+        if (current != null) ask(current) else askConfirmation()
     }
 
     /**

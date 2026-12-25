@@ -171,6 +171,9 @@
   - A **text** is only replaced where that is said outright ("nein, Friseur", "nenn es ..."), and never
     by a day or a time: "nein, übermorgen" is a day.
   - A value among other words changes nothing: "um zehn kommt Lena".
+- `AssistantLine.Aside`: what the telephone or the assistant itself can tell ("Welcher Tag ist heute?",
+  "Hörst du mich ab?", "Hilfe") is told at once, and the question comes again. A question about the
+  calendar is one even where its words name a day; everything else only where it answers nothing.
 - `AssistantReferences.agrees` / `refuses` know yes and no in any words, but only for an open question.
   The public `cancels` stays narrow: "stopp" is also said to a timer.
 - `AssistantLine.Place`: something else asked for meanwhile. What only shows is done at once and the

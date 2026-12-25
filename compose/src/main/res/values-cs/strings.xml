@@ -227,6 +227,7 @@
     <string name="assistant_help_q_undo">Můžu něco vzít zpět?</string>
     <string name="assistant_help_a_undo">Před provedením kdykoli: klepni na řádek souhrnu a změň ho, nebo operaci zruš. Potom je pod odpovědí „Vrátit zpět“, pokud to aplikace umí. Můžeš to i říct: „Vrať to zpět“.</string>
     <string name="assistant_itself_can">Řekni mi prostě vlastními slovy, co potřebuješ. S tímhle ti můžu pomoct:</string>
+    <string name="assistant_itself_can_here">Odpověz prostě vlastními slovy. „Zpět“ tě vrátí o krok, „zrušit“ to ukončí.</string>
     <string name="assistant_itself_who">Jsem asistent téhle aplikace: program, ne člověk. Co napíšeš, tomu rozumím přímo v tvém zařízení.</string>
     <string name="assistant_itself_listening">Poslouchám, jen když je zapnutý mikrofon, a ten zapínáš jenom ty. Co pak řekneš, přepíše rozpoznávání řeči tvého zařízení.</string>
     <string name="assistant_itself_data">Vím jen to, co mi řekneš, a to, co si pro tvůj dotaz najdu v aplikaci. Zařízení z toho opouští jen to, co odesílá konkrétní operace. Řeč převádí na text rozpoznávání řeči tvého zařízení. Co si pamatuju, zůstává v tomhle zařízení a kdykoli to můžeš smazat.</string>

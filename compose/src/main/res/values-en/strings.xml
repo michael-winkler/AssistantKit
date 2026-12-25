@@ -219,6 +219,7 @@
     <string name="assistant_help_q_undo">Can I undo something?</string>
     <string name="assistant_help_a_undo">Before anything is carried out, at any time: tap a line of the summary to change it, or cancel the operation. Afterwards the answer offers “Undo” if the app can take it back. You can also just say it: “Undo that”.</string>
     <string name="assistant_itself_can">Just tell me in your own words what you need. This is what I can help with:</string>
+    <string name="assistant_itself_can_here">Just answer in your own words. “Back” takes you one step back, “cancel” ends it.</string>
     <string name="assistant_itself_who">I am this app’s assistant: a program, not a person. What you write I understand right on your device.</string>
     <string name="assistant_itself_listening">I only listen while the microphone is on, and only you can turn it on. What you say then is written down by your device’s speech recognition.</string>
     <string name="assistant_itself_data">I only know what you tell me and what I look up in the app for your request. Of that, only what an operation sends along leaves your device. What you say out loud is turned into text by your device’s speech recognition. What I remember stays on this device, and you can delete it at any time.</string>
