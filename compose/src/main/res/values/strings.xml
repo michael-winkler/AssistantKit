@@ -94,6 +94,26 @@
     <string name="assistant_fact_week">Wir haben Kalenderwoche %1$d.</string>
     <string name="assistant_fact_week_of">Kalenderwoche %1$d, %2$d</string>
     <string name="assistant_fact_week_short">KW</string>
+    <string name="assistant_fact_left">Noch %1$s: %2$s.</string>
+    <string name="assistant_fact_and">%1$s und %2$s</string>
+    <string name="assistant_fact_more">+ %1$s</string>
+    <string name="assistant_fact_since">Das ist %1$s her: %2$s.</string>
+    <string name="assistant_fact_span">Das macht %1$s: %2$s – %3$s.</string>
+    <string name="assistant_fact_has">%1$s hat %2$s.</string>
+    <string name="assistant_fact_leap">Ja, %1$s ist ein Schaltjahr.</string>
+    <string name="assistant_fact_leap_not">Nein, %1$s ist kein Schaltjahr.</string>
+    <string name="assistant_fact_leap_not_next">Nein, %1$s ist kein Schaltjahr. Das nächste ist %2$s.</string>
+    <string name="assistant_fact_leap_next">Das nächste Schaltjahr ist %1$s.</string>
+    <string name="assistant_fact_leap_year">Schaltjahr</string>
+    <string name="assistant_fact_leap_year_not">Kein Schaltjahr</string>
+    <string name="assistant_fact_next">Das nächste: %1$s</string>
+    <string name="assistant_fact_age">%1$s alt, geboren: %2$s.</string>
+    <string name="assistant_fact_born">Geboren: %1$s</string>
+    <string name="assistant_fact_is_then">Dann ist es %1$s Uhr.</string>
+    <string name="assistant_fact_was_then">Da war es %1$s Uhr.</string>
+    <string name="assistant_fact_clocks">Zeitumstellung: %1$s, %2$s → %3$s.</string>
+    <string name="assistant_fact_clocks_never">In deiner Zeitzone wird die Uhr nicht umgestellt.</string>
+    <string name="assistant_fact_week_is">Kalenderwoche %1$d: %2$s – %3$s.</string>
     <string name="assistant_fact_measured">%1$s sind %2$s.</string>
     <string name="assistant_fact_measured_about">%1$s sind etwa %2$s.</string>
     <string name="assistant_fact_coin">Die Münze zeigt: %1$s.</string>
@@ -106,9 +126,9 @@
         <item quantity="one">TAG</item>
         <item quantity="other">TAGE</item>
     </plurals>
-    <plurals name="assistant_fact_until">
-        <item quantity="one">Noch %1$d Tag: %2$s.</item>
-        <item quantity="other">Noch %1$d Tage: %2$s.</item>
+    <plurals name="assistant_fact_count_days">
+        <item quantity="one">%1$s Tag</item>
+        <item quantity="other">%1$s Tage</item>
     </plurals>
     <string name="assistant_greeting_reply">Hallo! Wobei kann ich dir helfen?</string>
     <string name="assistant_greeting_reply_name">Hallo %1$s! Wobei kann ich dir helfen?</string>

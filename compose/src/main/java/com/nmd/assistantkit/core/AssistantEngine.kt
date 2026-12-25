@@ -185,6 +185,11 @@ data class AssistantIndex(
             .toSet()
     }
 
+    /** Every word its skills are described and asked for with, the little ones left out. */
+    internal val mentioned: Set<String> by lazy {
+        subjects + skills.flatMap { it.trainingPhrases + it.title }.flatMap(AssistantEngine::tokenize).filterNot(stopWords::contains)
+    }
+
     /**
      * What each skill does, by its id: a screen is looked at, an action does what most of its own sentences
      * want done (see [AssistantAims]).

@@ -467,6 +467,9 @@ object AssistantTimes {
     /** Whether [word] is the name of an hour - "acht", "nine", "ósmej" once its accents are gone. */
     internal fun isHour(word: String): Boolean = word in HOURS
 
+    /** Which hour [word] names. */
+    internal fun hourNamed(word: String): Int? = HOURS[word]
+
     /** The minutes before or after an hour: "Viertel", "zwanzig", "10". */
     private fun minutes(word: String): Int? = if (word in QUARTERS) 15 else AssistantNumbers.of(word)?.takeIf { it in 1..59 }
 
@@ -840,6 +843,9 @@ object AssistantDurations {
         (lengths(lower) + minutes(lower)).any { it.first == lower.indices }
     }
 
+    /** Every length [text] names, with where it stands and how many minutes it is. */
+    internal fun spans(text: String): List<Pair<IntRange, Int>> = text.lowercase().let { lower -> lengths(lower) + minutes(lower) }
+
     /** Every length counted in hours, with where it stands. */
     private fun lengths(lower: String): List<Pair<IntRange, Int>> {
         if (!HOURLY.containsMatchIn(lower)) return emptyList()
@@ -938,7 +944,7 @@ object AssistantDurations {
 
     /** "30 Minuten", "zehn min", "a 90-minute lesson" - the same in all four languages. */
     private val MINUTES by lazy {
-        Regex(START + "(" + AssistantNumbers.PATTERN + """)(?:\s*|-)(?:minuten?|minutes?|mins?|minut[ayu]?)\b""")
+        Regex(START + "(" + AssistantNumbers.PATTERN + """)(?:\s*|-)(?:minuten?|minutes?|mins?|minut(?:[ayu]|ami|ach|ama)?)\b""")
     }
 
     /** "Zehnminütige Pause", "trzydziestominutowy spacer", "desetiminutová přestávka". */

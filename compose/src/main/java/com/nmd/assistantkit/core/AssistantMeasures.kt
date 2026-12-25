@@ -108,6 +108,8 @@ internal object AssistantMeasures {
             if (number != null) {
                 val found = nameAt(at + length)
                 // "Six foot two", "ein Meter achtzig": the rest is of the next smaller kind.
+                // "2026 rok" is that year, and not so many of them: those would be "2026 lat".
+                if (found != null && found.first.measure === YEAR && number in NAMED_YEARS && said[at + length] != AssistantDates.normalize(found.first.behind(number, language))) return false
                 val name = found?.first ?: amounts.lastOrNull()?.takeIf { alone.isEmpty() }?.let { REST[it.name.measure] }?.let(words::nameOf) ?: return false
                 at += length + (found?.second ?: 0)
                 add(number, name, isWithName = found != null)
@@ -274,6 +276,7 @@ internal object AssistantMeasures {
 
     /** The usual one. A month is left out: nobody can say how many days it has without knowing which. */
     private val YEAR = Measure(Kind.TIME, "31536000")
+    private val NAMED_YEARS = BigDecimal(1900)..BigDecimal(2199)
 
     /** What a bare number behind a measure counts: "six foot two", "1 Meter 80". */
     private val REST = mapOf(FOOT to INCH, METRE to CENTIMETRE)

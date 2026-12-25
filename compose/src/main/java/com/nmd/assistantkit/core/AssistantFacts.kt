@@ -1,10 +1,17 @@
 package com.nmd.assistantkit.core
 
 import java.math.BigDecimal
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.Period
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 import java.time.temporal.IsoFields
+import java.time.temporal.TemporalAdjusters
+import java.time.zone.ZoneOffsetTransition
 
 /**
  * What a telephone knows by itself: the time, the date, how long it is until a day, what seventeen
@@ -30,11 +37,79 @@ internal object AssistantFacts {
         /** What day [date] is. */
         data class Day(val date: LocalDate, val isToday: Boolean) : Fact
 
-        /** How many days it is until [date]. */
-        data class Until(val date: LocalDate, val days: Int) : Fact
+        /** How many days it is until [date], told in the [unit] that was asked for. */
+        data class Until(val date: LocalDate, val days: Int, val unit: ChronoUnit = ChronoUnit.DAYS) : Fact
 
-        /** The week of the year. */
-        data class Week(val number: Int) : Fact
+        /** How many days ago [date] was, told in the [unit] that was asked for. */
+        data class Since(val date: LocalDate, val days: Int, val unit: ChronoUnit = ChronoUnit.DAYS) : Fact
+
+        /** How far one day is from another. */
+        data class Between(val from: LocalDate, val to: LocalDate, val unit: ChronoUnit = ChronoUnit.DAYS) : Fact
+
+        /** The week of the year that begins on [monday]. */
+        data class Week(val number: Int, val monday: LocalDate) : Fact
+
+        /** How many of [unit] a [month] of [year] has, or the whole year. */
+        data class HowLong(val year: Int, val month: Int?, val count: Int, val unit: ChronoUnit) : Fact
+
+        /**
+         * Whether [year] is a leap year.
+         *
+         * @property next the coming one.
+         * @property isAskedFor whether the question was when that is.
+         */
+        data class LeapYear(val year: Int, val isOne: Boolean, val next: Int, val isAskedFor: Boolean) : Fact
+
+        /** How old somebody is who was born on the day [born] or some time in [year] - today, or [then], in a year that was named. */
+        data class Age(val born: LocalDate?, val year: Int, val then: Int?) : Fact {
+
+            /** The age, and the one it may be already where only the year is known. */
+            fun years(today: LocalDate): IntRange = when {
+                then != null -> then - year..then - year
+                born != null -> Period.between(born, today).years.let { it..it }
+                else -> maxOf(today.year - year - 1, 0)..today.year - year
+            }
+        }
+
+        /** What time it is in so many [minutes], or was so many ago - counted from [start], where one was named. */
+        data class TimeIn(val minutes: Int, val start: LocalTime? = null) : Fact
+
+        /**
+         * How long it is until [time], of the [day] that was named or the next time the clock shows it.
+         *
+         * @property isEither whether twelve hours later will do: "bis vier", said at noon.
+         */
+        data class UntilTime(val day: LocalDate?, val time: LocalTime, val isEither: Boolean, val inMinutes: Boolean) : Fact {
+
+            fun at(now: LocalDateTime): LocalDateTime {
+                if (day != null) return day.atTime(time)
+                val step = if (isEither) HALF_A_DAY else 2 * HALF_A_DAY
+                return generateSequence(now.toLocalDate().atTime(time)) { it.plusHours(step) }.first { it >= now.truncatedTo(ChronoUnit.MINUTES) }
+            }
+        }
+
+        /** How long it is from one time of the day to another, over midnight as well. */
+        data class FromTo(val from: LocalTime, val to: LocalTime, val inMinutes: Boolean) : Fact {
+            val minutes: Int get() = ChronoUnit.MINUTES.between(from, to).toInt().let { if (it > 0) it else it + MINUTES_OF_A_DAY }
+        }
+
+        /**
+         * When the clocks change: [toSummer] or back, whichever comes first where that was not said.
+         *
+         * @property year the one that was named.
+         * @property isOver whether the last time is meant.
+         */
+        data class ClockChange(val toSummer: Boolean?, val year: Int?, val isOver: Boolean) : Fact {
+
+            /** `null` where the clocks are left alone. */
+            fun of(now: ZonedDateTime): ZoneOffsetTransition? {
+                val rules = now.zone.rules
+                val from = if (year == null || year == now.year && !isOver) now.toInstant() else ZonedDateTime.of(year, 1, 1, 0, 0, 0, 0, now.zone).toInstant()
+                val all = if (isOver && year == null) generateSequence(rules.previousTransition(from)) { rules.previousTransition(it.instant) }
+                else generateSequence(rules.nextTransition(from)) { rules.nextTransition(it.instant) }
+                return all.take(MOST_CHANGES).firstOrNull { toSummer == null || it.isGap == toSummer }
+            }
+        }
 
         /**
          * What [said] makes, as it is written: "17 × 23". Not [isExact] where the decimals go on.
@@ -75,26 +150,33 @@ internal object AssistantFacts {
 
     /** What [query] asks a telephone for - or `null` where it asks for anything else, or [index] has it itself. */
     fun of(query: String, index: AssistantIndex, today: LocalDate): Fact? {
-        val fact = of(query, index.language, today) ?: return null
+        val fact = of(query, index.language, today, index.mentioned::contains) ?: return null
         // Never by the name of its class: R8 renames that in the app somebody installs, and in no test.
         val own = when (fact) {
             is Fact.Time -> CLOCK
             is Fact.Day -> CALENDAR
-            is Fact.Until -> COUNTDOWN
+            is Fact.Until, is Fact.Since, is Fact.Between -> COUNTDOWN
             is Fact.Week -> WEEKS
+            is Fact.HowLong, is Fact.LeapYear, is Fact.ClockChange -> CALENDAR
+            is Fact.TimeIn, is Fact.UntilTime, is Fact.FromTo -> CLOCK
+            is Fact.Age -> AGES
             // "Split 90 pounds between four" may be the very thing the app is for.
             is Fact.Sum -> if (fact.said.first() is Fact.Money && '÷' in fact.said) CALCULATOR + SPLITTER else CALCULATOR
             is Fact.Measured -> CONVERTER
             is Fact.Coin, is Fact.Dice, is Fact.AnyNumber, is Fact.AnyOf -> CHANCE
         }
+        // "Hours left today" are those of the shift where an app counts hours.
+        if (fact is Fact.UntilTime && fact.day == null && fact.time == LocalTime.MIDNIGHT && index.subjects.any(HOURS::contains)) return null
         return fact.takeIf { index.skills.none { entry -> entry.keywords.any { it in own } } }
     }
 
-    fun of(query: String, language: String, today: LocalDate): Fact? {
+    /** @param isOfTheApp whether a word is one the app has a use for: then the question is not one for the calendar. */
+    fun of(query: String, language: String, today: LocalDate, isOfTheApp: (String) -> Boolean = { true }): Fact? {
         if (query.length > LONGEST) return null
         AssistantSums.of(query, language)?.let { return it }
         AssistantMeasures.of(query, language)?.let { return it }
         AssistantChance.of(query, language)?.let { return it }
+        AssistantAlmanac.of(query, language, today, isOfTheApp)?.let { return it }
         val asking = ASKING[language] ?: return null
         val line = AssistantEngine.tokenize(query).joinToString(" ").replace(AT_THE_MOMENT, " ")
         // A day keeps every word of its name: "New Year's Eve", "Tag der Deutschen Einheit".
@@ -106,7 +188,7 @@ internal object AssistantFacts {
 
         if (name == null && year == null) {
             if (asks(asking.time)) return zoned(query, said, asking.time.words) ?: Fact.Time().takeIf { said.all(asking.time.words::contains) }
-            if (asks(asking.week) && said.all(asking.week.words::contains)) return Fact.Week(today.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR))
+            if (asks(asking.week) && said.all(asking.week.words::contains)) return Fact.Week(today.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR), today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)))
         }
         val isOver = said.any { it in asking.past }
         // What is left once the question is gone has to be the day.
@@ -169,6 +251,11 @@ internal object AssistantFacts {
     private val NTH = Regex("""\d+(?:st|nd|rd|th)?""")
     private val SPACES = Regex("""\s+""")
     private const val LONGEST = 120
+    private const val HALF_A_DAY = 12L
+    private const val MINUTES_OF_A_DAY = 24 * 60
+
+    /** A year has two. */
+    private const val MOST_CHANGES = 4
 
     private val NAMED_DAY by lazy { Regex("""\b(?:${AssistantNamedDays.PATTERN})\b""") }
 
@@ -280,6 +367,8 @@ internal object AssistantFacts {
         "datum", "welcher tag", "welcher tag ist heute", "date", "todays date", "what day is it", "data", "dzisiejsza data", "dnesni datum"
     )
     private val COUNTDOWN = setOf("tage bis", "days until", "dni do")
+    private val HOURS = setOf("stunden", "ueberstunden", "hours", "overtime", "godziny", "godzin", "nadgodziny", "hodiny", "hodin")
+    private val AGES = setOf("alter", "alter berechnen", "altersrechner", "wie alt", "age", "age calculator", "how old", "wiek", "oblicz wiek", "vek", "vypocet veku")
     private val WEEKS = setOf("kalenderwoche", "kw", "calendar week", "numer tygodnia", "cislo tydne")
     private val CALCULATOR = setOf("rechner", "taschenrechner", "rechnen", "calculator", "kalkulator", "kalkulacka")
     private val SPLITTER = setOf(

@@ -137,6 +137,17 @@
 - `AssistantFacts`: the time (also in large cities), the date, the days until a day, the week.
   Every word of the question has to be known for it: one too many, and the sentence is read like any
   other. A skill of the app whose keywords ask for the same thing goes first, and so does a lesson.
+- `AssistantAlmanac`: what else a calendar and a clock can be asked - the week a holiday is in and the
+  days a week has, how long ago or how far apart two days are, the day in so many weeks, how long a
+  month is, leap years, the time in an hour and a half, how long until or from one time to another, an
+  age, when the clocks change, when a film is over. Each day, week, month, time and length that is
+  named takes the place of its words. Every word that is left has a role - it counts, it asks for a
+  date, it means since - and what the roles ask for together is written once for all languages. A new
+  way to ask is a word in a list (`AssistantAlmanacWords`), hardly ever a line of code.
+- One word that nobody knows is let through there, as long as the app has no use for it either and the
+  sentence is plainly a question: "Wie viele Stunden Schlaf sind das von 23 bis 7 Uhr?". What the app
+  has a use for are the words of its keywords, titles and practice sentences. Whoever speaks of their
+  own days or hours means those the app knows about: "Wie viele Stunden habe ich ..." is left to it.
 - `AssistantSums`: sums and the ways people come by one - "49 Euro plus 19 Prozent", "half of 46", "20
   von 80 in Prozent", "120 Euro durch vier Leute". A discount is taken off and a tip put on top without
   anybody saying so, money keeps its currency, and what is shared out has to be plainly shared.
@@ -146,7 +157,8 @@
 - `AssistantChance`: a coin, dice, any number between two others, one of several things. It says only
   what is thrown; how it falls is up to `AssistantFactReply`, whose chip throws again.
 - `AssistantBigNumbers` reads numbers of any size in words, `AssistantNamedDays` the holidays that
-  move and those that do not; `AssistantFactReply` words the answer as a card.
+  move and those that do not; `AssistantFactReply` words the answer as a card. Weeks, hours and years
+  are written by Android for every language; days are the app's own words.
 
 ## What is said about the assistant
 - `AssistantItself`: "Was kannst du?", "Hörst du mit?", "Vergiss alles", "Du bist toll", "Falsch!". It

@@ -72,6 +72,7 @@ internal object AssistantNumbers {
                 val (german, _, _, czech) = names.split(' ')
                 GERMAN_ONES.forEachIndexed { one, name -> put(name + "und" + german, ten + one + 1) }
                 CZECH_ONES.forEachIndexed { one, name -> put(name + "a" + czech, ten + one + 1) }
+                put("jedena$czech", ten + 1)
             }
         }
     }

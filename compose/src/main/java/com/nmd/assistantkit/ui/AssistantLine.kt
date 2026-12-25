@@ -150,7 +150,11 @@ internal class AssistantLine(
         }
 
         private val AssistantFacts.Fact.isOfTheCalendar: Boolean
-            get() = this is AssistantFacts.Fact.Time || this is AssistantFacts.Fact.Day || this is AssistantFacts.Fact.Until || this is AssistantFacts.Fact.Week
+            get() = when (this) {
+                is AssistantFacts.Fact.Sum, is AssistantFacts.Fact.Measured -> false
+                AssistantFacts.Fact.Coin, is AssistantFacts.Fact.Dice, is AssistantFacts.Fact.AnyNumber, is AssistantFacts.Fact.AnyOf -> false
+                else -> true
+            }
 
         /** What [skill] is called, for whoever says "lösch die Notiz wieder" of what it just made. */
         private fun namesOf(skill: AssistantSkill, index: AssistantIndex): Set<String> =

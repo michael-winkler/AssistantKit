@@ -353,7 +353,7 @@ object AssistantPeriods {
     }
 
     /** A written or spoken count, 1 to [MAX_AHEAD]. */
-    private fun count(written: String): Int? =
+    internal fun count(written: String): Int? =
         (written.toIntOrNull() ?: NUMBERS[written] ?: AssistantNumbers.of(written))?.takeIf { it in 1..MAX_AHEAD }
 
     /**
@@ -505,6 +505,9 @@ object AssistantPeriods {
         ?: WEEKDAYS.entries.firstOrNull { (name, _) ->
             word.startsWith(name) && word.removePrefix(name) in DAY_PARTS
         }?.value
+
+    /** Every name of a day of the week. */
+    internal val weekdayNames: Set<String> get() = WEEKDAYS.keys + SLAVIC_WEEKDAYS.keys
 
     /** What German glues behind a weekday to name a part of it. */
     private val DAY_PARTS =
@@ -746,6 +749,9 @@ object AssistantPeriods {
     internal fun monthOf(token: String?): Int? = token?.trimEnd(DOT_CHARACTER)
         ?.let { MONTHS[it] ?: MONTHS[it.removeSuffix("s")]?.takeIf { _ -> it.length > LONG_MONTH } }
 
+    /** The month [token] is short for. Many of these are words of their own: only beside a number it is one. */
+    internal fun monthInShort(token: String): Int? = MONTHS_SHORT[token]
+
     /**
      * The number a token writes down - `null` for everything else, "12.09." included.
      *
@@ -924,18 +930,18 @@ object AssistantPeriods {
      * written out, the way [fold] spells them.
      */
     private val MONTHS: Map<String, Int> = listOf(
-        "januar jaenner january leden ledna lednu styczen stycznia styczniu",
-        "februar february unor unora unoru luty lutego lutym",
-        "maerz march brezen brezna breznu marzec marca marcu",
-        "april duben dubna dubnu kwiecien kwietnia kwietniu",
-        "mai may kveten kvetna kvetnu maj maja maju",
-        "juni june cerven cervna cervnu czerwiec czerwca czerwcu",
-        "juli july cervenec cervence cervenci lipiec lipca lipcu",
-        "august srpen srpna srpnu sierpien sierpnia sierpniu",
-        "september zari wrzesien wrzesnia wrzesniu",
-        "oktober october rijen rijna rijnu pazdziernik pazdziernika pazdzierniku",
-        "november listopad listopadu listopada listopadzie",
-        "dezember december prosinec prosince prosinci grudzien grudnia grudniu"
+        "januar jaenner january leden ledna lednu lednem styczen stycznia styczniu styczniem",
+        "februar february unor unora unoru unorem luty lutego lutym",
+        "maerz march brezen brezna breznu breznem marzec marca marcu marcem",
+        "april duben dubna dubnu dubnem kwiecien kwietnia kwietniu kwietniem",
+        "mai may kveten kvetna kvetnu kvetnem maj maja maju majem",
+        "juni june cerven cervna cervnu cervnem czerwiec czerwca czerwcu czerwcem",
+        "juli july cervenec cervence cervenci cervencem lipiec lipca lipcu lipcem",
+        "august srpen srpna srpnu srpnem sierpien sierpnia sierpniu sierpniem",
+        "september zari zarim wrzesien wrzesnia wrzesniu wrzesniem",
+        "oktober october rijen rijna rijnu rijnem pazdziernik pazdziernika pazdzierniku pazdziernikiem",
+        "november listopad listopadu listopada listopadzie listopadem",
+        "dezember december prosinec prosince prosinci prosincem grudzien grudnia grudniu grudniem"
     ).flatMapIndexed { at, forms -> forms.split(' ').map { it to at + 1 } }.toMap()
 
     /** How the months are shortened - read only right behind a number, see [dayOfMonthAt]. */
@@ -1041,6 +1047,9 @@ object AssistantPeriods {
         "ctrnacti" to 14, "patnacti" to 15, "dvaceti" to 20, "triceti" to 30,
         "dwoma" to 2, "dwiema" to 2, "trzema" to 3, "czterema" to 4, "piecioma" to 5, "szescioma" to 6, "dziesiecioma" to 10, "czternastoma" to 14
     )
+
+    /** The words [count] knows. */
+    internal val countWords: Set<String> get() = NUMBERS.keys
 
     /** What a calendar week is called in an answer. */
     private const val CALENDAR_WEEK_LABEL = "KW "

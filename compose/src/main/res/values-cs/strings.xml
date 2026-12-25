@@ -94,6 +94,26 @@
     <string name="assistant_fact_week">Je %1$d. týden v roce.</string>
     <string name="assistant_fact_week_of">%1$d. týden, %2$d</string>
     <string name="assistant_fact_week_short">TÝDEN</string>
+    <string name="assistant_fact_left">Ještě %1$s: %2$s.</string>
+    <string name="assistant_fact_and">%1$s a %2$s</string>
+    <string name="assistant_fact_more">+ %1$s</string>
+    <string name="assistant_fact_since">Je to %1$s: %2$s.</string>
+    <string name="assistant_fact_span">Je to %1$s: %2$s – %3$s.</string>
+    <string name="assistant_fact_has">%1$s má %2$s.</string>
+    <string name="assistant_fact_leap">Ano, rok %1$s je přestupný.</string>
+    <string name="assistant_fact_leap_not">Ne, rok %1$s není přestupný.</string>
+    <string name="assistant_fact_leap_not_next">Ne, rok %1$s není přestupný. Příští přestupný je %2$s.</string>
+    <string name="assistant_fact_leap_next">Příští přestupný rok je %1$s.</string>
+    <string name="assistant_fact_leap_year">Přestupný rok</string>
+    <string name="assistant_fact_leap_year_not">Není přestupný</string>
+    <string name="assistant_fact_next">Příští: %1$s</string>
+    <string name="assistant_fact_age">%1$s, narození: %2$s.</string>
+    <string name="assistant_fact_born">Narození: %1$s</string>
+    <string name="assistant_fact_is_then">Bude %1$s.</string>
+    <string name="assistant_fact_was_then">Bylo %1$s.</string>
+    <string name="assistant_fact_clocks">Změna času: %1$s, %2$s → %3$s.</string>
+    <string name="assistant_fact_clocks_never">Ve tvém časovém pásmu se čas nemění.</string>
+    <string name="assistant_fact_week_is">Týden %1$d: %2$s – %3$s.</string>
     <string name="assistant_fact_measured">%1$s je %2$s.</string>
     <string name="assistant_fact_measured_about">%1$s je asi %2$s.</string>
     <string name="assistant_fact_coin">Mince ukazuje: %1$s.</string>
@@ -108,11 +128,11 @@
         <item quantity="many">DNE</item>
         <item quantity="other">DNÍ</item>
     </plurals>
-    <plurals name="assistant_fact_until">
-        <item quantity="one">Zbývá %1$d den: %2$s.</item>
-        <item quantity="few">Zbývají %1$d dny: %2$s.</item>
-        <item quantity="many">Zbývá %1$d dne: %2$s.</item>
-        <item quantity="other">Zbývá %1$d dní: %2$s.</item>
+    <plurals name="assistant_fact_count_days">
+        <item quantity="one">%1$s den</item>
+        <item quantity="few">%1$s dny</item>
+        <item quantity="many">%1$s dne</item>
+        <item quantity="other">%1$s dní</item>
     </plurals>
     <string name="assistant_greeting_reply">Ahoj! S čím ti můžu pomoct?</string>
     <string name="assistant_greeting_reply_name">Ahoj %1$s! S čím ti můžu pomoct?</string>

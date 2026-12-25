@@ -78,7 +78,7 @@ class AssistantFactsTest {
     }
 
     @Test
-    fun theWeekIsTold() = assertEquals(Fact.Week(11), fact("Welche Kalenderwoche haben wir?", "de"))
+    fun theWeekIsTold() = assertEquals(Fact.Week(11, LocalDate.of(2026, 3, 9)), fact("Welche Kalenderwoche haben wir?", "de"))
 
     @Test
     fun sumsAreWorkedOut() = listOf(

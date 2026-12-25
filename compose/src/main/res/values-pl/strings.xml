@@ -94,6 +94,26 @@
     <string name="assistant_fact_week">Jest %1$d. tydzień roku.</string>
     <string name="assistant_fact_week_of">Tydzień %1$d, %2$d</string>
     <string name="assistant_fact_week_short">TYDZ.</string>
+    <string name="assistant_fact_left">Jeszcze %1$s: %2$s.</string>
+    <string name="assistant_fact_and">%1$s i %2$s</string>
+    <string name="assistant_fact_more">+ %1$s</string>
+    <string name="assistant_fact_since">To było %1$s temu: %2$s.</string>
+    <string name="assistant_fact_span">To razem %1$s: %2$s – %3$s.</string>
+    <string name="assistant_fact_has">%1$s ma %2$s.</string>
+    <string name="assistant_fact_leap">Tak, rok %1$s jest przestępny.</string>
+    <string name="assistant_fact_leap_not">Nie, rok %1$s nie jest przestępny.</string>
+    <string name="assistant_fact_leap_not_next">Nie, rok %1$s nie jest przestępny. Następny taki to %2$s.</string>
+    <string name="assistant_fact_leap_next">Następny rok przestępny to %1$s.</string>
+    <string name="assistant_fact_leap_year">Rok przestępny</string>
+    <string name="assistant_fact_leap_year_not">Rok nieprzestępny</string>
+    <string name="assistant_fact_next">Następny: %1$s</string>
+    <string name="assistant_fact_age">%1$s, ur. %2$s.</string>
+    <string name="assistant_fact_born">Ur. %1$s</string>
+    <string name="assistant_fact_is_then">Będzie %1$s.</string>
+    <string name="assistant_fact_was_then">Była %1$s.</string>
+    <string name="assistant_fact_clocks">Zmiana czasu: %1$s, %2$s → %3$s.</string>
+    <string name="assistant_fact_clocks_never">W Twojej strefie czasowej nie zmienia się czasu.</string>
+    <string name="assistant_fact_week_is">Tydzień %1$d: %2$s – %3$s.</string>
     <string name="assistant_fact_measured">%1$s to %2$s.</string>
     <string name="assistant_fact_measured_about">%1$s to około %2$s.</string>
     <string name="assistant_fact_coin">Moneta pokazuje: %1$s.</string>
@@ -108,11 +128,11 @@
         <item quantity="many">DNI</item>
         <item quantity="other">DNIA</item>
     </plurals>
-    <plurals name="assistant_fact_until">
-        <item quantity="one">Został %1$d dzień: %2$s.</item>
-        <item quantity="few">Zostały %1$d dni: %2$s.</item>
-        <item quantity="many">Zostało %1$d dni: %2$s.</item>
-        <item quantity="other">Zostało %1$d dnia: %2$s.</item>
+    <plurals name="assistant_fact_count_days">
+        <item quantity="one">%1$s dzień</item>
+        <item quantity="few">%1$s dni</item>
+        <item quantity="many">%1$s dni</item>
+        <item quantity="other">%1$s dnia</item>
     </plurals>
     <string name="assistant_greeting_reply">Cześć! W czym mogę pomóc?</string>
     <string name="assistant_greeting_reply_name">Cześć %1$s! W czym mogę pomóc?</string>

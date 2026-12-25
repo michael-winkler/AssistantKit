@@ -78,8 +78,9 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
   stands there, and "zeig mir erst den Kalender" or "Welcher Tag ist heute?" is answered before the
   question comes again.
 - 🧮 **What a phone knows by itself** — "Wie spät ist es in New York", "How many days until Easter",
-  "Was sind 49 Euro plus 19 Prozent", "Split 90 pounds between 4 people", "What's 70 Fahrenheit in
-  Celsius" and "Wirf eine Münze" are answered without your app, unless it has a skill for that.
+  "In welcher Woche ist Pfingsten", "What time will it be in an hour and a half", "Was sind 49 Euro plus
+  19 Prozent", "Split 90 pounds between 4 people", "What's 70 Fahrenheit in Celsius" and "Wirf eine
+  Münze" are answered without your app, unless it has a skill for that.
 - 🙋 **Speaks for itself** — "Was kannst du?", "Are you listening all the time?", "Was weißt du über
   mich?" or "Vergiss alles" get an honest answer and the button that leads there; "Das hab ich nicht
   gemeint" and "Lass uns von vorn anfangen" are simply done.

@@ -3,6 +3,8 @@ package com.nmd.assistantkit.ui
 import com.nmd.assistantkit.core.AssistantFacts
 import com.nmd.assistantkit.text.UiText
 import com.nmd.assistantkit.ui.models.AssistantChipAction
+import com.nmd.assistantkit.ui.models.AssistantMessage
+import com.nmd.assistantkit.ui.models.AssistantTone
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
@@ -22,10 +24,13 @@ class AssistantFactReplyTest {
 
     private val app = RuntimeEnvironment.getApplication()
 
-    private fun reply(said: String, language: String, today: String, random: Random = Random) = LocalDate.parse(today).let { day ->
-        val clock = Clock.fixed(day.atTime(LocalTime.NOON).atZone(BERLIN).toInstant(), BERLIN)
+    private fun reply(said: String, language: String, today: String, random: Random = Random, zone: ZoneId = BERLIN) = LocalDate.parse(today).let { day ->
+        val clock = Clock.fixed(day.atTime(LocalTime.NOON).atZone(zone).toInstant(), zone)
         AssistantFactReply.message(1, said, AssistantFacts.of(said, language, day) ?: throw AssertionError(said), language, clock, random)
     }
+
+    /** What stands on the card: large, above it, and the two lines beside it. */
+    private fun AssistantMessage.card() = highlight!!.run { listOf(lead, caption, title, subtitle).map { it?.asString(app) } }
 
     /** The first of January may belong to the last week of the year before. */
     @Test
@@ -108,6 +113,73 @@ class AssistantFactReplyTest {
         assertEquals(AssistantChipAction.Ask("Wirf zwei Würfel"), reply.chips.single().action)
     }
 
+    /** The unit that was asked for stands large, and what is left over of it below - and one day is no "1 Tage". */
+    @Test
+    @Config(qualifiers = "de")
+    fun howFarADayIsIsToldInTheUnitThatWasAskedFor() {
+        val weeks = reply("Wie viele Wochen sind es noch bis Ostern?", "de", "2026-03-11")
+        assertEquals("Noch 3 Wochen und 4 Tage: Sonntag, 5. April 2026.", weeks.text.asString(app))
+        assertEquals(listOf("3", "WOCHEN", "Sonntag, 5. April 2026", "+ 4 Tage"), weeks.card())
+        assertEquals("Das ist 2 Monate und 1 Tag her: Samstag, 10. Januar 2026.", reply("Wie viele Monate ist der 10. Januar her?", "de", "2026-03-11").text.asString(app))
+        // Less than one of them is told in days.
+        assertEquals(listOf("5", "TAGE", "Montag, 16. März 2026", null), reply("Wie viele Wochen sind es noch bis zum 16. März?", "de", "2026-03-11").card())
+        assertEquals("Das macht 30 Tage: 01.05.2026 – 31.05.2026.", reply("Wie viele Tage sind es vom 1. bis zum 31. Mai?", "de", "2026-03-11").text.asString(app))
+    }
+
+    /** Every language counts the days its own way: "76 dni" in Polish, where the platform says "76 dób". */
+    @Test
+    @Config(qualifiers = "pl")
+    fun daysAreCountedAsPeopleDo() {
+        val left = reply("Ile tygodni zostało do Wigilii?", "pl", "2026-03-11")
+        assertEquals("Jeszcze 41 tygodni i 1 dzień: czwartek, 24 grudnia 2026.", left.text.asString(app))
+        assertEquals("Luty 2028 ma 29 dni.", reply("Ile dni ma luty w 2028 roku?", "pl", "2026-03-11").text.asString(app))
+    }
+
+    @Test
+    @Config(qualifiers = "cs")
+    fun weeksAndDaysAreJoinedInCzech() =
+        assertEquals("Ještě 41 týdnů a 1 den: čtvrtek 24. prosince 2026.", reply("Kolik týdnů zbývá do Štědrého dne?", "cs", "2026-03-11").text.asString(app))
+
+    /** A leap year is said by its number, and one that is long over is not told when the next one comes. */
+    @Test
+    @Config(qualifiers = "de")
+    fun aLeapYearIsSaidWithTheNextOne() {
+        assertEquals("Nein, 2027 ist kein Schaltjahr. Das nächste ist 2028.", reply("Ist 2027 ein Schaltjahr?", "de", "2026-03-11").text.asString(app))
+        assertEquals("Nein, 1900 ist kein Schaltjahr.", reply("War 1900 ein Schaltjahr?", "de", "2026-03-11").text.asString(app))
+        assertEquals(listOf("29", "TAGE", "Februar 2028", "Schaltjahr"), reply("Wie viele Tage hat der Februar 2028?", "de", "2026-03-11").card())
+    }
+
+    /** The day is said where it is another one. */
+    @Test
+    @Config(qualifiers = "de")
+    fun aTimeSaysWhichDayItIsOnlyWhereItIsAnother() {
+        assertEquals("Dann ist es 13:30 Uhr.", reply("Wie spät ist es in anderthalb Stunden?", "de", "2026-03-11").text.asString(app))
+        assertEquals("Dann ist es Donnerstag, 12. März 2026, 02:00 Uhr.", reply("Wie spät ist es in 14 Stunden?", "de", "2026-03-11").text.asString(app))
+        assertEquals("Noch 6 Stunden und 15 Minuten: 18:15.", reply("Wie lange noch bis 18:15?", "de", "2026-03-11").text.asString(app))
+        assertEquals("Dann ist es 20:15 Uhr.", reply("Das Spiel beginnt um 18:30 und dauert 105 Minuten, wann ist es zu Ende?", "de", "2026-03-11").text.asString(app))
+    }
+
+    /** Born in 1984 is one of two ages, and both are told. */
+    @Test
+    @Config(qualifiers = "en")
+    fun anAgeIsToldAsWellAsItIsKnown() {
+        assertEquals("41 – 42 years old, born: 1984.", reply("How old is somebody who was born in 1984?", "en", "2026-03-11").text.asString(app))
+        assertEquals(listOf("35", "YEARS", "Born: May 4, 1990", null), reply("I was born on May 4th 1990, how old am I?", "en", "2026-03-11").card())
+    }
+
+    /** The clocks are put forward on a day, and at an hour that is not there. */
+    @Test
+    @Config(qualifiers = "de")
+    fun theClocksChangeOnADay() {
+        val change = reply("Wann wird wieder auf Sommerzeit umgestellt?", "de", "2026-03-11")
+        assertEquals("Zeitumstellung: Sonntag, 29. März 2026, 02:00 → 03:00.", change.text.asString(app))
+        assertEquals(listOf("29", "MÄR", "Sonntag", "2026 · 02:00 → 03:00"), change.card())
+        // No value, no card, and a plain sentence.
+        val never = reply("Wann wird wieder auf Sommerzeit umgestellt?", "de", "2026-03-11", zone = ZoneId.of("Asia/Tokyo"))
+        assertEquals("In deiner Zeitzone wird die Uhr nicht umgestellt.", never.text.asString(app))
+        assertEquals(null to AssistantTone.NEUTRAL, never.highlight to never.tone)
+    }
+
     /**
      * Only the value is drawn. Whatever the sentence says has to stand in it, or in what was asked - but for the
      * "Gewürfelt:" in front of what fell.
@@ -124,7 +196,9 @@ class AssistantFactReplyTest {
         val asked = listOf(
             "Was ist 17 mal 23", "siebzehn mal dreiundzwanzig", "15 Prozent von 80", "30 Euro plus 10 Prozent", "Wie spät ist es?",
             "Wie spät ist es in der Schweiz?", "Welcher Tag ist heute?", "Wann ist Ostern?", "Auf welchen Tag fällt der 1. Mai?",
-            "Wie viele Tage sind es noch bis Ostern?", "Wie viele Kilometer sind 5 Meilen?"
+            "Wie viele Tage sind es noch bis Ostern?", "Wie viele Kilometer sind 5 Meilen?", "In welcher Woche ist Ostern?", "Wie viele Wochen ist Silvester her?",
+            "Wie viele Tage liegen zwischen dem 3. April und dem 1. Juni?", "Wie viele Tage hat der September?", "Wie spät ist es in 14 Stunden?",
+            "Wie viele Stunden noch bis 22 Uhr?", "Wie viele Stunden sind es von 8 bis 16 Uhr?", "Wie alt ist jemand, der 1971 geboren wurde?"
         )
         assertEquals(emptyMap<String, String>(), asked.associateWith(::lost).filterValues { it != null })
     }

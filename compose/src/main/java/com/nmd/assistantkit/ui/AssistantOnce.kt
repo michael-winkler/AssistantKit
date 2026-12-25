@@ -162,11 +162,11 @@ internal object AssistantOnce {
         "der die das den dem des ein eine einen einem einer eines ist sind war waren bin bist wird werden hat habe hast haben " +
             "du ich er sie es wir ihr dir dich mir mich dein deine deinen deinem deiner deines mein meine meinen meinem meiner " +
             "sich uns euch in im an am auf aus bei beim mit von vom zu zum zur für um und noch etwa ungefähr rund jetzt gerade " +
-            "hier da dann also gern gerne klar okay ok uhr so " +
+            "hier da dann also gern gerne klar okay ok uhr so macht " +
             "the a an is are was were am be been has have had you i he she it we they your my his her its our their this that " +
-            "these those there here of in on at to for with and about approximately around roughly now still so then sure alright will s ve re ll d m " +
+            "these those there here of in on at to for with and about approximately around roughly now still so then sure alright will makes s ve re ll d m " +
             "to jest są był była było były masz mam ma mamy twój twoja twoje twoich twojego twojej mój moja moje ten ta te ci cię mi " +
-            "mnie się w we na z ze dla o i a u około jeszcze teraz tu tutaj oto więc dobrze jasne chętnie " +
+            "mnie się w we na z ze dla o i a u około jeszcze teraz tu tutaj oto więc dobrze jasne chętnie razem " +
             "je jsou byl byla bylo byly máš mám má máme tvůj tvoje tvá tvé tvých můj moje ti tě mě se si v ve pro při asi ještě teď " +
             "tady zde tak dobře jasně rád ráda"
         ).split(' ').toSet()
