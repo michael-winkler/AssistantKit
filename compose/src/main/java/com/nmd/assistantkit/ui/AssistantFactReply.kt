@@ -5,6 +5,7 @@ import com.nmd.assistantkit.core.AssistantFacts
 import com.nmd.assistantkit.core.AssistantFacts.Fact
 import com.nmd.assistantkit.core.AssistantHighlight
 import com.nmd.assistantkit.core.AssistantIcon
+import com.nmd.assistantkit.core.AssistantSums
 import com.nmd.assistantkit.text.UiText
 import com.nmd.assistantkit.ui.models.AssistantChip
 import com.nmd.assistantkit.ui.models.AssistantChipAction
@@ -146,7 +147,7 @@ internal object AssistantFactReply {
                 is BigDecimal -> numbers.format(part)
                 // Fifteen percent of eighty.
                 PERCENT -> " % × "
-                AssistantFacts.ROOT_SIGN, POWER -> part.toString()
+                AssistantSums.ROOT_SIGN, POWER -> part.toString()
                 else -> " $part "
             }
         }

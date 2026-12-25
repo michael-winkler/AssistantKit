@@ -176,7 +176,7 @@ internal object AssistantMeasures {
             val word = said.getOrNull(first) ?: return NO_NUMBER
             fun found(number: BigDecimal, length: Int) = (if (isBelow) number.negate() else number) to first - start + length
             if (word.first().isDigit()) {
-                val (number, length) = AssistantFacts.number(word, language) ?: return NO_NUMBER
+                val (number, length) = AssistantSums.number(word, language) ?: return NO_NUMBER
                 return if (length == word.length) found(number, 1) else NO_NUMBER
             }
             // "Eine halbe Stunde", "half an hour", "a quarter of a mile".
