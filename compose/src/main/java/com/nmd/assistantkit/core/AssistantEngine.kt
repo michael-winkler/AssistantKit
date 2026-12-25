@@ -1591,7 +1591,8 @@ object AssistantEngine {
     /** From here on more speaks for "outside" than against it. */
     private const val EVEN = 0.5
 
-    private val TAKING_AWAY = setOf(AssistantWordGroup.CANCEL, AssistantWordGroup.STOP)
+    private val STOPPING = setOf(AssistantWordGroup.STOP)
+    private val TAKING_AWAY = STOPPING + AssistantWordGroup.CANCEL
 
     /** What asks to have something read out. */
     private val READING = setOf("lies", "lese", "vorlesen", "read", "przeczytaj", "czytaj", "precti", "cti")
@@ -1675,6 +1676,12 @@ object AssistantEngine {
         AssistantWordGroup.COPY, AssistantWordGroup.START, AssistantWordGroup.STOP,
         AssistantWordGroup.REPORT, AssistantWordGroup.CANCEL, AssistantWordGroup.CHANGE
     )
+
+    /** Whether [query] has a word for deleting or calling something off. What destroys needs one. */
+    internal fun takesAway(query: String, index: AssistantIndex): Boolean = says(query, index, TAKING_AWAY)
+
+    /** Whether [query] has a word for stopping what runs. */
+    internal fun stops(query: String, index: AssistantIndex): Boolean = says(query, index, STOPPING)
 
     /** Whether the sentence carries a word of one of these groups - "öffne", "trag ein", "otwórz". */
     private fun says(query: String, index: AssistantIndex, groups: Set<AssistantWordGroup>): Boolean {
@@ -1869,6 +1876,8 @@ object AssistantEngine {
         count: (AssistantCount) -> Unit
     ): AssistantUnderstanding {
         val ruled = read(query, index, today, isOffered, count)
+        // "Nein, zapomnij o tym": nothing is to be forgotten there. A single "cancel" may be what an app can do.
+        if (AssistantReferences.cancels(query) && tokenize(query).size > 1 && !stops(query, index)) return AssistantUnderstanding.Unclear(emptyList())
         // The part the rules went by is the part the model is asked about: what was said no to in
         // front of it would only lead it astray.
         val asked = corrected(query, tokenize(query), index) ?: query

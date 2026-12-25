@@ -291,8 +291,10 @@
     is the list it went to, "eine Stunde vorher" is before what was put down.
   - One more of the same stays in the list it was for, whatever the new word would be by itself.
   - Kept only where it leads to what the talk is about; a sentence clear by itself stays what it is
-    ("mach es dunkel"). What cannot be deleted there deletes nothing elsewhere. The host gets the full
-    request, and what writes and was not named by the sentence itself is confirmed.
+    ("mach es dunkel"). What cannot be deleted there deletes nothing elsewhere, and what empties a whole list
+    needs a verb for that: "nimm es wieder runter" is said of the flour. A refusal ("ach nee, lass gut sein")
+    is never the next thing for the list. The host gets the full request, and what writes and was not named by
+    the sentence itself is confirmed.
 - Of several readings, the one that belongs to what the talk is about is taken ("Öffne den
   Kalender" - "trag morgen Zahnarzt ein").
 - Flows (`AssistantFlow`) collect slots; `prefill` takes what the first sentence already said.

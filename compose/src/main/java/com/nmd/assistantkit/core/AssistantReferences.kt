@@ -106,9 +106,13 @@ object AssistantReferences {
     }
 
     /** The whole input is a refusal ("nein", "abbrechen", "never mind"), or several ("ach nein, vergiss es"). */
-    fun cancels(text: String): Boolean = normalized(text) in CANCEL ||
-        text.split(',', '.', '!').map { normalized(it) }.filter { it.isNotEmpty() }
-            .let { said -> said.size > 1 && said.all { it.removePrefix(SIGH) in CANCEL } }
+    fun cancels(text: String): Boolean {
+        if (normalized(text) in CANCEL) return true
+        val parts = text.split(',', '.', '!').map { normalized(it) }.filter { it.isNotEmpty() }
+        val said = parts.filter { "$it " !in SIGHS }.map { SIGHS.fold(it, String::removePrefix) }
+        // "Oh nein!" is a shock, and "oh, vergiss es" is none.
+        return parts.size > 1 && said.all { it in CANCEL || it in PLAIN_NO } && (said.size > 1 || said.any { it !in PLAIN_NO })
+    }
 
     /**
      * The same in whatever words: "ach nee, doch nicht", "lass gut sein, danke", "brauch ich nicht mehr".
@@ -396,7 +400,8 @@ object AssistantReferences {
         "ich wir mir mich es das den die der ein eine einen einer mach mache machen bitte aber nur kein keine keinen " +
             "da dafuer schreib schreibe trag trage leg lege erstelle erstell an i it that a an the make turn please but not just me my to ja mi z tego zrob prosze ale nie bylo to z toho udelej prosim chci"
         ).split(' ').toSet()
-    private const val SIGH = "ach "
+    private val SIGHS = listOf("ach ", "och ", "oh ", "na ")
+    private val PLAIN_NO = setOf("nein", "nee", "noe", "ne", "no", "nope", "nie")
     private val SPACE = Regex("""\s+""")
 
     /** How many words the longest refusal takes: "ich hab es mir anders überlegt". */

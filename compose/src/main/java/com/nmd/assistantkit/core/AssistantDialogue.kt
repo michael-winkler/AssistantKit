@@ -205,8 +205,9 @@ object AssistantDialogue {
         read: (String) -> AssistantReading
     ): AssistantDialogueTurn? {
         val topic = context.topic?.takeUnless { context.isWaiting || context.asking } ?: return null
-        // "Das ist aber viel": nothing is to be done with what is spoken of.
-        if (AssistantAims.isRemark(AssistantEngine.tokenize(query))) return null
+        // "Das ist aber viel": nothing is to be done with what is spoken of. Nor is "ach nee, lass gut sein" the next
+        // thing for the list - only "stopp" is said of what runs.
+        if (AssistantAims.isRemark(AssistantEngine.tokenize(query)) || AssistantReferences.refuses(whole) && !AssistantEngine.stops(whole, index)) return null
         val said = own.result as? AssistantUnderstanding.Act
         val isSure = said != null && said.confidence >= AssistantPolicy.SURE
         // Looking for something again and again changes nothing, although it asks for a word first.
@@ -217,6 +218,9 @@ object AssistantDialogue {
         val looks = AssistantSemantics.read(query, index, today).categories.let { categories ->
             categories.any { it in LOOKING } && categories.none { it.isCreating }
         }
+
+        // Whether there was more in the last request than the name of a place in the app.
+        val namesAnything = AssistantSemanticCategory.UNKNOWN in AssistantSemantics.read(context.query, index, today)
 
         // [isMore]: one more of the same, so that a new entry is just what was asked for.
         fun turn(request: String, isMore: Boolean = false, isFitting: (AssistantSkill) -> Boolean): AssistantDialogueTurn? {
@@ -250,6 +254,10 @@ object AssistantDialogue {
             if (makes && said != null && !isAbout(said.skill, topic) && act.skill.id != said.skill.id) return null
             val isGuessed = act.confidence < AssistantPolicy.SURE && !AssistantTakingBack.isMeant(request, index, today)
             if (act.skill.id != said?.skill?.id && (takesBack && !takesAway && !stops || takesAway && isGuessed)) return null
+            // "Nimm es wieder runter" is said of the flour, not of everything on the list.
+            if (act.skill.destroys && act.skill.id != said?.skill?.id && !AssistantEngine.takesAway(query, index)) return null
+            // "Mach es dunkel" after the notes makes no notes dark: what is only made less clear by them meant nothing there.
+            if (isSure && act.skill.id == said.skill.id && act.confidence < said.confidence && !isAbout(act.skill, topic) && !namesAnything) return null
             val confidence = if (act.skill.writes && act.skill.id != said?.skill?.id) {
                 minOf(act.confidence, AssistantContextResolver.INHERITED)
             } else act.confidence
@@ -276,7 +284,7 @@ object AssistantDialogue {
         // "Doch lieber wieder hell" after "Mach dunkel".
         AssistantMentions.opposite(query, context.query)?.let { request -> turn(request) { isAbout(it, topic) } }?.let { return it }
 
-        if (isSure && said?.skill?.id != topic.id) return null
+        if (isSure && said.skill.id != topic.id) return null
         return AssistantMentions.more(whole, context.query, topic, index, today)
             ?.let { request -> turn(request, isMore = true) { it.id == topic.id } }
     }

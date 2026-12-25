@@ -51,6 +51,14 @@ class AssistantReferencesTest {
             .forEach { assertFalse(it, AssistantReferences.regrets(it, setOf("notiz"))) }
     }
 
+    /** A sigh in front changes nothing. A lone "oh nein" is not said to anybody, though. */
+    @Test
+    fun `several refusals in a row are one`() {
+        listOf("Nein, ach vergiss es", "Ach nein, ach nein", "Ach lass es, vergiss es", "Oh, vergiss es", "Och, lass gut sein", "Nee, nee", "Oh, never mind", "Nie, daj spokój", "Ne, nech to být")
+            .forEach { assertTrue(it, AssistantReferences.cancels(it)) }
+        listOf("Oh nein!", "Oh, nein!", "Ach", "Ach, na", "Nein, Zucker", "Oh no!", "").forEach { assertFalse(it, AssistantReferences.cancels(it)) }
+    }
+
     /** All reminders are gone. "Lösch das wieder" does not bring them back, "doch nicht" does. */
     @Test
     fun `deleting takes back no deletion`() {
