@@ -263,6 +263,7 @@ bist … nicht/kein … STUPID/BAD/IDIOT
 da/hier gibt es/s nichts zu meckern
 da kann ich/man nicht meckern
 kann man/ich nicht meckern
+was bist du (doch/nur/bloss) fuer ein/eine GOOD (GOOD) (THING/GREAT/helfer/helferin/kerl)
 
 [sorry]
 du kannst (…2) nichts/nix dafuer
@@ -1089,7 +1090,8 @@ nein/nee/noe
 (nein/nee/noe/ne) das war/waer/waere es/alles/s (fuer/fuers) (erste/heute) (THANKS)
 (nein/nee/noe/ne) das wars/waers (alles) (fuer/fuers) (erste/heute) (THANKS)
 (nein/nee/noe/ne) (das) war/ist alles (fuer/fuers) (erste/heute) (THANKS)
-(THANKS) das (war/wars/waer) (es/s/alles) (fuer_heute/fuers_erste/THANKS)
+(THANKS) das wars (fuer_heute/fuers_erste/THANKS)
+(THANKS) das war/waer es/s/alles (fuer_heute/fuers_erste/THANKS)
 (nein/nee/noe/ne) (ich) brauch/brauche/will/moechte/hab/habe/benoetige (fuers_erste/erst_mal) nichts/keine_fragen/keine_hilfe (mehr/weiter) (…1)
 im moment/augenblick (…) nichts/keine/nicht (…2)
 (im_moment/zurzeit/derzeit/aktuell) hab/habe/brauch/brauche ich (…1) keine/nichts (…2)
@@ -1099,7 +1101,9 @@ nein/nee/noe nichts (…2)
 sonst nichts (THANKS)
 hat/ist (sich) (schon) erledigt
 ?(sich/schon) erledigt
-lass/lassen (es/das/mal/wir/s) (gut_sein/so/sein/das/gut)
+lass/lassen es/das/mal/wir/s (gut_sein/so/sein/das/gut)
+lass/lassen gut_sein/gut/so/sein/stecken
+nein/nee/noe/ach lass
 (ist) (mir) egal/wurscht/wumpe/wurst/recht (THANKS)
 macht nichts/nix
 (das) (ist) nicht (so) wichtig/schlimm/noetig/notwendig/tragisch/wild
@@ -1203,6 +1207,8 @@ das war/ist (…2) GOOD antwort/idee/arbeit/leistung/job/loesung/auskunft/tipp/s
 ging/lief/klappt/laeuft/geht (ja/aber/das) (…1) GOOD
 GOOD (GOOD) gemacht/geklappt/gelaufen/geloest/erledigt/hingekriegt/hinbekommen/funktioniert/abgeliefert
 (ein/eine/einen/mein) GOOD/GREAT job/arbeit/leistung/antwort/idee/THING/service/sache (…5)
+was_fuer/was/welch/so ein/eine GOOD (GOOD) job/arbeit/leistung/antwort/idee/THING/service/sache/helfer/helferin/kerl (du_bist/bist_du/das_ist/ist_das/das_war/war_das/hier)
+du GOOD (GOOD) THING/GREAT/helfer/helferin
 (es/das) (hat) (auf_anhieb/sofort/alles/wunderbar) geklappt/funktioniert/hingehauen (GOOD/THANKS)
 (das/es) funktioniert/klappt (ja/WOW)
 WOW (WOW) (WOW)
@@ -1210,6 +1216,8 @@ WOW THANKS
 WOW GOOD
 WOW wie/was/das/du/so/jetzt, …
 … ohne dich … machen/tun/schaffen/anfangen
+was … ohne dich … machen/tun/schaffen/anfangen
+was/wo taete/waere/wuerde/wuerd/mache/mach/tu/tue ich (nur/bloss/denn) (…1) ohne dich (…1)
 ohne dich (…) aufgeschmissen/verloren
 na also (geht_doch)
 (na_also/na) geht doch
@@ -1255,7 +1263,7 @@ du hast (mich/alles/das/es) (alles) GOOD/richtig verstanden/gemacht
 kluges/schlaues koepfchen/kerlchen/ding/buerschchen
 das haette ich (…2) nicht/nie (…1) zugetraut/gedacht/erwartet
 respekt, …
-schnell/flott/fix (war_das/ging_das/warst_du)
+schnell/flott/fix war_das/ging_das/warst_du
 das ging ja/aber schnell/fix/flott
 was du … alles kannst/weisst/schaffst
 jetzt/heute hast du dich … uebertroffen

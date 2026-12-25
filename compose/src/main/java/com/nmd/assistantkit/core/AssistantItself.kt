@@ -114,10 +114,14 @@ internal object AssistantItself {
         phrases.need(query)?.let { return listOf(Found(it)) }
         if (query.length > LONGEST) return emptyList()
         signs(query)?.let { return listOf(Found(it)) }
-        phrases.phrase(query)?.let { return listOf(it) }
-        // "Wow, du bist ja schlau", "Wer bist du und was kannst du?": every part of it has to be one.
-        val parts = query.split(phrases.breaks).filterNot(phrases::saysNothing)
-        return if (parts.size > MOST_PARTS) emptyList() else parts.map { phrases.phrase(it) ?: return emptyList() }
+        val whole = phrases.phrase(query)
+        // "Wow, du bist ja schlau", "Wer bist du und was kannst du?": every part of it has to be one - or "Danke, danke für
+        // die Erinnerung", which has something open as a whole and nothing in its parts.
+        val all = if (whole != null && whole.open.isEmpty()) emptyList() else query.split(phrases.breaks).filter { it.isNotBlank() }
+        val parts = if (all.size > 1) all.filterNot(phrases::saysNothing) else emptyList()
+        if (parts.size !in 1..MOST_PARTS) return listOfNotNull(whole)
+        val each = parts.map { phrases.phrase(it) ?: return listOfNotNull(whole) }
+        return if (whole == null || each.all { it.open.isEmpty() && it.phrase.topic == whole.phrase.topic }) each else listOf(whole)
     }
 
     /** What is said without a word: a thumb, a heart, ":-)". */
@@ -136,7 +140,7 @@ internal object AssistantItself {
     private fun phrases(language: String): Phrases = PHRASES.computeIfAbsent(language) { Phrases.read(it) }
 
     /** The phrases of a language, what says nothing between their words, what [asking] is done with, and where a sentence [breaks]. */
-    private class Phrases(private val all: List<Phrase>, private val between: Set<String>, val asking: Set<String>, val breaks: Regex) {
+    private class Phrases(private val language: String, private val all: List<Phrase>, private val between: Set<String>, val asking: Set<String>, val breaks: Regex) {
 
         /** The lists everything that is in one of them is in, as it is written there: "danke", "vielen_dank", "idiot*". */
         private val listsWith: Map<String, List<Words>> = mutableMapOf<String, MutableList<Words>>().also { found ->
@@ -145,6 +149,9 @@ internal object AssistantItself {
         private val written: Set<String> = listsWith.keys.flatMapTo(mutableSetOf()) { it.split(JOINED) }
         private val known: Set<String> = written.filterNotTo(mutableSetOf()) { STAR in it } + between
         private val begun: Set<String> = written.filter { it.endsWith(STAR) }.mapTo(mutableSetOf()) { it.dropLast(1) }
+
+        /** What is joined there begins with: "vielen_", "tut_mir_". */
+        private val starts: Set<String> = listsWith.keys.flatMapTo(mutableSetOf()) { all -> all.indices.filter { all[it] == JOINED }.map { all.take(it + 1) } }
 
         /** How many words the longest of what is joined there has. */
         private val most: Int = listsWith.keys.maxOfOrNull { it.split(JOINED).size } ?: 0
@@ -181,12 +188,14 @@ internal object AssistantItself {
             val parts = text.split(breaks).map(::wordsOf)
             val words = parts.flatten()
             val lists = words.indices.map { at -> (at..<minOf(words.size, at + most)).map { listsOf(words.subList(at, it), words[it]) } }
-            return Sentence(words, lists, parts.runningFold(0) { at, part -> at + part.size }.toSet(), text.trimEnd().endsWith(ASKED))
+            val begins = parts.runningFold(0) { at, part -> at + part.size }.toSet()
+            return Sentence(words, lists, begins, text.trimEnd().endsWith(ASKED), words.isNotEmpty() && AssistantEngine.asksQuestion(words[0], language))
         }
 
         /** The lists [word] is in with those [before] it: as it is, by how it begins or, alone, by how it ends. */
         private fun listsOf(before: List<String>, word: String): Set<Words> {
             val start = before.joinToString("") { it + JOINED }
+            if (start.isNotEmpty() && start !in starts) return emptySet()
             val signs = listOf(start + word) + word.indices.map { start + word.take(it + 1) + STAR } + if (before.isEmpty()) word.indices.map { STAR + word.drop(it) } else emptyList()
             return signs.flatMapTo(mutableSetOf()) { listsWith[it].orEmpty() }
         }
@@ -267,13 +276,16 @@ internal object AssistantItself {
                         long.map { named.getOrPut(it) { Words(all(it)) } } + listOfNotNull(short.takeIf { it.isNotEmpty() }?.let { named.getOrPut(it.joinToString("/")) { Words(it) } })
                     }
                 }
-                return Phrases(said.map { (topic, phrase) -> Phrase(topic, phrase, ::part) }, between, asking, breaks)
+                return Phrases(language, said.map { (topic, phrase) -> Phrase(topic, phrase, ::part) }, between, asking, breaks)
             }
         }
     }
 
-    /** The words of a sentence, the [lists] each of them is in alone, with the next one and so on, and the places where a part of it begins. */
-    private class Sentence(val words: List<String>, val lists: List<List<Set<Words>>>, private val begins: Set<Int>, val isAsked: Boolean) {
+    /**
+     * The words of a sentence, the [lists] each of them is in alone, with the next one and so on, and the places where a part
+     * of it begins. It [asks] where its first word does.
+     */
+    private class Sentence(val words: List<String>, val lists: List<List<Set<Words>>>, private val begins: Set<Int>, val isAsked: Boolean, val asks: Boolean) {
         val all: Set<Words> = lists.flatten().flatMapTo(mutableSetOf()) { it }
 
         fun breaksAt(place: Int): Boolean = place > 0 && place in begins
@@ -295,24 +307,26 @@ internal object AssistantItself {
         /** Whether what it cannot be without is [said] at all: nearly always it is not, and that is quickly seen. */
         fun mayBe(said: Sentence): Boolean = (!isAsked || said.isAsked) && needed.all { it.either.any(said.all::contains) }
 
-        /** Which words of [said] are its own - `null` where that is another phrase. */
-        fun places(said: Sentence, between: Set<String>, at: Int = 0, next: Int = 0): List<Int>? {
+        /** Which words of [said] are its own - `null` where that is another phrase. The one at [passed] was the last that says nothing in it. */
+        fun places(said: Sentence, between: Set<String>, at: Int = 0, next: Int = 0, passed: Int = -1): List<Int>? {
             val words = said.words
             val part = parts.getOrNull(next) ?: return if ((at until words.size).all { words[it] in between }) emptyList() else null
-            if (part.isAny) return (at..minOf(words.size, at + part.most)).firstNotNullOfOrNull { to ->
-                places(said, between, to, next + 1)?.let { more -> own(part, at until to, said, isLast = more.isEmpty()) + more }
+            // "Was hat Oma gut gemacht" is no praise: a phrase that begins with whatever was said does not begin with a question.
+            if (part.isAny) return (at..if (at == 0 && said.asks) 0 else minOf(words.size, at + part.most)).firstNotNullOfOrNull { to ->
+                places(said, between, to, next + 1, if (to > at) to - 1 else passed)?.let { more -> own(part, at until to, said, isLast = more.isEmpty(), passed) + more }
             }
-            return part.at(said, at) { behind -> places(said, between, behind, next + 1)?.let { (at until behind) + it } }
-                ?: (if (part.isOptional) places(said, between, at, next + 1) else null)
-                ?: if (at < words.size && words[at] in between) places(said, between, at + 1, next) else null
+            return part.at(said, at) { behind -> places(said, between, behind, next + 1, passed)?.let { (at until behind) + it } }
+                ?: (if (part.isOptional) places(said, between, at, next + 1, passed) else null)
+                ?: if (at < words.size && words[at] in between) places(said, between, at + 1, next, at) else null
         }
 
         /** Those of the words [at] some places that belong to it, where [part] stands for whatever is said there. */
-        private fun own(part: Part, at: IntRange, said: Sentence, isLast: Boolean): List<Int> = when {
+        private fun own(part: Part, at: IntRange, said: Sentence, isLast: Boolean, passed: Int): List<Int> = when {
             isLoose || part.isBehindBreak -> emptyList()
-            !isLast -> at.toList().takeIf { (at.first..at.last + 1).none(said::breaksAt) }.orEmpty()
-            // "Danke, für morgen einen Wecker": what the last word of it begins goes on behind it.
-            said.breaksAt(at.first - 1) -> emptyList()
+            // "Danke, und noch einen für acht": nor does what is put in between, once there was a comma.
+            !isLast -> at.toList().takeIf { (1..at.last + 1).none(said::breaksAt) }.orEmpty()
+            // "Danke, für morgen einen Wecker", "Danke, und noch einen für acht": what follows the comma is not all of it its own.
+            said.breaksAt(at.first - 1) || (at.first - 1 downTo 1).firstOrNull(said::breaksAt).let { it != null && it <= passed } -> emptyList()
             else -> at.takeWhile { !said.breaksAt(it) }
         }
     }

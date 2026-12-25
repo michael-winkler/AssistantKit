@@ -43,7 +43,7 @@ class AssistantSocialTalkTest {
     @Test
     fun whatIsForTheAppStaysWithIt() {
         listOf(
-            "Danke, und jetzt noch Butter dazu", "Lösch den Idioten aus meinen Kontakten", "Spiel das Lied Ich liebe dich", "Erinnere mich daran, mich bei Oma zu entschuldigen",
+            "Danke, und jetzt noch Butter dazu", "Danke, und noch einen für neun", "Lösch den Idioten aus meinen Kontakten", "Spiel das Lied Ich liebe dich", "Erinnere mich daran, mich bei Oma zu entschuldigen",
             "Schreib Tim, dass ich ihn vermisse", "Sag Anna, sie ist ein Schatz", "Stell die Musik leiser", "Der Hund ist gestorben, sag den Termin beim Tierarzt ab",
             "Bis morgen brauche ich zwei Kisten Wasser", "Guten Morgen, stell den Wecker auf sieben", "Du Idiot, stell endlich den Wecker", "Juhu zeig mir die Fotos",
             "Danke für die Hilfe, und jetzt lösch die Notiz", "Ich bin so müde, mach das Licht aus"
@@ -109,6 +109,14 @@ class AssistantSocialTalkTest {
         fun index(vararg keywords: String) = AssistantIndex(skills = CorpusCatalog.index("de").skills.take(1).map { it.copy(keywords = keywords.toList()) }, language = "de")
         assertEquals(listOf(Topic.JOKE), AssistantItself.of("Erzähl mir einen Witz", index("notiz")))
         assertEquals(NOTHING, AssistantItself.of("Erzähl mir einen Witz", index("witz")))
+    }
+
+    /** It may lead on to anything, and a question about somebody else is no praise either. */
+    @Test
+    fun aLittleWordAloneSaysNothingYet() {
+        for (said in listOf("Das", "Schnell", "Lass", "Was hat Papa heute Feines gemacht", "Was für ein guter Film")) assertEquals(said, NOTHING, AssistantItself.of(said, "de"))
+        says("de", Topic.FINE to "Das war's", Topic.FINE to "Nee, lass", Topic.PRAISE to "Schnell war das", Topic.PRAISE to "Was täte ich nur ohne dich")
+        says("de", Topic.PRAISE to "Was bist du für ein schlauer Helfer", Topic.PRAISE to "Was für eine tolle Antwort", Topic.RUDE to "Was bist du für ein Versager")
     }
 
     /** "Urlaub" is a cheer - and not where there is one to apply for. */

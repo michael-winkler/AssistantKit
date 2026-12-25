@@ -67,7 +67,7 @@ internal object AssistantVectors {
         val longest: Int
     ) {
 
-        /** Adds the vector of piece [id] onto [into]. */
+        /** Whether [word] is a piece that begins a word, or most likely two of them: see [AssistantVectors.isWord]. */
         fun isWord(word: String): Boolean {
             if (SPACE + word in index) return true
             val cut = (LEAST_FIRST..word.length - 1).mapNotNull { at ->
@@ -77,6 +77,7 @@ internal object AssistantVectors {
             return word.length - cut >= LEAST_SECOND
         }
 
+        /** Adds the vector of piece [id] onto [into]. */
         fun add(id: Int, into: FloatArray) {
             for (m in 0 until parts) {
                 val code = codes[id * parts + m].toInt() and BYTE
