@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModelStore
 import com.nmd.assistantkit.core.Assistant
 import com.nmd.assistantkit.core.AssistantAbility
 import com.nmd.assistantkit.core.AssistantCatalogSource
+import com.nmd.assistantkit.core.AssistantConversation
 import com.nmd.assistantkit.core.AssistantDatabase
 import com.nmd.assistantkit.core.AssistantHistoryStore
 import com.nmd.assistantkit.core.AssistantHost
@@ -28,8 +29,10 @@ import com.nmd.assistantkit.flow.AssistantStep
 import com.nmd.assistantkit.flow.AssistantSummaryRow
 import com.nmd.assistantkit.text.UiText
 import com.nmd.assistantkit.ui.models.AssistantChipAction
+import com.nmd.assistantkit.ui.models.AssistantMessage
 import com.nmd.assistantkit.ui.models.AssistantRole
 import com.nmd.assistantkit.ui.models.AssistantUiState
+import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
@@ -211,6 +214,33 @@ class AssistantMainThreadTest {
         assertEquals("one conversation, and the newest", first.id, now.id)
         assertEquals("Setz Milch auf die Einkaufsliste", now.question)
         assertEquals(said.map { it.role }, now.lines.map { it.role })
+    }
+
+    /** Asked every day at this time, it is offered - until it was asked today, and no longer than the history is kept. */
+    @Test
+    fun whatIsUsuallyAskedAtThisTimeIsOffered() = runBlocking {
+        val asked = "Wie viele Notizen habe ich"
+        val now = Assistant.clock().instant()
+        AssistantStorage.start {
+            val store = AssistantHistoryStore(context)
+            // The whole week, so that it does not matter what day it is today.
+            (1L..7L).forEach { days ->
+                val text = UiText.DynamicString(asked)
+                store.keep(AssistantConversation(now.minus(Duration.ofDays(days)).toEpochMilli(), text, listOf(AssistantMessage(0, AssistantRole.USER, text))))
+            }
+        }.await()
+        val viewModel = open()
+        val usual = viewModel.await { it.usual.isNotEmpty() }.usual.single()
+        assertEquals(asked, usual.question)
+
+        viewModel.onMain { onUsualClick(usual) }
+        val state = viewModel.await { !it.isThinking && it.messages.lastOrNull()?.role == AssistantRole.BOT }
+        assertEquals("as if it had been typed", UiText.DynamicString(asked), state.messages.first().text)
+        viewModel.onMain { onRestartClick() }
+        viewModel.await { it.usual.isEmpty() }
+
+        assertFalse(MAIN in storedOn)
+        assertFalse("read on the main thread", MAIN in readOn)
     }
 
     /** Turned, or back from another screen, it has a new index - and the next sentence does not wait for that one. */

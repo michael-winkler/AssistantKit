@@ -16,6 +16,7 @@ import com.nmd.assistantkit.core.AssistantDictation
 import com.nmd.assistantkit.core.AssistantDoubt
 import com.nmd.assistantkit.core.AssistantEngine
 import com.nmd.assistantkit.core.AssistantFacts
+import com.nmd.assistantkit.core.AssistantHabits
 import com.nmd.assistantkit.core.AssistantHistoryStore
 import com.nmd.assistantkit.core.AssistantIcon
 import com.nmd.assistantkit.core.AssistantIndex
@@ -55,6 +56,7 @@ import com.nmd.assistantkit.ui.models.AssistantSuggestion
 import com.nmd.assistantkit.ui.models.AssistantTone
 import com.nmd.assistantkit.ui.models.AssistantUiState
 import com.nmd.assistantkit.ui.models.AssistantVoiceStatus
+import java.time.LocalDateTime
 import java.time.LocalTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -572,8 +574,16 @@ class AssistantViewModel : ViewModel() {
             .shuffled(Random(seed))
             .take(EXAMPLE_COUNT)
 
-    /** The welcome pane came into view - draw other examples than last time. */
-    fun onWelcomeShown() = _state.update { it.copy(exampleSeed = it.exampleSeed + 1) }
+    /** The welcome pane came into view - draw other examples than last time, and what is usual by now. */
+    fun onWelcomeShown() {
+        _state.update { it.copy(exampleSeed = it.exampleSeed + 1) }
+        updateHistory()
+    }
+
+    /** Asks once more what this person usually asks at this time. */
+    fun onUsualClick(before: AssistantConversation) {
+        before.question?.let(::handle)
+    }
 
     /** Opens the long form of what the assistant can do. */
     fun onCapabilitiesClick() = _state.update { it.copy(sheet = AssistantSheet.CAPABILITIES) }
@@ -674,6 +684,9 @@ class AssistantViewModel : ViewModel() {
         forgetLessons()
     }
 
+    /** What there is of the history to be shown. */
+    private class Kept(val newest: List<AssistantConversation>, val count: Int, val found: List<AssistantConversation>?, val usual: List<AssistantConversation>)
+
     /**
      * Changes what is kept and shows what is there afterwards - away from the main thread, in the
      * order asked for (see [AssistantStorage]).
@@ -687,22 +700,28 @@ class AssistantViewModel : ViewModel() {
         val running = conversationId
         val most = historyMost
         val query = _state.value.historyQuery
+        val now = LocalDateTime.now(Assistant.clock())
+        val small = index.stopWords
         val changed = AssistantStorage.start {
             change(store, running)
-            Triple(
-                store.newest(most, except = running),
-                store.count(except = running),
-                if (query.isBlank()) null else store.newest(most, except = running, query = query)
+            val since = now.minus(AssistantHabits.AGO).atZone(Assistant.clock().zone).toInstant().toEpochMilli()
+            Kept(
+                newest = store.newest(most, except = running),
+                count = store.count(except = running),
+                found = if (query.isBlank()) null else store.newest(most, except = running, query = query),
+                usual = AssistantHabits.of(store.begun(since), now, small)
             )
         }
         viewModelScope.launch {
-            val (newest, count, found) = changed.await()
+            val kept = changed.await()
             _state.update {
                 it.copy(
-                    history = newest,
-                    historyCount = count,
+                    history = kept.newest,
+                    historyCount = kept.count,
                     // Typed on meanwhile: what belongs to the longer word is on its way.
-                    historyFound = if (it.historyQuery == query) found else it.historyFound
+                    historyFound = if (it.historyQuery == query) kept.found else it.historyFound,
+                    // What was about something the app has no longer would only not be understood.
+                    usual = kept.usual.filter { before -> before.topicId?.let { id -> catalog.byId(id)?.isOffered(isDemo) == true } != false }
                 )
             }
         }

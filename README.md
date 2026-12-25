@@ -98,6 +98,9 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
   remembered on the device, so the same sentence is not asked about again. "Not what you meant?"
   under an answer puts it right for good. The menu shows everything that was learnt, and each
   sentence can be forgotten there; clearing the history clears it all.
+- 🕗 **Knows what you usually ask** — whoever asks "Was steht heute an?" every morning finds just that
+  on the welcome screen every morning, one tap away. It is told from the history on the device and gone
+  with it.
 - 🗂️ **History** — every conversation is kept on the device while it goes on, with what the answers
   showed. It is found by any word that was said in it and can be continued at any time.
 - ⚡ **Quick** — a sentence is read in milliseconds and never on the main thread; what the model learns

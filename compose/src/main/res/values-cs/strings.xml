@@ -179,6 +179,7 @@
     <string name="assistant_welcome_greeting_name">Ahoj %1$s, s čím mohu pomoci?</string>
     <string name="assistant_welcome_lead">Zeptej se mě na něco nebo vyber funkci.</string>
     <string name="assistant_section_continue">Pokračovat</string>
+    <string name="assistant_section_usual">V tuhle dobu se často ptáš</string>
     <string name="assistant_section_examples">Zeptej se například</string>
     <string name="assistant_section_functions">Všechny funkce</string>
     <string name="assistant_capabilities_menu_hint">Funkce a tipy</string>

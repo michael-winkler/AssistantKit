@@ -125,6 +125,14 @@
    - `AssistantRequests.orderBehindReason`: "Ich bin gleich im Kino, mach das Handy leise" is the order
      at its end - without the comma as well, which a recogniser leaves out.
 
+## What somebody usually asks
+- `AssistantHabits`: what began a conversation on three days or more around this time of day - on this
+  day of the week, or on most of them - stands on the welcome pane to be asked again. Only what was
+  typed or spoken counts, and only its words: it is never read as a skill, and it is asked like any
+  sentence when it is tapped. Asked today already, or not for three weeks, it is not offered.
+- It is told anew from the history each time (`AssistantHistoryStore.begun`). Nothing is stored for it,
+  so clearing the history clears it.
+
 ## What a phone knows by itself
 - `AssistantFacts`: the time (also in large cities), the date, the days until a day, the week, sums.
   Every word of the question has to be known for it: one too many, and the sentence is read like any

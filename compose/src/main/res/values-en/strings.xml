@@ -171,6 +171,7 @@
     <string name="assistant_welcome_greeting_name">Hello %1$s, what can I help with?</string>
     <string name="assistant_welcome_lead">Ask me something or pick a function.</string>
     <string name="assistant_section_continue">Carry on</string>
+    <string name="assistant_section_usual">You often ask around this time</string>
     <string name="assistant_section_examples">For example, ask</string>
     <string name="assistant_section_functions">All functions</string>
     <string name="assistant_capabilities_menu_hint">Functions and tips</string>

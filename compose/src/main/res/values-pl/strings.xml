@@ -179,6 +179,7 @@
     <string name="assistant_welcome_greeting_name">Cześć %1$s, w czym mogę pomóc?</string>
     <string name="assistant_welcome_lead">Zapytaj mnie o coś albo wybierz funkcję.</string>
     <string name="assistant_section_continue">Kontynuuj</string>
+    <string name="assistant_section_usual">O tej porze często pytasz</string>
     <string name="assistant_section_examples">Zapytaj na przykład</string>
     <string name="assistant_section_functions">Wszystkie funkcje</string>
     <string name="assistant_capabilities_menu_hint">Funkcje i wskazówki</string>

@@ -293,6 +293,8 @@ data class AssistantLearnt(val lesson: AssistantLesson, val title: UiText, val i
  * back into it, to be changed.
  * @property canStop What is running only looks something up and may be called off.
  * @property learnt What was learnt from the person's own choices, newest first.
+ * @property usual What this person usually asks at this time, for the welcome pane - how each of these
+ * conversations began, without its lines.
  */
 data class AssistantUiState(
     val messages: List<AssistantMessage> = emptyList(),
@@ -350,7 +352,8 @@ data class AssistantUiState(
      * because the pane is thrown away and rebuilt on every trip through a conversation - a draw
      * that happened there would land on a different pair with every recomposition.
      */
-    val exampleSeed: Int = AssistantExamples.firstSeed()
+    val exampleSeed: Int = AssistantExamples.firstSeed(),
+    val usual: List<AssistantConversation> = emptyList()
 ) {
 
     /** Before the first word the screen shows the welcome pane instead of an empty list. */

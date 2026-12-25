@@ -172,6 +172,10 @@ class AssistantHistoryStore(context: Context) {
     fun newest(most: Int, except: Long = NONE, query: String = ""): List<AssistantConversation> =
         ifKept(emptyList()) { table.newest(AssistantEngine.normalize(query).trim(), except, most).map(::conversation) }
 
+    /** What was asked since [since], as it was typed or spoken: each conversation without its lines. */
+    internal fun begun(since: Long): List<AssistantConversation> =
+        ifKept(emptyList()) { table.begun(since, MOST_BEGUN).map { conversation(KeptConversation(it, emptyList())) } }
+
     /** How many there are. */
     fun count(except: Long = NONE): Int = ifKept(0) { table.count(except) }
 
@@ -214,6 +218,9 @@ class AssistantHistoryStore(context: Context) {
 
         /** No conversation has this id. */
         const val NONE = 0L
+
+        /** As many questions in a few weeks say well enough what is usual. */
+        const val MOST_BEGUN = 500
 
         /** SQLite hands out no row of more than two megabytes - and with it, none of the others. */
         const val MOST_LETTERS = 100_000

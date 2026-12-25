@@ -130,6 +130,10 @@ internal abstract class ConversationDao {
     @Query("SELECT * FROM conversation WHERE id = :id")
     abstract fun find(id: Long): KeptConversation?
 
+    /** How the newest [most] conversations since [since] began, where that was typed or spoken. */
+    @Query("SELECT * FROM conversation WHERE isTyped AND id >= :since ORDER BY id DESC LIMIT :most")
+    abstract fun begun(since: Long, most: Int): List<ConversationRow>
+
     @Query("SELECT COUNT(*) FROM conversation WHERE id != :except")
     abstract fun count(except: Long): Int
 

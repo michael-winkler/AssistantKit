@@ -76,6 +76,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.nmd.assistantkit.R
 import com.nmd.assistantkit.core.Assistant
+import com.nmd.assistantkit.core.AssistantConversation
 import com.nmd.assistantkit.core.AssistantDevice
 import com.nmd.assistantkit.core.AssistantHistoryStore
 import com.nmd.assistantkit.core.AssistantLessonStore
@@ -268,6 +269,7 @@ fun AssistantScreen(
         onHelpClick = viewModel::onHelpClick,
         onLearntClick = viewModel::onLearntClick,
         onRecentClick = viewModel::onHistoryOpen,
+        onUsualClick = viewModel::onUsualClick,
         onSelectFilter = viewModel::onFilterSelected,
         onListenCancel = {
             speech?.cancel()
@@ -420,6 +422,7 @@ private fun AssistantContent(
     onHelpClick: () -> Unit,
     onLearntClick: () -> Unit,
     onRecentClick: (Long) -> Unit,
+    onUsualClick: (AssistantConversation) -> Unit,
     onSelectFilter: (String?) -> Unit,
     onListenCancel: () -> Unit,
     onListenAccept: () -> Unit,
@@ -646,7 +649,9 @@ private fun AssistantContent(
                                 onShowHistory = onHistoryClick,
                                 onSelectFilter = onSelectFilter,
                                 userName = state.userName,
-                                twoColumn = twoColumn
+                                twoColumn = twoColumn,
+                                usual = state.usual,
+                                onUsualClick = onUsualClick
                             )
                         }
                     }
@@ -889,6 +894,7 @@ private fun AssistantScreenPreview() {
             onHelpClick = {},
             onLearntClick = {},
             onRecentClick = {},
+            onUsualClick = {},
             onSelectFilter = {},
             onListenCancel = {},
             onListenAccept = {},

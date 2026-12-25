@@ -84,6 +84,21 @@ class AssistantHistoryStoreTest {
         assertEquals(1L, beside { store.newest(1_000).last().id })
     }
 
+    /** What habits are told from: how a conversation began, and nothing that was tapped or is long ago. */
+    @Test
+    fun whatWasAskedLatelyIsFound() {
+        beside {
+            store.keep(talk(10, said(AssistantRole.USER, "Zeig mir den Kalender")).copy(icon = AssistantIcon.entries.first(), topicId = "calendar"))
+            store.keep(talk(20, said(AssistantRole.USER, "Notizen")).copy(isTyped = false))
+            store.keep(talk(30, said(AssistantRole.USER, "Wer hat heute Geburtstag"), said(AssistantRole.BOT, "Lena")))
+        }
+        val begun = beside { store.begun(since = 10) }
+        assertEquals(listOf("Wer hat heute Geburtstag", "Zeig mir den Kalender"), begun.map { it.question })
+        assertEquals(listOf(null, "calendar"), begun.map { it.topicId })
+        assertEquals(AssistantIcon.entries.first(), begun.last().icon)
+        assertEquals(1, beside { store.begun(since = 11) }.size)
+    }
+
     /** What is said next is added; the name stays, and the conversation is the newest again. */
     @Test
     fun aConversationIsCarriedOn() {

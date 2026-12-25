@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -61,13 +63,14 @@ import com.nmd.assistantkit.ui.models.AssistantSuggestion
  *
  * **Why not an empty list.** Before the first sentence there is no conversation but an open
  * question: what can this thing do? An empty screen with a blinking cursor does not answer it. So
- * the pane answers it three times over, in the order somebody actually needs it:
+ * the pane answers it several times over, in the order somebody actually needs it:
  *
- * 1. **Carry on** - what was asked last. By far the most likely next question is the previous one
- *    again, and picking it up beats typing it out.
- * 2. **For example, ask** - two sentences to tap, so that "you can just type" stops being an empty
- *    invitation and becomes something with a shape.
- * 3. **All functions** - the whole catalogue, filed by subject and filterable.
+ * 1. **What you often ask around this time** - for whoever has such habits, the question is one tap away
+ *    before it is thought of.
+ * 2. **Carry on** - what was asked last, to be read again or gone on with.
+ * 3. **For example, ask** - two sentences to tap, so that "you can just type" stops being an empty
+ *    invitation and becomes something with a shape. Nobody with habits needs that any more.
+ * 4. **All functions** - the whole catalogue, filed by subject and filterable.
  *
  * **The mark at the top** carries the app's own abilities around it and breathes (see
  * [AssistantHero]). It is the only movement at rest and makes the screen a place where something
@@ -79,6 +82,7 @@ import com.nmd.assistantkit.ui.models.AssistantSuggestion
  * @param functions The whole catalogue, grouped by subject.
  * @param selectedFilter The active category filter; `null` shows everything.
  * @param userName The first name the greeting addresses; empty greets without one.
+ * @param usual What this person usually asks at this time, to be asked again. Empty leaves the block out.
  */
 @Composable
 fun AssistantWelcome(
@@ -93,7 +97,9 @@ fun AssistantWelcome(
     onSelectFilter: (String?) -> Unit,
     modifier: Modifier = Modifier,
     userName: String = "",
-    twoColumn: Boolean = false
+    twoColumn: Boolean = false,
+    usual: List<AssistantConversation> = emptyList(),
+    onUsualClick: (AssistantConversation) -> Unit = {}
 ) {
     // **Two columns where the app takes two** (see `isAssistantTwoColumn`): the greeting and what
     // to ask on the left, the whole catalogue on the right - as a page of the app puts its side
@@ -165,8 +171,25 @@ fun AssistantWelcome(
             textAlign = TextAlign.Center
         )
 
-        if (recent.isNotEmpty()) {
+        if (usual.isNotEmpty()) {
             Spacer(modifier = Modifier.height(26.dp))
+
+            SectionHeader(title = stringResource(R.string.assistant_section_usual))
+
+            usual.forEach { before ->
+                ExampleRow(
+                    text = before.title.asString(),
+                    icon = before.icon?.vector ?: Icons.Outlined.Schedule,
+                    onClick = { onUsualClick(before) }
+                )
+            }
+        }
+
+        // What stands above to be asked again need not stand there twice.
+        val others = recent.filterNot { talk -> usual.any { it.question == talk.question } }
+        if (others.isNotEmpty()) {
+            // The rows above end with a gap of their own.
+            Spacer(modifier = Modifier.height(if (usual.isEmpty()) 26.dp else 18.dp))
 
             SectionHeader(
                 title = stringResource(R.string.assistant_section_continue),
@@ -182,7 +205,7 @@ fun AssistantWelcome(
                     .height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                recent.take(RECENT_COUNT).forEach { conversation ->
+                others.take(RECENT_COUNT).forEach { conversation ->
                     RecentCard(
                         conversation = conversation,
                         modifier = Modifier
@@ -194,13 +217,13 @@ fun AssistantWelcome(
 
                 // An odd number would otherwise stretch the single card across the full width and
                 // make one conversation look like a headline.
-                repeat(RECENT_COUNT - recent.size.coerceAtMost(RECENT_COUNT)) {
+                repeat(RECENT_COUNT - others.size.coerceAtMost(RECENT_COUNT)) {
                     Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
 
-        if (examples.isNotEmpty()) {
+        if (examples.isNotEmpty() && usual.isEmpty()) {
             Spacer(modifier = Modifier.height(26.dp))
 
             SectionHeader(title = stringResource(R.string.assistant_section_examples))
@@ -211,7 +234,8 @@ fun AssistantWelcome(
                 val said = example.title.asString()
 
                 ExampleRow(
-                    suggestion = example,
+                    text = said,
+                    icon = Icons.Outlined.AutoAwesome,
                     onClick = { onSuggestionClick(example.copy(query = said)) }
                 )
             }
@@ -396,7 +420,8 @@ private const val WHEN_SEPARATOR = ", "
  */
 @Composable
 private fun ExampleRow(
-    suggestion: AssistantSuggestion,
+    text: String,
+    icon: ImageVector,
     onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(
@@ -417,14 +442,14 @@ private fun ExampleRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = Icons.Outlined.AutoAwesome,
+            imageVector = icon,
             // Decorative: the sentence beside it is the whole content.
             contentDescription = null,
             modifier = Modifier.size(16.dp),
             tint = assistantBrandColor
         )
         Text(
-            text = suggestion.title.asString(),
+            text = text,
             modifier = Modifier
                 .weight(1f)
                 .padding(start = 10.dp, end = 10.dp),
