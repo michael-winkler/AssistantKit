@@ -34,7 +34,9 @@ internal object AssistantMeasures {
     fun of(query: String, language: String): AssistantFacts.Fact.Measured? {
         val words = WORDS[language]?.value ?: return null
         val said = TOKEN.findAll(query.replace(FEET, "$1 ft ").replace(INCHES, "$1 inch ")).map { it.value }.filterNot { it in SILENT }
-            .flatMap { words.apart(AssistantDates.normalize(it).filterNot { sign -> sign in APOSTROPHES }) }.toList()
+            .flatMap { words.apart(AssistantDates.normalize(it).filterNot { sign -> sign in APOSTROPHES }) }
+            // Of a sign that only dresses up the one before it, as in a heart, nothing is left.
+            .filter { it.isNotEmpty() }.toList()
         if (said.size > MOST_WORDS || said.none { it.first().isLetterOrDigit() }) return null
         val reader = Reader(said, words, language)
         while (!reader.isDone) if (!reader.step()) return null
