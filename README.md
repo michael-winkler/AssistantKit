@@ -268,7 +268,7 @@ You can download the latest sample APK from the releases page:
 
 ## 📄 License
 ```text
-Copyright Author @NMD [Next Mobile Development - Michael Winkler]
+Copyright Michael Winkler
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
