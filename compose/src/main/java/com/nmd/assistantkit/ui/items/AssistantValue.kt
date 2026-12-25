@@ -20,7 +20,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.nmd.assistantkit.ui.AssistantItemPreviews
 import com.nmd.assistantkit.ui.AssistantOnce
@@ -69,7 +71,8 @@ internal fun AssistantSentence(text: String, tone: AssistantTone, within: IntRan
  * it was a box in a box, and the sentence over the card said the same once more.
  *
  * **Two shapes.** A short value with a caption is a leaf of a calendar, month over day: that is read as a date before it
- * is read at all. Anything else is written large - "391", "08:54", "≈ 8,05 Kilometer".
+ * is read at all. Anything else is written large - "391", "08:54", "≈ 8,05 Kilometer" - and so is a value that is all
+ * there is to say: a leaf in an empty bubble looks as if something were missing beside it.
  */
 @Composable
 internal fun AssistantValue(sentence: String, value: AssistantOnce.Value, drawn: AssistantOnce.Drawn, tone: AssistantTone) {
@@ -77,7 +80,9 @@ internal fun AssistantValue(sentence: String, value: AssistantOnce.Value, drawn:
     val spoken = if (drawn.sentence) Modifier else Modifier.clearAndSetSemantics { contentDescription = drawn.spoken }
     val color = if (tone == AssistantTone.ERROR) assistantStatusNegativeColor else assistantHeadingColor
 
-    if (drawn.lead && value.caption.isNotEmpty() && value.lead.length <= LEAF_CHARACTERS) {
+    val isAlone = !drawn.sentence && !drawn.title && !drawn.subtitle
+
+    if (drawn.lead && !isAlone && value.caption.isNotEmpty() && value.lead.length <= LEAF_CHARACTERS) {
         Row(modifier = spoken, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             AssistantLeaf(lead = value.lead, caption = value.caption, color = color)
             Column(modifier = Modifier.weight(1f, fill = false)) {
@@ -91,10 +96,10 @@ internal fun AssistantValue(sentence: String, value: AssistantOnce.Value, drawn:
     Column(modifier = spoken) {
         if (drawn.sentence) AssistantSentence(sentence, tone, drawn.within)
         if (drawn.lead) {
-            if (value.caption.isNotEmpty()) {
+            if (value.caption.isNotEmpty() && !isAlone) {
                 Text(text = value.caption, color = color, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold)
             }
-            AssistantLargeValue(text = value.lead, color = color)
+            AssistantLargeValue(text = value.lead, unit = if (isAlone) value.caption else "", color = color)
         }
         AssistantValueLines(value, drawn)
     }
@@ -105,12 +110,17 @@ internal fun AssistantValue(sentence: String, value: AssistantOnce.Value, drawn:
  *
  * On one line, and smaller where that is not enough: "≈ 12.345,68 Quadratkilometer" fits a small phone too. Only what is
  * no value any more but a few words - one of two things that were chosen between - may take a second line.
+ *
+ * @param unit what is counted, in small letters behind the number: "42 JAHRE".
  */
 @Composable
-private fun AssistantLargeValue(text: String, color: Color) {
+private fun AssistantLargeValue(text: String, unit: String, color: Color) {
     val isWords = text.length > ONE_LINE
-    Text(
-        text = text,
+    androidx.compose.material3.Text(
+        text = buildAnnotatedString {
+            append(text)
+            if (unit.isNotEmpty()) withStyle(SpanStyle(fontSize = UNIT_SIZE)) { append(" $unit") }
+        },
         color = color,
         fontSize = 20.sp,
         lineHeight = if (isWords) 26.sp else 38.sp,
@@ -187,6 +197,9 @@ private val LEAF_SHAPE = RoundedCornerShape(12.dp)
 /** What still fits the leaf: a day of the month, at most a short number. */
 private const val LEAF_CHARACTERS = 3
 
+/** Of the number before it. */
+private val UNIT_SIZE = 0.5.em
+
 /** Longer than this is a phrase and not a value. */
 private const val ONE_LINE = 32
 private const val WORD_LINES = 3
@@ -201,6 +214,7 @@ private fun AssistantValuePreview() {
     AssistantTheme {
         Column(modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant).padding(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Shown("17 × 23 = 391", "17 mal 23", AssistantOnce.Value("391", "", "", "", isComplete = true))
+            Shown("42 Jahre alt.", "Wie alt?", AssistantOnce.Value("42", "JAHRE", "", "", isComplete = true))
             Shown("Du hast noch 12 Tage.", "Wie viele Tage habe ich noch?", AssistantOnce.Value("12", "TAGE", "Bis Freitag, 8. Januar", "", isComplete = false))
             Shown(
                 "Das Treffen findet im großen Saal statt.", "Wann ist das Treffen?",

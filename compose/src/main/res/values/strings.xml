@@ -105,8 +105,6 @@
     <string name="assistant_fact_leap_not_next">Nein, %1$s ist kein Schaltjahr. Das nächste ist %2$s.</string>
     <string name="assistant_fact_leap_next">Das nächste Schaltjahr ist %1$s.</string>
     <string name="assistant_fact_leap_year">Schaltjahr</string>
-    <string name="assistant_fact_leap_year_not">Kein Schaltjahr</string>
-    <string name="assistant_fact_next">Das nächste: %1$s</string>
     <string name="assistant_fact_age">%1$s alt, geboren: %2$s.</string>
     <string name="assistant_fact_born">Geboren: %1$s</string>
     <string name="assistant_fact_is_then">Dann ist es %1$s Uhr.</string>

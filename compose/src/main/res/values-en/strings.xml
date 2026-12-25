@@ -105,8 +105,6 @@
     <string name="assistant_fact_leap_not_next">No, %1$s is not a leap year. The next one is %2$s.</string>
     <string name="assistant_fact_leap_next">The next leap year is %1$s.</string>
     <string name="assistant_fact_leap_year">Leap year</string>
-    <string name="assistant_fact_leap_year_not">Not a leap year</string>
-    <string name="assistant_fact_next">The next one: %1$s</string>
     <string name="assistant_fact_age">%1$s old, born: %2$s.</string>
     <string name="assistant_fact_born">Born: %1$s</string>
     <string name="assistant_fact_is_then">It will be %1$s.</string>

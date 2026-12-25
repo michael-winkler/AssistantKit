@@ -228,20 +228,18 @@ internal object AssistantFactReply {
         )
     }
 
-    private fun leapYear(fact: Fact.LeapYear, now: Int): Pair<UiText, AssistantHighlight> {
+    /** Whether a year is one is a yes or a no. Its number is no answer to that: it stood in the question. */
+    private fun leapYear(fact: Fact.LeapYear, now: Int): Pair<UiText, AssistantHighlight?> {
+        val year = fact.year.toString()
+        if (fact.isAskedFor) return UiText.StringResource(R.string.assistant_fact_leap_next, year) to AssistantHighlight(said(year), UiText.StringResource(R.string.assistant_fact_leap_year))
         // Of a year long over nobody asks when the next one is.
         val next = fact.next.toString().takeIf { !fact.isOne && fact.year >= now }
         val text = when {
-            fact.isAskedFor -> R.string.assistant_fact_leap_next
             fact.isOne -> R.string.assistant_fact_leap
             next == null -> R.string.assistant_fact_leap_not
             else -> R.string.assistant_fact_leap_not_next
         }
-        return UiText.StringResource(text, *listOfNotNull(fact.year.toString(), next).toTypedArray()) to AssistantHighlight(
-            lead = said(fact.year.toString()),
-            title = UiText.StringResource(if (fact.isOne) R.string.assistant_fact_leap_year else R.string.assistant_fact_leap_year_not),
-            subtitle = next?.let { UiText.StringResource(R.string.assistant_fact_next, it) }
-        )
+        return UiText.StringResource(text, *listOfNotNull(year, next).toTypedArray()) to null
     }
 
     /** Whoever only knows the year is told both ages it may be. */

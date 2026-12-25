@@ -140,12 +140,18 @@ class AssistantFactReplyTest {
     fun weeksAndDaysAreJoinedInCzech() =
         assertEquals("Ještě 41 týdnů a 1 den: čtvrtek 24. prosince 2026.", reply("Kolik týdnů zbývá do Štědrého dne?", "cs", "2026-03-11").text.asString(app))
 
-    /** A leap year is said by its number, and one that is long over is not told when the next one comes. */
+    /**
+     * Whether a year is a leap year is a yes or a no: a card with the number that was asked about would answer nothing.
+     * Of one that is long over it is not told when the next one comes.
+     */
     @Test
     @Config(qualifiers = "de")
     fun aLeapYearIsSaidWithTheNextOne() {
         assertEquals("Nein, 2027 ist kein Schaltjahr. Das nächste ist 2028.", reply("Ist 2027 ein Schaltjahr?", "de", "2026-03-11").text.asString(app))
         assertEquals("Nein, 1900 ist kein Schaltjahr.", reply("War 1900 ein Schaltjahr?", "de", "2026-03-11").text.asString(app))
+        val yes = reply("Ist 2028 ein Schaltjahr?", "de", "2026-03-11")
+        assertEquals(Triple("Ja, 2028 ist ein Schaltjahr.", null, AssistantTone.NEUTRAL), Triple(yes.text.asString(app), yes.highlight, yes.tone))
+        assertEquals(listOf("2028", null, "Schaltjahr", null), reply("Wann ist das nächste Schaltjahr?", "de", "2026-03-11").card())
         assertEquals(listOf("29", "TAGE", "Februar 2028", "Schaltjahr"), reply("Wie viele Tage hat der Februar 2028?", "de", "2026-03-11").card())
     }
 
