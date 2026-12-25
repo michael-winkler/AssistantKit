@@ -97,6 +97,16 @@ class AssistantConversationTest {
         assertTrue(messages().any { it.resource == R.string.assistant_cancelled_one })
     }
 
+    /** What is said to the assistant is not written down with what is wanted, and does not stop it. */
+    @Test
+    fun whatIsSaidToTheAssistantIsNotWrittenDown() = runBlocking {
+        say("Du Blödmann erinnere mich an die Mülltonne")
+        assertEquals("erinnere mich an die Mülltonne", noted())
+        say("nein")
+        say("Erinnere mich an die Mülltonne, danke dir")
+        assertEquals("Erinnere mich an die Mülltonne", noted())
+    }
+
     /** Whoever says what is not to be done was understood, and needs no list of what else there is. */
     @Test
     fun whatIsNotWantedIsLeftWithAWord() = runBlocking {

@@ -240,6 +240,11 @@ How people put things - the turns of phrase, the half sentences, what is left ou
 - `NEED`, somebody who does not want to live any more, comes before everything else, in any part of a
   sentence of any length, even as the answer to a question for a text. The card of `AssistantHelpline`
   goes by the time zone of the phone, not by its language, and guesses no number.
+- **What is said beside a request is no part of it** (`AssistantManners`): "Du Trottel, stell den Wecker", "setz
+  Brot auf die Liste danke dir", "wo zum Kuckuck sind meine Notizen". It is cut before anything reads the
+  sentence, or the list had "Brot danke dir" on it. The same phrases are looked for at the beginning and at the
+  end, with a comma or without; swearing (`[SWORN]`, `[SWORNAT]`) wherever it stands. What somebody else is to
+  be told keeps it, and so does what stands behind a colon or in quotation marks, or is dictated.
 - `AssistantSocialReply` words the answers: a sentence or two, never offended, and no second question
   while one is open. An insult right after an answer asks what was meant and teaches nothing.
 - Measure what a new phrase takes from the apps before it is kept; `AssistantSocialTalkTest` holds both

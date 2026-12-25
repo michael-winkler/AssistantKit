@@ -38,8 +38,9 @@ object AssistantDialogue {
         isOffered: (AssistantSkill) -> Boolean = { true }
     ): AssistantDialogueTurn {
         val started = System.nanoTime()
-        // What was taken back in the same breath is gone before anything reads the sentence.
-        val query = AssistantSelfCorrection.settled(AssistantPoliteness.without(query, index.language), index, today)
+        // What was taken back in the same breath, or said to nobody but the assistant, is gone before anything reads the sentence.
+        val asked = AssistantPoliteness.without(AssistantManners.without(query, index.language, today), index.language)
+        val query = AssistantSelfCorrection.settled(asked, index, today)
         // A correction belongs to the previous turn. Read its replacement as the request, while
         // leaving any negation inside that replacement intact for the normal safety policy. The first
         // word of "nie wysyłaj mu nic" corrects nothing: without it the message would be sent.

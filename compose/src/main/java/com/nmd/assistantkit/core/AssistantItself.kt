@@ -54,7 +54,9 @@ internal object AssistantItself {
     fun read(query: String, index: AssistantIndex): Said {
         val found = found(query, index.language)
         if (found.isEmpty() || found.any { it.phrase.topic == Topic.NEED }) return found.said()
-        return if (index.isItsOwn(query) || found.any { it.phrase.isShared } && index.goesBy(query)) Said(emptyList()) else found.said()
+        if (index.isItsOwn(query) || found.any { it.phrase.isShared } && index.goesBy(query)) return Said(emptyList())
+        // Nobody who dictates says a comma: "Du nervst zeig mir einfach die Notizen".
+        return found.said().let { said -> if (said.isOpen || !AssistantManners.holdsRequest(query, index.language)) said else Said(said.topics, isOpen = true) }
     }
 
     fun of(query: String, index: AssistantIndex): List<Topic> = read(query, index).topics
@@ -92,6 +94,34 @@ internal object AssistantItself {
     private fun asks(text: String, index: AssistantIndex): Boolean = AssistantEngine.asksQuestion(text, index.language) || AssistantEngine.tokenize(text).any {
         it in phrases(index.language).asking || AssistantEngine.isVerb(it, index) || AssistantContents.isVerbOfPutting(it) || AssistantContents.keeps(listOf(it))
     }
+
+    /** What [text] says to the assistant as to a person - `null` where it says, or may say, anything besides. See [AssistantManners]. */
+    fun manner(text: String, language: String): Topic? = onlySaid(text, language)?.takeIf { it in MANNERS }
+
+    /** Whether [text] says nothing more at the end of a request: a goodbye, or "ok" and "passt das" where it is [asked][isAsked]. */
+    fun mannerAtEnd(text: String, language: String, isAsked: Boolean): Boolean = onlySaid(text, language).let { it == Topic.BYE || isAsked && it == Topic.FINE }
+
+    /** Whether [text] has all the words of such a phrase, in whatever order. */
+    fun mayHoldManner(text: String, language: String): Boolean = phrases(language).mayBe(text) { it in MANNERS || it == Topic.BYE || it == Topic.FINE }
+
+    private fun onlySaid(text: String, language: String): Topic? = phrases(language).phrase(text)?.takeIf { it.open.isEmpty() && !it.phrase.isShared }?.phrase?.topic
+
+    /** Where a sentence is said in parts: at a comma, an "und". */
+    fun breaks(language: String): Regex = phrases(language).breaks
+
+    fun saysNothing(text: String, language: String): Boolean = phrases(language).saysNothing(text)
+
+    /** Whether a wish is made with [word]: "bitte", "kannst". */
+    fun isAsking(word: String, language: String): Boolean = word in phrases(language).asking
+
+    /** Whether [words] are swearing that says nothing about what is wanted: "verdammt noch mal", "the hell". */
+    fun isSworn(words: List<String>, language: String): Boolean = words.joinToString("$JOINED") in phrases(language).sworn
+
+    /** Whether [word] may be one of [isSworn], or is one of [isSwornAt]. */
+    fun isPartOfSwearing(word: String, language: String): Boolean = word in phrases(language).swornWords || isSwornAt(word, language)
+
+    /** Whether [word] only swears at what is named behind it: "den **blöden** Zahnarzt". */
+    fun isSwornAt(word: String, language: String): Boolean = phrases(language).swornAt.let { all -> word in all || word.indices.any { word.take(it) + STAR in all } }
 
     /** Whether a capability goes by one of the words of [query]. */
     private fun AssistantIndex.goesBy(query: String): Boolean {
@@ -140,7 +170,10 @@ internal object AssistantItself {
     private fun phrases(language: String): Phrases = PHRASES.computeIfAbsent(language) { Phrases.read(it) }
 
     /** The phrases of a language, what says nothing between their words, what [asking] is done with, and where a sentence [breaks]. */
-    private class Phrases(private val language: String, private val all: List<Phrase>, private val between: Set<String>, val asking: Set<String>, val breaks: Regex) {
+    private class Phrases(
+        private val language: String, private val all: List<Phrase>, private val between: Set<String>, val asking: Set<String>, val breaks: Regex,
+        val sworn: Set<String>, val swornAt: Set<String>
+    ) {
 
         /** The lists everything that is in one of them is in, as it is written there: "danke", "vielen_dank", "idiot*". */
         private val listsWith: Map<String, List<Words>> = mutableMapOf<String, MutableList<Words>>().also { found ->
@@ -176,6 +209,11 @@ internal object AssistantItself {
             }
             return if (said.words.isEmpty()) null else first(false) ?: if (isLoose) first(true) else null
         }
+
+        /** The first words of what is [sworn]. */
+        val swornWords: Set<String> = sworn.mapTo(mutableSetOf()) { it.substringBefore(JOINED) }
+
+        fun mayBe(text: String, isSought: (Topic) -> Boolean): Boolean = near(sentence(text)).any { isSought(it.topic) }
 
         /** The phrases [said] has all the words of that they cannot be without, in the order they are written in. */
         private fun near(said: Sentence): List<Phrase> {
@@ -276,7 +314,10 @@ internal object AssistantItself {
                         long.map { named.getOrPut(it) { Words(all(it)) } } + listOfNotNull(short.takeIf { it.isNotEmpty() }?.let { named.getOrPut(it.joinToString("/")) { Words(it) } })
                     }
                 }
-                return Phrases(language, said.map { (topic, phrase) -> Phrase(topic, phrase, ::part) }, between, asking, breaks)
+                return Phrases(
+                    language, said.map { (topic, phrase) -> Phrase(topic, phrase, ::part) }, between, asking, breaks,
+                    sworn = lists[SWORN].orEmpty().toSet(), swornAt = lists[SWORN_AT].orEmpty().toSet()
+                )
             }
         }
     }
@@ -370,6 +411,14 @@ internal object AssistantItself {
 
     private const val MOST_PARTS = 4
 
+    /**
+     * What is said beside a request and is no part of it. Not a "doch nicht", which takes the rest of it back, not a "hör auf",
+     * which may be the request, and not how somebody is, which may be why they ask.
+     */
+    private val MANNERS = setOf(
+        Topic.THANKS, Topic.PRAISE, Topic.RUDE, Topic.SWEARING, Topic.SORRY, Topic.HELLO, Topic.LAUGHING, Topic.FLIRTING, Topic.WISH, Topic.THERE
+    )
+
     /** What is right to be answered whatever else was asked for: its answer asks what is needed, or a joke was asked for. */
     private val ANSWERS_ANYTHING = setOf(Topic.RUDE, Topic.SWEARING, Topic.NEED, Topic.JOKE)
 
@@ -385,6 +434,10 @@ internal object AssistantItself {
 
     /** Where one part of a sentence ends and the next begins, besides at a comma: "und". */
     private const val AND = "and"
+
+    /** What is sworn in the middle of a request, and at what it is about (see [isSworn] and [isSwornAt]). */
+    private const val SWORN = "SWORN"
+    private const val SWORN_AT = "SWORNAT"
     private const val SHARED = "?"
     private const val ASKED = "?"
     private const val LOOSE = "~"

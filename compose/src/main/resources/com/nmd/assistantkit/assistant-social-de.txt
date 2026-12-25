@@ -69,6 +69,14 @@ fuck fucking shit damn kruzifix zefix sakrament herrgott herrgottnochmal himmel 
 mensch oh_nein oh_nee oh_no ojemine herrje herrjemine oje ohje auweia au_backe autsch wtf bullshit bockmist kagge schitt crap donnerlittchen donner doria
 sapperlot verdammte_axt meine_guete meine_fresse alter_falter alter_schwede orr hoelle mistkack gottverdammt verdammnis kruzituerken teufel sakra oh_gott oh_mann jesses
 
+[SWORN]
+verdammt_nochmal verdammt_noch_mal verdammt_noch_eins zum_teufel zum_teufel_nochmal zum_teufel_noch_mal zum_henker zum_kuckuck zum_donnerwetter
+in_drei_teufels_namen in_gottes_namen herrgott_nochmal herrgott_noch_mal himmelherrgott verflucht_nochmal verflucht_noch_mal verfickt_nochmal verfickt_noch_mal
+gefaelligst du_idiot du_depp du_trottel du_arsch
+
+[SWORNAT]
+bloede* doofe* daemliche* verdammte* verfluchte* verflixte* beschissene* bekackte* verkackte* verfickte* gottverdammte* bescheuerte* dumme* scheiss kack
+
 [need]
 (…) ich WILL (NOW) nicht_mehr/nimmer/nie_mehr/nicht_laenger/nie_wieder (so/weiter/laenger/hier) LIVE (…)
 (…) WILL ich (NOW) nicht_mehr/nimmer/nie_mehr/nicht_laenger/nie_wieder (so/weiter/laenger/hier) LIVE (…)

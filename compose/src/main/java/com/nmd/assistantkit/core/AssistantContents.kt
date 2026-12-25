@@ -123,6 +123,11 @@ object AssistantContents {
         reading.toldTo.takeIf { it.isNotEmpty() && (reading.isGiven || told != null && reading.isToldInClause) }
     }
 
+    /** Whether [sentence] is for somebody by name: every word of it may be what they are to be told. */
+    internal fun tellsSomebody(sentence: String, today: LocalDate): Boolean = Reading(sentence, keepsDates = true, today).let { reading ->
+        reading.told() != null || reading.isOnlyAddressed || reading.words.any { it.plain in MESSAGES }
+    }
+
     /** [tellsAnother] and nothing more: "Schreib Lena eine Nachricht". */
     internal fun tell(receiver: String, language: String): String? = TELL[language]?.format(receiver)
 
