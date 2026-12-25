@@ -17,7 +17,7 @@ wie fuehlst du dich (heute)
 (alles) klar/gut/fit/okay/in_ordnung/paletti bei dir
 geht es/s dir gut (heute)
 gehts dir gut (heute)
-alles gut
+alles gut ?
 was geht (ab)
 was gibt es/s neues (bei_dir)
 was gibts neues (bei_dir)
@@ -203,22 +203,6 @@ falsche antwort
 das ist quatsch/bloedsinn/unsinn/schwachsinn/falsch was du …
 das stimmt/passt (doch/so/gar/ueberhaupt) nicht
 darum/darueber ging es (gar/doch) nicht
-du bist (…) dumm/doof/bloed/schlecht/nutzlos/unfaehig/bescheuert/unbrauchbar/zu_nichts_zu_gebrauchen
-
-[praise]
-du bist (…) toll/super/klasse/spitze/genial/gut/cool/schlau/klug/intelligent/der_beste/die_beste/das_beste/hilfreich/lieb/nett/suess/grossartig/fantastisch/der_hammer/hammer/wunderbar/ein_schatz/schatz/engel/stark/top/lustig/witzig/grosse_hilfe/clever/schnell
-(das) (hast/hat) (du) (das) (sehr) gut/super/toll/klasse/prima/spitze/perfekt/schoen/fein (gemacht/geklappt/hingekriegt/hinbekommen/gelaufen/funktioniert)
-(danke) (sehr) gut/super/toll/klasse/prima/perfekt gemacht/geklappt/gelaufen
-ich mag/liebe dich
-ich hab/habe dich lieb/gern
-gute/tolle/super/klasse arbeit/leistung
-nicht schlecht
-weiter so
-genau so wollte/wollt/hab/habe ich (es/das/s) (haben/gemeint)
-(…) genau das wollte/wollt/hab/habe ich (gemeint/gebraucht/gesucht)
-(oh) wow/super/toll/klasse/perfekt/prima/spitze/genial/wunderbar/hervorragend/ausgezeichnet/bravo/stark/geil/top/cool/respekt/fantastisch/grossartig/hammer (danke)
-danke … super/toll/klasse/perfekt/prima/spitze/genial
-braver bot
 
 [new]
 ?(starte/beginne/oeffne/ich_will/ich_moechte/lass_uns/wir) neues/neuen/neuer/neue gespraech/chat/unterhaltung/konversation/sitzung (anfangen/beginnen/starten/oeffnen/aufmachen)

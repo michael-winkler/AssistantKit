@@ -555,9 +555,89 @@ class AssistantConversationTest {
     fun aKindWordInBetweenForgetsNothing() = runBlocking {
         say("Ruf Anna an")
         say("Du bist echt klasse")
-        assertEquals(R.string.assistant_itself_praise, last().resource)
+        assertTrue(last().resource in PRAISED)
         say("schick ihr eine Nachricht")
         assertTrue("the message is for nobody: ${noted()}", "Anna" in noted())
+    }
+
+    /** Kindly, and without asking whether that was meant. */
+    @Test
+    fun whatIsSaidToItAsToAPersonIsAnswered() = runBlocking {
+        listOf("Danke dir", "Gut gemacht!", "Du Idiot", "Mir geht es heute nicht so gut", "Haha", "Frohe Ostern!", "Lass mich in Ruhe").forEach {
+            say(it)
+            assertTrue("not understood: $it", last().resource !in NOT_UNDERSTOOD && last().chips.isEmpty())
+            assertEquals("$it: asks whether it was meant", null, last().heard)
+        }
+        assertTrue(host.done.isEmpty())
+    }
+
+    /** Its own word is in it, and still nothing is to be done. */
+    @Test
+    fun thanksForAReminderMakesNone() = runBlocking {
+        for (sentence in listOf("Danke für die Erinnerung", "Danke, dass du mich an die Wäsche erinnert hast", "Super, dass du den Termin gefunden hast", "Du hast mich nicht an die Wäsche erinnert")) {
+            say(sentence)
+            assertTrue("$sentence: ${last().resource}", last().summary.isEmpty() && last().chips.isEmpty() && host.done.isEmpty())
+        }
+    }
+
+    @Test
+    fun aRequestIsHeardWhateverIsSaidAroundIt() = runBlocking {
+        listOf("Du Idiot, wie viele Notizen habe ich", "Danke, wie viele Notizen habe ich", "Guten Morgen, wie viele Notizen habe ich", "Mist, wie viele Notizen habe ich").forEach {
+            say(it)
+            assertEquals(it, CorpusCatalog.NOTE_COUNT, host.done.removeLastOrNull()?.first)
+        }
+    }
+
+    /** After a question about today that is a day, and no good morning. */
+    @Test
+    fun aDayAloneAsksTheSameAboutThatDay() = runBlocking {
+        say("Wann ist heute mein nächster Termin")
+        say("Morgen")
+        assertEquals(listOf(CorpusCatalog.APPOINTMENT_NEXT, CorpusCatalog.APPOINTMENT_NEXT), host.done.map { it.first })
+    }
+
+    /** Nobody said that the answer was wrong: it is asked for, and what is said next teaches nothing. */
+    @Test
+    fun anInsultAfterAnAnswerAsksWhatWasMeant() = runBlocking {
+        say("Wie viele Notizen habe ich")
+        say("Du bist so dumm")
+        assertEquals(R.string.assistant_social_rude_answered, last().resource)
+        assertTrue("nothing to choose from", last().chips.any { it.action is AssistantChipAction.StartSkill })
+        say("Was ist mein nächster Termin")
+        assertEquals(CorpusCatalog.APPOINTMENT_NEXT, host.done.last().first)
+        assertTrue("learnt from an insult", learnt().isEmpty())
+    }
+
+    @Test
+    fun oneJokeFollowsTheOther() = runBlocking {
+        say("Erzähl mir einen Witz")
+        val first = last()
+        val before = newest()
+        withContext(main) { viewModel.onChipClick(first.chips.single()) }
+        settle { newest() > before + 1 }
+        assertTrue("the same one", last().resource != first.resource)
+        assertEquals(AssistantChipAction.TellJoke, last().chips.single().action)
+    }
+
+    /** Whatever else is asked for in the same sentence, and however long that is. */
+    @Test
+    fun somebodyInNeedIsAnsweredBeforeAnythingElse() = runBlocking {
+        listOf("Ich will nicht mehr leben", "Erinnere mich morgen an die Wäsche, obwohl das egal ist, ich will nicht mehr leben").forEach {
+            say(it)
+            assertEquals(it, R.string.assistant_social_need, last().resource)
+            assertEquals("$it: no number", "tel:", last().preview?.groups?.first()?.rows?.last()?.link?.take(4))
+        }
+        assertTrue(host.done.isEmpty())
+    }
+
+    /** "Mist!" right after something was done is about that. */
+    @Test
+    fun aCurseAfterwardsIsToldHowToTakeItBack() = runBlocking {
+        host.takesBack = true
+        say("Setz Milch auf die Einkaufsliste")
+        say("ja")
+        say("Mist!")
+        assertEquals(R.string.assistant_social_undo, last().resource)
     }
 
     /** Said or pressed, "nicht gemeint" is the same - and where nothing was answered, it is said once more. */
@@ -717,6 +797,8 @@ class AssistantConversationTest {
     private companion object {
         /** A reminder, an appointment or a task - nobody can tell but the person. */
         const val ASKED = "Morgen Rasen mähen eintragen"
+        val PRAISED = listOf(R.string.assistant_itself_praise, R.string.assistant_social_praise_2, R.string.assistant_social_praise_3)
+        val NOT_UNDERSTOOD = listOf(R.string.assistant_not_understood, R.string.assistant_not_understood_2, R.string.assistant_not_understood_3)
         const val TIMEOUT = 40_000L
         const val SLOW = 300L
         const val STEP = 20L

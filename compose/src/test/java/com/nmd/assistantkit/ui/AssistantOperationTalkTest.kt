@@ -166,6 +166,42 @@ class AssistantOperationTalkTest {
         assertTrue(host.sent.isEmpty())
     }
 
+    /** A thank-you or a curse is no answer and no end: it is answered, and then the question is asked again. */
+    @Test
+    fun aWordInBetweenKeepsTheOperation() {
+        listOf("Danke dir", "Du bist so dumm", "So ein Mist", "Haha", "Ich bin so müde", "Bist du noch da?").forEach {
+            talk("de", "Neuer Termin", it) gives "- - -"
+            assertEquals(it, "date", openQuestion())
+            assertEquals("$it: begun, asked, answered and asked again", 4, answers().size)
+            talk("de", DENTIST, it) gives "2026-03-12 09:00 Zahnarzt"
+            assertTrue(it, summaryOnScreen())
+        }
+        assertTrue("sent without being asked", host.sent.isEmpty())
+        // A text may be anything at all, a thank-you too.
+        talk("de", "Neuer Termin", "morgen um neun", "Danke sagen") gives "2026-03-12 09:00 Danke sagen"
+    }
+
+    @Test
+    fun whoeverHasHadEnoughIsLetGo() {
+        listOf("Halt den Mund", "Lass mich in Ruhe", "Tschüss").forEach {
+            talk("de", DENTIST, it)
+            assertFalse(it, openQuestion() != null || summaryOnScreen())
+        }
+        // Not even at a text is that one written down.
+        talk("de", "Neuer Termin", "morgen um neun", "Ich will nicht mehr leben")
+        assertEquals(null, openQuestion())
+        assertEquals(R.string.assistant_social_need, answers().last().resource)
+        assertTrue(host.sent.isEmpty())
+    }
+
+    @Test
+    fun aThumbIsAYesOrANo() {
+        talk("de", DENTIST, "👍")
+        assertEquals("2026-03-12 09:00 Zahnarzt", host.sent.removeLastOrNull())
+        talk("de", DENTIST, "👎")
+        assertTrue(host.sent.isEmpty() && !summaryOnScreen())
+    }
+
     @Test
     fun itBecomesAnotherKindOfThing() {
         listOf("nein, als Erinnerung", "ich wollte doch eine Erinnerung", "mach lieber eine Erinnerung draus").forEach {

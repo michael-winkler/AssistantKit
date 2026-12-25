@@ -136,6 +136,9 @@ sealed interface AssistantChipAction {
      */
     data class Undo(val undo: suspend () -> AssistantJobResult) : AssistantChipAction
 
+    /** Tells another joke. */
+    data object TellJoke : AssistantChipAction
+
     /** One question back - the last answer is discarded. */
     data object Back : AssistantChipAction
 

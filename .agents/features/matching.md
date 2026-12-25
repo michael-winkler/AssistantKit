@@ -161,16 +161,37 @@
   are written by Android for every language; days are the app's own words.
 
 ## What is said about the assistant
-- `AssistantItself`: "Was kannst du?", "Hörst du mit?", "Vergiss alles", "Du bist toll", "Falsch!". It
-  comes right behind the facts and before the app's own, so a sentence has to be such a phrase from its
-  first word to its last: "Kannst du mir helfen, die Koffer zu packen?" is read like any other. Two of
-  them in one sentence get two answers. A phrase an app may mean something of its own by (`?hilfe`,
-  `?verlauf`) counts only where no capability has that keyword.
+- `AssistantItself`: "Was kannst du?", "Hörst du mit?", "Vergiss alles", "Falsch!". It comes right
+  behind the facts and before the app's own, so a sentence has to be such a phrase from its first word
+  to its last: "Kannst du mir helfen, die Koffer zu packen?" is read like any other. Two of them in one
+  sentence get two answers. A phrase an app may mean something of its own by (`?hilfe`, `?verlauf`)
+  counts only where no capability has that keyword.
 - The phrases stand in `assistant-itself-<language>.txt`, one a line, topics in the order they are
   tried; `AssistantItself` says how they are written. A new one goes into all four files, and
   `AssistantItselfTest` keeps what is said to the app from being taken for it.
 - `AssistantItselfReply` words the answers. They promise only what is true of every app: what is
   spoken is recognised by the device's own speech recognition, which may use the network.
+
+## What is said to the assistant as to a person
+- The same phrases, in `assistant-social-<language>.txt` (German so far): thanks, praise, insults,
+  curses, apologies, moods, good wishes, jokes, a greeting. Only one of them is answered (`WEIGHT`),
+  before the facts.
+- **The app's own words are in it.** "Danke für die Erinnerung" is a thank-you and once made a
+  reminder. "Danke, erinnere mich an ..." is for the app: what stands behind a comma or an exclamation
+  is *open*, and then the app is asked first. Only where it is not sure, and nothing was asked for in
+  the open words, is the rest answered (`inPassing`).
+- What the app itself wrote down is the app's (`AssistantIndex.isItsOwn`): "Urlaub" is no cheer where
+  there is one to apply for. A noun or an adjective that is a phrase by itself gets a `?`, and then the
+  app is asked first as well. A day alone is a day while something is spoken of, not "Morgen!".
+- A slip is only looked for where the word is none (`AssistantVectors.isWord`): "weitergeben" is not
+  "weiterleben".
+- `NEED`, somebody who does not want to live any more, comes before everything else, in any part of a
+  sentence of any length, even as the answer to a question for a text. The card of `AssistantHelpline`
+  goes by the time zone of the phone, not by its language, and guesses no number.
+- `AssistantSocialReply` words the answers: a sentence or two, never offended, and no second question
+  while one is open. An insult right after an answer asks what was meant and teaches nothing.
+- Measure what a new phrase takes from the apps before it is kept; `AssistantSocialTalkTest` holds both
+  sides.
 
 ## Taken back in the same breath
 - `AssistantSelfCorrection.settled` runs before anything else reads the sentence: "Dienstag, nein,
@@ -197,8 +218,10 @@
 - `AssistantLine.Aside`: what the telephone or the assistant itself can tell ("Welcher Tag ist heute?",
   "Hörst du mich ab?", "Hilfe") is told at once, and the question comes again. A question about the
   calendar is one even where its words name a day; everything else only where it answers nothing.
-- `AssistantReferences.agrees` / `refuses` know yes and no in any words, but only for an open question.
-  The public `cancels` stays narrow: "stopp" is also said to a timer.
+  A thank-you, a curse or "Bist du noch da?" is answered the same way; "Halt den Mund" and "Tschüss"
+  end the operation.
+- `AssistantReferences.agrees` / `refuses` know yes and no in any words and as a thumb, but only for an
+  open question. The public `cancels` stays narrow: "stopp" is also said to a timer.
 - `AssistantLine.Place`: something else asked for meanwhile. What only shows is done at once and the
   question comes again; what writes waits until the operation is finished; "vergiss es, zeig mir ..."
   ends it; "nein, als Erinnerung" starts the other operation with the values given so far.

@@ -47,9 +47,9 @@ class AssistantItselfTest {
     fun twoThingsInOneSentenceAreBothHeard() {
         says("de", Topic.PRAISE to "Wow, du bist ja richtig clever")
         assertEquals(listOf(Topic.WHO, Topic.CAN), AssistantItself.of("Wer bist du und was kannst du?", "de"))
-        assertEquals(listOf(Topic.PRAISE, Topic.CAN), AssistantItself.of("Perfect, thanks! What else can you do?", "en"))
+        // Of a question and a kind word only the question is answered.
+        assertEquals(listOf(Topic.CAN), AssistantItself.of("Perfect, thanks! What else can you do?", "en"))
         assertEquals("only one half is about the assistant", NOTHING, AssistantItself.of("Super, und stell noch einen Wecker auf acht", "de"))
-        assertEquals("nothing is said at all", NOTHING, AssistantItself.of("Ok, danke", "de"))
     }
 
     @Test
@@ -90,7 +90,9 @@ class AssistantItselfTest {
         for (language in listOf("de", "en", "pl", "cs")) {
             val file = requireNotNull(AssistantItself::class.java.getResource("/com/nmd/assistantkit/assistant-itself-$language.txt"))
             val lines = file.readText().lines().map { it.trim() }
-            assertEquals(language, Topic.entries.map { it.name.lowercase() }.toSet() + "between" + "LANGUAGE", lines.filter { it.startsWith('[') }.map { it.trim('[', ']') }.toSet())
+            // What is said to it as to a person has a file of its own, in German so far.
+            val topics = Topic.entries.filter { !it.isSocial || it == Topic.WELLBEING || it == Topic.PRAISE && language != "de" }.map { it.name.lowercase() }
+            assertEquals(language, topics.toSet() + "between" + "LANGUAGE", lines.filter { it.startsWith('[') }.map { it.trim('[', ']') }.toSet())
             // Written as the words are compared: small, and without the marks above them.
             lines.filterNot { it.isEmpty() || it.startsWith('#') || it.startsWith('[') }
                 .forEach { assert(PHRASE.matches(it.replace("LANGUAGE", ""))) { "$language: $it" } }

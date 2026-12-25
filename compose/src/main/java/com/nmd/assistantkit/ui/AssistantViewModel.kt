@@ -34,6 +34,7 @@ import com.nmd.assistantkit.core.AssistantSmallTalk
 import com.nmd.assistantkit.core.AssistantStorage
 import com.nmd.assistantkit.core.AssistantUnderstanding
 import com.nmd.assistantkit.core.AssistantUsageStore
+import com.nmd.assistantkit.core.AssistantWhen
 import com.nmd.assistantkit.core.ID_CONTACT
 import com.nmd.assistantkit.core.ID_HELP_CATALOG
 import com.nmd.assistantkit.core.isOffered
@@ -59,6 +60,7 @@ import com.nmd.assistantkit.ui.models.AssistantUiState
 import com.nmd.assistantkit.ui.models.AssistantVoiceStatus
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -1111,6 +1113,11 @@ class AssistantViewModel : ViewModel() {
                 AssistantSheet.LEARNT -> onLearntClick()
             }
 
+            AssistantChipAction.TellJoke -> {
+                if (echo) addUser(chip.label)
+                answerSocially(AssistantItself.Topic.JOKE)
+            }
+
             AssistantChipAction.OpenPicker -> _state.update {
                 it.copy(
                     picker = step?.options.orEmpty(),
@@ -1312,8 +1319,17 @@ class AssistantViewModel : ViewModel() {
         delay(THINKING_MILLIS.milliseconds)
         stopThinking()
         if (before != resets) return
-        aside.fact?.let { post(AssistantFactReply.message(nextId++, said, it, index.language, Assistant.clock())) }
-        aside.itself.forEach { post(AssistantItselfReply.message(nextId++, it, _state.value.canSpeak, isInOperation = true)) }
+        when (val topic = aside.itself.singleOrNull()?.takeIf { it.isSocial }) {
+            null -> {
+                aside.fact?.let { post(AssistantFactReply.message(nextId++, said, it, index.language, Assistant.clock())) }
+                aside.itself.forEach { post(AssistantItselfReply.message(nextId++, it, _state.value.canSpeak, isInOperation = true)) }
+            }
+
+            // "Halt den Mund", "Ich muss los": nobody wants the next question then. And whoever does not want to live
+            // any more is not asked for a time.
+            AssistantItself.Topic.QUIET, AssistantItself.Topic.BYE, AssistantItself.Topic.NEED -> return leave(topic)
+            else -> answerSocially(topic)
+        }
         if (current != null) ask(current) else askConfirmation()
     }
 
@@ -1551,12 +1567,20 @@ class AssistantViewModel : ViewModel() {
 
         val found = atLeast(THINKING_MILLIS) {
             withContext(Dispatchers.Default) {
-                AssistantEngine.smallTalk(text, index)?.let { return@withContext Heard(smallTalk = it) }
+                val itself = AssistantItself.read(text, index)
+                // After "Welche Termine habe ich heute?" a "Morgen" is a day, and no good morning.
+                val isDay = (said.topic != null || said.isWaiting) && AssistantWhen.isWhen(text, Assistant.today())
+                val topics = itself.topics.takeUnless { itself.isOpen || isDay }.orEmpty()
+                if (AssistantItself.Topic.NEED in topics) return@withContext Heard(itself = topics)
                 remembering?.join()
+                val isTaught = lessons.same(text, Assistant.today()) != null
+                // Before the words of a greeting: "Na gut" is made of two of them.
+                if (!isTaught && topics.any { it.isSocial }) return@withContext Heard(itself = topics)
+                if (!isDay) AssistantEngine.smallTalk(text, index)?.let { return@withContext Heard(itself = listOf(it.topic)) }
                 // Whoever once said what a sentence means is not told the date instead.
-                if (lessons.same(text, Assistant.today()) == null) {
+                if (!isTaught) {
                     AssistantFacts.of(text, index, Assistant.today())?.let { return@withContext Heard(fact = it) }
-                    AssistantItself.of(text, index).ifEmpty { null }?.let { return@withContext Heard(itself = it) }
+                    if (topics.isNotEmpty()) return@withContext Heard(itself = topics)
                 }
                 val turn = AssistantDialogue.interpret(
                     context = said,
@@ -1566,11 +1590,18 @@ class AssistantViewModel : ViewModel() {
                     lessons = lessons,
                     isOffered = isOffered
                 )
+                val result = turn.reading.result
+                // "Du Idiot, stell den Wecker" was an insult and a request: the app gets what it is sure of.
+                if (itself.isOpen && !isTaught && (result as? AssistantUnderstanding.Act)?.let { it.confidence >= AssistantPolicy.SURE } != true) {
+                    val said = itself.topics.takeUnless { it.first().isSocial } ?: listOfNotNull(AssistantItself.inPassing(text, index))
+                    if (said.isNotEmpty()) return@withContext Heard(itself = said)
+                }
+                if (result !is AssistantUnderstanding.Unclear) return@withContext Heard(turn = turn)
                 Heard(
                     turn = turn,
-                    needsTopic = turn.reading.result is AssistantUnderstanding.Unclear &&
-                            AssistantContextResolver.needsTopic(text, index),
-                    undoes = turn.reading.result is AssistantUnderstanding.Unclear && AssistantReferences.undoes(text)
+                    needsTopic = AssistantContextResolver.needsTopic(text, index),
+                    undoes = AssistantReferences.undoes(text),
+                    inPassing = AssistantItself.inPassing(text, index)
                 )
             }
         }
@@ -1586,10 +1617,6 @@ class AssistantViewModel : ViewModel() {
         // sentence asked for besides is still to come.
         if (!said.asking) waiting.clear()
 
-        if (found.smallTalk != null) {
-            if (found.smallTalk == AssistantSmallTalk.GREETING) greet() else answerSmallTalk(found.smallTalk)
-            return
-        }
         // Like small talk it interrupts nothing: what was spoken of before still is.
         if (found.fact != null) {
             misses = 0
@@ -1684,6 +1711,8 @@ class AssistantViewModel : ViewModel() {
                     }
                 }
 
+                if (found.inPassing != null) return answerAboutItself(listOf(found.inPassing), text)
+
                 if (found.undoes) {
                     misses = 0
                     context = said.forgotten()
@@ -1746,15 +1775,16 @@ class AssistantViewModel : ViewModel() {
         }
     }
 
-    /** What [understand] found in a sentence: a greeting, a question for the time, or what it asks for. */
+    /** What [understand] found in a sentence: something for the assistant itself, a question for the time, or what it asks for. */
     private class Heard(
-        val smallTalk: AssistantSmallTalk? = null,
         val fact: AssistantFacts.Fact? = null,
         val itself: List<AssistantItself.Topic>? = null,
         val turn: AssistantDialogueTurn? = null,
         val needsTopic: Boolean = false,
         /** Something is to be taken back - and nothing was done, or [undoFromText] had known. */
-        val undoes: Boolean = false
+        val undoes: Boolean = false,
+        /** What an app has nothing to do with, in a sentence that asks for nothing: "Danke, du alte Hütte". */
+        val inPassing: AssistantItself.Topic? = null
     )
 
     /**
@@ -1975,7 +2005,13 @@ class AssistantViewModel : ViewModel() {
      * What is chosen is done, and learnt as well - the same sentence need not be put right twice. What was
      * begun for the wrong reading is given up.
      */
-    fun onNotMeant(message: AssistantMessage) {
+    fun onNotMeant(message: AssistantMessage) = askWhatWasMeant(message)
+
+    /**
+     * @param isAngry nobody said that the answer was wrong, only "du Idiot": then it is asked, and what is said next may
+     * be anything and teaches nothing by itself.
+     */
+    private fun askWhatWasMeant(message: AssistantMessage, isAngry: Boolean = false) {
         val wrong = message.heard ?: return
         if (isBusy) return
         if (flow != null || awaitingConfirm) reset()
@@ -1992,7 +2028,7 @@ class AssistantViewModel : ViewModel() {
             }
             stopThinking()
             if (before != resets) return@launch
-            choice = Choice(wrong.sentence, others, isAsked = true, isWrong = true)
+            choice = Choice(wrong.sentence, others, isAsked = true, isWrong = !isAngry)
             context = AssistantContext(query = wrong.sentence, pending = others, doubt = AssistantDoubt.REPHRASE)
             heard = null
             heardBefore = null
@@ -2001,8 +2037,14 @@ class AssistantViewModel : ViewModel() {
                 AssistantMessage(
                     id = nextId++,
                     role = AssistantRole.BOT,
-                    // "Was ist 17 mal 23" is nothing to remember, and nothing is promised then.
-                    text = UiText.StringResource(if (isLearnt) R.string.assistant_not_meant_question else R.string.assistant_not_meant_question_once),
+                    text = UiText.StringResource(
+                        when {
+                            isAngry -> R.string.assistant_social_rude_answered
+                            isLearnt -> R.string.assistant_not_meant_question
+                            // "Was ist 17 mal 23" is nothing to remember, and nothing is promised then.
+                            else -> R.string.assistant_not_meant_question_once
+                        }
+                    ),
                     chips = others.map { skillChip(it) } + listOfNotNull(helpCatalogChip())
                 )
             )
@@ -2737,28 +2779,32 @@ class AssistantViewModel : ViewModel() {
     }
 
     /**
-     * Answers a goodbye or a thank-you - with its own words, not a hello ("Gute Nacht"
-     * was once answered "Hallo Max!"). No chips: whoever says goodbye is done,
-     * and whoever thanks has just been helped.
+     * Answers a goodbye - with its own words, not a hello ("Gute Nacht" was once answered "Hallo Max!"). No chips:
+     * whoever says goodbye is done.
+     *
+     * @param ended what ended with it, see [leave].
      */
-    private fun answerSmallTalk(kind: AssistantSmallTalk) {
+    private fun sayGoodbye(ended: UiText?) {
         val name = _state.value.userName
-        val text = if (kind == AssistantSmallTalk.THANKS) {
-            UiText.StringResource(varied(THANKS))
-        } else {
-            val (plain, named) = AssistantSmallTalkReply.farewell(clock())
-            if (name.isEmpty()) UiText.StringResource(plain) else UiText.StringResource(named, name)
-        }
-
+        val (plain, named) = AssistantSmallTalkReply.farewell(clock())
         post(
             AssistantMessage(
                 id = nextId++,
                 role = AssistantRole.BOT,
-                text = text,
-                icon = AssistantIcon.GREETING
+                text = if (name.isEmpty()) UiText.StringResource(plain) else UiText.StringResource(named, name),
+                icon = AssistantIcon.GREETING,
+                divider = ended
             )
         )
     }
+
+    /** What the few words of a greeting are for whoever answers them. */
+    private val AssistantSmallTalk.topic: AssistantItself.Topic
+        get() = when (this) {
+            AssistantSmallTalk.GREETING -> AssistantItself.Topic.HELLO
+            AssistantSmallTalk.FAREWELL -> AssistantItself.Topic.BYE
+            AssistantSmallTalk.THANKS -> AssistantItself.Topic.THANKS
+        }
 
     /** The wording of this turn - see [AssistantVariation]. */
     private fun varied(wordings: List<Int>): Int = AssistantVariation.pick(nextId, wordings)
@@ -2770,13 +2816,46 @@ class AssistantViewModel : ViewModel() {
     private fun answerAboutItself(topics: List<AssistantItself.Topic>, said: String) {
         misses = 0
         if (AssistantItself.Topic.NEW in topics) return onRestartClick()
-        // "Das hab ich nicht gemeint" is the button under the answer, said.
+        // "Das hab ich nicht gemeint" is the button under the answer, said - and mostly why somebody swears at it.
         val wrong = _state.value.messages.lastOrNull { it.role == AssistantRole.BOT }?.takeIf { it.heard != null }
-        if (AssistantItself.Topic.WRONG in topics && wrong != null) return onNotMeant(wrong)
+        val isAngry = AssistantItself.Topic.RUDE in topics
+        if (wrong != null && (isAngry || AssistantItself.Topic.WRONG in topics)) return askWhatWasMeant(wrong, isAngry)
+        topics.firstOrNull { it.isSocial }?.let { return answerSocially(it) }
 
         heard = AssistantHeard(said, skillId = "")
         val starters = catalog.starters.filter { it.isOffered(isDemo) }.take(MAX_GREETING_CHIPS).map { skillChip(it) }
         topics.forEach { post(AssistantItselfReply.message(nextId++, it, _state.value.canSpeak, starters)) }
+    }
+
+    /**
+     * Answers what was said as to a person: it interrupts nothing either.
+     *
+     * @param ended what ended with it, see [leave].
+     */
+    private fun answerSocially(topic: AssistantItself.Topic, ended: UiText? = null) {
+        val messages = _state.value.messages
+        val newest = messages.lastOrNull { it.role == AssistantRole.BOT }
+        val place = when {
+            step != null || awaitingConfirm ->
+                if (answered.isEmpty() && reopened == null) AssistantSocialReply.Place.ASKED else AssistantSocialReply.Place.ASKED_ON
+            newest != null && newest.id == newestDone()?.id && newest.chips.any { it.action is AssistantChipAction.Undo } -> AssistantSocialReply.Place.DONE
+            else -> AssistantSocialReply.Place.FREE
+        }
+        when {
+            topic == AssistantItself.Topic.BYE -> sayGoodbye(ended)
+            topic == AssistantItself.Topic.HELLO && !place.isAsked -> greet()
+            else -> post(AssistantSocialReply.message(nextId++, topic, place, messages, ZonedDateTime.now(Assistant.clock())).copy(divider = ended))
+        }
+    }
+
+    /** Ends the running operation for something that leaves no room for it, and answers that. */
+    private fun leave(topic: AssistantItself.Topic) {
+        val name = _state.value.topic
+        reset()
+        waiting.clear()
+        context = context.forgotten()
+        // Whoever is in need is not told what became of a note.
+        answerSocially(topic, ended = if (topic == AssistantItself.Topic.NEED) null else cancelledDivider(name))
     }
 
     /**
@@ -2797,13 +2876,7 @@ class AssistantViewModel : ViewModel() {
             AssistantMessage(
                 id = nextId++,
                 role = AssistantRole.BOT,
-                divider = topic?.let {
-                    UiText.StringResource(
-                        R.string.assistant_cancelled_divider,
-                        it
-                    )
-                }
-                    ?: UiText.StringResource(R.string.assistant_cancelled_divider_plain),
+                divider = cancelledDivider(topic),
                 // Only this one was called off, not what the sentence asked for besides.
                 text = UiText.StringResource(
                     if (waiting.isEmpty()) R.string.assistant_cancelled else R.string.assistant_cancelled_one
@@ -2815,6 +2888,10 @@ class AssistantViewModel : ViewModel() {
         )
         viewModelScope.launch { goOn() }
     }
+
+    /** The line across the conversation that says what ended here. */
+    private fun cancelledDivider(topic: UiText?): UiText =
+        topic?.let { UiText.StringResource(R.string.assistant_cancelled_divider, it) } ?: UiText.StringResource(R.string.assistant_cancelled_divider_plain)
 
     /** Shows an answer from the help catalogue. */
     private fun showHelp(helpIndex: Int, echo: Boolean = true) {
@@ -3208,10 +3285,6 @@ class AssistantViewModel : ViewModel() {
         val NOT_UNDERSTOOD = listOf(
             R.string.assistant_not_understood, R.string.assistant_not_understood_2,
             R.string.assistant_not_understood_3
-        )
-        val THANKS = listOf(
-            R.string.assistant_thanks_reply, R.string.assistant_thanks_reply_2,
-            R.string.assistant_thanks_reply_3
         )
 
         /**

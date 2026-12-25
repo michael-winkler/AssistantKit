@@ -35,9 +35,9 @@ internal object AssistantItselfReply {
                 Topic.FORGET -> R.string.assistant_itself_forget
                 Topic.HISTORY -> R.string.assistant_itself_history
                 Topic.LANGUAGES -> R.string.assistant_itself_languages
-                Topic.WELLBEING -> R.string.assistant_itself_wellbeing
-                Topic.PRAISE -> R.string.assistant_itself_praise
-                Topic.WRONG, Topic.NEW -> R.string.assistant_itself_wrong
+                Topic.WRONG -> R.string.assistant_itself_wrong
+                // Said as to a person ([AssistantSocialReply]), or starting over.
+                else -> throw IllegalArgumentException("Nothing about the assistant itself: $topic")
             }
         ),
         chips = when (topic) {

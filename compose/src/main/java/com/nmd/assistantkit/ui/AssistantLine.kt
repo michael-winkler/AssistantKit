@@ -142,12 +142,24 @@ internal class AssistantLine(
          * is no answer to "Für wann?", though it names a day; "3 mal 4" may well be one to "Wie viele?".
          */
         private fun aside(text: String, operation: Operation, answer: Answer?, index: AssistantIndex, today: LocalDate): Aside? {
+            val said = AssistantItself.read(text, index)
+            if (AssistantItself.Topic.NEED in said.topics) return Aside(itself = said.topics)
             if (operation.step?.kind == AssistantSlotKind.TEXT) return null
             AssistantFacts.of(text, index, today)?.takeIf { answer == null || it.isOfTheCalendar }?.let { return Aside(fact = it) }
-            // What is wrong is asked of the values on screen, and starting over is not to lose them unasked.
-            val itself = if (answer == null) AssistantItself.of(text, index) else emptyList()
-            return itself.takeIf { it.isNotEmpty() && AssistantItself.Topic.WRONG !in it && AssistantItself.Topic.NEW !in it }?.let { Aside(itself = it) }
+            // "Halt den Mund" is no other text for the note, though any words could be one: "den Mund".
+            val isAnswer = answer != null && (said.isOpen || !answer.isOnlyWords)
+            return said.topics.takeIf { !isAnswer && it.isNotEmpty() && it.none(MEANT_FOR_IT::contains) }?.let { Aside(itself = it) }
         }
+
+        /** Whether it changes nothing but a text. */
+        private val Answer.isOnlyWords: Boolean
+            get() = this is Answer.Correction && more.isEmpty() && changes.all { (step, _) -> step.kind == AssistantSlotKind.TEXT }
+
+        /**
+         * What is said to the operation and not to the assistant: what is wrong is asked of the values on screen, starting
+         * over is not to lose them unasked, and "Passt schon" may be a yes or a no.
+         */
+        private val MEANT_FOR_IT = setOf(AssistantItself.Topic.WRONG, AssistantItself.Topic.NEW, AssistantItself.Topic.FINE)
 
         private val AssistantFacts.Fact.isOfTheCalendar: Boolean
             get() = when (this) {

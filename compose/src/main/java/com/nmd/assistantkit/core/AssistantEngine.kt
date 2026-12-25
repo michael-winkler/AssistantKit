@@ -257,6 +257,15 @@ data class AssistantIndex(
      */
     internal fun writtenFor(said: String): List<AssistantSkill> = written[wordsOf(said)].orEmpty()
 
+    /** What its help explains, by what that is called. */
+    private val explained: Set<String> by lazy { help.mapTo(mutableSetOf()) { wordsOf(it.title) } }
+
+    /**
+     * Whether the app itself wrote [said] down or calls something so. Then that is meant, whatever people say besides with
+     * the same words: "Urlaub" is no cheer where there is one to apply for.
+     */
+    internal fun isItsOwn(said: String): Boolean = wordsOf(said).let { it in written || it in explained }
+
     private fun wordsOf(text: String): String = AssistantEngine.tokenize(text).joinToString(" ").replace(NUMBER, "0")
 
     /** What the screens are called, and which of them a sentence names. */
@@ -280,11 +289,13 @@ data class AssistantIndex(
         outsideMeanings
         subjects
         written
+        explained
         viewed
         parts
         told
         asked
         helpRanker
+        AssistantItself.warmUp(language)
     }
 
     /** Without an index nothing can be matched - the screen is then still building it. */
@@ -4393,7 +4404,7 @@ object AssistantEngine {
             return AssistantSmallTalk.GREETING
         }
         val social = index.greetingWords + index.farewellWords + index.thanksWords
-        if (words.isEmpty() || !words.all { it in social || it in index.stopWords }) return null
+        if (words.isEmpty() || !words.all { it in social || it in index.stopWords } || index.isItsOwn(text)) return null
 
         return when {
             words.any { it in index.thanksWords } -> AssistantSmallTalk.THANKS

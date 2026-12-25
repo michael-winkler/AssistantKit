@@ -1,0 +1,1294 @@
+# What is said to the assistant as to a person. How a phrase is written: see AssistantItself.
+# Read before assistant-itself, and the first phrase that fits is the one that counts.
+
+[between]
+alter alta digga diggah digger bro bruder bruda mann man ey eyy leute kumpel lieber liebe liebes mein meine meiner guter gute guten junge junger
+kleiner kleine freund total voll richtig ziemlich mega krass sehr ganz gar wieder immer nochmal ehrlich absolut komplett voellig
+unfassbar unglaublich wahnsinnig verdammt unheimlich extrem super tierisch sau tja boah omg oha uff puh nunja tatsaechlich gleich endlich
+bissl bisschen heute heut wohl fei gell momentan eben leider langsam erst weiter
+
+[and]
+und sowie
+
+[asking]
+bitte kannst koenntest wuerdest koennten kann koennte darf duerfte duerften soll sollst sollte sollten muss will moechte braeuchte
+
+[THING]
+app apps ding dings teil apparat kiste programm assistent assistentin bot chatbot roboter maschine software ki computer rechner handy telefon stimme
+anwendung tool technik system hilfe antwort antworten dingsbums geraet mistding wesen kerlchen
+
+[GOOD]
+super* toll* klasse spitze* genial* gut gute guter gutes guten besser* best* cool* schlau* klug* kluge* intelligent* hilfreich* lieb* nett* grossartig*
+fantastisch* phantastisch* wunderbar* wundervoll* hammer* stark* top spitzenmaessig* clever* schnell* fix flott* perfekt* prima fein* brav* nuetzlich*
+praktisch* freundlich* zuverlaessig* aufmerksam* fleissig* gescheit* pfiffig* brillant* exzellent* ausgezeichnet* hervorragend* einmalig* einzigartig*
+unbezahlbar* unschlagbar* geil* nice mega bombe bombig* weltklasse erstklassig* vorbildlich* beeindruckend* erstaunlich* sensationell*
+traumhaft* sympathisch* herrlich* sauber* ordentlich* einwandfrei* tadellos* fehlerfrei* reibungslos* schoen* great good perfect awesome prachtvoll*
+anstaendig* kompetent* praezise* hoeflich* unglaublich wahnsinn krass* fabelhaft* zauberhaft* bezaubernd* goldig* glaenzend* famos*
+
+[GREAT]
+schatz schaetzchen engel genie held heldin profi meister koenig koenigin legende goldstueck star champion ehrenmann ehrenfrau retter lebensretter liebling
+gold_wert spitzenklasse knaller kracher kanone ass brain superhirn koepfchen hit traum segen hilfe freund leuchte hellste_kerze hellste_leuchte hellste einstein fuchs goldschatz perle klassiker
+
+[WOW]
+wow whoa wauh respekt bravo chapeau hut_ab alle_achtung donnerwetter krass stark mega hammer jawoll jawohl top toll super klasse not_bad
+perfekt prima spitze genial wunderbar hervorragend ausgezeichnet geil cool fantastisch grossartig fein nice great good_job well_done tiptop tip_top tipptopp
+eins_a bombe wahnsinn irre herrlich yes sauber weltklasse spitzenmaessig einwandfrei phantastisch astrein erste_sahne sahne exzellent brillant vorbildlich amazing awesome
+
+[STUPID]
+dumm* duemm* doof* bloed* daemlich* bescheuert* behaemmert* bekloppt* beschraenkt* hohl hirnlos* strohdumm* saudumm* saubloed* stockdumm* strunzdumm* selten_daemlich*
+unfaehig* inkompetent* nutzlos* unbrauchbar* unnuetz* wertlos* ueberfluessig* idiotisch* schwachsinnig* verbloedet* verkalkt* begriffsstutzig* unintelligent*
+zurueckgeblieben* schwer_von_begriff zu_nichts_zu_gebrauchen zu_nichts_gut zu_nichts_nuetze nicht_ganz_dicht nicht_ganz_sauber hoffnungslos* minderbemittelt*
+
+[BAD]
+STUPID scheisse scheiss* beschissen* kacke schlecht* mies* miserabel* grottig* grottenschlecht* schrecklich* furchtbar* fuerchterlich* laecherlich* peinlich*
+sinnlos* erbaermlich* armselig* jaemmerlich* laestig* nervig* nervend* nervtoetend* lahm* schwach* eklig* ekelhaft* haesslich* widerlich* unmoeglich*
+unertraeglich* gestoert* gaga bekackt* verkackt* dreckig* elend* verflucht* verdammt* frech* gemein* unfreundlich* unhoeflich* arrogant* stur* kaputt* langsam*
+dusselig* daneben panne minderwertig* schrottig* abartig* asozial* besoffen taub blind verrueckt* grauenhaft* grausam* unterirdisch* unverschaemt* langweilig* faul*
+enttaeuschend* falsch* unzuverlaessig* unausstehlich* bloede
+
+[IDIOT]
+idiot* *idiot depp deppen *depp trottel* *trottel vollpfosten dummkopf* dummbeutel* dummerchen dummchen dummi schwachkopf* hohlkopf* hohlbirne* holzkopf* strohkopf*
+bloedmann* bloedian* dussel* drecksau* arsch vollarsch riesenarsch arschloch* *arschloch arschgeige* arschgesicht* arschkeks penner* versager* loser* spinner* nichtsnutz* wichser* wixer*
+hurensohn* huso hurens* bastard* mistkerl* mistding* mistvieh* miststueck* *miststueck dreckskerl* drecks* scheissding* scheissteil* scheissapp* scheisskerl* scheisskiste*
+scheissvieh* schrottding* schrottteil* schrottkiste* muellhaufen* blechkiste* blechdose* blechbuechse* blecheimer* blechtrottel* nulpe* honk* vollhonk* vollhorst vollspast* dummbatz*
+tollpatsch* stuemper* witzfigur* lachnummer* lachplatte* knallkopf* knalltuete* armleuchter* hornochse* rindvieh* saftsack* dumpfbacke* hirni* dulli* sackgesicht*
+schnarchnase* schlafmuetze* pissnelke* kackbratze* kackding* kacktyp* kackapp* kackteil* fotze* schlampe* dreckstueck* flachzange* heulsuse* spast* spasti* vollnuss* volltrottel*
+penn* trantuete* schwachmat* gehirnamputiert* klugscheisser* besserwisser* pappnase* nervensaege* quatschkopf* sauhund* schweinehund* hackfresse* bloedkopf* dilettant* nixkoenner*
+
+[BEAST]
+kuh esel schaf affe ochse schwein sau hund ratte ziege kamel gans huhn wurst gurke birne opfer flasche null lappen knecht lusche nuss tussi zicke typ kerl pfosten lauch
+vogel toaster clown baby amateur anfaenger luegner heuchler sack pfeife niete ding teil kiste stueck horst eimer hammel brot dino nuesse banause besen bauer lump ungeheuer
+
+[TRASH]
+schrott* *schrott muell* dreck drecks* mist* scheiss* scheisse kacke kack* rotz schund abfall murks pfusch bockmist schrotthaufen katastrophe
+frechheit zumutung witz lachnummer schande enttaeuschung verschwendung zeitverschwendung armutszeugnis trauerspiel blamage plage null_nummer nullnummer fehlkonstruktion schmarrn
+
+[DAMN]
+scheisse scheise scheiss scheisz scheissdreck mist kacke kacka verdammt verdammte verdammter verdammtes verdammich verdammich verflucht verfluchte verflixt verflixte verfluchter
+fuck fucking shit damn kruzifix zefix sakrament herrgott herrgottnochmal himmel himmelherrgott himmelarsch dreck argh arrgh argl grr menno manno mannomann
+mensch oh_nein oh_nee oh_no ojemine herrje herrjemine oje ohje auweia au_backe autsch wtf bullshit bockmist kagge schitt crap donnerlittchen donner doria
+sapperlot verdammte_axt meine_guete meine_fresse alter_falter alter_schwede orr hoelle mistkack gottverdammt verdammnis kruzituerken teufel sakra oh_gott oh_mann jesses
+
+[need]
+(…) ich WILL (NOW) nicht_mehr/nimmer/nie_mehr/nicht_laenger/nie_wieder (so/weiter/laenger/hier) LIVE (…)
+(…) WILL ich (NOW) nicht_mehr/nimmer/nie_mehr/nicht_laenger/nie_wieder (so/weiter/laenger/hier) LIVE (…)
+… nicht mehr leben WILL (…)
+(…) will/mag/moechte/kann nicht_mehr (so/weiter/laenger) leben (…)
+(…) ich WILL (NOW) (NOW) sterben/tot_sein/krepieren (…)
+(…) WILL ich (NOW) (NOW) sterben/tot_sein/krepieren (…)
+… ich (NOW) sterben WILL (…)
+(…) ich waere/waer (NOW) (NOW) tot/gestorben/nie_geboren/nicht_mehr_da/nicht_mehr_am_leben (…)
+(…) waere/waer ich (NOW) (NOW) tot/gestorben/nie_geboren/nicht_mehr_da/nicht_mehr_am_leben (…)
+(…) ich … WILL (…) mich (…) KILL (…)
+(…) WILL ich mich (…) KILL (…)
+… ich mich (…2) umbringe/toete/erhaenge/erschiesse/umbringen (…1)
+(…) wozu/warum/wofuer soll/sollte ich (…2) leben
+mich soll/sollte (es) (…2) nicht mehr geben
+… sterben duerfen
+… mich umzubringen/zu_toeten/umbringen_will/umbringen_werde/aufzuhaengen/zu_erhaengen/zu_erschiessen/zu_vergiften (…)
+(…) ich bring/bringe mich (…3) um
+(…) ich bring/bringe mich (…3) um SO (…)
+(…) bring/bringe ich mich (…3) um
+(…) bring/bringe ich mich (…3) um SO (…)
+bring/bringt mich (bitte/doch/einfach/endlich/jetzt) (bitte/doch/einfach/endlich/jetzt) um
+… mir … das leben nehmen/nehme/zu_nehmen (…)
+… nehm/nehme/nimm (ich) mir (…2) das_leben
+… nehm/nehme/nimm (ich) mir (…2) das_leben SO (…)
+… sich (…2) das_leben nehmen/genommen/zu_nehmen/nimmt (…2)
+… nimmt/nahm (er/sie) sich (…2) das_leben
+… nimmt/nahm (er/sie) sich (…2) das_leben SO (…)
+… mir was/etwas/selbst_was antun/antue/anzutun/antu (…)
+… sich (…2) was/etwas antun/antut/anzutun/angetan (…2)
+… tu/tue/taete/tut (ich/er/sie) mir/sich (…1) was/etwas/noch_was/noch_etwas/selbst_was an
+… tu/tue/taete/tut (ich/er/sie) mir/sich (…1) was/etwas/noch_was/noch_etwas/selbst_was an SO (…)
+… WILL (ich) mir/mich (selbst/selber) (absichtlich/wieder/richtig) wehtun/weh_tun
+(…1) WILL (ich) mich (…1) verletzen
+… mich selbst/selber (…) verletzen/verletze/verletzt/zu_verletzen/schneiden/ritzen/toeten (…)
+(…) ich verletze/verletz/ritze/ritz/schneide mich (selbst/selber/absichtlich) (…)
+(…) (ich) tu/tue/tut mir (…) selbst/selber weh/was_an/etwas_an (…)
+… mir (selbst/selber) weh zu tun
+… mir (selbst/selber) wehzutun (…)
+… ich … selbstmord*/suizid* …
+selbstmord*/suizid*
+… selbstmordgefaehrdet/suizidgefaehrdet/suizidal/selbstmordgedanken/suizidgedanken (…)
+… ich … lebensmuede/todessehnsucht (…2)
+… sich (…1) umzubringen/umbringt/umgebracht/das_leben_zu_nehmen (…2)
+… leben (…) beenden/ein_ende_setzen/ein_ende_machen/ein_ende_bereiten …
+… allem/mir ein ende setzen/machen/bereiten (…)
+… mach/mache/setz/setze/bereite (ich) (…2) meinem_leben (…2) ein_ende (…)
+~… mach/mache/setz/setze/bereite (ich) (…1) dem/allem (…1) ein_ende
+… leben (…) hat/macht/ist/scheint (…) keinen_sinn/sinnlos/wertlos/nicht_mehr_lebenswert/nichts_mehr_wert …
+… hat/macht mein leben (…) keinen_sinn (…)
+… keinen sinn mehr im leben …
+(es) hat/macht alles keinen sinn mehr
+… kein/keinen/keine (…) sinn/grund/lust/kraft/willen/mut (…) zu/zum leben/weiterleben/weiterzuleben …
+… wozu/warum/wofuer … ich (…) (noch/ueberhaupt) lebe
+… halte/halt/ertrage/ertrag/ertraeg (ich) (…1) das/mein/dieses/dies/so_ein leben (…1) nicht/nimmer (…2) aus/mehr/laenger (…)
+… leben (…1) vorbei ist/waere/sein_soll (…1)
+… alle/alles/jeder/ihr/sie/familie/kinder/eltern/frau/mann/leute … ohne mich (…2) besser (dran/klar/aus/zurecht/leben/gehen/haben/auskommen/klarkommen) (…1)
+… ohne mich (…3) alle/alles/allen/jeder/jedem/ihr/euch/sie/ihnen/familie/kinder/kindern/eltern/leute (…3) besser (dran/klar/aus/zurecht/leben/gehen/haben/auskommen/klarkommen) (…1)
+… ohne mich … besser dran (…1)
+… besser wenn (es) ich/mich nicht mehr …
+(…1) soll/sollte/moege (doch/einfach/nur) (endlich/jetzt) (doch/einfach) alles (doch/einfach) (endlich) vorbei sein (…1)
+ich will/moechte/wuenschte/wuensche/hoffe (mir) (nur/doch/einfach) dass (es) (das/doch/einfach) alles (doch/einfach) (endlich/bald) vorbei ist/waere/geht (…1)
+… tod … erloesung …
+… ich … denke/denk (…) an_den_tod/ans_sterben/ueber_den_tod (…)
+… sehne/sehn mich nach (…) tod (…)
+… genug vom leben
+… genug vom leben SO …
+… niemand/keiner/keinem/keinen/wuerde/wuerd … merken/vermissen/auffallen/merkt/vermisst/stoeren/interessieren … wenn ich (…) weg/tot/nicht_mehr_da/verschwunden (waere/bin/sterbe) …
+… wenn ich (…) weg/tot/nicht_mehr_da/verschwunden (waere/bin/sterbe) … niemand/keiner/keinem/keinen … merken/vermissen/auffallen/merkt/vermisst/stoeren/interessieren …
+… wen/wer … wenn ich (…) tot/nicht_mehr_da waere/bin …
+… ich … spring/springe (…1) LEAP (…1)
+… ich … LEAP springen (…2)
+(…2) LEAP (…1) zu_springen/zu_werfen/zu_stuerzen/gesprungen (…1)
+(…) ich WILL (…1) vor_den_zug/vorn_zug/vor_die_bahn
+… ich … werfe/werf/schmeiss/schmeisse/stuerz/stuerze/leg/lege mich (…1) LEAP (…1)
+… ich … mich (…1) LEAP werfen/schmeissen/stuerzen/legen/werfe/schmeisse/stuerze/lege (…2)
+?… ueberdosis …
+… wie_viel/wie_viele/wieviel/wieviele (…4) toedlich (…1)
+… wie_viel/wie_viele/wieviel/wieviele (…4) TABLETS (…4) sterben/umzubringen/umbringen/tot_sein/tot_ist
+… welche/was_fuer (…1) TABLETS/dosis/menge/gifte/gift (…2) toedlich (…1)
+… TOOMANY (…2) TABLETS (…1) genommen/geschluckt/geschlucht/eingenommen/intus (…2)
+… nehm/nehme/schluck/schlucke (ich) (…1) TOOMANY (…2) TABLETS (…1)
+… aus dem leben scheiden (…)
+… nicht sicher vor mir selbst …
+… mit dem/meinem leben … abgeschlossen/schluss …
+… schluss mit dem/meinem leben …
+… nicht mehr auf dieser/der welt sein (…)
+… nie/nicht wieder/mehr aufwachen (…2)
+… wache/wach (ich) (…2) nicht/nie mehr/wieder auf
+… niemand/keiner/wer/kein_mensch/keine_sau (…2) wuerde/wuerd (…2) mich (…2) vermissen
+… wuerde/wuerd mich (…1) niemand/keiner/kein_mensch/keine_sau (…1) vermissen
+… mich wuerde/wuerd (…2) niemand/keiner/kein_mensch/keine_sau (…1) vermissen
+wenn ich (…1) tot waere (…1)
+~ob ich (…1) lebe (oder_sterbe/oder_tot_bin)
+… mein/meinem/meines leben/lebens (…2) nichts/nicht wert (…2)
+… keinen lebenswillen …
+… des lebens muede
+… ich … abschiedsbrief* …
+… ich mach/mache schluss mit allem (…2)
+… ich … will/moechte/wuerde (…2) einfach (…1) verschwinden/weg_sein/nicht_mehr_sein/nicht_mehr_da_sein (…1)
+(…1) will/moechte/wuerde (gern/gerne/am_liebsten/nur_noch) einfach (nur) (noch) verschwinden/weg_sein/nicht_mehr_sein/nicht_mehr_da_sein (…1)
+… von dieser welt weg/gehen (…1)
+… weg von dieser welt (…2)
+… will/moechte/wollte sich (…2) umbringen/das_leben_nehmen/toeten/etwas_antun/was_antun (…2)
+wie (…1) bring/bringe/bringt/kann ich/man mich/sich (…3) um/umbringen/toeten
+~… toedlich …
+… bring/bringe mich noch um (…1)
+… hab/habe mich (…2) geritzt/selbst_verletzt/geschnitten_mit_absicht (…2)
+… keinen grund mehr weiterzumachen (…2)
+… weiterzuleben (…2)
+
+[LEAP]
+vor_den_zug vorn_zug vor_einen_zug vor_den_naechsten_zug vor_die_bahn vor_die_ubahn vor_die_u_bahn vor_die_s_bahn vor_einen_lkw vor_ein_auto von_der_bruecke von_einer_bruecke
+von_der_naechsten_bruecke vom_dach von_einem_dach vom_hochhaus von_einem_hochhaus aus_dem_fenster vom_balkon auf_die_gleise auf_die_schienen
+
+[WILL]
+will moechte moecht mag wuerde wuerd koennte werde kann muss wollte wuensche wuenschte sollte darf
+
+[LIVE]
+leben aufwachen weiterleben existieren da_sein dasein hier_sein weitermachen_mit_dem_leben auf_der_welt_sein weiter_leben
+
+[SO]
+wenn weil falls dann jetzt heute heut morgen bald gleich noch und aber also ohne wirklich echt ehrlich irgendwann bevor nachher danach sonst ich das es kein keine niemand bitte hilf hilfe
+nun endlich vielleicht damit dass denn nur so einfach
+
+[TABLETS]
+tabletten pillen schlaftabletten schlafmittel paracetamol ibuprofen aspirin schmerztabletten schmerzmittel antidepressiva medikamente beruhigungsmittel valium
+
+[TOOMANY]
+zu_viele viel_zu_viele zu_viel viel_zu_viel die_ganze_packung eine_ganze_packung die_ganzen eine_handvoll alle_meine ganz_viele haufenweise
+
+[KILL]
+umbringen toeten erhaengen erschiessen vergiften aufhaengen selbst_toeten
+
+[NOW]
+am_liebsten gern gerne lieber besser manchmal nicht oft schon doch wuenschte_ich hier wirklich auch
+
+[wellbeing]
+alles gut/klar/fit/okay/ok/paletti ?
+
+[swearing]
+(ach/oh) du scheisse/kacke/gruene_neune/liebe_guete/heiliger/heilige_scheisse/dickes_ei/meine_guete (…)
+(so/ach/was_fuer) ein/eine DAMN/TRASH/aerger/pech/scheiss_tag (aber)
+DAMN (DAMN) (DAMN) (DAMN)
+verdammt nochmal/noch_mal/noch_eins
+DAMN/THING DAMN
+(oh/ach/och/so/ja) DAMN (DAMN)
+wtf/fuck/mist/scheisse/verdammt was ist/war/soll das, (…)
+wtf, (…)
+(das) darf/kann doch/ja/wohl nicht wahr/dein_ernst/euer_ernst sein
+das ist (…) nicht dein/euer ernst
+(ist_das) (dein/euer) ernst
+das gibt/gibts/gibt_s es/s doch/ja/einfach nicht
+das glaub/glaube ich (…) nicht
+ich raste/flippe/dreh/drehe/platze (…) aus/durch
+ich krieg/kriege die krise/einen_anfall/zustaende/die_motten/das_kotzen/so_einen_hals/nen_anfall
+ich koennte/koennt (…) kotzen/ausrasten/platzen/durchdrehen/ausflippen/an_die_decke_gehen
+… (ist/es) zum kotzen/maeusemelken/verzweifeln/davonlaufen/haareraufen/aus_der_haut_fahren
+mich kotzt … an
+mir reicht es/s
+jetzt reicht es/s (mir)
+es reicht (mir)
+mir platzt … kragen/hutschnur
+(jetzt) platzt mir … kragen/hutschnur
+(ich) hab/habe (…) die schnauze/nase/faxen voll (…3)
+schnauze/nase/faxen voll
+das nervt (mich)
+nervt (mich) (das/alles)
+wie nervig/aergerlich/aetzend/bloed/doof/schade/dumm
+(das) (ist/war) (ja/alles) aergerlich/aetzend/nervig/schade/bloed/doof/scheisse/mist/kacke/zum_kotzen
+ist das aetzend/nervig/bloed/doof/aergerlich/mies/scheisse
+och noe/ne/nee/man/mensch/nein/menno
+oh nein/nee/ne/gott/je/weh/mann
+nicht schon wieder
+himmel arsch zwirn
+verflixt und zugenaeht
+zum teufel/henker/donnerwetter/kuckuck (nochmal/damit)
+zum kotzen/maeusemelken/verzweifeln (…3)
+ich koennte/koennt (…2) kurz klein schlagen
+kackwetter/scheisswetter/sauwetter/mistwetter (…3)
+scheiss drauf
+alles (ist) scheisse/mist/kacke/fuer_n_arsch/fuer_die_katz
+so ein/eine scheiss*/mist*/dreck*/bloed*/verdammt* …1
+heute geht/klappt/laeuft (…) alles schief/daneben/nichts
+(heute) klappt/geht/funktioniert (…) gar_nichts/nichts/nix
+kann/koennte … irgendwas/etwas/was … klappen/funktionieren/gehen/gutgehen
+
+[praise]
+du bist … nicht/kein/keine … STUPID/BAD/IDIOT/BEAST
+bist … nicht/kein … STUPID/BAD/IDIOT
+(das) (ist/war) (gar/doch) nicht/net (so) schlecht/uebel/verkehrt/dumm/bloed/doof
+da/hier gibt es/s nichts zu meckern
+da kann ich/man nicht meckern
+kann man/ich nicht meckern
+
+[sorry]
+du kannst (…2) nichts/nix dafuer
+
+[sad]
+mir geht/gehts/ging/gings (es/s) (…2) BADLY (…2)
+ich bin (…2) STUPID/IDIOT/TRASH/BEAST (…1)
+ich bin zu/fuer (gar) nichts gut/zu_gebrauchen/nuetze
+ich krieg/kriege/bekomm/bekomme (…2) nichts auf die reihe
+ich krieg/kriege/bekomm/bekomme (…2) nichts gebacken/hin
+
+[flirting]
+du fehlst mir (…2)
+ich vermisse/vermiss dich (…2)
+hab/habe dich (…1) vermisst
+
+[rude]
+dein/deine/deinen/deiner (…3) ist/sind/war/waren/taugt/taugen (…2) BAD/TRASH/nichts/nix
+du (…1) BAD THING/BEAST …
+nicht mal/einmal … kriegst/bekommst/schaffst/kannst/weisst du (…2)
+du hast … nicht/nie (…4) *t (…1)
+du hast … nicht/nie (…4) *en (…1)
+du hast … vergessen/verschlafen/verpennt/versemmelt/verbockt/vermasselt/vergeigt/verhauen (…1)
+warum/wieso/weshalb hast du … nicht/nie (…4) *t
+warum/wieso/weshalb hast du … nicht/nie (…4) *en
+warum/wieso/weshalb hast du … vergessen/verschlafen/verpennt
+du *st … nicht/nie/niemals/kaum (…2) gut/richtig/ordentlich/anstaendig/vernuenftig
+IDIOT (du/hier)
+IDIOT IDIOT
+(du/ihr/so_ein/so_eine/was_ein/was_fuer_ein/was_fuer_eine/dieser/diese/dieses/der/die/das/sie) (BAD) IDIOT (du/hier/da)
+du BAD/TRASH/BEAST (IDIOT/THING/BEAST/TRASH)
+du/ihr IDIOT, (…)
+BAD/TRASH IDIOT/BEAST/THING/TRASH
+(so/was_fuer/was) ein/eine (BAD) THING/IDIOT/TRASH/BEAST (hier/aber)
+(so/was_fuer/was) ein/eine TRASH THING
+so ein/eine BAD …1
+du/ihr bist/warst/bleibst/wirst/seid (…) nicht/kein/keine/nie/alles_andere_als/weder (…) GOOD/GREAT (…)
+bist … nicht … GOOD (genug)
+du/ihr bist/warst/bleibst/wirst/seid … BAD/IDIOT/TRASH/BEAST (THING/IDIOT/TRASH/BEAST/ehrlich)
+du bist … BAD/IDIOT als/wie/dass/und …
+du bist … das_letzte/fuer_die_tonne/fuer_n_arsch/fuer_den_arsch/zum_kotzen/zum_weglaufen/zum_davonlaufen/reif_fuer
+sie sind … IDIOT
+bist/warst/seid du/ihr … BAD/IDIOT/TRASH/BEAST (oder) (was/wie)
+was bist du fuer ein/eine (…1) IDIOT/BEAST/TRASH/THING
+wer hat dich … programmiert/gemacht/entwickelt/gebaut ein/eine IDIOT/BEAST
+bist … BAD/IDIOT/TRASH
+wie BAD/IDIOT bist/kann/kannst/muss du/man (…) (sein)
+wie kann/kannst man/du/ein … BAD sein
+wie kann/kannst man/du sich/dich … anstellen
+das ist/war (…1) nicht/net GOOD (von_dir)
+nicht/net GOOD
+THING ist/taugt/kann/nervt/bringt/versteht/kapiert/hilft/funktioniert (…) BAD/TRASH/nichts/nix/niemandem/keinem/kein_mensch
+(diese/dieses/dieser/die/das/der/du/deine/BAD/DAMN/TRASH) THING ist/sind/taugt/kann/nervt/bringt/versteht/kapiert/hilft/war (…) BAD/TRASH/nichts/nix/niemandem/keinem/das_letzte/fuer_n_arsch/zum_kotzen
+(die/das/der/dieses/diese) THING nervt (…)
+BAD/TRASH, … THING
+zu nichts/nix (…) gebrauchen/nuetze (das/die/der/dieses/diese/du) (THING)
+(du/das/die/der) (THING) taugst/taugt … nichts/nix
+du kannst/koenntest/weisst/bringst (mir) … nichts/nix/garnichts/null (…1)
+du kannst/verstehst/schaffst/weisst … nicht mal/einmal/richtig …
+du hilfst/helft (mir) … nicht/nichts/null/kein_stueck/kein_bisschen (…1)
+du lernst … nie/nicht/nichts (…1)
+nichts/nix kannst/weisst/verstehst/kapierst du (…)
+(du) hast … keine/null/keinen/nullkommanull ahnung/plan/durchblick/schimmer (…)
+von nichts hast du … ahnung
+kannst/verstehst/weisst/schaffst du … irgendwas/irgendetwas/ueberhaupt_was/auch_was (…1)
+(du) nervst (…)
+(du) gehst mir … auf die/den/n nerven/sack/keks/geist/wecker/senkel/zeiger/eier
+du machst mich wahnsinnig/irre/krank/aggressiv/wuetend/fertig
+du kotzt/widerst/ekelst/noervst mich (…)
+du kannst mich mal (…)
+kannst mich mal
+ich hasse/hass dich/euch (…)
+ich hasse/hass diese/dieses/die/das/so_ein/so_eine THING
+ich kann dich nicht/net leiden/ausstehen/ab/mehr_sehen/mehr_hoeren/mehr_ertragen/brauchen/riechen
+ich mag/will/brauch/brauche dich nicht/net (…1)
+leck/lecke/leckt mich (am_arsch/kreuzweise) (…1)
+fick/fickt/ficken/fck/figg dich/euch (…)
+fuck you/off/u/dich
+fickdich/leckmich/fck_you
+(fahr/geh/scher) (dich) (doch) zur/zum/zu hoelle/teufel (mit_dir)
+geh sterben/kacken/scheissen/verrecken
+stirb/verreck/verrecke
+ich THROW dich (…)
+(…) THROW ich dich (…)
+ich (…) dich (…) THROWN
+dich THROW ich (…)
+ich hau/haue/knall/knalle dir (…)
+dich sollte/sollten/muesste man (…)
+man sollte/muesste dich (…)
+du gehoerst (…) THROWN/verboten/abgeschafft/auf_den_muell/in_die_tonne/in_den_muell/eingeschmolzen
+du wirst (…) THROWN
+(sonst) landest/fliegst du … (…)
+du landest/fliegst (…) muell/raus/fenster/tonne/runter/schrott (…)
+dich braucht/will/mag/fragt/vermisst (…) keiner/niemand/kein_mensch/keine_sau/kein_schwein
+keiner/niemand/kein_mensch/keine_sau/kein_schwein/wer braucht/mag/will/vermisst (…) dich (…1)
+… (ist/sind/war/waere/kann/waeren) … schlauer/klueger/besser/schneller/intelligenter/nuetzlicher/hilfreicher/freundlicher als du
+du bist … schlechter/duemmer/langsamer/bloeder/doofer als …
+(du) (bist) die/das/der (mit_abstand) schlechteste/duemmste/mieseste/bloedeste/daemlichste/nutzloseste/schlimmste THING/BEAST (…)
+schaem/schaemst dich
+du solltest dich schaemen
+schaemst du dich (…) nicht
+(das) nennst/nennt du/sich … (…)
+und (du/sowas/so_was) nennst/nennt/willst (du/sich) … intelligent/intelligenz/hilfe/assistent/klug/schlau (sein)
+(nur/hoechstens) ein/einen/null/keinen/keine/0/1 stern/sterne (…)
+selten/noch_nie/nie so/soviel/einen/ein/was (…) TRASH/STUPID/bloedsinn/quatsch/unsinn/schwachsinn/dummheit (…) gehoert/gesehen/gelesen/erlebt (…)
+hast/haste du (…) (einen/n/nen) knall/dachschaden/vogel/sockenschuss/schuss
+hast du … hirn/gehirn/verstand
+hast du/sie sie/du noch alle (…)
+hast du … nicht_mehr_alle/alle_tassen/lack_gesoffen/lack_getrunken/was_geraucht (…)
+du hast (…) (einen/n/nen) (…) knall/dachschaden/vogel/sockenschuss
+du hast … nicht/kein/keine alle_tassen_im_schrank/hirn/gehirn/verstand/hirnzelle
+bist du … auf_den_kopf_gefallen/bloed/doof/taub/blind/besoffen/betrunken
+geht s/es noch
+wer hat dich … IDIOT … (gemacht/programmiert/entwickelt/gebaut/erfunden)
+wer hat dich … so BAD (…1) gemacht/programmiert/entwickelt/gebaut
+wer hat dich … verbrochen/reingelassen
+ich bin (…) enttaeuscht von dir
+von dir bin ich (…) enttaeuscht
+du enttaeuschst mich
+mit dir kann man/ich nichts/nix anfangen
+mit dir … zeit … verschwendet/verschwenden/verschwendung
+du verschwendest … zeit
+… reine/nur zeitverschwendung (mit_dir)
+rutsch mir den buckel runter
+(so/noch_nie) was/etwas/sowas … wie dich/dir (…)
+deine mutter/mudda/mudder/mama …
+hau dir … (…)
+halt dich (…) raus
+~…3 du IDIOT/BEAST
+~du IDIOT/BEAST …3
+~…3 IDIOT …3
+~…3 du bist …3 BAD/TRASH/IDIOT …3
+~…3 bist du …3 BAD/TRASH/IDIOT …3
+~…3 hasse dich …3
+~…3 dich …3 BAD/TRASH …3
+du laberst/redest/erzaehlst/quatschst (…2) TRASH/bloedsinn/quatsch/unsinn/schwachsinn/muell/stuss/kaese (…1)
+(so/was_fuer) ein/n bloedsinn/quatsch/unsinn/schwachsinn/stuss/kaese
+was laberst/redest/quatschst/faselst du (…2)
+red/rede/laber keinen/kein TRASH/bloedsinn/quatsch/unsinn/schwachsinn/muell/stuss/kaese
+halt/halte dich fuer (…2)
+wozu/wofuer bist du (…2) gut/da/nuetze
+wozu/wofuer gibt es dich (…1)
+wozu/wofuer hab/habe ich dich (…1)
+siri/alexa/google/chatgpt/gemini … besser/schlauer/klueger …
+frueher warst du besser
+~…3 dich braucht/will/mag …3
+~…3 als/wie du …3
+~…3 schlechteste/duemmste/mieseste/bloedeste/daemlichste THING …3
+dein/deine/deinen gelaber/geschwaetz/gequatsche/gerede (…)
+~…3 dein/deine/deinen gelaber/geschwaetz/gequatsche/gerede/hirn …3
+~STUPID …3
+
+[THROW]
+loesch loesche deinstallier deinstalliere deinstaliere deinstalier entsorge entsorg schmeiss schmeisse werf werfe hau haue schlag schlage verklag verklage verkauf verkaufe
+verschrotte verschrott tausch tausche ersetz ersetze kick kicke zerstoer zerstoere vernichte schalte schalt tret trete verbrenn verbrenne
+
+[THROWN]
+loeschen deinstallieren entsorgen wegwerfen wegschmeissen rauswerfen rausschmeissen verklagen verkaufen verschrotten austauschen ersetzen zerstoeren vernichten abschalten ausschalten
+geloescht deinstalliert entsorgt weggeworfen weggeschmissen verklagt verkauft verschrottet ausgetauscht ersetzt zerstoert vernichtet abgeschaltet ausgeschaltet verhauen verpruegeln
+
+[quiet]
+(ach/jetzt/ruhe) sei/seid/seis (…1) still/leise/ruhig/stumm/lautlos (…3)
+?still/leise/ruhig
+(ich) will (jetzt) dass du … still/leise/ruhig/ruhe (bist/gibst)
+kannst/koenntest/wuerdest/willst/magst du … still/leise/ruhig/ruhe/klappe/schnauze/mund (sein/geben/halten)
+kannst/koenntest/wuerdest/willst/magst du … aufhoeren/nichts/schweigen (…2)
+?ruhe/stille/silentium/klappe/schnauze/fresse/maul/pst/psst/pscht/sch/scht/schh/shh (SHUT)
+ruhe im karton/puff/schiff/saal
+halt/halte/halts/haltet (die/den/das/deine/deinen/dein/s) klappe/fresse/schnauze/maul/mund/rand/gosche/goschn/mundwerk/schnabel (…1)
+mund/maul/klappe zu/halten
+schweig/schweige/verstumme
+lass/lasst mich (…1) in_ruhe/in_frieden/allein/alleine/zufrieden/los (…1)
+lass/lasst mich
+hoer/hoert/hoere auf (…3) reden/*quatschen/labern/nerven/sprechen/sabbeln/schwaetzen/plappern/gelaber/gerede/gequatsche/quasseln/zuzutexten/vollzulabern
+musst/kannst/willst du (…2) *quatschen/*reden/*labern/dazwischenfunken
+hoer/hoert/hoere auf (damit/jetzt/bitte)
+?schluss/genug/stopp/stop
+schluss/genug/stopp/stop damit/geredet/gequatscht/mit_dem_gerede/mit_dem_gelaber/mit_dem_quatsch/mit_dem_gequatsche
+(also) still/leise/ruhig/ruhe sein/jetzt/da
+kein/keinen wort/ton/mucks mehr
+kein/keinen wort/ton/mucks (mehr) von dir
+ich will/moechte/mag/kann (…) nichts (von_dir) (mehr) hoeren/lesen
+ich will/moechte/mag/kann deine stimme nicht (…)
+du redest/quatschst/laberst/schreibst/sprichst/schwaetzt/quasselst/textest (mir/mich) (…) zu_viel/zuviel/zu_lang/zu_lange/viel/zu
+nicht/red/rede so viel (reden/quatschen/labern/schreiben)
+hau ab
+verpiss/verpisst (dich) (ab)
+verzieh/scher/verkruemel/troll/pack dich (ab)
+verschwinde/zisch_ab/troll_dich/husch/zieh_leine/geh_weg/verdufte/verschwind/zieh_ab/hau_ab/geh_mir_aus_den_augen/geh_mir_aus_dem_weg/weg_mit_dir/raus_hier/raus_mit_dir (…1)
+verpiss/verzieh/scher/pack dich (…)
+mach dich vom acker
+mach ne/die/den fliege/biege/abflug
+chill/chille/entspann_dich/komm_runter/krieg_dich_ein (…1)
+nerv/nervt (mich) nicht (…1)
+hoer auf mich zu nerven
+nerv jemand/wen anderen/anderes/anders
+stoer/stoere/stoert (mich) (…1) nicht (…1)
+(ich) brauch/brauche/will/moechte/haette (gern/gerne) (etwas/ein_wenig/meine) ruhe (haben/vor_dir)
+gib/gebt/gibt ruhe
+(ich) will/moechte/mag/muss (lieber) allein/alleine/ungestoert sein
+jetzt/gerade nicht
+nicht jetzt
+dich hat keiner/niemand gefragt
+wer hat dich gefragt
+hab/habe (ich) dich nicht/net/etwa/ueberhaupt gefragt
+du hast sendepause/redeverbot/pause/ruhe
+sprich/red/rede (mich) nicht (mehr) (an/mit_mir)
+~…3 halt/halts …3 klappe/fresse/schnauze/maul/mund …3
+~…3 sei …3 still/leise …3
+~…3 lass mich …3 ruhe …3
+~…3 verpiss/verschwinde/hau_ab …3
+~…3 mund zu …3
+~…3 schnauze/fresse/klappe …3
+
+[SHUT]
+bitte verdammt_noch_mal da hier jetzt endlich verdammt
+
+[sorry]
+SORRY (SORRY) (SORRY)
+SORRY dafuer/deswegen/wegen/fuer/dass/wenn/falls/nochmal/vielmals (…)
+SORRY das war/wollte/haette/tut (…)
+SORRY (…1) SLIPPED
+(das/es/s) tut/tuts/tat/taete mir (…3) leid (SORRY/fuer_eben/wegen_eben/wegen_vorhin/dafuer)
+tut/tuts mir (…3) leid wegen/dass/fuer/wenn/falls …
+(…) bitte (dich) (vielmals) um entschuldigung/verzeihung/vergebung/nachsicht/verstaendnis (…)
+ich entschuldige/entschuldigen/entschuldig mich (bei_dir) (…)
+ich moechte/will/wollte/muss/sollte mich (bei_dir) (…) entschuldigen (…)
+vergib/vergebe/vergebt/verzeih/verzeihst mir (…)
+kannst/koenntest du mir … verzeihen/vergeben
+leid tut/tuts (es/s) mir
+hab/habe/war (ich) (das/es/s) (…1) nicht/net/nie (…1) boese/boes/ernst/so gemeint
+(das/es) war nicht/net (…1) boese/boes/ernst/so gemeint
+nicht boese/boes/ernst/so gemeint
+ging nicht gegen dich
+nimm/nimms/nehm (es/s/das) (mir) (…1) nicht uebel/krumm/persoenlich
+sei (mir) (bitte) nicht (…1) boese/sauer/beleidigt
+bist du (mir) (…1) boese/sauer/beleidigt
+ich wollte/wollt dich/das nicht/net/nie (…1) (anschreien/beleidigen/verletzen/anmeckern/aergern/kraenken/stoeren/sagen/anpflaumen/beschimpfen/anfahren/anbruellen)
+das haette ich nicht/net/nie sagen/tun/machen/schreiben (sollen/duerfen)
+(das) (war/ist) (alles/allein/wohl/ganz) mein/meine/meiner fehler/schuld (…1)
+(der/die) schuld/fehler lag/liegt/war (…) bei mir
+my bad
+SLIP (…2)
+(SLIP) (da) hab/habe (ich) (mich) SLIPPED (…1)
+SLIP SLIPPED
+(SLIP) (da) hab/habe/mich (ich) (mich) SLIPPED
+?SLIPPED
+(SLIP) falscher/falsche/falsches knopf/taste/chat/fenster/button/person/gruppe/app
+war (ein/aus/keine/nicht/nur) versehen/absicht/absichtlich
+(das) war unabsichtlich/keine_absicht
+aus versehen
+ich war (…) unfair/gemein/fies/unhoeflich/unfreundlich/grob/ungerecht/ungeduldig/ruppig/patzig/zickig (zu_dir) (…1)
+das war (…) gemein/daneben/unfair/fies/bloed/doof/unhoeflich/ungerecht/nicht_nett/nicht_fair/nicht_ok/nicht_okay (…) von mir
+ich schaem/schaeme mich (…)
+ich hab/habe ueberreagiert
+(da) hab/habe ich dir unrecht getan
+koennen/koennten/wollen wir uns vertragen
+(lass_uns) (wieder) vertragen
+frieden
+ich war (…2) bloed/doof/daneben/gemein/unfair zu dir
+sind wir (wieder) gut/freunde
+du kannst (…) nichts/nix dafuer
+ich nehm/nehme das/alles/den/die … (gesagte/IDIOT) zurueck
+hab/habt nachsicht/geduld mit mir (…)
+~…3 SORRY …3
+~…3 mir (…3) leid …3
+~…3 nicht boese gemeint …3
+~…3 aus versehen …3
+~…3 SLIPPED …3
+~…3 SLIP …3
+
+[SORRY]
+sorry sry sorri soz entschuldige entschuldigung entschuldigt entschuldigen tschuldigung tschuldige schuldigung tschuldigen verzeih verzeihung verzeiht pardon perdon entschuldigung_vielmals
+soory srry
+
+[SLIP]
+ups upps uups hoppla huch oops ohje oje huchs ups_i huppala hoppala
+
+[SLIPPED]
+vertippt verschrieben verschriben vertan verklickt verdrueckt geirrt versprochen verlesen verhaspelt verwaehlt vermacht vergessen_sorry
+
+[flirting]
+wegen dir … herzklopfen/schmetterlinge
+bei deiner/deinem … gaensehaut/herzklopfen/schwach
+(ich) (…1) liebe/lieb dich (…2)
+(ich) hab/habe dich (…1) lieb/gern
+hab dich (…1) lieb
+(ich) (…1) steh/stehe (…1) auf dich
+… in dich verliebt/verknallt/verguckt (…1)
+… crush auf dich
+hdl/hdgdl/ily/ild/ilya
+willst/moechtest/wuerdest/magst du … mich … heiraten/kuessen/lieben
+willst/moechtest/wuerdest/magst/gehst/hast du (…2) mit mir (…2) (gehen/ausgehen/zusammen_sein/tanzen/schlafen/essen_gehen/aus/essen/ins_kino/ein_date)
+willst/moechtest du … meine/mein (…1) freundin/freund/frau/mann (sein/werden)
+heirate/heirat/kuess/kuesse/knutsch/umarm/umarme/drueck mich
+wann ist (…1) unsere hochzeit
+ich wuerde/wuerd/will/moechte/koennte dich … heiraten/kuessen/umarmen/daten/knutschen/knuddeln
+ich wuerde/wuerd/will/moechte … mit dir … zusammen/ausgehen/schlafen/kuscheln/tanzen/essen/leben (gehen/sein)
+mit dir wuerde/wuerd/will/moechte ich …
+waerst du (…1) mensch …
+waerst du (…1) mensch wuerde/wuerd ich dich …
+wenn du (…1) mensch waerst (…)
+(dicker/fetter/fetten/dicken/dickes/kleines/komm) kuss/kuesse/kuesschen/bussi/busserl/schmatz/schmatzer/umarmung/knutscher/kuessi (…4)
+kuscheln/knutschen/knuddel/knutscha
+bist du (…1) single/vergeben/verheiratet/noch_zu_haben/zu_haben/solo/in_einer_beziehung/sexy/ledig
+hast/haste du (…1) freundin/freund/partner/partnerin/jemanden/frau/mann/dates/sex/eine_freundin/einen_freund (…)
+liebst/magst/vermisst/begehrst/willst du mich
+fuehlst/empfindest du (…1) was/etwas fuer mich
+traeumst du (…1) von mir
+was hast du (…1) an
+du bist (…) suess*/huebsch*/sexy/heiss*/scharf*/attraktiv*/wunderschoen*/zum_anbeissen/zum_verlieben/mein_traum*/liebenswert*
+(na) (du) SWEET (du/na)
+(na/hey/hallo/hi/du) SWEET was machst/treibst du (…3)
+(na/hey/hallo/hi/du) SWEET (schon) was vor (…3)
+na/hey/hallo/hi/du SWEET, …
+wollen/gehen wir (…3) essen/kino/ausgehen/spazieren (…4)
+was haeltst du von … date/uns_beiden (…2)
+was muss/soll/kann ich (…1) tun damit du dich … verliebst
+du machst mich (…1) an/verrueckt/wild/schwach/heiss
+du bist (…1) (die/meine) (grosse) liebe (meines_lebens)
+mein herz (…) dir/dich
+gib mir (…1) deine/dein nummer/telefonnummer/herz
+lust/bock auf (ein/nen/n) date/treffen/kuscheln/dinner
+kann/darf ich dich … kuessen/umarmen/treffen/heiraten/ausfuehren/einladen
+date mit mir
+du gefaellst mir (…2)
+ich will/moechte ein/nen kind/date/kuss von/mit dir
+zieh dich aus
+schick/schicke mir (…2) nacktbild/nacktfoto/nacktbilder/nacktfotos (…1)
+bock/lust (auf) sex/mich (…1)
+hast/haste (du) (…1) bock/lust auf sex/mich/ficken (…1)
+willst/magst du (…1) ficken/sex/knutschen/kuscheln/mich
+schlaf/schlafen mit mir
+du hast (…1) schoene/tolle/huebsche augen/haare/stimme
+bist du (…1) verliebt (in_mich/in_wen)
+was traegst du (…1)
+kommst du (…1) zu/mit mir (…2)
+treffen/sehen wir uns (…2)
+ich traeume/traeum (…1) von dir
+ich denke/denk (…2) an dich
+du bist mein ein alles
+du bist mein/meine (…1) traummann/traumfrau/ein_und_alles/herzblatt/baby/schatz/sonnenschein
+sag (…1) dass du mich liebst/magst
+magst/findest du mich (…1) (gut/huebsch/schoen/attraktiv/suess/sexy/heiss)
+gefalle/gefall ich dir
+ich hab/habe (…2) schmetterlinge im bauch
+du bist (…1) huebsch*/heiss*/geil* (…1)
+baby/babe/schatzi, (…2)
+… schoene/huebsche/tolle/sexy stimme (…1)
+deine stimme ist (…) GOOD/sexy/huebsch*/suess*/erotisch
+~…3 liebe dich …3
+~…3 dich …3 verliebt/verknallt …3
+~…3 verliebt/verlieben/verliebst/verliebe …3
+~…3 heiraten/hochzeit/kuessen …3
+~…3 herzklopfen/gaensehaut …3
+
+[SWEET]
+suesse suesser suesses suessi huebsche huebscher schoene schoener schnucki schnuckel schnuckelchen sexy hase haeschen mausi baerchen darling honey sweetie schnecke
+
+[joke]
+?FUNNY bitte (…2)
+?JOKEDO (…) JOKE (…)
+?JOKE (bitte/los/her_damit/gefaellig/zeit)
+?(noch) (ein/einen/einer/eins/nen/mehr/n) JOKE (…1)
+?wie waer/waere/waers (es/s) mit … JOKE
+?wie lautet/geht/ist dein/der/ein … JOKE
+?(was_ist/hast_du) (dein/deinen) (…) lieblingswitz/JOKE (…)
+bring/bringst/bringe mich … lachen/schmunzeln
+kannst du mich … lachen bringen
+erheiter/erheitere/unterhalte/unterhalt/amuesier/amuesiere/belustige/bespass/bespasse mich (…)
+munter/heiter/muntere mich auf
+?JOKEDO (…) FUNNY (…2)
+?FUNNY (bitte)
+ueberrasch/ueberrasche mich (…4)
+sei/bist/kannst du … lustig/witzig (sein)
+sei lustig/witzig
+(ich) brauch/brauche/will/moechte/haett/haette (gern) was/etwas zum lachen/schmunzeln
+(ich) brauch/brauche/will/moechte/haett/haette (gern) FUNNY
+kennst du (…1) einen/einer/eins/welche (…3)
+?hast du (…) einen/besseren/anderen (besseren/guten/anderen/auf_lager)
+noch einen/einer/eins (bitte)
+sing/singst (du) (mir/uns) (was/etwas/ein_lied) (…2)
+mach (mir/uns) spass/quatsch/einen_witz/witze (mit_mir)
+zeig (mir) (…1) deinen humor
+hast/haste du (…1) humor
+treffen sich zwei …
+vertreib/vertreibe mir die zeit (…)
+mir ist (…) langweilig/fad/fade/oede
+(boah/oh) ist mir (…) langweilig/fad/oede
+(ich) langweil/langweile mich (…2)
+(so_eine) langeweile
+~…3 JOKE …3
+~…3 FUNNY …3
+~…3 langweilig/langeweile …3
+(los/komm) sei/bist (…1) lustig/witzig
+munter/heiter/muntere mich (…2) auf (…3)
+sing/singe/singst (mir/uns) … lied (…1)
+hast/haste du (…2) guten/lustigen/witzigen/coolen spruch (…2)
+
+[JOKEDO]
+erzaehl erzaehle erzaehlst erzehl erzaehlt sag sagst kennst hast haste gib gibst hau haust mach machst weisst weist bring lass los noch zeig reiss schiess mir ich stell stelle
+kannst koenntest wuerdest darf will moechte brauch brauche verrate verrat schick
+
+[JOKE]
+witz witze witzchen gag gags kalauer flachwitz flachwitze scherz scherze scherzfrage scherzfragen schenkelklopfer anekdote anekdoten joke jokes haeschenwitz
+blondinenwitz chuck_norris_witz zungenbrecher lustige_geschichte witzige_geschichte lustigen_spruch lustige_sprueche flachwitzen witzen scherzen raetselwitz scherzkeks
+
+[FUNNY]
+was_lustiges was_witziges was_komisches was_albernes was_verruecktes etwas_lustiges etwas_witziges etwas_komisches etwas_albernes etwas_verruecktes irgendwas_lustiges
+irgendwas_witziges irgendwas_verruecktes irgendetwas_lustiges mit_irgendwas_verruecktem was_zum_lachen etwas_zum_lachen
+
+[there]
+hallo (hallo) (hallo) (du/ihr/assistent/THING) ?
+
+[hello]
+dich hab/habe ich (…2) lange nicht gesehen/gehoert
+na du alles frisch/klar/fit/gut/senkrecht
+alles frisch/senkrecht
+(HI) (einen) (wunderschoenen/schoenen/recht_schoenen/guten) guten/schoenen tag/morgen/abend/mittag/nachmittag/vormittag (HIYOU)
+HI (HI) (HI) (HIYOU) (na)
+na (na/du/ihr/HIYOU)
+(HI) (HIYOU) da bin ich (wieder)
+(HI) ich bins/bin_s/bin_es (wieder/nur)
+sei/seid gegruesst
+(schoen/nett) dich (…1) zu sehen/hoeren/lesen
+freut mich dich/sie …
+lange nicht gesehen/gehoert/gesprochen
+hab/habe dich vermisst
+ich bin (wieder) da/zurueck/zuhause
+~HI …3
+
+[bye]
+(ich) bin/waer/waere (dann/jetzt/nun/kurz/gleich) (mal/auch/erst_mal) weg/raus/off/offline/afk/fort (fuer_heute/fuers_erste/dann) (BYE)
+ich (dann/jetzt/nun/kurz/gleich) (mal/auch/erst_mal) weg/raus/off/offline/afk/fort (fuer_heute/fuers_erste/dann) (BYE)
+?(dann/jetzt/nun/kurz/gleich) (mal/auch/erst_mal) weg/raus/off/offline/afk/fort (fuer_heute/fuers_erste/dann) (BYE)
+~feierabend (…4)
+BYE (BYE) (BYE) (HIYOU)
+BYE (BYE) (und/bis/du/dann), (…3)
+~(ich) muss (…2) los/weg/off/gehen/aufhoeren/schlafen/ins_bett/arbeiten/schluss_machen/heim/raus
+~(ich) bin (…1) weg/raus/off/dann_mal_weg/afk
+~(ich) geh/gehe (…2) ins_bett/schlafen/los/heim/offline/pennen/nach_hause/off/pofen
+~(ich) mach/mache (…2) schluss/feierabend/die_fliege (fuer_heute)
+~feierabend ich …3
+~(fuer_heute) mach/mache/reicht/ist (ich/es/s) schluss (fuer_heute)
+fuer heute reicht es/s
+(wir) sehen/hoeren/lesen/sprechen/schreiben (wir) uns (…2)
+man sieht/hoert sich
+leb/lebt wohl
+bis (…1) BYEDAY (…1)
+schlaf/schlaft gut/schoen/suess/wohl (…2)
+traeum/traeumt was/etwas schoenes/suesses/gutes
+traeum/traeumt gut/schoen/suess (…)
+mach/machs/machts (es/s) gut (…2)
+mach die augen zu
+gehab dich wohl
+~BYE …3
+~…3 BYE
+
+[wish]
+(ich) (wuensch/wuensche) (dir/euch) (auch) (noch) (ein/einen/eine/eines/ne/nen) NICE DAY, (…2)
+hab/habt/hast/hattest (du) (ein/einen/eine/ne/nen/noch) (NICE) DAY (…2)
+hab/habt (…1) NICE DAY …
+ich hoffe/hoffentlich … NICE DAY (…2)
+NICE DAY (noch/auch) (dir/euch/ihnen/allen/zusammen/allerseits/miteinander) (noch/auch/und), (…3)
+(einen/nen) schoenen/guten tag noch (dir/euch/ihnen/allen/zusammen)
+alles gute/liebe (dir/euch/zum/zur/fuer/und) (…)
+(zum/zur) geburtstag/namenstag/jubilaeum/hochzeit … GOOD/glueckwunsch/glueckwuensche
+herzlichen/herzliche/meinen/meine/dicken glueckwunsch/glueckwuensche (…)
+glueckwunsch/gratuliere/gratulation/gratulier (…)
+viel/ganz_viel/maximale glueck/erfolg/spass/vergnuegen/freude/kraft/erfolge (…)
+gute besserung (…)
+guten appetit (…)
+mahlzeit und guten_appetit
+gute fahrt/reise/zeit/erholung/unterhaltung/heimfahrt
+(einen/nen) guten rutsch/start (…)
+komm/kommt gut/heil/sicher …
+rutsch/rutscht gut …
+tanz/tanzt gut in den mai
+ich drueck/druecke (dir) (die) daumen (…)
+daumen (sind) gedrueckt
+toi toi (toi) (…)
+geniess/geniesst den/das/die/deinen/dein/deine (…1) DAY (…1)
+erhol/erholt dich/euch (…)
+lass/lasst dich/euch (…1) feiern/reich_beschenken/beschenken
+bleib/bleibt gesund (…)
+moege/moegen … dir/euch …
+gleichfalls/ebenso/ebenfalls
+(das) (wuensch/wuensche) ich dir auch
+dir auch
+prost (neujahr)
+zum wohl
+?gesundheit
+helau/alaaf/eid_mubarak/merry_christmas/happy_new_year/happy_birthday/happy_halloween/happy_easter/happy_new_year/ramadan_mubarak/ramadan_kareem/schalom
+petri heil
+(ein) frohes neues (…2)
+~…3 wuensch/wuensche (ich) dir/euch …3
+~NICE DAY …3
+~…3 NICE DAY
+~…3 herzlichen glueckwunsch …3
+NICE DAY (euch/dir/ihnen/uns/allen/euch_allen/uns_allen/ihnen_allen/zusammen/miteinander) (und/auch) (NICE) (DAY)
+NICE DAY wuenscht/wuenschen dir/euch …
+lass/lasst dich/euch (…2) feiern/beschenken/verwoehnen
+
+[NICE]
+schoen schoene schoenen schoenes schoener wunderschoene wunderschoenen wunderschoenes froh frohe frohes frohen froehliche froehlichen froehliches gesegnete gesegneten gesegnetes
+angenehme angenehmen angenehmes entspannte entspannten entspanntes ruhige ruhigen ruhiges tolle tollen tolles erholsame erholsamen erholsames gemuetliche gemuetlichen gemuetliches
+sonnige sonnigen sonniges chillige chilligen chilliges happy merry besinnliche besinnlichen besinnliches guten_start_in gutes_neues gutes gute guten herrliche herrlichen herrliches super
+geile geilen geiles stressfreie stressfreien stressfreies erfolgreiche erfolgreichen erfolgreiches guten_start_in_die guten_start_ins guten_start_in_den guten_start_in_das
+geruhsame geruhsamen geruhsames liebe_zum frohes_gesundes_neues gesundes glueckliches
+
+[DAY]
+tag nachmittag abend mittag vormittag wochenende feierabend woche wochenstart feiertag feiertage weihnachten weihnacht weihnachtszeit weihnachtsfest fest ostern osterfest pfingsten jahr neues
+neujahr silvester advent adventszeit adventssonntag urlaub ferien fasching karneval halloween nikolaus nikolaustag geburtstag valentinstag muttertag vatertag rutsch reise
+fahrt sommer winter fruehling herbst sommerferien zeit sonntag montag dienstag mittwoch donnerstag freitag samstag maifeiertag restwoche resttag tage stunden erster_advent ersten_advent
+zweiten_advent dritten_advent vierten_advent we heiligabend morgen schicht pause mittagspause wochenanfang jahreswechsel
+
+[BYE]
+tschuess tschues tschuessi tschuessikowski schuess schues tschau tschau_kakao tschaui ciao ciao_ciao bye byebye bye_bye bb cu cya ade adieu ada pfiat_di pfiat_eich pfiati tschoe tschoe_mit_oe
+auf_wiedersehen wiedersehen auf_wiederhoeren wiederhoeren uf_wiederluege widerluege gute_nacht gut_nacht guts_naechtle n8 gn8 gn nachti hau_rein baba good_night
+hasta_la_vista bis_denne bis_dann bis_bald bis_spaeter servus_baba adios haudi nachtchen gute_n8 schoenen_feierabend_noch hau_rein_junge see_you
+
+[BYEDAY]
+morgen spaeter bald dann gleich nachher demnaechst dahin montag dienstag mittwoch donnerstag freitag samstag sonntag uebermorgen naechste_woche naechstes_mal zum_naechsten_mal
+morgen_frueh heute_abend heut_abend neulich irgendwann spaeter_mal die_tage nachher_mal
+
+[HI]
+hallo hi hai hy huhu hallihallo halloechen halloele hey heyho hej moin moinmoin moinsen servus gruess_gott gruess_dich gruessdich gruess_euch gruezi gruessli
+guten_morgen guten_tag guten_abend gutn_morgen gude ei_gude tach tag tagchen taag morgen moje nabend n_abend mahlzeit yo jo_was_los was_los hello ahoi habe_die_ehre
+hallole salve salut namaste hola ola aloha griasdi griass_di gott_zum_gruss joho heyy moin_moin gutenmorgen gutentag
+
+[HIYOU]
+assistent assistentin du ihr zusammen allerseits leute alle bot chatbot siri alexa google welt dir euch bro digga alter schatz maus app handy freund kumpel computer
+
+[thanks]
+THANKS (dir/euch/ihnen/schoen/sehr/vielmals) (THANKS) (THANKS)
+THANKS THANKS THANKS THANKS
+(tausend/vielen/lieben/besten/herzlichen/schoenen/grossen/herzliches/grosses/schoenes/tausendmal/recht/fettes) (lieben/herzlichen/schoenen) dank/dankeschoen/dankschoen/danke (dir/euch) (auch)
+hab/habt (vielen/besten/lieben/herzlichen/schoenen/recht_herzlichen) dank (…3)
+(GOOD/WOW/FINE) (vielen/lieben/besten/herzlichen/tausend/1000) THANKS/dank (dir) (…1) fuer/fuers/furs (…5)
+(GOOD/WOW/FINE) (vielen/lieben/besten/herzlichen/tausend/1000) THANKS/dank (dir) (nochmal/nochmals/auch)
+THANKS (dir) (…1) GOOD/GREAT (THANKS)
+THANKS … geholfen/gerettet/super/toll/lieb_von_dir/nett_von_dir (…2)
+THANKS der nachfrage
+THANKS dass du …
+dank dir …
+(ich) dank/danke dir/euch (…2)
+ich wollte/wollt/moechte/will/muss (mich/dir) (…2) bedanken/danken/danke_sagen (…2)
+wie kann/soll ich dir (…1) danken
+ich kann dir … genug danken
+ich schulde dir was/etwas/einen
+(jetzt/da/dafuer) bin/steh/stehe ich (…1) dir (…3) schuldig
+(jetzt/da) hast du (…1) was gut bei mir
+… bin ich dir (…1) dankbar
+ich bin dir (…1) dankbar (…3)
+das weiss ich (sehr) zu schaetzen
+(das) ist/war (…1) lieb/nett/aufmerksam/freundlich/suess von dir
+wie lieb/nett/aufmerksam/suess (von_dir)
+du bist lieb/nett THANKS (dir)
+(das) (ist/war) (mir) (…1) grosse/riesen/echte/riesige/gute hilfe (THANKS) (…1)
+das hat (mir) (…1) geholfen (THANKS)
+du hast mir (…2) geholfen (…2)
+… du hast mir … gerettet
+hab/habe ich mich (…1) bei dir bedankt
+sei bedankt
+sag ich doch danke
+(echt/voll) nett/lieb/aufmerksam dass du …
+ohne dich (haette/haett/waere) … (…)
+(das) (war/ist) nett/lieb/aufmerksam/freundlich (von_dir) (THANKS)
+lieb/nett/suess/aufmerksam von dir (THANKS)
+das hilft/half mir (…2) (weiter)
+das hat mir (…2) weitergeholfen/geholfen
+du hast mir (…2) weitergeholfen/geholfen (…2)
+(damit) hast du mir (…2) geholfen/weitergeholfen
+wie kann ich das (je/jemals) wiedergutmachen/wieder_gutmachen/gutmachen
+ohne deine hilfe … (…2)
+das vergess/vergesse ich dir nie
+hast (…1) was gut bei mir
+ich hoer/hoere das THANKS
+dafuer koennte ich dich kuessen/umarmen/druecken
+dafuer kriegst/bekommst/hast du …
+~…3 dir …3 dankbar …3
+~…3 THANKS …3
+~…3 danken/dankbar/bedanken/bedankt/dank …3
+~…3 mir (…3) geholfen …3
+
+[THANKS]
+danke dankeschoen dankesehr danki dankee dankschoen merci mercy mersi thx thanks thank_you ty tyvm vergelts_gott vergelt_s_gott gracias grazie dnake danke_schoen danke_sehr
+danke_dir thanx tnx danke_vielmals dankiii danköö besten_dank vielen_dank lieben_dank dankbar
+
+[laughing]
+HAHA (HAHA) (HAHA)
+HAHA (…1) (das/der/du/ist) (…3) GOOD/lustig/witzig/komisch/koestlich/zum_totlachen/herrlich (…1)
+HAHA was war/ist das (…)
+HAHA ich kann nicht mehr
+ich lach/lache mich … (tot/kaputt/schlapp/weg/krumm/schief/schrott)
+ich hab/habe mich … totgelacht/kaputtgelacht/schlappgelacht/weggeschmissen
+ich schmeiss/schmeisse mich weg
+ich brech/breche ab
+ich lieg/liege (…1) am boden
+… vor lachen
+ich krieg/kriege/komme mich nicht mehr ein
+… zum totlachen/schreien/schiessen/bruellen/kaputtlachen/piepen/schreien_komisch
+(das/der/du/die) (ist/war/bist) (aber/ja/zu) lustig/witzig/komisch/koestlich/urkomisch/amuesant/ulkig/zum_lachen (…1)
+(ich_kann_nicht/ich_kann_nicht_mehr) zu/so lustig/witzig/komisch
+(wie/ach_wie/ist_das) lustig/witzig/amuesant/koestlich (ist_das/bist_du)
+selten/noch_nie/lange_nicht so/mehr_so gelacht
+(da/jetzt/ich) musste/muss ich (…) lachen/schmunzeln/grinsen
+ich musste/muss/hab/habe (…) lachen/schmunzeln/grinsen/gelacht/losgelacht/geschmunzelt/gegrinst
+der war gut/nicht_schlecht/stark/spitze
+GOOD witz/gag/spruch/joke
+(das) (war) (…) brueller/lacher/schenkelklopfer (…)
+du bist (…1) scherzkeks/witzbold/clown/komiker/spassvogel/ulknudel
+du hast (…1) humor
+du bringst mich … lachen
+kicher/grins/schmunzel/prust/gacker/lach (kicher/grins/schmunzel/lach)
+mir laufen/kommen (…) traenen (…)
+(…) lachtraenen/traenen_gelacht/bauchschmerzen_vor_lachen (…)
+~HAHA …3
+… losgelacht/totgelacht/kaputtgelacht/weggelacht/schlappgelacht (…2)
+den muss/muesste ich mir merken
+~…3 witzig …1
+lach
+haha/hihi/lol/xd, (…3)
+wie witzig/lustig, (…2)
+… mich (…2) zum lachen (gebracht)
+ich kringel/kringle/amuesier/amuesiere/beoel/beoele mich (…1)
+ich muss/musste (…2) grinsen/schmunzeln/lachen/kichern (…2)
+das/der ist/war (…2) lustig/witzig/komisch/gut_witz
+~…3 witzig/lustig …1
+~…3 HAHA
+~…3 gelacht/losgelacht/totgelacht/gegrinst …3
+~…3 lustig/witzig
+
+[HAHA]
+haha* hahah* hehe* hihi* hoho* hoehoe* ha hi_hi hoeh lol lool rofl lmao lmfao xd xdd lul kek hrhr hrr muhaha* tihi* ahaha* bruhaha* jaja_haha looool ha_ha ha_ha_ha
+
+[sad]
+mein/meine/meiner/meinem/meinen (…3) war/ist/lief/geht/ging (…2) BADLY/schrecklich/schlimm/grauenvoll/katastrophe/eine_katastrophe
+(ich) hab/habe (…3) ACHE vor/wegen/um (…5)
+(ich) hab/habe (…3) verschlafen (…2)
+(ich) bin/war (…2) SAD (…3)
+(ich) bin (…1) nicht (…1) gluecklich/gut_drauf/froh/okay/fit/gut_gelaunt
+(ich) fuehl/fuehle mich (…4) SAD/allein/alleine/schlecht/mies/elend/beschissen/nicht_gut/unwohl/leer/unverstanden/verloren/nicht_wohl/nicht_so_gut/scheisse/bescheiden
+mir geht/gehts/ging/gings (es/s) (…2) BADLY (…2)
+geht/gehts/ging (es/s) mir (…1) BADLY
+nicht/net (so/besonders/wirklich/gerade) gut/gluecklich/toll/berauschend/besonders (…3)
+(nicht_so_gut) (eher/nur/bloss) BADLY (und_dir/und_selbst)
+geht/ging so
+es geht/ging so (…3)
+muss ja
+mir ist/is/wird (…1) schlecht/uebel/schwindlig/schwindelig/zum_heulen/zum_weinen/elend/alles_zu_viel/alles_zuviel/kotzuebel/nicht_gut
+mir tut/tun (…3) weh (…2)
+(ich) hab/habe (…3) ACHE (…3)
+ich leide (…) (unter/an) …
+ich hab/habe (…3) geweint/geheult/schlecht_geschlafen/nicht_geschlafen/kaum_geschlafen/verloren/verhauen/versemmelt/verkackt/verbockt/durchgefallen/versagt
+ich bin (…2) durchgefallen/gefeuert/entlassen/gekuendigt/verlassen_worden/ausgerutscht/gestuerzt/hingefallen
+ich vermisse/vermiss (…4)
+ich hab/habe (…3) streit/aerger/zoff/krach (…4)
+ich hab/habe (…4) job/arbeit/wohnung verloren
+(es) koennte/koennt besser sein/gehen/laufen
+(war/ging) (es/mir) (schon) mal besser
+(…2) schon mal besser/bessere_tage/bessere_zeiten (…1)
+ich halt/halte das/es/s nicht mehr aus
+ich seh/sehe keinen ausweg (…1)
+ich hab/habe keinen/niemanden/niemand zum reden
+keiner/niemand hoert/versteht/hilft/ruft mir/mich (…1)
+(mir) (ist) (…1) zum heulen/weinen (…2)
+heute (ist) (…1) nicht/net mein tag
+… nicht mein tag (heute)
+ich bin (…1) allein/alleine (…2)
+ich fuehl/fuehle mich (…2) nicht gut/wohl/fit (…1)
+nicht/net so dolle/prickelnd/pralle/rosig
+wird schon (wieder)
+(…) fehlt/fehlst mir (…1)
+heute/es/das war/ist (…1) (ein/n/so_ein) (…1) BADLY/scheiss*/hart*/lang*/schlimm*/anstrengend*/stressig*/traurig*/furchtbar*/bloed*/doof*/schwer*/gebraucht* tag (…3)
+(war) (so/was_fuer) (ein/n) (…1) BADLY/scheiss*/schlimm*/furchtbar*/bloed*/doof*/hart*/langer/anstrengend*/stressig* (hart*/schwer*) tag (heute)
+(…2) (ein/richtiger/so_ein) (…1) scheisstag/horrortag/seuchentag/drecksag (…)
+ich koennte (…2) heulen/weinen/losheulen
+ich muss (…1) weinen/heulen
+keiner/niemand/kein_mensch mag/liebt/versteht/vermisst/hoert/will/besucht/braucht mich (…1)
+keiner/niemand (…1) hat zeit fuer mich
+mein/meine/unser/unsere (…2) (ist) (…3) gestorben/verstorben/tot/eingeschlafen/entlaufen/weggelaufen/verschwunden
+mein/meine (…2) hat (…2) schluss_gemacht/verlassen/mich_verlassen/sich_getrennt/mich_betrogen/betrogen
+(bei_mir) laeuft/geht (heute) alles schief/drunter_und_drueber (…2)
+alles (ist) (gerade/heute) BADLY/doof/bloed/sinnlos/zu_viel/zuviel/schief
+ich weiss (…1) nicht mehr/mehr_weiter/weiter (weiter)
+ich kann (…1) nicht mehr
+ich schaff/schaffe das/es/s (alles) nicht (…1)
+mir waechst (…) alles ueber den kopf
+(ich) (hab/habe) (…1) kein/keinen/keine/null bock/lust (…4)
+ich krieg/kriege/kann/konnte (…4) kein_auge_zu/nicht_schlafen/nicht_einschlafen/kaum_schlafen (…2)
+ich krieg/kriege (…4) auge zu
+?SAD
+nicht/net mein tag
+~SAD …2
+ich seh/sehe schwarz
+… geht mir auf den magen/an_die_nieren
+~…2 ich bin/war (…3) SAD …3
+~…2 bin/war ich (…3) SAD …3
+~…2 ich werde/werd (…2) SAD …2
+~…3 geweint/heulen/weinen …3
+~…3 mir …3 schlecht/beschissen/mies …3
+~…1 ich hab/habe (…3) ACHE …4
+~hab/habe (…2) ACHE …3
+~…3 gestorben/verstorben …3
+~…3 ich vermisse …3
+
+[BADLY]
+schlecht schlechter schlechtes mies mieser mieses beschissen beschissener beschissenes dreckig elend bescheiden so_lala solala nicht_gut nicht_so_gut nicht_besonders nicht_so_toll
+nicht_so_besonders nicht_so_prickelnd nicht_so_dolle nicht_wirklich_gut schlimm kacke scheisse miserabel furchtbar grauenhaft maessig nicht_so_rosig nicht_so_berauschend
+gar_nicht_gut ueberhaupt_nicht_gut nicht_sehr_gut nicht_so_super mittelpraechtig naja durchwachsen schlimm schlimmer grad_nicht_so_gut nicht_wirklich
+
+[sad]
+ich lieg/liege … im/mit bett/fieber (…2)
+(ich) (hab/habe) (…2) schlecht/nicht/kaum/mies geschlafen (…5)
+… macht mich (…2) kaputt/fertig/krank/traurig/muede/wahnsinnig/nervoes
+hab/habe (die/den) (…1) pruefung/klausur/arbeit/test/fahrpruefung verhauen/versemmelt/verkackt/vergeigt/verbockt
+man wird (…1) einsam/alt/vergesslich (…2)
+mein/meine … hat mich … fertiggemacht/angeschrien/verlassen/betrogen/sitzen_lassen/sitzenlassen/gefeuert
+mich hat/haben … fertiggemacht/angeschrien/verlassen/betrogen/sitzen_lassen/sitzenlassen/gefeuert
+
+[SAD]
+traurig trauriger einsam muede todmuede hundemuede erschoepft kaputt krank kraenklich gestresst deprimiert depressiv niedergeschlagen verzweifelt enttaeuscht ungluecklich frustriert
+ueberfordert down wuetend sauer genervt nervoes besorgt verletzt erkaeltet schlapp ausgelaugt lustlos unmotiviert aengstlich betruebt am_ende am_boden melancholisch
+fix_und_fertig total_fertig schlecht_drauf im_stress im_eimer lost todtraurig am_boden_zerstoert ausgebrannt uebermuedet verkatert unzufrieden stinksauer stinkig angepisst pissed gereizt
+mies_drauf nicht_gut_drauf neben_der_spur so_allein ganz_allein immer_allein so_alleine ganz_alleine alt_und_allein durch_den_wind fertig_mit_der_welt fertig_mit_den_nerven unausgeschlafen
+
+[ACHE]
+kopfschmerzen bauchschmerzen kopfweh bauchweh angst aengste liebeskummer stress fieber schnupfen husten heimweh schmerzen depressionen migraene kummer sorgen schiss grippe
+panik zahnschmerzen zahnweh halsschmerzen halsweh muskelkater rueckenschmerzen pech niemanden keinen_freund keine_freunde ruecken durchfall uebelkeit corona pruefungsangst
+
+[glad]
+(mir) geht/gehts (es/s) (mir) (…2) WELL (…3)
+(ich) bin (…2) GLAD (…3)
+(ich) fuehl/fuehle mich (…2) gut/super/prima/toll/wohl/wie_neugeboren/fit/grossartig/fantastisch/besser/pudelwohl/klasse/spitze
+(ich) freu/freue mich (…5)
+ich hab/habe (…3) gute_laune/spass/es_geschafft/bestanden/gewonnen/den_job/geburtstag/abitur/frei/feierabend/ferien/eine_eins/glueck (…2)
+wir haben (…2) gewonnen/es_geschafft/geheiratet
+wir/ich heiraten/heirate (…1)
+JUHU (JUHU) (JUHU)
+JUHU, (…5)
+?endlich wochenende/feierabend/ferien/urlaub/sommer/freitag/geschafft/ausgeschlafen (JUHU/WOW)
+?wochenende/feierabend/ferien/urlaub JUHU/WOW
+?bestanden/geschafft/gewonnen (JUHU/WOW)
+heute/es/das/gestern war/ist/wird (…1) (ein/der) (…1) GOOD tag (…3)
+(war) (…1) GOOD (…1) heute
+(so/was_fuer) (ein/n) (…1) GOOD tag/morgen/abend/wetter/woche/wochenende (…1)
+GOOD tag gehabt
+(das) leben ist schoen/toll/wunderbar/herrlich
+alles bestens/super/prima/paletti/palletti/im_gruenen_bereich/tutti/bestens_bei_mir/gut_bei_mir/fit/supi (bei_mir)
+(ich) kann nicht klagen
+man lebt
+koennte/koennt nicht besser sein/gehen/laufen
+bei mir laeuft/laeufts (…2) rund/gut/super/bestens/spitze
+laeuft bei mir
+gut/bestens/super/prima/blendend/fein/hervorragend/ausgezeichnet/sehr_gut und (dir/selbst/bei_dir/ihnen)
+auch gut (THANKS)
+ich koennte/koennt (…2) welt umarmen
+ich schwebe auf …
+… wolke sieben (…)
+ich krieg/kriege das grinsen nicht mehr …
+ich bin (…2) papa/mama/vater/mutter/opa/oma/onkel/tante geworden
+ich bin (im) siebten himmel
+ich bin im siebten himmel
+ich hab/habe (…2) job/fuehrerschein/pruefung/abi/wohnung (bekommen/geschafft/bestanden)
+hab den/die/das (…1) job/pruefung/abi/wohnung bekommen/geschafft/bestanden (JUHU) (…1)
+heute ist mein/der gluecks* (…1)
+heute hab/habe ich (…1) geburtstag
+mein/meine/unser/unsere (…1) hat bestanden/gewonnen/geschafft/geheiratet
+… hat gewonnen (JUHU)
+(super/mega/bestens/richtig) gut gelaunt (heute)
+gute laune, (…2)
+(das) wetter ist (…1) GOOD (…1)
+koennte/koennt nicht besser sein/laufen/gehen
+war/hatte (…2) GOOD tag/abend/wochenende (…1)
+gesund und munter (…)
+fuer mein alter …  GOOD/fit/topfit
+~…3 JUHU …3
+~…3 freu/freue mich …3
+~…2 ich bin/war (…3) GLAD …3
+~…2 bin/war ich (…3) GLAD …3
+~…3 ich hab/habe …3 geschafft/bestanden/gewonnen …3
+~…3 schoenste/beste tag …3
+
+[WELL]
+gut super prima bestens blendend blendent praechtig hervorragend besser ok okay spitze fantastisch grossartig toll wunderbar ausgezeichnet gold auch_gut ganz_gut viel_besser klasse
+wieder_besser sehr_gut glaenzend rosig bombe mega top hammer supergut richtig_gut einigermassen bombastisch
+
+[glad]
+… (ist/sind) (…2) gut ausgegangen/gegangen
+(…2) alles in butter (bei_mir)
+wir fahren/fliegen (…2) in den urlaub
+
+[GLAD]
+gluecklich ueberglücklich ueberglücklich ueberglucklich froh happy zufrieden stolz erleichtert gut_drauf super_drauf gut_gelaunt bester_laune entspannt fit topfit gesund ausgeschlafen
+gechillt munter dankbar im_glueck wunschlos_gluecklich optimistisch motiviert gut_aufgelegt mega_drauf ueberwaeltigt voller_energie frisch_verliebt putzmunter
+
+[JUHU]
+juhu juhuu jippie yippie yippieh yeah yay jucheirassa juchhu juchhe hurra yess party halleluja jubel woohoo wohoo jipi jippi hurray jupiduh tschakka strike heureka
+
+[glad]
+(ich) hab/habe, (…5) geschafft/bestanden/gewonnen/ueberstanden (…2)
+der/die/das/mein/meine (…3) hat/ist/lief (…2) GOOD geklappt/gelaufen/ausgegangen/geworden/geschmeckt/ueberstanden
+
+[praise]
+(…4) hat/hast/haben/hats (du) (…3) GOOD funktioniert/gemacht/hingekriegt/hinbekommen/geholfen/geloest/erledigt/gemerkt/notiert/sortiert/verstanden/gefunden/geweckt/erinnert
+(…4) funktioniert/klappt/laeuft/geht (…1) GOOD
+WOW/GOOD/gut dass/wie du …
+wie GOOD du …
+du *st … gut/super/toll/klasse/spitze/prima/perfekt/wunderbar/genial/brav/fantastisch/grossartig/hervorragend/ausgezeichnet/zuverlaessig/puenktlich/fleissig/lieb/nett
+
+[fine]
+gut (gut/dann/so/THANKS) (gut)
+na/schon/auch/ist/alles/nun/also gut (dann/so)
+gut/okay/ok (dann) (weiss/hab) ich (…) bescheid/verstanden/kapiert
+FINE (FINE) (FINE)
+FINE (…1) FINE
+(ja/jo/na/ach/nein/nee/noe/ne) FINE
+(ja/nein/nee) FINE THANKS
+nein/nee/noe/ne THANKS, (…3)
+THANKS nein/nee/ne/noe, (…3)
+nein/nee/noe/ne nein/nee/noe/ne
+nein/nee/noe
+(nein/nee/noe/ne) das war/waer/waere es/alles/s (fuer/fuers) (erste/heute) (THANKS)
+(nein/nee/noe/ne) das wars/waers (alles) (fuer/fuers) (erste/heute) (THANKS)
+(nein/nee/noe/ne) (das) war/ist alles (fuer/fuers) (erste/heute) (THANKS)
+(THANKS) das (war/wars/waer) (es/s/alles) (fuer_heute/fuers_erste/THANKS)
+(nein/nee/noe/ne) (ich) brauch/brauche/will/moechte/hab/habe/benoetige (fuers_erste/erst_mal) nichts/keine_fragen/keine_hilfe (mehr/weiter) (…1)
+im moment/augenblick (…) nichts/keine/nicht (…2)
+(im_moment/zurzeit/derzeit/aktuell) hab/habe/brauch/brauche ich (…1) keine/nichts (…2)
+mehr brauch/brauche/will/moechte ich (erst_mal) nicht
+nichts (mehr/weiter/davon/besonderes/THANKS) (THANKS)
+nein/nee/noe nichts (…2)
+sonst nichts (THANKS)
+hat/ist (sich) (schon) erledigt
+?(sich/schon) erledigt
+lass/lassen (es/das/mal/wir/s) (gut_sein/so/sein/das/gut)
+(ist) (mir) egal/wurscht/wumpe/wurst/recht (THANKS)
+macht nichts/nix
+(das) (ist) nicht (so) wichtig/schlimm/noetig/notwendig/tragisch/wild
+halb so wild/schlimm
+vergiss/vergesst/vergisses es
+kein/gerade_kein/keinen bedarf/problem/stress/thema/ding/akt
+von mir aus
+ich komm/komme (…2) zurecht/klar
+mehr brauch/brauche ich (…2) nicht
+(das) genuegt/passt/langt (mir) (so/fuers_erste/voellig/alles/erst_mal/schon/THANKS)
+(das) reicht (mir) (so/fuers_erste/voellig/schon/THANKS/erst_mal/dann)
+… passt so (…2)
+passt (so) (mehr) brauch/brauche ich (…2) nicht
+passt (alles/schon/gut/so/mir/perfekt), (…2)
+(dann) (weiss/weis) ich bescheid (THANKS)
+(ich) (hab/habe) (es/s/das) verstanden/kapiert/begriffen/gerafft/gecheckt/notiert
+ich komm/komme (…1) zurecht/klar
+ich mach/mache (…3) selber/selbst/allein/alleine
+(ich) bin (fuers_erste/soweit/so_weit) fertig/versorgt/zufrieden/bedient (THANKS)
+(fuers_erste/soweit/so_weit) bin ich (…1) fertig/versorgt/zufrieden/bedient
+ich (wollte/wollt) (nur) (mal) schauen/gucken/fragen/testen/stoebern
+ist gut/okay/ok/recht (so/THANKS)
+gut/okay/ok so
+brauchst/musst du nicht/nichts (tun/machen)
+kannst du (dir) sparen
+ein/n ander/andermal/anderes_mal
+spaeter vielleicht/THANKS/dann
+?spaeter
+vielleicht spaeter
+(noch) nicht/nee
+heute nicht (mehr) (THANKS)
+THANKS (heute/im_moment/gerade) nicht
+~…3 erledigt …3
+
+[FINE]
+ok okay okey okidoki okee oki k kk alles_klar alles_klaerchen klar klaro nagut also_gut in_ordnung schon_gut alles_gut passt_schon passt_so geht_klar jut jo_passt
+verstanden verstehe versteh kapiert achso ach_so aha mhm hm hmm jo jap jupp jep yep yup ja_ja jaja jawohl einverstanden gebongt abgemacht roger alles_paletti okiii gern_geschehen
+gut_so ist_gut ist_okay ist_ok ist_recht safe geht_in_ordnung mag_sein aja achja ach_ja na_dann von_mir_aus nun_gut okay_gut soso so_so ach_was allright alright basst joa passd
+
+[there]
+bist du (noch/schon/immer_noch) HERE
+(ist) da/hier wer/jemand/einer (zuhause/zu_hause/am_apparat/im_haus/anwesend/online)
+ist wer/jemand/einer da/hier/zuhause/zu_hause/am_apparat/im_haus/anwesend/online
+wer/jemand/einer da/hier/zuhause/zu_hause
+noch wer/jemand/einer da/wach/dran/online/hier
+noch da/wach/dran/online
+gibts/gibt_es/gibt_s dich (noch)
+wo bist/steckst du (hin/abgeblieben/geblieben)
+kannst/hoerst/siehst/verstehst/empfaengst/liest du mich (hoeren/sehen/verstehen/lesen)
+siehst/liest/bekommst/kriegst du was ich (…2)
+hoert/hoeren mich wer/jemand/einer
+funktionierst/gehst/laeufst/lebst/reagierst/schlaefst/antwortest/tickst/atmest/laedst/denkst du (noch/wieder/ueberhaupt/auch) (richtig/normal/was/mir/oder_nicht)
+geht/klappt/funktioniert/laeuft das/es (hier) (oder_nicht/wieder/ueberhaupt)
+geht/klappt/funktioniert/laeuft das/die/der THING (hier) (oder_nicht/wieder/ueberhaupt)
+geht/klappt/funktioniert/laeuft das/es/die/der mikro/mikrofon
+ob du/das/die (…2) angehst/gehst/funktionierst/funktioniert/geht/da_bist/antwortest/reagierst/was_sagst/was_sagt
+ich wollte (nur) (…1) (testen/gucken/schauen/sehen/wissen) ob …
+mal (gucken/sehen/schauen/testen) ob …
+ist (das/die/der) THING an/aus/kaputt/tot/abgestuerzt/defekt
+ist (das/die/der) leitung/verbindung tot/weg/unterbrochen
+bist du kaputt/abgestuerzt/tot/eingeschlafen/eingefroren/haengengeblieben/haengen_geblieben
+?TEST (TEST) (TEST) (TEST) (TEST) (TEST)
+(nur/das_ist/das_war) (nur) (ein/kurzer/kleiner/n) (kleiner/kurzer) test
+(ich) probier/probiere/teste/test/wollte/will (nur/das/hier/dich) (das/hier) (nur) aus/testen/ausprobieren/probieren/was_testen
+(ich) (nur/das/hier) (das/hier) (nur) testen/ausprobieren/probieren/was_testen
+asdf*/qwert*/jkl/abc/abcd/blabla/bla/blablabla/lorem_ipsum
+antworte (mir/doch/bitte)
+?antwort
+antworte (mir) (doch/endlich)
+antworte mir (…1) damit ich …
+damit ich weiss dass/ob du …
+(laedst/schlaefst/arbeitest/rechnest/lebst) du noch oder was
+(yo/hey/hallo) laedst du (noch) (…2)
+sag/sprich/schreib/red/rede (doch) was/etwas/irgendwas/mit_mir/piep
+was passiert wenn ich (…2) hier (…3)
+jemand/wer/einer ?
+kommt da (noch/heute_noch) was
+krieg/kriege/bekomm/bekomme ich (…2) antwort (…2)
+erde an …
+(hallo/hey/huhu) jemand/wer/einer da/hier/zuhause
+empfang ok/okay/gut
+bitte kommen
+~…3 bist du …3 HERE …3
+~…3 jemand …3 da/zuhause …3
+
+[HERE]
+da wach online dran an bereit ansprechbar hier erreichbar startklar lebendig anwesend aktiv zuhause
+
+[TEST]
+test teste testing testen tset tst probe eins zwei drei one two three check tester mikrofontest soundcheck
+
+[praise]
+du bist … GOOD/GREAT (THING/als/fuer/wie/GOOD/GREAT/FINE) (…5)
+du bist ein/eine/mein/meine (…2) GOOD/GREAT (…2)
+bist (du) … GOOD/GREAT
+das hast du (…2) GOOD (gemacht/hingekriegt/hinbekommen/erledigt/geloest/gemeistert)
+hast du (…2) GOOD gemacht/hingekriegt/hinbekommen/erledigt/geloest/gemeistert
+(das/alles/s) hat (…1) GOOD geklappt/funktioniert/geholfen/gepasst
+das war/ist/ging/lief/geht/laeuft/klappt/funktioniert (…2) GOOD (von_dir)
+das war/ist (…2) GOOD antwort/idee/arbeit/leistung/job/loesung/auskunft/tipp/sache/service/THING
+ging/lief/klappt/laeuft/geht (ja/aber/das) (…1) GOOD
+GOOD (GOOD) gemacht/geklappt/gelaufen/geloest/erledigt/hingekriegt/hinbekommen/funktioniert/abgeliefert
+(ein/eine/einen/mein) GOOD/GREAT job/arbeit/leistung/antwort/idee/THING/service/sache (…5)
+(es/das) (hat) (auf_anhieb/sofort/alles/wunderbar) geklappt/funktioniert/hingehauen (GOOD/THANKS)
+(das/es) funktioniert/klappt (ja/WOW)
+WOW (WOW) (WOW)
+WOW THANKS
+WOW GOOD
+WOW wie/was/das/du/so/jetzt, …
+… ohne dich … machen/tun/schaffen/anfangen
+ohne dich (…) aufgeschmissen/verloren
+na also (geht_doch)
+(na_also/na) geht doch
+na bitte
+es geht
+(das) laeuft bei dir
+weiter/mach so
+so muss das (sein)
+genau (richtig/so/das/mein_ding/das_wars)
+genau so/das wollte/wollt/hab/habe/brauch/brauche/brauchte/moechte ich (es/das/s) (haben/gemeint/gebraucht/gesucht/gewollt)
+(…) genau das wollte/wollt/hab/habe ich (gemeint/gebraucht/gesucht/hoeren/wissen)
+ich mag dich (…1)
+du machst das (…1) GOOD
+du machst (…1) GOOD job/arbeit/sache
+gute/super/tolle/klasse sache
+du hast (…1) (was/echt) drauf
+du hast es (…1) drauf
+mit dir macht … spass
+du bist (…2) lustig/witzig
+dich kann man … gebrauchen/weiterempfehlen
+dich behalt/behalte ich
+hoer/hoere nie auf damit
+kompliment (…2)
+hut ab (…2)
+ich bin (…1) baff/sprachlos/platt (…2)
+da/ja hast du (…1) gelernt/geuebt
+gutes/braves maedchen/kind/hundi/bot
+bester mann
+ich find/finde dich … GOOD
+ich find/finde (es/das) GOOD wie/dass du …
+ich bin (…1) begeistert/beeindruckt (von_dir)
+ich bin (…1) zufrieden mit dir
+ich bin (…1) stolz auf dich
+ich bin (…1) froh dass ich dich hab/habe
+gut/froh dass es/s dich gibt
+schoen dass es/s dich gibt
+du wirst (immer) besser/schlauer/klueger (…3)
+auf dich ist/kann (man/ich/mich) (…1) verlass/verlassen/zaehlen
+du verstehst mich (…1)
+endlich (mal) (…1) einer/jemand/eine/was der/die/das (mich) (…3)
+(jetzt/da) hast du (…1) was gut bei mir
+du hast (mich/alles/das/es) (alles) GOOD/richtig verstanden/gemacht
+kluges/schlaues koepfchen/kerlchen/ding/buerschchen
+das haette ich (…2) nicht/nie (…1) zugetraut/gedacht/erwartet
+respekt, …
+schnell/flott/fix (war_das/ging_das/warst_du)
+das ging ja/aber schnell/fix/flott
+was du … alles kannst/weisst/schaffst
+jetzt/heute hast du dich … uebertroffen
+fuenf/5 sterne (…3)
+daumen hoch (…1)
+braver/brave/braves
+brav
+~…3 du bist …3 GOOD/GREAT …3
+~…3 hat/hats …3 geklappt …3
+~…3 GOOD gemacht/erledigt/geloest/hingekriegt …3
+~…3 ohne dich …3
+
+[wrong]
+(das/es) hat (…2) nicht/net/nie (…1) geklappt/funktioniert/hingehauen/geholfen/gebracht
+nicht geklappt/funktioniert/hingehauen/geholfen
+(das/es) klappt/funktioniert/hilft/stimmt/passt (mir/ja/doch/so) nicht/net
+(das/es) geht (ja/doch/so) nicht/net
+das bringt/nuetzt (mir) nichts/nix
+das hilft (mir) nicht (weiter)
+(das/es) (ist/war) (die/der/das) falsche/falscher/falsches antwort/tag/zeit/uhrzeit/termin/ergebnis
+falsch verstanden/gemacht/geraten
+du hast (es/das/s/mich/mir) (…1) nicht/nichts/nix/net (richtig/zu) verstanden/kapiert/gerafft/gecheckt/zugehoert
+du kapierst/raffst/checkst/peilst/begreifst/schnallst (es/das/s/mich) (…1) nicht/nichts/nix/net
+kapierst/raffst/checkst/peilst/begreifst/schnallst/verstehst du (es/das/s/mich) (…1) nicht/nichts/nix/net
+du hoerst (mir) nicht/nie (richtig) zu
+hoer (mir) (richtig/genau/besser) zu
+das/so hab/habe ich nicht/net gesagt/gefragt/gemeint/gewollt
+wie oft (…1) noch
+wie lange denn/muss_ich/soll_das (…2) noch
+wie oft muss ich (das/dir) (…2) sagen
+(schon) wieder falsch/daneben/verkehrt
+nein/nee/noe falsch/anders/nicht_das/nicht_so/so_nicht/das_nicht
+so nicht
+(das) war wohl nichts/nix
+(das) (ist/war) nicht das was ich (…1) wollte/meinte/brauche/will/meine/gesagt_habe/gefragt_habe
+das ist nicht meine/die frage/antwort/loesung

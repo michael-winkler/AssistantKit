@@ -51,6 +51,12 @@ internal object AssistantVectors {
         return sum
     }
 
+    /**
+     * Whether people write [word], so that it is no slip of another one: the table has it as it is, or it was put together
+     * from two of them - "weiter|geben". A slip falls into small pieces, "ido|it", "trott|l".
+     */
+    fun isWord(word: String): Boolean = listOf(word, word.lowercase(), word.lowercase().replaceFirstChar { it.titlecase() }).any(table::isWord)
+
     private class Table(
         val parts: Int,
         val part: Int,
@@ -62,6 +68,15 @@ internal object AssistantVectors {
     ) {
 
         /** Adds the vector of piece [id] onto [into]. */
+        fun isWord(word: String): Boolean {
+            if (SPACE + word in index) return true
+            val cut = (LEAST_FIRST..word.length - 1).mapNotNull { at ->
+                val (first, second) = (index[SPACE + word.take(at)] ?: return@mapNotNull null) to (index[word.drop(at)] ?: return@mapNotNull null)
+                at to scores[first] + scores[second]
+            }.maxByOrNull { it.second }?.first ?: return false
+            return word.length - cut >= LEAST_SECOND
+        }
+
         fun add(id: Int, into: FloatArray) {
             for (m in 0 until parts) {
                 val code = codes[id * parts + m].toInt() and BYTE
@@ -137,6 +152,10 @@ internal object AssistantVectors {
     }
 
     private const val RESOURCE = "/com/nmd/assistantkit/assistant-vectors.bin"
+
+    /** How many letters the two words have at least that one was put together from: "ab|stellen". */
+    private const val LEAST_FIRST = 2
+    private const val LEAST_SECOND = 5
     private const val MAGIC = "AKV1"
     private const val CODES = 256
     private const val BYTE = 0xff

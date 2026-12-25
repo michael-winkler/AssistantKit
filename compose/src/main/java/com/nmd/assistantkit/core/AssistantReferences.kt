@@ -53,7 +53,7 @@ object AssistantReferences {
      * A friendly no stays one, however kind its words are: "schon gut", "no, all good", "nein, passt so".
      * After it nothing may be deleted.
      */
-    internal fun agrees(text: String): Boolean = confirms(text) || !refuses(text) && !declines(text) && AssistantEngine.tokenize(text).let { said ->
+    internal fun agrees(text: String): Boolean = YES_SIGNS.matches(text) || confirms(text) || !refuses(text) && !declines(text) && AssistantEngine.tokenize(text).let { said ->
         // "No jasne" and "no jo" are a yes, and "no, okay" may be either.
         said.any { it in AGREEING } && said.all { it in AGREEING || it in AROUND_YES } && (said.first() != "no" || said.any { it in SLAVIC_YES })
     }
@@ -114,7 +114,7 @@ object AssistantReferences {
      * The same in whatever words: "ach nee, doch nicht", "lass gut sein, danke", "brauch ich nicht mehr".
      * Only where something waits for an answer - a timer that is told "stopp" calls nothing off.
      */
-    internal fun refuses(text: String): Boolean = cancels(text) || AssistantEngine.tokenize(text).let { isRefusal(it) || isKindNo(it) }
+    internal fun refuses(text: String): Boolean = NO_SIGNS.matches(text) || cancels(text) || AssistantEngine.tokenize(text).let { isRefusal(it) || isKindNo(it) }
 
     /** Whether [words] are refusals from one end to the other, with nothing but [AROUND_NO] between them. */
     private fun isRefusal(words: List<String>, isRefused: Boolean = false): Boolean {
@@ -440,6 +440,11 @@ object AssistantReferences {
             "jest to wszystko prosze dzieki sie teraz no " +
             "je ono vsechno prosim diky tedy ted"
         ).split(' ').toSet()
+
+    /** An answer that is only a sign, as often as somebody likes and in whatever colour of skin: 👍, ✅, 👎. */
+    private val YES_SIGNS = signs("👍 👌 🆗 ✅ ✔ ☑ 💯")
+    private val NO_SIGNS = signs("👎 ❌ ✖ 🚫 ⛔ 🙅")
+    private fun signs(all: String) = Regex("""\s*(?:(?:${all.replace(' ', '|')})(?:\uFE0F|[\x{1F3FB}-\x{1F3FF}]|\u200D[♂♀])*\s*)+""")
     private val BUT = setOf("aber", "allerdings", "nur", "bloss", "but", "only", "just", "except", "ale", "tylko", "jen", "akorat")
 
     /** What begins another answer than the one before: "nee, doch lieber ...", "actually, no, ...". */

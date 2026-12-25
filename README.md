@@ -84,6 +84,10 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
 - 🙋 **Speaks for itself** — "Was kannst du?", "Are you listening all the time?", "Was weißt du über
   mich?" or "Vergiss alles" get an honest answer and the button that leads there; "Das hab ich nicht
   gemeint" and "Lass uns von vorn anfangen" are simply done.
+- 💬 **Takes a kind word and a rude one** — "Danke!", "Gut gemacht", "Du Idiot", "Mir geht's nicht gut",
+  "Erzähl einen Witz", 👍 or 😂 get a friendly answer instead of "not understood", and "Du Idiot, stell
+  den Wecker" sets the alarm. Whoever writes that they do not want to live any more is shown the crisis
+  line of their country. In German so far.
 - 📅 **Dates and times in plain words** — "morgen um 9", "Fr 14 Uhr", "am letzten Freitag im Monat", "fünf nach
   halb acht", "in anderthalb Stunden", "vom 21.12. bis 02.01.", "jeden zweiten Montag" are read into values and pre-fill
   the flow - and so is the text: "Erinnere mich morgen um 8 an den Zahnarzt" is asked nothing more,
