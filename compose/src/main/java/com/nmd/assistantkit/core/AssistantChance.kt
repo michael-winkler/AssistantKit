@@ -69,6 +69,8 @@ internal object AssistantChance {
     /** What somebody cannot decide between, as it was written. */
     private fun any(query: String, words: Words): Fact.AnyOf? {
         val asked = words.deciding.find(query) ?: return null
+        // "I can't decide if it's any good, I'd have to see it" names nothing to choose between.
+        if (asked.range.first == 0 && query.getOrNull(asked.range.last + 1) != ':' && !words.either.containsMatchIn(query)) return null
         val rest = (if (asked.range.first == 0) query.drop(asked.range.last + 1) else query.take(asked.range.first)).trim { !it.isLetterOrDigit() }
         val all = rest.replace(words.shallI, "").split(words.between).map { it.trim { sign -> !sign.isLetterOrDigit() && sign !in CLOSING } }
         return Fact.AnyOf(all).takeIf { all.size in 2..MOST_THINGS && all.all { it.isNotEmpty() && it.length <= LONGEST } && all.toSet().size == all.size }
@@ -141,6 +143,7 @@ internal object AssistantChance {
         val deciding = Regex(deciding, RegexOption.IGNORE_CASE)
         val shallI = Regex("""^(?:$shallI)\s+""", RegexOption.IGNORE_CASE)
         val or: Set<String> = or.split('|').toSet()
+        val either = Regex("""\s(?:$or)\s""", RegexOption.IGNORE_CASE)
         val between = Regex("""\s*,\s*(?:(?:$or)\s+)?|\s+(?:$or)\s+""", RegexOption.IGNORE_CASE)
     }
 

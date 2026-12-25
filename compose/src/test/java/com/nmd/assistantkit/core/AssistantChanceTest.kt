@@ -60,7 +60,7 @@ class AssistantChanceTest {
             "de", "Zahl bitte", "Zahl die Miete", "Kopf hoch", "Wie viele Münzen habe ich", "Nenn mir die Zahl der offenen Rechnungen", "Kino oder Theater", "Wähl Anna oder Ben",
             "Wirf das weg", "Stell den Würfel auf den Tisch", "Entscheide dich", "Wirf 100 Würfel", "Nummer 5", "Nenn mir die Zahl"
         )
-        assertNothing("en", "roll", "Flip the page", "How many coins do I have", "my number", "Tea or coffee", "pick up the kids", "number 5", "decide later", "Give me the number")
+        assertNothing("en", "roll", "Flip the page", "How many coins do I have", "my number", "Tea or coffee", "pick up the kids", "number 5", "decide later", "I can't decide if the red one is any good, I'd like to try it on", "Give me the number")
         assertNothing("pl", "rzuć to", "ile mam monet", "numer telefonu", "Wybierz numer", "herbata czy kawa")
         assertNothing("cs", "hoď to do koše", "kolik mám mincí", "číslo účtu", "čaj nebo káva")
     }

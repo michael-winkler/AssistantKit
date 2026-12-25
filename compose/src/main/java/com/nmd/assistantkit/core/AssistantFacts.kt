@@ -36,8 +36,20 @@ internal object AssistantFacts {
         /** The week of the year. */
         data class Week(val number: Int) : Fact
 
-        /** What [said] makes, as it is written: "17 × 23". Not [isExact] where the decimals go on. */
-        data class Sum(val said: List<Any>, val result: BigDecimal, val isExact: Boolean) : Fact
+        /**
+         * What [said] makes, as it is written: "17 × 23". Not [isExact] where the decimals go on.
+         *
+         * @property money the code of what is counted, "EUR"; `null` for a number and nothing more.
+         * @property isPercent the result is one: 20 of 80 are 25 %.
+         * @property share what the percentage alone comes to, where one is put on top or taken off.
+         */
+        data class Sum(
+            val said: List<Any>, val result: BigDecimal, val isExact: Boolean,
+            val money: String? = null, val isPercent: Boolean = false, val share: BigDecimal? = null
+        ) : Fact
+
+        /** So much of a [currency], within a [Sum]. */
+        data class Money(val number: BigDecimal, val currency: String)
 
         /**
          * What [said] is in another measure: [result] of [unit] ([AssistantMeasures]), each called as it is
@@ -70,7 +82,8 @@ internal object AssistantFacts {
             is Fact.Day -> CALENDAR
             is Fact.Until -> COUNTDOWN
             is Fact.Week -> WEEKS
-            is Fact.Sum -> CALCULATOR
+            // "Split 90 pounds between four" may be the very thing the app is for.
+            is Fact.Sum -> if (fact.said.first() is Fact.Money && '÷' in fact.said) CALCULATOR + SPLITTER else CALCULATOR
             is Fact.Measured -> CONVERTER
             is Fact.Coin, is Fact.Dice, is Fact.AnyNumber, is Fact.AnyOf -> CHANCE
         }
@@ -269,6 +282,10 @@ internal object AssistantFacts {
     private val COUNTDOWN = setOf("tage bis", "days until", "dni do")
     private val WEEKS = setOf("kalenderwoche", "kw", "calendar week", "numer tygodnia", "cislo tydne")
     private val CALCULATOR = setOf("rechner", "taschenrechner", "rechnen", "calculator", "kalkulator", "kalkulacka")
+    private val SPLITTER = setOf(
+        "rechnung teilen", "kosten teilen", "kosten aufteilen", "aufteilen", "split", "split bill", "split a bill", "split the bill", "split costs", "podzial rachunku",
+        "podziel rachunek", "podzielic rachunek", "rozdelit ucet", "rozuctovat", "deleni uctu"
+    )
     private val CHANCE = setOf("wuerfel", "wuerfeln", "muenze", "muenzwurf", "zufallszahl", "coin", "dice", "random number", "kostka", "kosci", "moneta", "losowa liczba", "kostky", "mince", "nahodne cislo")
     private val CONVERTER = setOf("umrechner", "umrechnen", "einheiten umrechnen", "converter", "unit converter", "convert units", "przelicznik", "przelicznik jednostek", "prevodnik", "prevod jednotek")
 

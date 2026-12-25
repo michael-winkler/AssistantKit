@@ -67,6 +67,29 @@ class AssistantFactReplyTest {
         assertEquals("1 Tag sind 1.440 Minuten.", reply("Wie viele Minuten hat ein Tag?", "de", "2026-03-11").text.asString(app))
     }
 
+    /** The price stands large, and below it what the percentage alone comes to: the tip to leave, the money saved. */
+    @Test
+    @Config(qualifiers = "de")
+    fun aPercentageIsSaidWithWhatItComesTo() {
+        fun plain(text: String?) = text?.replace('\u00A0', ' ')
+        val tax = reply("Was sind 49 Euro plus 19 Prozent?", "de", "2026-03-11")
+        assertEquals("49 € + 19 % = 58,31 € (19 % = 9,31 €)", plain(tax.text.asString(app)))
+        assertEquals("58,31 €", plain(tax.highlight?.lead?.asString(app)))
+        assertEquals("49 € + 19 %", plain(tax.highlight?.title?.asString(app)))
+        assertEquals("19 % = 9,31 €", plain(tax.highlight?.subtitle?.asString(app)))
+        assertEquals("100 € ÷ 3 ≈ 33,33 €", plain(reply("100 Euro durch 3 Leute", "de", "2026-03-11").text.asString(app)))
+        assertEquals("20 ÷ 80 = 25 %", plain(reply("Wie viel Prozent sind 20 von 80?", "de", "2026-03-11").text.asString(app)))
+        assertEquals("350 ÷ 2 = 175", plain(reply("Was ist die Hälfte von 350?", "de", "2026-03-11").text.asString(app)))
+    }
+
+    /** Money is written the way the language writes it. */
+    @Test
+    @Config(qualifiers = "en")
+    fun moneyIsWrittenAsTheLanguageDoes() {
+        assertEquals("$60 − 25 % = $45 (25 % = $15)", reply("25 percent off 60 dollars", "en", "2026-03-11").text.asString(app))
+        assertEquals("£90 ÷ 4 = £22.50", reply("Split 90 pounds between 4 people", "en", "2026-03-11").text.asString(app))
+    }
+
     /** Every side comes up, and nothing that is not one - and it is thrown again with one tap. */
     @Test
     @Config(qualifiers = "de")

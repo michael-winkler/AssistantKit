@@ -23,6 +23,7 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.IsoFields
 import java.time.temporal.TemporalAdjusters
+import java.util.Currency
 import java.util.Locale
 import kotlin.random.Random
 
@@ -139,22 +140,41 @@ internal object AssistantFactReply {
         )
     }
 
-    /** "17 × 23 = 391", and "10 ÷ 3 ≈ 3,3333" where the decimals go on. */
+    /**
+     * "17 × 23 = 391", and "10 ÷ 3 ≈ 3,3333" where the decimals go on. Of "49 € + 19 % = 58,31 €" it is as good to know
+     * what the nineteen percent come to: that is the tip to leave, or what a discount saves.
+     */
     private fun sum(sum: Fact.Sum, locale: Locale): Pair<UiText, AssistantHighlight> {
         val numbers = numbers(locale)
         val asked = sum.said.joinToString("") { part ->
             when (part) {
                 is BigDecimal -> numbers.format(part)
+                is Fact.Money -> amount(part.number, part.currency, locale)
                 // Fifteen percent of eighty.
                 PERCENT -> " % × "
+                AssistantSums.PER_CENT -> " %"
                 AssistantSums.ROOT_SIGN, POWER -> part.toString()
                 else -> " $part "
             }
         }
-        val result = numbers.format(sum.result)
+        val result = amount(sum.result, sum.money, locale) + if (sum.isPercent) " %" else ""
         val sign = if (sum.isExact) "=" else "≈"
-        return said("$asked $sign $result") to AssistantHighlight(lead = said(if (sum.isExact) result else "$sign $result"), title = said(asked))
+        // Behind the plus or the minus stands the percentage.
+        val share = sum.share?.let { "${asked.substringAfterLast(" ${sum.said[1]} ")} $sign ${amount(it, sum.money, locale)}" }
+        return said("$asked $sign $result" + share?.let { " ($it)" }.orEmpty()) to AssistantHighlight(
+            lead = said(if (sum.isExact) result else "$sign $result"),
+            title = said(asked),
+            subtitle = share?.let(::said)
+        )
     }
+
+    /** A number as it is, and money the way the language writes it: "58,31 €", "$20", and no cents where there are none. */
+    private fun amount(number: BigDecimal, money: String?, locale: Locale): String = if (money == null) numbers(locale).format(number)
+    else NumberFormat.getCurrencyInstance(locale).apply {
+        currency = Currency.getInstance(money)
+        maximumFractionDigits = CENT_DECIMALS
+        minimumFractionDigits = if (number.stripTrailingZeros().scale() <= 0) 0 else CENT_DECIMALS
+    }.format(number)
 
     /** "5 Meilen sind etwa 8,05 Kilometer": what it is large, and below it what it is the same as. */
     private fun measured(fact: Fact.Measured, locale: Locale): Pair<UiText, AssistantHighlight> {
@@ -176,6 +196,7 @@ internal object AssistantFactReply {
     private const val PERCENT = '%'
     private const val POWER = '^'
     private const val MOST_DECIMALS = 6
+    private const val CENT_DECIMALS = 2
 
     /** Any other number of them is worth a line. */
     private const val USUAL_SIDES = 6
