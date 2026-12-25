@@ -1126,13 +1126,17 @@ object AssistantEngine {
     }
 
     /** What [AssistantDecision] would weigh for [query], or `null` where the rules settle it alone. */
-    internal fun openContextOf(query: String, index: AssistantIndex, today: LocalDate, about: Any? = null): AssistantDecision.Context? {
+    internal fun openContextOf(query: String, index: AssistantIndex, today: LocalDate, about: Any? = null, topic: AssistantSkill? = null): AssistantDecision.Context? {
         val ruled = read(query, index, today, { true }) {}
         val meaning = AssistantSemantics.read(query, index, today)
-        return if (isOpen(ruled, query, index, meaning, if (about == null) 2 else 1)) contextOf(ruled, query, index, today, meaning, about) { true } else null
+        return if (isOpen(ruled, query, index, meaning, if (about == null) 2 else 1)) contextOf(ruled, query, index, today, meaning, about, topic) { true } else null
     }
 
-    /** Everything known about [query], for [AssistantDecision] to weigh. */
+    /**
+     * Everything known about [query], for [AssistantDecision] to weigh.
+     *
+     * @param isPart whether it is no more than a part of what was said ([several]).
+     */
     private fun contextOf(
         ruled: AssistantUnderstanding,
         query: String,
@@ -1140,6 +1144,8 @@ object AssistantEngine {
         today: LocalDate,
         meaning: AssistantMeaning,
         about: Any?,
+        topic: AssistantSkill?,
+        isPart: Boolean = false,
         isOffered: (AssistantSkill) -> Boolean
     ): AssistantDecision.Context {
         // What the app calls "Mailadresse" it is called with a hyphen in it as well. The networks know the halves.
@@ -1180,7 +1186,13 @@ object AssistantEngine {
             isElsewhere = dealtWith.isEmpty() && named.values.none { it >= AssistantSubjects.WHOLE } &&
                 index.parts.speaksOfElsewhere(query, index.intentModel::isCommon),
             isTold = isTold,
-            told = index.told
+            told = index.told,
+            // Half a sentence is an order of its own where the app knows it for one: "am Freitag soll es schütten, also
+            // fällt das Grillen aus" sounds like two. And "vergiss den Wecker nicht" sounds like getting rid of it, as
+            // "mach das rückgängig" does, which is about what was done and nothing in the app.
+            known = if (isPart || AssistantAims.isNotForgotten(query, index.language) || AssistantReferences.undoes(query)) AssistantAcquaintance.Known.NOTHING
+            else index.intentModel.acquaintance.of(query, topic),
+            isTaught = index.isTaught
         )
     }
 
@@ -1194,6 +1206,8 @@ object AssistantEngine {
      * most of it, the sentence is not for this app, however loudly one of its words said so.
      *
      * @param about the part of the app the talk is about, for a sentence that names none.
+     * @param topic what the last sentence was about ([AssistantAcquaintance.of]).
+     * @param isPart whether [query] is no more than a part of what was said.
      */
     private fun weighed(
         ruled: AssistantUnderstanding,
@@ -1201,17 +1215,20 @@ object AssistantEngine {
         index: AssistantIndex,
         today: LocalDate,
         isOffered: (AssistantSkill) -> Boolean,
-        about: Any? = null
+        about: Any? = null,
+        topic: AssistantSkill? = null,
+        isPart: Boolean = false
     ): AssistantUnderstanding? {
-        if (!index.isTaught) return null
         val meaning = AssistantSemantics.read(query, index, today)
         if (!isOpen(ruled, query, index, meaning, least = if (about == null) 2 else 1)) return null
+        // What an app is taught nothing for, and what nobody else has anything like, the rules read better than any guess.
+        if (!index.isTaught && (ruled as? AssistantUnderstanding.Act)?.let { !index.intentModel.acquaintance.knows(it.skill) } == true) return null
         if (ruled is AssistantUnderstanding.Act && (showsAllOf(ruled.skill, tokenize(query), index) || isAnnounced(ruled.skill, query, index, today))) return ruled
 
-        val context = contextOf(ruled, query, index, today, meaning, about, isOffered)
+        val context = contextOf(ruled, query, index, today, meaning, about, topic, isPart, isOffered)
         // "Müsste heute **nicht** was mit DHL kommen" refuses nothing, and neither does "Vergiss den Zahnarzt nicht".
         val refused = !AssistantAims.isNotForgotten(query, index.language) && (meaning.refuses || meaning.contradicts || AssistantSemanticCategory.NEGATION in meaning) &&
-            !(context.aim == AssistantAim.LOOK && (meaning.isQuestion || meaning.asksYesNo))
+            !(context.aim == AssistantAim.LOOK && (meaning.isQuestion || meaning.asksYesNo)) || AssistantAims.isUnwanted(query, index.language)
         val found = (ruled as? AssistantUnderstanding.Act)?.skill
         // "Peter wird am dritten Mai vierzig, merk dir das": no screen keeps anything.
         val isKept = !meaning.isQuestion && !says(query, index, SHOWING + AssistantWordGroup.SEARCH) &&
@@ -1252,6 +1269,9 @@ object AssistantEngine {
         if (looks) index.parts.ofSeveral(query, today).let { several ->
             skills.filter { it.ability == AssistantAbility.OPEN && it.within == null && AssistantSubjects.partOf(it) in several }.takeIf { it.size in 2..MAX_ALTERNATIVES }
         }?.let { return AssistantUnderstanding.NeedsClarification(it, AssistantDoubt.AMBIGUOUS, DECIDED) }
+
+        // "Add order flowers to my list": whichever list that is, there are things to do on it, and the rules found it.
+        if (found != null && found.writes && index.parts.tasks != null && AssistantSubjects.partOf(found) == index.parts.tasks && AssistantNeeds.isToDo(query, index.language)) return null
 
         val shares = AssistantDecision.weigh(skills, context)
         // "Delete the task" ticks none off, makes none and deletes no note, where there is nothing to
@@ -1455,12 +1475,7 @@ object AssistantEngine {
     internal fun candidates(query: String, index: AssistantIndex, today: LocalDate, isOffered: (AssistantSkill) -> Boolean): List<AssistantSkill> {
         val skills = offered(index, isOffered).map { it.skill }.distinctBy { it.id }
         if (skills.isEmpty()) return emptyList()
-        if (!index.isTaught) {
-            // Those a word speaks for, and behind them those that are at least about something like it.
-            val found = rank(query, index, today, isOffered).map { it.skill.id } + index.intentModel.byMeaning(query).map { it.first.id }
-            return found.distinct().mapNotNull { id -> skills.firstOrNull { it.id == id } }
-        }
-        val context = contextOf(read(query, index, today, isOffered) {}, query, index, today, AssistantSemantics.read(query, index, today), null, isOffered)
+        val context = contextOf(read(query, index, today, isOffered) {}, query, index, today, AssistantSemantics.read(query, index, today), null, null, isOffered = isOffered)
         val shares = AssistantDecision.weigh(skills, context)
         return skills.indices.sortedByDescending { shares[it] }.map { skills[it] }
     }
@@ -1479,8 +1494,9 @@ object AssistantEngine {
     ): AssistantUnderstanding.Act? {
         if (topic.module == null || index.parts.of(query, today).isNotEmpty() || index.parts.dealingWith(query).isNotEmpty()) return null
         val ruled = read(query, index, today, isOffered) {}
-        val act = weighed(ruled, query, index, today, isOffered, about = AssistantSubjects.partOf(topic))
-        if (act is AssistantUnderstanding.Act && act.skill.module == topic.module) return act
+        val act = weighed(ruled, query, index, today, isOffered, about = AssistantSubjects.partOf(topic), topic = topic)
+        // "Take it off again" is said of the bread, not of everything on the list.
+        if (act is AssistantUnderstanding.Act && act.skill.module == topic.module) return act.takeUnless { it.skill.destroys && !takesAway(query, index) }
 
         val said = tokenize(query)
         val there = offered(index, isOffered).map { it.skill }.filter { it.module == topic.module && it.ability != AssistantAbility.OPEN }
@@ -1493,7 +1509,9 @@ object AssistantEngine {
         if (meaning.refuses || meaning.contradicts || AssistantSemanticCategory.NEGATION in meaning) return null
         val opinion = index.intentModel.opinion(query, AssistantPeriods.words(query, today) + index.negationWords)
         val looks = AssistantAims.of(query, index.language) == AssistantAim.LOOK
-        val likely = there.filterNot { looks && !changesNothing(it, index) }.sortedByDescending { opinion.shares[it.id] ?: 0.0 }
+        val isToGo = isToGo(query, index, today)
+        // "I want to keep them all" sounds like clearing them, and says the opposite.
+        val likely = there.filterNot { looks && !changesNothing(it, index) || it.destroys && !isToGo }.sortedByDescending { opinion.shares[it.id] ?: 0.0 }
         val share = opinion.shares[likely.firstOrNull()?.id] ?: 0.0
         val next = likely.getOrNull(1)?.let { opinion.shares[it.id] } ?: 0.0
         val elsewhere = opinion.shares.filterKeys { id -> there.none { it.id == id } }.values.maxOrNull() ?: 0.0
@@ -1627,8 +1645,8 @@ object AssistantEngine {
         if (CALCULATION.containsMatchIn(normalize(query)) || corrected(query, tokens, index) != null) return false
         return when (ruled) {
             is AssistantUnderstanding.Act ->
-                // "Vergiss den Termin mit Lena nicht" refuses nothing.
-                ruled.skill.within == null && (AssistantSemanticCategory.NEGATION !in meaning || AssistantAims.isNotForgotten(query, index.language))
+                // "Vergiss den Termin mit Lena nicht" refuses nothing. And a number that names one thing settles which it is.
+                ruled.skill.within == null && !isItem(ruled.skill, meaning, query) && (AssistantSemanticCategory.NEGATION !in meaning || AssistantAims.isNotForgotten(query, index.language))
             // Something to put down for a day, and the sentence does not say where: that is asked,
             // however likely one of the places is.
             // With a time of day as well - "Put the dentist on Friday at ten" - what it is has a say.
@@ -1679,6 +1697,10 @@ object AssistantEngine {
 
     /** Whether [query] has a word for deleting or calling something off. What destroys needs one. */
     internal fun takesAway(query: String, index: AssistantIndex): Boolean = says(query, index, TAKING_AWAY)
+
+    /** Whether [query] wants something gone in whatever words: "weg damit", "brauch ich doch nicht mehr". */
+    internal fun isToGo(query: String, index: AssistantIndex, today: LocalDate): Boolean =
+        takesAway(query, index) || AssistantAims.of(query, index.language) == AssistantAim.TAKE || AssistantTakingBack.isMeant(query, index, today)
 
     /** Whether [query] has a word for stopping what runs. */
     internal fun stops(query: String, index: AssistantIndex): Boolean = says(query, index, STOPPING)
@@ -1813,7 +1835,9 @@ object AssistantEngine {
             ?: several(query, index, today, isOffered, lessons) { counted += it }
             ?: one(query, index, today, isOffered, lessons) { counted = it }
         fun again(said: String) = one(said, index, today, isOffered, lessons) { more -> counted += more }
-        val result = if (written != null) read else oneOf(owners, plainly(read, query, index, today, ::again)).let { plain ->
+        // Of a refusal no other wording is tried: "schick ihr nichts" is no message that says "nichts".
+        val isRefusal = read is AssistantUnderstanding.Unclear && read.suggestions.isEmpty()
+        val result = if (written != null || isRefusal) read else oneOf(owners, plainly(read, query, index, today, ::again)).let { plain ->
             // "Neue notz Wlan geht nicht": the slip hides what the rest of it is about.
             if (plain is AssistantUnderstanding.Act || plain is AssistantUnderstanding.Explain) plain
             else index.parts.spelled(query)?.takeIf { said -> AssistantAims.of(said, index.language).let { it == AssistantAim.MAKE || it == AssistantAim.TAKE } }
@@ -1866,18 +1890,23 @@ object AssistantEngine {
         if (owners.isEmpty() || read is AssistantUnderstanding.Explain || read is AssistantUnderstanding.Act && read.confidence >= CLEARLY) read
         else AssistantUnderstanding.NeedsClarification(owners.take(MAX_ALTERNATIVES), AssistantDoubt.AMBIGUOUS, AssistantPolicy.DOUBT)
 
-    /** Reads [query] as one request, whatever stands in it. */
+    /** Reads [query] as one request, whatever stands in it - or as one of [several], when it [isPart] of a sentence. */
     private fun one(
         query: String,
         index: AssistantIndex,
         today: LocalDate,
         isOffered: (AssistantSkill) -> Boolean,
         lessons: AssistantLessons,
+        isPart: Boolean = false,
         count: (AssistantCount) -> Unit
     ): AssistantUnderstanding {
         val ruled = read(query, index, today, isOffered, count)
         // "Nein, zapomnij o tym": nothing is to be forgotten there. A single "cancel" may be what an app can do.
         if (AssistantReferences.cancels(query) && tokenize(query).size > 1 && !stops(query, index)) return AssistantUnderstanding.Unclear(emptyList())
+        // "Schick ihr bloß nichts" has all the words of a message in it, and wants none.
+        if ((ruled as? AssistantUnderstanding.NeedsClarification)?.doubt != AssistantDoubt.NEGATED && AssistantAims.isUnwanted(query, index.language)) {
+            return AssistantUnderstanding.Unclear(emptyList())
+        }
         // The part the rules went by is the part the model is asked about: what was said no to in
         // front of it would only lead it astray.
         val asked = corrected(query, tokenize(query), index) ?: query
@@ -1885,7 +1914,7 @@ object AssistantEngine {
         if (ruled is AssistantUnderstanding.NeedsClarification && ruled.doubt == AssistantDoubt.NEGATED && AssistantAims.isWay(query, index.language) &&
             index.parts.of(query, today).isEmpty() && index.parts.dealingWith(query).isEmpty()
         ) return AssistantUnderstanding.Unclear(suggestions(offered(index, isOffered)))
-        val read = weighed(ruled, asked, index, today, isOffered) ?: shown(
+        val read = weighed(ruled, asked, index, today, isOffered, isPart = isPart) ?: shown(
             secondOpinion(withinScope(ruled, query, index, isOffered), asked, index, today, isOffered),
             query, index, isOffered
         )
@@ -2196,7 +2225,7 @@ object AssistantEngine {
     ): AssistantUnderstanding.Act? {
         if (corrected(query, tokenize(query), index) != null) return null
         val requests = AssistantRequests.of(query, index, today) { piece ->
-            one(piece, index, today, isOffered, lessons, count) as? AssistantUnderstanding.Act
+            one(piece, index, today, isOffered, lessons, isPart = true, count) as? AssistantUnderstanding.Act
         } ?: return null
         val skills = requests.map { it.second.skill }
         return requests.first().second.copy(
@@ -3150,6 +3179,13 @@ object AssistantEngine {
                     points * 2 >= best.second
         }?.let { (entry, _) -> entry to best.second } ?: best
     }
+
+    /** Whether [query] names by its number the one thing [skill] looks up: "Auftrag 2027003". */
+    private fun isItem(skill: AssistantSkill, meaning: AssistantMeaning, query: String): Boolean =
+        skill.ability != AssistantAbility.OPEN && !skill.writes && tokenize(query).lastOrNull().let { last ->
+            val digits = if (AssistantSemanticCategory.NUMBER in skill.impliedBy) skill.referenceDigits.coerceIn(1, ITEM_DIGITS) else ITEM_DIGITS
+            meaning.tokens.any { namesItem(it, digits, last) }
+        }
 
     /**
      * A number of [ITEM_DIGITS] digits and more within one word - a reference, not an amount. One of

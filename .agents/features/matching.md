@@ -61,13 +61,25 @@
    or find, and a destroying one only with a verb of writing. A single harmless reading left to
    ask back about is answered instead when the meaning puts it first as well.
 
-7. **Weigh** (`AssistantDecision`, taught catalogues only): where the grammar left something open,
-   everything known - the points of the rules, the shares and votes of the networks, the nearness
-   in meaning, the verbs, a day, a question - gives each offered skill **and "none of these"** a
+7. **Weigh** (`AssistantDecision`): where the grammar left something open, everything known - the
+   points of the rules, the shares and votes of the networks, what people mean by it (see below), the
+   nearness in meaning, the verbs, a day, a question - gives each offered skill **and "none of these"** a
    score, and softmax turns the scores into likelihoods. From 0.5 the skill is carried out, from
    0.3 for the app as a whole it is asked between those that share it, below that the sentence is
    not for this app. A catalogue is taught from six sentences beyond the keywords per skill on
-   average (`AssistantIndex.isTaught`); without them the steps above have the last word.
+   average (`AssistantIndex.isTaught`); without them the steps above have the last word wherever they
+   found a skill that is like nothing the network knows.
+   - **It looks twice** (`weigh`). The first look goes by what the app was taught, and what it settles stays
+     settled (`isSettled`): a skill it is sure of (0.9), one it finds likely where the rules are sure of the
+     same, and what other apps are for (a taxi). Only what it leaves open is looked at again together with
+     what people mean by such a sentence - with other weights, since that is worth a lot there and says
+     nothing new where the app knows better. The second look is believed to 77 %, so that a guess becomes a
+     question back - and to less than half where the app has no practice sentences and the network itself
+     would as soon take it for nothing.
+     Each kind of evidence therefore has three weights: `alone`, `taught` for the second look in an app
+     with practice sentences, `untaught` for one without.
+   - Of two requests in one sentence each half is judged by the app's own words alone (`isPart`): half a
+     sentence sounds like a lot of things.
    - The rules keep the say over small talk, sums, a noun alone, corrections, refusals, two
      requests in one, and "put it down for Friday" without a place.
    - A writing skill the rules did not find gets a confidence below `AssistantPolicy.SURE`, so it
@@ -113,17 +125,51 @@
    left it open. A "Ja" to a reading that was not certain counts at once as well, a correction ("Nein,
    ich meinte ...") or a tap on another reading from the second time. "Nicht gemeint?" under an answer
    (`AssistantViewModel.onNotMeant`) offers `AssistantEngine.candidates` without the wrong one, and what
-   is chosen counts at once. No network is changed by it, writing stays confirmed, and clearing the
+   is chosen counts at once. What only made sense behind the sentence before it teaches nothing
+   (`AssistantDialogueTurn.alone`). No network is changed by it, writing stays confirmed, and clearing the
    history clears the lessons; the menu lists them and forgets single ones (`AssistantLessons.without`).
 
 10. **Said another way** (`AssistantEngine.plainly`): where the steps above left it open, the same
    is read once more in plainer words, and what comes of it is confirmed before it writes:
    - `AssistantNeeds`: "Zahnpasta ist leer", "We're out of milk", "Kończy się mleko" is "Wir brauchen
      ...". What nobody buys (battery, time, help) is none.
+     "The list" is the one of things to do where something to do goes on it (`isToDo`: "add buy stamps to my list").
    - `AssistantContents.beforeTold`: "Tell Mike I'm running ten minutes late" is "Tell Mike", and no
      timer. Somebody else told is always a message ("Gib Lena Bescheid"), oneself a reminder.
    - `AssistantRequests.orderBehindReason`: "Ich bin gleich im Kino, mach das Handy leise" is the order
      at its end - without the comma as well, which a recogniser leaves out.
+
+## What people mean by it
+How people put things - the turns of phrase, the half sentences, what is left out - no app writes down.
+- `AssistantKnowledge` knows it: a transformer of three layers over the vectors of the word pieces, with
+  0.97 million weights of one byte each (`assistant-knowledge.bin`, 1 MB). It tells 80 kinds of wishes
+  apart, by what they are about and what is to be done (`alarm.make`, `parcel.look`), and "nothing an
+  assistant does" from all of them. It writes nothing, learns nothing and asks nobody.
+- `AssistantAcquaintance` finds out which skill of an app is which of these: the network reads the title and
+  the sentences of each skill, and what it takes them for is what the skill is for. A host declares
+  nothing. A skill that is like none of them says nothing, and nothing is held against it.
+- It is given what was understood last. "Längst gemacht" means nothing alone, and after a task that it is
+  done (`AssistantContextResolver.known`); whether a sentence changes what was just asked for is known the
+  same way (`isChange`). What was said before draws everything to itself, "und wer hat gewonnen?" as well: so
+  a sentence is read by itself first, and a refusal or "das war's" is not asked about again. What has
+  nothing to do with the topic is only as likely as it is without it (`AssistantAcquaintance.after`): no question
+  is about a trip because it follows an alarm. Only where it is certain - by 0.7 likelier than nothing - does it
+  overrule what the app's own words loosely say, and what they never heard anything like.
+- It hears what a sentence is about better than whether it says no: "don't delete anything" sounds like
+  deleting, "leave it on" like stopping. So nothing goes that is said to stay (`AssistantAims.isToStay`, `isHeld`),
+  and nothing is written or sent that is not to be (`isUnwanted`). **Any other "no" is no refusal**: "da bin ich
+  gar nicht in der Stadt" is why an appointment goes, "sag ihr, ich komme nicht" is what she is to be told. When
+  every "no" counted as one, ten of 180 unread talks were lost.
+- Everything is deleted only with a word for it or a strong hint ("weg damit"), and what begins or ends something
+  is asked about unless the sentence says so.
+- A name with nothing around it is for the host first (`AssistantHost.answerUnmatched`), whatever was spoken of.
+- What it says is evidence among the rest (`KNOWN`, `NONE_KNOWN`), never the answer alone, and what writes
+  is confirmed as always.
+- **How it was made**, once and offline: a teacher (`paraphrase-multilingual-mpnet-base-v2`, Apache 2.0)
+  learnt from 16,323 sentences in four languages, written for this and labelled; the small network learnt
+  from what the teacher says to them, to 110,270 of them with words exchanged and to 100,000 sentences of
+  Tatoeba. No sentence of the corpus and none anybody typed is among them. Licences:
+  `assistant-knowledge.LICENSE`. Another network has to come with new weights of `AssistantDecision`.
 
 ## What somebody usually asks
 - `AssistantHabits`: what began a conversation on three days or more around this time of day - on this
@@ -285,7 +331,8 @@
   - "lieber halb acht", "make it eight", "mach morgen draus", "am Samstag aber erst um neun", "und
     letzten?", "verschieb das auf elf": the last request with another value.
   - "zehn Minuten früher", "add another five": the last request with its value moved by as much.
-  - "nicht Fritz, Franz": the last request with the right one in place of the wrong one (`replaced`).
+  - "nicht Fritz, Franz": the last request with the right one in place of the wrong one (`replaced`). A value
+    that is refused is never the new one: "lieber um zehn, nicht um neun" (`newest`).
   - "zwei Liter": how much of what was just written down. "Doch lieber wieder hell": the other way round.
   - "Hab ich ungelesene Nachrichten" - "lies **sie** vor": the unread ones, and not all there are.
   - "stopp", "lies nochmal vor": an order alone is for what was said last. "Was steht da jetzt drauf"
@@ -316,8 +363,9 @@
 - The words of a keyword are taken apart once per skill (`AssistantSkillEntry.wordings`).
 - A memo only ever holds what follows from its key. Anything that depends on the day, the index or
   the conversation has that in its key or is not kept.
-- `AssistantLearned` keeps the networks and the meaning of each skill in the app's cache, filed under
-  a fingerprint of the catalogue's sentences and the app's build: learnt once, then read.
+- `AssistantLearned` keeps the networks, the meaning of each skill and what it is for in the app's cache,
+  filed under a fingerprint of the catalogue's sentences and the app's build: learnt once, then read.
+- `AssistantKnowledge` keeps what it said to the last sentences: one turn asks about the same words often.
 
 ## Dictation
 - `AssistantDictation` (pure text) joins the utterances; `AssistantSpeech` opens the recogniser

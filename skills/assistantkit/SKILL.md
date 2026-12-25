@@ -10,8 +10,8 @@ description: >-
 
 # AssistantKit in your app
 
-AssistantKit brings the assistant screen, the conversation and the matching - on the device, with
-no server and no AI model. Your app brings **what it can do**: a catalogue of skills, the jobs
+AssistantKit brings the assistant screen, the conversation and the matching - all on the device,
+with no server and nothing to download. Your app brings **what it can do**: a catalogue of skills, the jobs
 behind them and its navigation. Everything below happens in the app; the library is used as it is.
 
 Docs: https://github.com/michael-winkler/AssistantKit (README and `compose/README.md`).

@@ -9,9 +9,9 @@ import org.json.JSONObject
 /**
  * What one input cost the assistant.
  *
- * **What a "token" is here, and what it is not.** This assistant has no language model, so nothing
- * in it is billed and nothing is sent anywhere. What it does have is the same first step every
- * model has: the input is cut into tokens and compared against something. Those are the numbers
+ * **What a "token" is here, and what it is not.** This assistant asks no language model on a server, so
+ * nothing in it is billed and nothing is sent anywhere. What it does have is the same first step every
+ * such model has: the input is cut into tokens and compared against something. Those are the numbers
  * below, and every one of them is **counted while it happens** - none is an estimate, a conversion
  * or a price. Whoever reads them is looking at the real work of one turn: how much was said, how
  * much of it the assistant understood as meaning rather than as letters, how much of the catalogue

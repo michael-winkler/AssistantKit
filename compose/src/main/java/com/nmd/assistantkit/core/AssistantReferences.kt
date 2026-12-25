@@ -114,6 +114,9 @@ object AssistantReferences {
         return parts.size > 1 && said.all { it in CANCEL || it in PLAIN_NO } && (said.size > 1 || said.any { it !in PLAIN_NO })
     }
 
+    /** Whether [text] says that there is nothing more to come: "das war's", "that's all". */
+    internal fun isEnough(text: String): Boolean = AssistantEngine.tokenize(text).filter { it !in AROUND_NO }.joinToString(" ") in ENOUGH
+
     /**
      * The same in whatever words: "ach nee, doch nicht", "lass gut sein, danke", "brauch ich nicht mehr".
      * Only where something waits for an answer - a timer that is told "stopp" calls nothing off.
@@ -400,6 +403,10 @@ object AssistantReferences {
         "ich wir mir mich es das den die der ein eine einen einer mach mache machen bitte aber nur kein keine keinen " +
             "da dafuer schreib schreibe trag trage leg lege erstelle erstell an i it that a an the make turn please but not just me my to ja mi z tego zrob prosze ale nie bylo to z toho udelej prosim chci"
         ).split(' ').toSet()
+    private val ENOUGH = setOf(
+        "das wars", "das war s", "das war alles", "das ist alles", "mehr nicht", "sonst nichts", "nichts weiter", "that s all", "thats all", "that s it", "thats it",
+        "that is all", "that ll be all", "nothing else", "wszystko", "to wszystko", "nic wiecej", "to je vsechno", "je vsechno", "to je vse", "nic vic", "nic dalsiho"
+    )
     private val SIGHS = listOf("ach ", "och ", "oh ", "na ")
     private val PLAIN_NO = setOf("nein", "nee", "noe", "ne", "no", "nope", "nie")
     private val SPACE = Regex("""\s+""")

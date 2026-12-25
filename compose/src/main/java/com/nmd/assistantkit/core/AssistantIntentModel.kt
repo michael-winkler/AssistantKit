@@ -26,8 +26,12 @@ internal class AssistantIntentModel private constructor(
     private val heard: Map<String, Int> = emptyMap(),
     private val language: String = "de",
     private val alone: List<Float> = emptyList(),
-    private val elsewhere: Map<String, Int> = emptyMap()
+    private val elsewhere: Map<String, Int> = emptyMap(),
+    kinds: List<FloatArray> = emptyList()
 ) {
+
+    /** What the skills are for, as people say it who never saw this app. */
+    val acquaintance = AssistantAcquaintance(classes.map { it.skill.id }, kinds)
 
     /**
      * How many numbers the model learnt: the weights of its ranking network.
@@ -394,7 +398,8 @@ internal class AssistantIntentModel private constructor(
                             ofOne.map { AssistantEngine.tokenize(it).map(::plain) }.filter { it.isNotEmpty() }.distinct()
                         }
                     ),
-                    meanings = sentences.map(::meaningOf)
+                    meanings = sentences.map(::meaningOf),
+                    kinds = kindsOf(taught)
                 )
             }
             fun heardIn(texts: List<String>) = HashMap<String, Int>().apply {
@@ -402,8 +407,17 @@ internal class AssistantIntentModel private constructor(
             }
             return AssistantIntentModel(
                 classes, excluded, vocabulary, learned.networks, learned.meanings, isTaught = outside.isNotEmpty(),
-                heard = heardIn(sentences.flatten()), language = language, alone = alone, elsewhere = heardIn(outside)
+                heard = heardIn(sentences.flatten()), language = language, alone = alone, elsewhere = heardIn(outside), kinds = learned.kinds
             )
+        }
+
+        /** What each of the [skills] is for. Several at a time: a dozen sentences are read for each of them. */
+        private fun kindsOf(skills: List<AssistantSkillEntry>): List<FloatArray> {
+            val hands = Runtime.getRuntime().availableProcessors().coerceIn(1, maxOf(1, skills.size))
+            val parts = AssistantParallel.map(hands) { hand ->
+                (hand until skills.size step hands).map { at -> AssistantAcquaintance.profile(listOf(skills[at].title) + skills[at].trainingPhrases) }
+            }
+            return skills.indices.map { at -> parts[at % hands][at / hands] }
         }
 
         /** The share of the words of its sentences that stand in one of them alone. */

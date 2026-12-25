@@ -5,6 +5,7 @@ import com.nmd.assistantkit.R
 import com.nmd.assistantkit.core.Assistant
 import com.nmd.assistantkit.core.AssistantAbility
 import com.nmd.assistantkit.core.AssistantCatalogSource
+import com.nmd.assistantkit.core.AssistantFallback
 import com.nmd.assistantkit.core.AssistantHost
 import com.nmd.assistantkit.core.AssistantIndex
 import com.nmd.assistantkit.core.AssistantJobResult
@@ -226,6 +227,28 @@ class AssistantConversationTest {
         say(sentence)
         assertEquals("not forgotten", CorpusCatalog.NOTE_COUNT, host.done.last().first)
         assertEquals(2, host.done.size)
+    }
+
+    /** "Ja" says that the guess was right. Behind another sentence the same words would be for something else. */
+    @Test
+    fun whatOnlyTheTalkExplainsIsNotLearnt() = runBlocking {
+        say("Weck mich um fünf Uhr")
+        say("ja")
+        say("ach, morgen hab ich ja frei")
+        assertEquals(R.string.assistant_confirm_run, last().resource)
+        say("ja")
+        assertEquals(CorpusCatalog.ALARM_OFF, host.done.last().first)
+        assertTrue("${learnt().map { it.lesson.sentence }}", learnt().isEmpty())
+    }
+
+    /** Behind the contacts a name sounds like somebody to look for. The host may know better, and is asked first. */
+    @Test
+    fun aBareNameIsForTheHostFirst() = runBlocking {
+        say("Zeig mir die Kontakte")
+        host.knows = "Bruchmeier"
+        say("Bruchmeier")
+        assertEquals(UiText.DynamicString("Bruchmeier?"), last().text)
+        assertTrue("${host.done}", host.done.isEmpty())
     }
 
     /** Saying what was meant takes back nothing that is saved. */
@@ -755,6 +778,12 @@ class AssistantConversationTest {
             override fun byJob(job: String) = skills.firstOrNull { it.job == job }
             override fun byModule(module: Any) = skills.filter { it.module == module }
         }
+
+        /** The one name it finds something under. */
+        var knows: String? = null
+
+        override suspend fun answerUnmatched(query: String): AssistantFallback? = if (query != knows) null
+        else AssistantFallback(catalog.byId(CorpusCatalog.NOTE_COUNT)!!, AssistantJobResult(success = true, text = UiText.DynamicString("$query?")))
 
         override fun buildIndex(resources: Resources) = AssistantIndex()
 

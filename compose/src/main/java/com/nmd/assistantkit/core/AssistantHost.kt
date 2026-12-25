@@ -179,8 +179,9 @@ interface AssistantHost {
      * "nichts gefunden".
      *
      * Called only where nothing else applies: not for a sentence that came near a skill, not while
-     * the conversation repairs an earlier one. It may call the backend; the assistant shows that it
-     * is thinking meanwhile.
+     * the conversation repairs an earlier one. A bare name is looked up here first even where the talk
+     * before it would make something of it. It may call the backend; the assistant shows that it is
+     * thinking meanwhile.
      *
      * @param query What the user said, unchanged.
      */

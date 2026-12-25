@@ -66,6 +66,13 @@ internal object AssistantNeeds {
         return thing.takeIf { words.size in 1..MOST && words.none { AssistantContents.isKept(it) } && DOING.getValue(language).none { it.containsMatchIn(thing) } }
     }
 
+    /** Whether something to do is to go on **the** list, whichever that is: "Keller aufräumen", "buy milk". */
+    fun isToDo(sentence: String, language: String): Boolean {
+        val shape = if (language == "en") LISTED_IN_ENGLISH else LISTED[language] ?: return false
+        val thing = shape.find(sentence.trim().trimEnd('.', '!'))?.groups?.get(1)?.value ?: return false
+        return (if (language == "en") listOf(DOING_IN_ENGLISH) else DOING.getValue(language)).any { it.containsMatchIn(thing) }
+    }
+
     /**
      * The plainest way to ask what is to be bought, where [question] asks for that: "What do I still have to
      * buy" - "What do I need to buy". The "still have to" is how things to do are asked for, and the last
@@ -145,6 +152,14 @@ internal object AssistantNeeds {
         "de" to shape(START + """(?:bitte\s+)?(?:setze?|schreibe?|packe?|tue?|nimm|mache?|notiere?|trage?)\s+$PASSING(\S.*?)\s+$PASSING(?:mit\s+)?(?:auf die liste|drauf)(?:\s+(?:bitte|ein))?$"""),
         "pl" to shape(START + """(?:proszę\s+)?(?:dopisz|wpisz|zapisz|dodaj|wrzuć|napisz)\s+$PASSING(\S.*?)\s+(?:do listy|na listę)(?:\s+proszę)?$"""),
         "cs" to shape(START + """(?:prosím\s+)?(?:dej|napiš|připiš|přidej|zapiš|hoď)\s+$PASSING(\S.*?)\s+(?:na seznam|do seznamu)(?:\s+prosím)?$""")
+    )
+
+    private val LISTED_IN_ENGLISH = shape(START + """(?:please\s+)?(?:add|put|write|note|stick|pop)\s+(\S.*?)\s+(?:to|on|onto)\s+(?:my|the|our)\s+list(?:\s+please)?$""")
+
+    /** The verbs that are no nouns as well: "order pads" and "iron tablets" may be bought. */
+    private val DOING_IN_ENGLISH = Regex(
+        """^(?:to\s+)?(?:buy|get(?! well)|pick up|call|ring|pay|clean|fix|repair|send|return|ask|cancel|renew|finish|bring|visit|feed|mow|sell|replace|collect|drop off|go to|take)\s+\S""",
+        RegexOption.IGNORE_CASE
     )
 
     /** A verb among what goes on the list: "Keller aufräumen", "umyć okna", "zaplatit účet". */

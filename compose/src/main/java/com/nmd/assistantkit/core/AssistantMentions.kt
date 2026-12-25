@@ -265,6 +265,61 @@ internal object AssistantMentions {
     }
 
     /**
+     * [query] with what it leaves out of the last request, for a host that sees only this one: the "zehn Minuten" of
+     * "fürs Gemüse genauso lang", the thing that is "längst gemacht".
+     *
+     * @param meant what the sentence turned out to be for, after [said] was for [topic].
+     */
+    fun completed(query: String, said: String, topic: AssistantSkill, meant: AssistantSkill, index: AssistantIndex, today: LocalDate): String {
+        val isSame = meant.id == topic.id
+        val missing = if (isSame) newest(said, today).takeIf { newest(query, today) == null }
+            // What brings a word of its own says itself what it is about.
+            else thing(said, topic, index, today).takeIf {
+                AssistantAims.isDone(AssistantEngine.tokenize(query)) || AssistantSemantics.read(query, index, today).tokens.none { it.category == AssistantSemanticCategory.UNKNOWN }
+            }
+        return if (missing.isNullOrBlank()) query else "$missing $query"
+    }
+
+    /**
+     * The day and the time [query] ends up with, and nothing else of it: the "Dienstag um elf" of "Montag klappt es
+     * doch nicht, sagen wir Dienstag um elf". For a sentence that is known to change what was said before and
+     * says why as well. A value it says no to is not the new one, wherever it stands: "lieber um neun, nicht um acht".
+     * `null` where it names neither.
+     */
+    fun newest(query: String, today: LocalDate): String? {
+        val words = wordsOf(query)
+        val days = AssistantPeriods.words(query, today)
+        fun isDay(at: Int) = words[at].plain in days || words[at].plain in DAY_LINKS && words.getOrNull(at + 1)?.plain in days
+        fun isTime(at: Int): Boolean = !isDay(at) && (isValue(words[at].plain) || isClock(words, at) ||
+            words[at].plain in UNITS && at > 0 && isValue(words[at - 1].plain) ||
+            words[at].plain in CLOCK_LINKS && words.getOrNull(at + 1)?.plain.let { it != null && (isValue(it) || it in CLOCK_WORDS) })
+        val isRefused = words.any(::isNo)
+        // "Friday, 3 March" is one day, and in "make it Monday, Friday doesn't work" there are two.
+        fun isOn(at: Int, isIn: (Int) -> Boolean) = at > 0 && isIn(at - 1) && !(isRefused && words[at - 1].mark.isNotEmpty())
+        fun runsOf(isIn: (Int) -> Boolean): List<IntRange> = words.indices.filter { isIn(it) && !isOn(it, isIn) }
+            .map { from -> from..((from until words.lastIndex).firstOrNull { !isIn(it + 1) || !isOn(it + 1, isIn) } ?: words.lastIndex) }
+        val runs = runsOf(::isDay) to runsOf(::isTime).filter { run -> run.any { isValue(words[it].plain) } }
+        val refused = refused(words, (runs.first + runs.second).sortedBy { it.first })
+        // "An hour is too much, take twenty minutes": what is said of the old value stands in front of the new one.
+        return listOfNotNull(runs.first.lastOrNull { it !in refused }, runs.second.lastOrNull { it !in refused }).ifEmpty { return null }
+            .sortedBy { it.first }.joinToString(" ") { run -> run.joinToString(" ") { words[it].text.trim(*MARKS) } }
+    }
+
+    /**
+     * Those of the [values] a sentence says no to: the one right behind the "no" - "**nicht um acht**, um neun" - or
+     * else the one it is said of, "**Montag** klappt es doch **nicht**". Only within a clause.
+     */
+    private fun refused(words: List<Word>, values: List<IntRange>): Set<IntRange> {
+        val clause = words.runningFold(0) { sum, word -> if (word.mark.isEmpty()) sum else sum + 1 }
+        return words.indices.filter { isNo(words[it]) }.mapNotNull { no ->
+            val here = values.filter { clause[it.first] == clause[no] }
+            val before = here.lastOrNull { it.last < no }
+            val behind = here.firstOrNull { it.first > no }
+            if (behind != null && (before == null || behind.first == no + 1 && before.last == no - 1)) behind else before
+        }.toSet()
+    }
+
+    /**
      * The new value where [query] only says how far it is from the old one: "zehn Minuten früher"
      * after "Stell den Wecker auf halb sieben" is "um 06:20", "verlänger um fünf" after ten minutes
      * "15 Minuten". `null` where it says something else or there is nothing to move.
@@ -628,6 +683,10 @@ internal object AssistantMentions {
     private val SMALL = words(
         "an am auf um im in zu zum zur fuer mit von vom bei bis der die das den dem ein eine einen at on to for with by the a my na o w we do dla z ze u v ve k ke s se pro po"
     )
+
+    /** What says no to a day or a time: "**nicht** um acht", "on Friday I **can't**". */
+    private fun isNo(word: Word): Boolean = word.plain in NO || word.plain.endsWith("n t")
+    private val NO = words("nicht nie niemals kein keine keinen not never dont cant nigdy ne nikdy nemuzu nejde nehodi nestiham nechci")
     private val PLEASE = words("bitte please prosze prosim")
     private val AGAIN = words("wieder nochmal nochmals sofort gleich again znowu znow ponownie zase znovu")
 

@@ -225,6 +225,12 @@ class AssistantViewModel : ViewModel() {
     private class Choice(val sentence: String, val skills: List<AssistantSkill>, val isAsked: Boolean, val isWrong: Boolean = false)
 
     /**
+     * What meant something only behind the sentence before it: "und für die Nudeln auch". Nothing is learnt from it
+     * (see [learn]) - behind the next one the same words are for something else.
+     */
+    private val borrowed = HashSet<String>()
+
+    /**
      * What earlier choices taught; kept by [lessonStore] where the screen handed one in. Changed
      * in the queue of [AssistantStorage] alone (see [remember]), read from everywhere.
      */
@@ -1630,6 +1636,7 @@ class AssistantViewModel : ViewModel() {
         val turn = found.turn ?: return
         val reading = turn.reading
         val result = reading.result
+        if (turn.alone != null) borrowed += listOf(text, turn.request) else borrowed -= setOf(text, turn.request)
 
         // The line under the title says what the conversation is about **now**. It was set by the
         // answers that compute something and by nothing else, so after "Wie viele Überstunden?"
@@ -1643,6 +1650,10 @@ class AssistantViewModel : ViewModel() {
                 }
             )
         }
+
+        // A bare name is for the host first, whatever was spoken of before it.
+        val isName = (turn.alone as? AssistantUnderstanding.Unclear)?.nearMiss == false && reading.unknownWords.isNotEmpty()
+        if (isName && !said.isRepairing && isAnsweredByHost(text, said)) return
 
         when (result) {
             is AssistantUnderstanding.Act -> {
@@ -1688,28 +1699,7 @@ class AssistantViewModel : ViewModel() {
                 val needsTopic = found.needsTopic
                 val repairing = needsTopic || said.isRepairing
 
-                // **The host may know what the catalogue does not.** In a warehouse a bare name is
-                // a question; the host looks it up and answers where it found something (see
-                // AssistantHost.answerUnmatched). Nothing found, the sentence goes on below as
-                // before - so a foreign question is still declined.
-                if (!result.nearMiss && !repairing) {
-                    think(UiText.StringResource(R.string.assistant_thinking))
-                    val fallback = Assistant.host().answerUnmatched(text)
-                        ?.takeIf { it.skill.isOffered(isDemo) }
-                    stopThinking()
-                    if (before != resets) return
-                    if (fallback != null) {
-                        misses = 0
-                        context = said.about(fallback.skill, text)
-                        heard = AssistantHeard(text, fallback.skill.id)
-                        if (fallback.result.asks) context = context.asked()
-                        _state.update {
-                            it.copy(topic = UiText.StringResource(fallback.skill.titleRes))
-                        }
-                        postResult(fallback.skill, fallback.result)
-                        return
-                    }
-                }
+                if (!isName && !result.nearMiss && !repairing && isAnsweredByHost(text, said)) return
 
                 if (found.inPassing != null) return answerAboutItself(listOf(found.inPassing), text)
 
@@ -1775,6 +1765,29 @@ class AssistantViewModel : ViewModel() {
         }
     }
 
+    /**
+     * **The host may know what the catalogue does not.** In a warehouse a bare name is a question; the host looks it up
+     * and answers where it found something (see `AssistantHost.answerUnmatched`). Nothing found, the sentence goes on as
+     * before - so a foreign question is still declined.
+     *
+     * @return whether nothing is left to say to [text]: the host had an answer, or nobody waits for one any more.
+     */
+    private suspend fun isAnsweredByHost(text: String, said: AssistantContext): Boolean {
+        val before = resets
+        think(UiText.StringResource(R.string.assistant_thinking))
+        val fallback = Assistant.host().answerUnmatched(text)?.takeIf { it.skill.isOffered(isDemo) }
+        stopThinking()
+        if (before != resets) return true
+        if (fallback == null) return false
+        misses = 0
+        context = said.about(fallback.skill, text)
+        heard = AssistantHeard(text, fallback.skill.id)
+        if (fallback.result.asks) context = context.asked()
+        _state.update { it.copy(topic = UiText.StringResource(fallback.skill.titleRes)) }
+        postResult(fallback.skill, fallback.result)
+        return true
+    }
+
     /** What [understand] found in a sentence: something for the assistant itself, a question for the time, or what it asks for. */
     private class Heard(
         val fact: AssistantFacts.Fact? = null,
@@ -1828,12 +1841,14 @@ class AssistantViewModel : ViewModel() {
     }
 
     /**
-     * Remembers that [sentence] was for [skill], for the next time it is said.
+     * Remembers that [sentence] was for [skill], for the next time it is said - unless it says that only behind the
+     * one before.
      *
      * @param isSure asked where the rest is worked out; `null` is nothing to remember after all.
      */
     private fun learn(sentence: String, skill: AssistantSkill, isSure: () -> Boolean?) {
         choice = null
+        if (sentence in borrowed) return
         val index = index
         val store = lessonStore
         remember { known ->
@@ -3250,6 +3265,7 @@ class AssistantViewModel : ViewModel() {
         resets++
         pendingRun = null
         choice = null
+        borrowed.clear()
         heard = null
         heardBefore = null
         selectedResult = null

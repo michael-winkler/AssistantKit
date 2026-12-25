@@ -60,6 +60,21 @@ internal object AssistantAims {
     fun isToStay(query: String, language: String): Boolean =
         GRAMMARS[language]?.let { grammar -> clausesOf(query).any(grammar::forbids) } == true && !isKept(query, language)
 
+    /** Whether [query] says of something that it is **not** to be put down or sent: "schick ihr bloß nichts", "**don't add** that", "nic neposílej" - and not "sag ihr, sie soll nichts schicken". */
+    fun isUnwanted(query: String, language: String): Boolean = GRAMMARS[language]?.let { grammar ->
+        val (unwanted, rest) = clausesOf(query).partition(grammar::forbidsMaking)
+        // "Don't add milk, add butter" - and "can't you add it" asks for it.
+        unwanted.isNotEmpty() && rest.all { grammar.aimOf(it) == null } && !query.trimEnd().endsWith('?')
+    } == true
+
+    /** Whether [query] wants something to go on being there: "die will ich **behalten**", "**lass** ihn ruhig **an**", "**keep** all of it" - and not "das muss ich nicht behalten". */
+    fun isHeld(query: String): Boolean = clausesOf(query).any { said ->
+        said.indices.any { said[it] in HOLDING && said.take(it).none { word -> word in NEVER } } || said.any { it in LETTING } && said.last() in AS_IT_IS
+    }
+    private val HOLDING = words("behalte behalten behalt keep zostaw zostawic zachowaj zachowac nech nechat nechej nechte ponech ponechat")
+    private val LETTING = words("lass lasst lassen leave let niech")
+    private val AS_IT_IS = words("an drin dran da stehen so laufen on in there run running alone dziala leci zostanie")
+
     /** Whether the first word of [query] is a verb that wants something done: "**lösch** alle Notizen", "**set** an alarm". */
     fun opensWithOrder(query: String, language: String): Boolean = GRAMMARS[language]?.orders(AssistantEngine.tokenize(query)) == true
 
@@ -116,9 +131,15 @@ internal object AssistantAims {
         said.size in 3..MOST_REMARKED && said[0] in THAT && said[1] in REMARKING && !isDone(said) && said.none { it in ORDERS }
 
     private const val MOST_REMARKED = 7
-    private val REMARKING = words("ist sind war waren klingt sieht sehen is are was were s sounds looks look jest sa bylo byla byly je jsou bylo vypada vypadaji wyglada wygladaja")
-    private val ORDERS = words("weg aus an ab loeschen off on away delete falsch wrong")
-    private val ALREADY = words("schon bereits jetzt gerade eben alles beide already now just all both both juz wszystko teraz uz vse vsechno ted")
+    private val REMARKING = words(
+        "ist sind war waren wird werden klingt sieht sehen is are was were s ll will sounds looks look jest sa bylo byla byly bedzie beda je jsou bylo bude budou vypada vypadaji " +
+            "wyglada wygladaja"
+    )
+    private val ORDERS = words("weg aus an ab loeschen off on away delete falsch wrong nichts nix nothing nic")
+    private val ALREADY = words(
+        "schon bereits laengst inzwischen mittlerweile endlich vorhin jetzt gerade eben alles beide already long finally now just all both juz dawno wlasnie wszystko teraz " +
+            "uz davno prave vse vsechno ted"
+    )
 
     /** Whether something to do is added, and no thing: "Add **buy milk** to my list". */
     fun addsDoing(query: String, language: String): Boolean = GRAMMARS[language]?.addsDoing(AssistantEngine.tokenize(query)) == true
@@ -314,6 +335,7 @@ internal object AssistantAims {
      * @property ones what one more of a thing is asked for with: "**another** timer please".
      * @property spared what says of a favour that it is not needed, with a few words between.
      * @property lasting the form a verb of taking away has where it is refused: "nie **usuwaj**", "ne**maž**".
+     * @property making the same for putting down and sending: "nie **wysyłaj**", "ne**posílej**".
      * @property endings the endings of a verb that is only an order at the end: "Setz Zaun **streichen** auf die Liste" is none.
      */
     private class Grammar(
@@ -322,7 +344,7 @@ internal object AssistantAims {
         val trash: List<List<String>>, val fillers: Set<String>, val verbs: List<Verb>, val off: Set<String> = emptySet(), val nouns: Set<String> = emptySet(),
         val endings: String? = null, val own: Set<String> = emptySet(), val both: Set<String> = emptySet(), val fresh: List<List<String>> = emptyList(),
         val headings: Set<String> = emptySet(), val every: Set<String> = emptySet(), val tellers: Set<String> = emptySet(),
-        val ones: Set<String> = emptySet(), val spared: List<List<String>> = emptyList(), val lasting: Set<String> = emptySet()
+        val ones: Set<String> = emptySet(), val spared: List<List<String>> = emptyList(), val lasting: Set<String> = emptySet(), val making: Set<String> = emptySet()
     ) {
         /** The words without whom they call and without "could you please". */
         fun opened(words: List<String>): Opened {
@@ -470,6 +492,16 @@ internal object AssistantAims {
             }
         }
 
+        /** The same for putting something down and for sending it: "don't add it", "schick ihr nichts", "nic neposílej". */
+        fun forbidsMaking(said: List<String>): Boolean = !keeps(said) && said.none { it in ANY_MORE } && said.indices.any { at ->
+            val bare = said[at].removePrefix("ne")
+            when {
+                bare != said[at] && bare in making -> true
+                said[at] in making -> isRefusedBefore(said, at)
+                else -> kindAt(said, at) in PUTTING && (isRefusedBefore(said, at) || endings != null && said.size <= SHORT && isRefusedBehind(said, at))
+            }
+        }
+
         /** "**Nicht** gleich löschen", "I'm **not** going to cancel". */
         private fun isRefusedBefore(said: List<String>, at: Int): Boolean {
             var before = at - 1
@@ -561,12 +593,19 @@ internal object AssistantAims {
     )
 
     /** What says no to the verb behind it, and what may stand between the two. */
-    private val NEVER = words("nicht nie niemals not dont don never cant cannot wont shouldnt mustnt didnt kein keine keinen ne nikdy nigdy")
-    private val NO_ONE = words("kein keine keinen")
+    private val NEVER = words("nicht nie niemals not dont don never cant cannot wont shouldnt mustnt didnt kein keine keinen nichts nix ne nikdy nigdy nic")
+    private val NO_ONE = words("kein keine keinen nichts")
     private val CANT = words("cant cannot")
-    private val AT_ONCE = words("gleich sofort jetzt schon einfach noch wieder doch ja just ever even you dare t yet teraz jeszcze jen")
+    private val AT_ONCE = words("gleich sofort jetzt schon einfach noch wieder doch ja davon just ever even you dare t yet teraz jeszcze jen")
     private val INTENDING = words("going want wanted need have like planning supposed allowed ready you me us")
     private val STAYING = words("mehr und bitte")
+    private val PUTTING = setOf(Kind.MAKES, Kind.PUTS, Kind.SENDS, Kind.CARRIES)
+
+    /** "Erinner mich **nicht mehr** daran": something there is already is to stop. */
+    private val ANY_MORE = words("mehr anymore more longer juz wiecej uz")
+
+    /** "Schick ihr **nichts**", but "schreib Anna ich komme heute **nicht**". */
+    private const val SHORT = 4
 
     /** What a thing is put on or into that an app keeps: "in den **Kalender**", "**on** my list". */
     private val LISTS = words(
@@ -704,7 +743,7 @@ internal object AssistantAims {
                     "ausschalt abschalt ausstell abstell ausmach absag loswerd wegmach rauswerf rausnehm abbrech beend stopp anhalt vergiss durchstreich kuendig " +
                     "zuruecksetz zurueckzieh zuruecknehm auszuschalt abzuschalt abzusag loszuwerd"
             ),
-            row(Kind.TAKES, "storno weglassen geloescht abgesagt entfernt storniert rueckgaengig schluss"),
+            row(Kind.TAKES, "storno weglassen wegwerfen wegschmeissen geloescht abgesagt entfernt storniert rueckgaengig schluss"),
             german(Kind.LOOKS, "sag erzaehl nenn schick send gib geb", next = "mir uns", behind = "was wann wie wo wer welche welcher welches welchen ob wem worum wieviel"),
             german(Kind.CARRIES, "sag gib geb schick send", behind = "bescheid zeichen erinnerung meldung hinweis warnung"),
             german(Kind.CARRIES, "sag", next = "mir uns", behind = "minuten minute stunde stunden"),
@@ -840,6 +879,7 @@ internal object AssistantAims {
     private val POLISH = Grammar(
         spared = phrases("nie musisz mnie,nie musisz mi,nie trzeba mnie,nie trzeba mi"),
         lasting = words("usuwaj usuwac kasuj kasowac odwoluj odwolywac anuluj anulowac wylaczaj wylaczac zatrzymuj zatrzymywac wyrzucaj wyrzucac wykreslaj skreslaj przerywaj czysc wymazuj"),
+        making = words("wysylaj wysylac pisz pisac dzwon dzwonic dodawaj dodawac zapisuj zapisywac ustawiaj ustawiac wpisuj wpisywac wrzucaj notuj"),
         favours = phrases(
             "czy mozesz,czy moglbys,czy moglabys,czy mozna,mozesz,moglbys,moglabys,chce zebys,chcialbym zebys,chcialabym zebys,chcialbym,chcialabym,chce," +
                 "potrzebuje zebys,zebys,musze,pomoz mi,pomozesz mi,czy pomozesz mi"
@@ -905,6 +945,7 @@ internal object AssistantAims {
     private val CZECH = Grammar(
         spared = phrases("nemusis me,nemusis mi,netreba me,netreba mi"),
         lasting = words("maz mazat rus rusit vypinej vypinat zastavuj zastavovat odstranuj odstranovat vymazavej ukoncuj vyhazuj zahazuj stornuj skrtej vyskrtavej odebirej smaz zrus vypni"),
+        making = words("posilej posilat pis psat volej volat pridavej pridavat zapisuj zapisovat nastavuj nastavovat posli napis pridej zapis nastav zavolej"),
         favours = phrases(
             "muzes,mohl bys,mohla bys,mohl,mohla,chci abys,chtel bych abys,chtela bych abys,chtel bych,chtela bych,chci,musim,pomoz mi,pomuzes mi"
         ),
@@ -929,6 +970,7 @@ internal object AssistantAims {
         every = words("druhy druhou druhe treti dva dve tri den tyden mesic rok hodinu pondeli utery stredu ctvrtek patek sobotu nedeli"),
         verbs = listOf(
             row(Kind.TAKES, "zbav", behind = "me"),
+            row(Kind.TAKES, "zbavit"),
             row(
                 Kind.TAKES, "smaz smazat vymaz vymazat odstran odstranit zrus zrusit vyskrtni skrtni odeber odebrat vypni vypnout vycisti " +
                     "vyprazdni zahod vyhod stornuj stornovat zastav ukonci nebud nevzbud"

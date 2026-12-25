@@ -44,6 +44,12 @@ internal object AssistantVectors {
         return result
     }
 
+    /** The word pieces of [text], for [AssistantKnowledge] to read in their order. */
+    fun piecesOf(text: String): IntArray = table.pieces(text).toIntArray()
+
+    /** Adds the vector of [piece] onto [into]. */
+    fun addTo(into: FloatArray, piece: Int) = table.add(piece, into)
+
     /** The cosine of two unit vectors. */
     fun similarity(one: FloatArray, other: FloatArray): Float {
         var sum = 0f

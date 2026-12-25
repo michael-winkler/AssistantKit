@@ -115,7 +115,8 @@ class AssistantLearnedTest {
 
     private fun taught(lessons: List<List<String>>) = AssistantLearned(
         networks = AssistantSubwordModel.train(lessons.map { sentences -> sentences.map { it.split(' ') } }),
-        meanings = lessons.map { AssistantVectors.of(it.first()) }
+        meanings = lessons.map { AssistantVectors.of(it.first()) },
+        kinds = lessons.map(AssistantAcquaintance::profile)
     )
 
     private fun assertSameReading(expected: AssistantLearned, actual: AssistantLearned) {
@@ -124,6 +125,8 @@ class AssistantLearnedTest {
         }
         assertEquals(expected.meanings.size, actual.meanings.size)
         expected.meanings.zip(actual.meanings).forEach { (one, other) -> assertArrayEquals(one, other, 0f) }
+        assertEquals(expected.kinds.size, actual.kinds.size)
+        expected.kinds.zip(actual.kinds).forEach { (one, other) -> assertArrayEquals(one, other, 0f) }
     }
 
     private companion object {

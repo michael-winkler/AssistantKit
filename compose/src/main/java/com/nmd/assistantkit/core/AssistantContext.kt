@@ -404,8 +404,10 @@ object AssistantContextResolver {
         // 3. "Und eine neue anlegen"
         val sure = result is AssistantUnderstanding.Act && result.confidence >= AssistantPolicy.SURE
         if (result is AssistantUnderstanding.Explain) return null
-        fun goingOn() = AssistantEngine.goingOn(query, topic, index, today, isOffered)
-            ?.let { it.copy(confidence = if (it.skill.writes) INHERITED else it.confidence) to query }
+        fun goingOn() = if (isOver(query, index, today)) null else AssistantEngine.goingOn(query, topic, index, today, isOffered)?.let {
+            it.copy(confidence = if (it.skill.writes) INHERITED else it.confidence) to
+                AssistantMentions.completed(query, context.query, topic, it.skill, index, today)
+        }
         // "Who is next" is the next appointment, and after the birthdays the next of these.
         if (sure) return if (named == null || named.writes || inModule(named, topic)) null else goingOn()?.takeUnless { it.first.skill.writes }
         if (strange) return goingOn()
@@ -437,6 +439,108 @@ object AssistantContextResolver {
                 ?.takeIf { inModule(it.skill, topic) && it.confidence >= AssistantPolicy.SURE }
                 ?.let { inherit(it.skill) to combined }
         } ?: goingOn()
+    }
+
+    /**
+     * What a sentence is for that means something only after the last one: "längst gemacht", "fürs Gemüse genauso
+     * lang", "lass nur, darum kümmert sich Jonas".
+     *
+     * It names nothing, and no rule of grammar says what is wanted; whoever heard the sentence before understands it
+     * all the same. So does [AssistantKnowledge], which learnt such pairs. Its word counts where [result] is no sure
+     * reading of the sentence itself, and what writes on it, begins or ends something is asked about first.
+     *
+     * **It hears what a sentence is about better than whether it says no.** "Don't delete anything" sounds like
+     * deleting and "leave it on" like stopping, so nothing goes that is said to stay. Any other "no" is no refusal:
+     * "da kann ich doch nicht" is why an appointment goes, "sag ihr, ich komme nicht" what somebody is to be told, and
+     * one in front is said to what was done before.
+     *
+     * @param said the turn as it was said: of "nein, nicht löschen" there is only the deleting left in [query].
+     * @return the reading - or the two or three to choose from - and the request the host is to work with.
+     */
+    internal fun known(
+        context: AssistantContext,
+        query: String,
+        said: String,
+        result: AssistantUnderstanding,
+        index: AssistantIndex,
+        today: LocalDate,
+        isOffered: (AssistantSkill) -> Boolean
+    ): Pair<AssistantUnderstanding, String>? {
+        val topic = context.topic ?: return null
+        if (query.isBlank() || context.isWaiting || result is AssistantUnderstanding.Explain) return null
+        if (isRefusal(query, index, today)) return null
+
+        val acquaintance = index.intentModel.acquaintance
+        val skills = index.skills.map { it.skill }.distinctBy { it.id }
+        val akin = skills.filter { inModule(it, topic) }.map { it.id }.toSet()
+        val known = acquaintance.after(query, topic) { it in akin }
+        val aim = AssistantAims.of(query, index.language)
+        val stays = AssistantAims.isToStay(said, index.language) || AssistantAims.isHeld(said)
+        // "Brauch ich doch nicht mehr" puts nothing down, and neither do "schick ihr bloß nichts" and "das wird ein Fest".
+        val isUnneeded = AssistantTakingBack.isMeant(said, index, today) || AssistantAims.isUnwanted(said, index.language) || AssistantAims.isRemark(AssistantEngine.tokenize(said))
+        val likely = skills.filter { isOffered(it) && (known.shares[it.id] ?: 0f) > known.none }
+            .filterNot { stays && (it.destroys || it.id in index.doing || index.aims[it.id] == AssistantAim.TAKE) || isUnneeded && index.aims[it.id] == AssistantAim.MAKE }
+            .sortedByDescending { known.shares[it.id] ?: 0f }
+        val best = likely.firstOrNull() ?: return null
+        val share = known.shares.getValue(best.id)
+        val isCertain = share - known.none >= CERTAINLY
+
+        val found = result as? AssistantUnderstanding.Act
+        val heard = heard(query, index, today)
+        // What is unlike anything the app was taught belongs to the talk only where there is no doubt about it.
+        if (!isCertain && isStrange(query, heard, index)) return null
+        if (found != null) {
+            // "Mach das Display heller" means the same behind anything: the app knows these words. "Hat sich erledigt" only
+            // has one of them in it, and nobody would take it for that by itself either.
+            val isOwn = found.confidence >= AssistantPolicy.SURE || (heard.shares[found.skill.id] ?: 0.0) >= KNOWN_ALREADY
+            if (isOwn && !(isCertain && found.confidence < DECIDEDLY && (acquaintance.of(query).shares[found.skill.id] ?: 0f) < WORTH_NAMING)) return null
+        }
+
+        // "Take it back off" is said of the bread, not of everything on the list - and puts nothing on it.
+        val isTooMuch = best.destroys && share < MEANT_GONE && !AssistantEngine.takesAway(query, index)
+        if (index.aims[best.id] == AssistantAim.MAKE && aim == AssistantAim.TAKE) return null
+        if (isTooMuch || best.id == found?.skill?.id || share < (if (found == null) MEANT else MEANT_INSTEAD)) {
+            // Better two to choose from than "I did not get that" - or than two that have nothing to do with it.
+            val choices = likely.takeWhile { known.shares.getValue(it.id) >= WORTH_NAMING }.take(MOST_CHOICES)
+            val isOpen = result is AssistantUnderstanding.Unclear ||
+                result is AssistantUnderstanding.NeedsClarification && result.candidates.none { (known.shares[it.id] ?: 0f) >= HARDLY }
+            return if (!isOpen || choices.isEmpty()) null
+            else if (choices.size == 1) AssistantUnderstanding.Unclear(choices, nearMiss = true) to query
+            else AssistantUnderstanding.NeedsClarification(choices, AssistantDoubt.AMBIGUOUS, share) to query
+        }
+        return AssistantUnderstanding.Act(
+            skill = best,
+            alternatives = listOfNotNull(found?.skill) + likely.drop(1).filter { known.shares.getValue(it.id) >= WORTH_NAMING && it.id != found?.skill?.id }.take(MOST_CHOICES - 1),
+            // "Kill it" says itself that the timer is to stop, "leave it on" only sounds like it.
+            confidence = if (best.writes || best.id in index.doing && (aim == null || index.aims[best.id] != aim)) INHERITED else CHOSEN
+        ) to AssistantMentions.completed(query, context.query, topic, best, index, today)
+    }
+
+    /**
+     * Whether [query] does not go on about anything: "ach nein, lass" wants nothing any more, "mach das rückgängig"
+     * only what was done to be gone, and "und wer hat gewonnen?" never belonged here - the app was taught as much,
+     * or has at least heard such questions. Whoever only knows how people talk makes of nearly everything said after a
+     * shopping list something for the shopping list.
+     */
+    private fun isOver(query: String, index: AssistantIndex, today: LocalDate): Boolean =
+        isRefusal(query, index, today) || isStrange(query, heard(query, index, today), index)
+
+    private fun isRefusal(query: String, index: AssistantIndex, today: LocalDate): Boolean =
+        AssistantReferences.refuses(query) && !AssistantEngine.stops(query, index) && !AssistantTakingBack.isMeant(query, index, today) ||
+            AssistantReferences.isEnough(query) || AssistantReferences.undoes(query)
+
+    private fun isStrange(query: String, heard: AssistantIntentModel.Opinion, index: AssistantIndex): Boolean =
+        (if (index.isTaught) heard.outside else index.scopeModel.outside(query)) >= SURELY
+
+    /** What the networks the app was taught with hear in [query] by itself. */
+    private fun heard(query: String, index: AssistantIndex, today: LocalDate): AssistantIntentModel.Opinion =
+        index.intentModel.opinion(query, AssistantPeriods.words(query, today) + index.negationWords)
+
+    /** Whether [query], said after something about [topic], is surely for something else. */
+    internal fun isForElse(query: String, topic: AssistantSkill, index: AssistantIndex): Boolean = index.intentModel.acquaintance.let { acquaintance ->
+        val known = acquaintance.of(query, topic)
+        // A list of guests is nothing the network ever heard of, and so is every guest.
+        known.shares.filterKeys { it != topic.id }.values.any { it >= MEANT_INSTEAD } || acquaintance.knows(topic) && known.none >= MEANT_INSTEAD
     }
 
     /** Whether [skill] belongs to the same module as [topic] - or is the topic, without one. */
@@ -505,6 +609,28 @@ object AssistantContextResolver {
      * enough to write anything without asking.
      */
     internal const val INHERITED = 0.4f
+
+    /** How sure it has to be that all of it is to go where a sentence only sounds like that: "weg damit". */
+    private const val MEANT_GONE = 0.6f
+
+    /** From here on a sentence that means nothing by itself is taken for what it is after the last one ... */
+    private const val MEANT = 0.4f
+
+    /** ... from here on although it seemed to mean something by itself ... */
+    private const val MEANT_INSTEAD = 0.55f
+
+    /** How sure the app has to be that a sentence is for nobody here - and from where on it was taught what one is for. */
+    private const val SURELY = 0.9
+    private const val KNOWN_ALREADY = 0.5
+
+    /** By how much something has to be likelier than nothing to be meant whatever the app's own words say - unless they decide it. */
+    private const val CERTAINLY = 0.7f
+    private const val DECIDEDLY = 0.75f
+
+    /** From here on it is worth asking about, and below that it has nothing to do with it. */
+    private const val WORTH_NAMING = 0.15f
+    private const val HARDLY = 0.05f
+    private const val MOST_CHOICES = 3
 
     /** The categories that make an input carry something new. */
     private val VALUES = setOf(

@@ -1,6 +1,7 @@
 package com.nmd.assistantkit.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -19,7 +20,9 @@ class AssistantDecisionTest {
         outsideShare: Double = 0.0,
         outside: Double = 0.5,
         unknown: Boolean = false,
-        query: String = ""
+        query: String = "",
+        known: AssistantAcquaintance.Known = AssistantAcquaintance.Known.NOTHING,
+        isElsewhere: Boolean = false
     ) = AssistantDecision.Context(
         ruled = ruled,
         points = points,
@@ -33,7 +36,9 @@ class AssistantDecisionTest {
         meaning = AssistantSemantics.read(query, AssistantFixture.index),
         outside = outside,
         outsideNear = outside.toFloat(),
-        unknown = unknown
+        unknown = unknown,
+        known = known,
+        isElsewhere = isElsewhere
     )
 
     private fun shareOf(skill: AssistantSkill, context: AssistantDecision.Context) =
@@ -55,7 +60,8 @@ class AssistantDecisionTest {
                 points = mapOf(door.id to 20),
                 shares = mapOf(door.id to 0.95),
                 near = mapOf(door.id to 0.9f),
-                outside = 0.05
+                outside = 0.05,
+                known = AssistantAcquaintance.Known(mapOf(door.id to 0.95f), 0.02f)
             )
         )
         assertTrue("$share", share > 0.9f)
@@ -84,6 +90,53 @@ class AssistantDecisionTest {
         assertEquals(skills.size, shares.indices.maxBy { shares[it] })
     }
 
+    private fun knownAs(skill: AssistantSkill, share: Float) = AssistantAcquaintance.Known(mapOf(skill.id to share), 1f - share)
+    private fun likeliest(context: AssistantDecision.Context): AssistantSkill? = AssistantDecision.weigh(skills, context).let { shares -> skills.getOrNull(shares.indices.maxBy { shares[it] }) }
+
+    /** Where the app leaves it open, it counts what people mean by such a sentence. */
+    @Test
+    fun `what the app was never taught is what people mean by it`() {
+        assertEquals(null, likeliest(context()))
+        assertEquals(writer, likeliest(context(known = knownAs(writer, 0.95f))))
+        assertEquals(door, likeliest(context(known = knownAs(door, 0.95f))))
+    }
+
+    /** Whoever knows how people talk does not know this app: what it is sure of itself is not asked about. */
+    @Test
+    fun `what the app is sure of stays as it is`() {
+        fun sure(known: AssistantAcquaintance.Known) = context(
+            ruled = AssistantUnderstanding.Act(door, confidence = 1f), points = mapOf(door.id to 20), shares = mapOf(door.id to 0.95), near = mapOf(door.id to 0.9f), outside = 0.05, known = known
+        )
+        assertEquals(shareOf(door, sure(AssistantAcquaintance.Known.NOTHING)), shareOf(door, sure(knownAs(writer, 0.95f))), 0f)
+    }
+
+    @Test
+    fun `what the rules are sure of only has to be likely`() {
+        val shares = FloatArray(skills.size + 1).also { it[skills.indexOf(door)] = 0.6f; it[skills.size] = 0.4f }
+        fun ruled(confidence: Float) = context(ruled = AssistantUnderstanding.Act(door, confidence = confidence))
+        assertTrue(AssistantDecision.isSettled(skills, shares, ruled(1f)))
+        assertFalse(AssistantDecision.isSettled(skills, shares, ruled(0.7f)))
+        assertFalse(AssistantDecision.isSettled(skills, shares, context(ruled = AssistantUnderstanding.Act(writer, confidence = 1f))))
+    }
+
+    /** A taxi is fetched by no app that knows nothing of taxis, however much "call me one" sounds like a call. */
+    @Test
+    fun `what other apps are for is none of this one's`() =
+        assertEquals(null, likeliest(context(outsideShare = 0.9, outside = 0.9, known = knownAs(writer, 0.95f), isElsewhere = true)))
+
+    /** That nothing here is meant, and by what words, the app was taught. Then a guess is not enough. */
+    @Test
+    fun `against what the app was taught it takes somebody who is sure`() {
+        fun strange(share: Float) = context(outsideShare = 0.95, outside = 0.95, unknown = true, near = mapOf(writer.id to 0.9f), known = knownAs(writer, share))
+        assertEquals(null, likeliest(strange(0.6f)))
+        assertEquals(writer, likeliest(strange(0.95f)))
+    }
+
+    /** The second look is believed so far and no further: what it leaves open is asked about. */
+    @Test
+    fun `whoever does not know the app is never sure of it`() =
+        assertTrue(AssistantDecision.weigh(skills, context(known = knownAs(writer, 1f))).dropLast(1).max() < 0.8f)
+
     /** Every weight points the way its evidence is meant to. */
     @Test
     fun `more evidence never speaks against its own side`() {
@@ -98,7 +151,8 @@ class AssistantDecisionTest {
             AssistantDecision.Evidence.NONE_NAMED_OWN
         )
         AssistantDecision.Evidence.entries.forEach {
-            assertTrue(it.name, if (it in opposing) it.weight < 0 else it.weight > 0)
+            val weights = listOf(it.alone, it.taught, it.untaught)
+            assertTrue(it.name, weights.all { weight -> if (it in opposing) weight <= 0 else weight >= 0 } && weights.any { weight -> weight != 0f })
         }
         val evidence = context(points = mapOf(writer.id to 5))
         val more = context(points = mapOf(writer.id to 5), near = mapOf(writer.id to 0.8f, door.id to 0.1f))

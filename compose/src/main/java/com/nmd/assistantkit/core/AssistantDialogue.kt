@@ -2,8 +2,13 @@ package com.nmd.assistantkit.core
 
 import java.time.LocalDate
 
-/** One turn after resolving the dialogue, with the effective request passed to the host. */
-data class AssistantDialogueTurn(val reading: AssistantReading, val request: String)
+/**
+ * One turn after resolving the dialogue, with the effective request passed to the host.
+ *
+ * @property alone what the sentence is by itself, where it only became this one through what was said before it: "und
+ * für die Nudeln auch". `null` where it says itself what it is for.
+ */
+data class AssistantDialogueTurn(val reading: AssistantReading, val request: String, internal val alone: AssistantUnderstanding? = null)
 
 /** Keeps conversational precedence, clarification recovery and parameter inheritance in one tested path. */
 object AssistantDialogue {
@@ -126,9 +131,15 @@ object AssistantDialogue {
             AssistantContextResolver.carried(context, requestText, base, index, today, isOffered)
                 ?.takeIf { isOffered(it.first.skill) }
         } else null
-        val result = carried?.first ?: narrowed(base, context)
+        // "Fürs Gemüse genauso lang", "hat sich schon erledigt": said of the last thing, and by no rule of grammar.
+        val known = if (carried == null && inherited == null && !explicit && !isWhole) {
+            AssistantContextResolver.known(context, requestText, query, base, index, today, isOffered)
+        } else null
+        val result = known?.first ?: carried?.first ?: narrowed(base, context)
         val request = when {
             carried != null -> carried.second
+
+            known != null -> known.second
 
             context.isWaiting && result is AssistantUnderstanding.NeedsClarification &&
                     result.doubt == AssistantDoubt.REPHRASE -> context.query
@@ -164,7 +175,7 @@ object AssistantDialogue {
                 else -> 0f
             }
         )
-        return AssistantDialogueTurn(reading.copy(result = result, usage = usage), request)
+        return AssistantDialogueTurn(reading.copy(result = result, usage = usage), request, alone = base.takeIf { carried != null || known != null })
     }
 
     /** "Lieber halb acht", "make it eight": the last request with the new value in it. */
@@ -178,7 +189,12 @@ object AssistantDialogue {
         val topic = context.topic?.takeUnless { context.isWaiting || context.asking } ?: return null
         val request = AssistantMentions.replaced(query, context.query)
             ?: AssistantMentions.changed(query, context.query, today)
-            ?: AssistantMentions.amount(query, context.query, topic, index, today) ?: return null
+            ?: AssistantMentions.amount(query, context.query, topic, index, today)
+            // "Oh, da ist ja Elternabend, lieber um acht": which value is the new one is clear once it is known that
+            // one is.
+            ?: AssistantMentions.newest(query, today)?.takeIf { topic.writes && index.intentModel.acquaintance.isChange(query, topic) }
+                ?.let { AssistantMentions.changed(it, context.query, today) }
+            ?: return null
         val confidence = if (topic.writes) AssistantContextResolver.INHERITED else 1f
         return AssistantDialogueTurn(own.copy(result = AssistantUnderstanding.Act(topic, confidence = confidence)), request)
     }
@@ -286,6 +302,8 @@ object AssistantDialogue {
         AssistantMentions.opposite(query, context.query)?.let { request -> turn(request) { isAbout(it, topic) } }?.let { return it }
 
         if (isSure && said.skill.id != topic.id) return null
+        // "Dann ruf da an" after somebody's number is no number of somebody called "ruf da an".
+        if (AssistantContextResolver.isForElse(query, topic, index)) return null
         return AssistantMentions.more(whole, context.query, topic, index, today)
             ?.let { request -> turn(request, isMore = true) { it.id == topic.id } }
     }

@@ -2,6 +2,7 @@ package com.nmd.assistantkit.core
 
 import com.nmd.assistantkit.corpus.CorpusCatalog
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -72,4 +73,17 @@ class AssistantNeedsTest {
     fun thatItIsToBeWrittenDownIsNoPartOfIt() = listOf(
         "cukier mi się skończył dopisz" to "cukier", "Der Senf ist leer, schreib's auf" to "Senf", "Došla nám rýže, zapiš ji" to "rýže"
     ).forEach { (said, thing) -> assertEquals(said, thing, AssistantNeeds.of(said, today)) }
+
+    /** "The list" is the one of things to buy or the one of things to do, and only what goes on it tells which. */
+    @Test
+    fun somethingToDoIsToldFromSomethingToBuy() {
+        listOf(
+            "de" to "Setz Regenrinne säubern auf die Liste", "en" to "Add buy stamps to my list", "en" to "put call the landlord on the list", "pl" to "Dopisz umyć samochód do listy",
+            "cs" to "Přidej umýt auto na seznam"
+        ).forEach { (language, said) -> assertTrue(said, AssistantNeeds.isToDo(said, language)) }
+        listOf(
+            "de" to "Setz Briefmarken auf die Liste", "de" to "Setz Regenrinne säubern auf die Einkaufsliste", "en" to "Add stamps to my list", "en" to "Add order pads to my list",
+            "en" to "Buy stamps", "pl" to "Dopisz znaczki do listy", "cs" to "Přidej známky na seznam", "fr" to "Ajoute des timbres à la liste"
+        ).forEach { (language, said) -> assertFalse(said, AssistantNeeds.isToDo(said, language)) }
+    }
 }

@@ -101,21 +101,18 @@ class AssistantIntentModelTest {
 
     /** In other words than the app's own: those are taken as they stand (see [AssistantWrittenTest]). */
     @Test
-    fun `learned matches ask and never act`() {
-        val result = AssistantEngine.understand("erholung freie tage", index)
-        assertTrue(result is AssistantUnderstanding.NeedsClarification)
-        result as AssistantUnderstanding.NeedsClarification
-        assertEquals(request, result.candidates.first())
-        assertTrue(result.confidence < AssistantPolicy.SURE)
-    }
+    fun `learned matches ask and never act`() = assertEquals(request, askedAbout("erholung freie tage"))
 
     @Test
     fun `questions and dates retain the learned subject`() {
-        listOf("erholung freie tage?", "freie tage erholung morgen").forEach { query ->
-            val result = AssistantEngine.understand(query, index)
-            assertTrue(query, result is AssistantUnderstanding.NeedsClarification)
-            assertEquals(request, (result as AssistantUnderstanding.NeedsClarification).candidates.first())
-        }
+        listOf("erholung freie tage?", "freie tage erholung morgen").forEach { assertEquals(it, request, askedAbout(it)) }
+    }
+
+    /** The skill [query] is asked back about first: "Do you mean ..." with a few of them, or whether to do the one. */
+    private fun askedAbout(query: String): AssistantSkill = when (val result = AssistantEngine.understand(query, index)) {
+        is AssistantUnderstanding.NeedsClarification -> result.candidates.first()
+        is AssistantUnderstanding.Act -> result.skill.also { assertTrue("$query: ${result.confidence}", AssistantPolicy.confirms(it, result.confidence)) }
+        else -> throw AssertionError("$query -> $result")
     }
 
     @Test

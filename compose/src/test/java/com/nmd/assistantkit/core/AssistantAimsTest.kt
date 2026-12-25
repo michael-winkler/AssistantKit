@@ -117,4 +117,25 @@ class AssistantAimsTest {
         assertAims(AssistantAim.MAKE, "en" to "Put cancel the magazine on my list", "de" to "Nimm Friseur am Montag in den Kalender", "de" to "Nimm Reis auf die Liste")
         assertAims(AssistantAim.TAKE, "de" to "Nimm den Friseur aus dem Kalender", "de" to "Nimm Reis von der Liste")
     }
+
+    /** Not to be put down or sent is said of the doing. What is to be said may have any "no" in it. */
+    @Test
+    fun whatIsNotToBeDoneIsUnwanted() {
+        fun unwanted(language: String, vararg said: String) = said.forEach { assertTrue(it, AssistantAims.isUnwanted(it, language)) }
+        fun wanted(language: String, vararg said: String) = said.forEach { assertFalse(it, AssistantAims.isUnwanted(it, language)) }
+        unwanted("de", "Schick ihr nichts", "bloß nichts eintragen", "Bitte nicht aufschreiben", "schreib das nicht")
+        unwanted("en", "don't add anything", "please don't send it")
+        unwanted("pl", "nie zapisuj tego", "nie wysyłaj mu nic")
+        unwanted("cs", "nic neposílej", "nezapisuj to")
+        wanted("de", "Erinner mich nicht mehr daran", "Schreib Anna ich komme heute nicht", "Sag ihr, sie soll nichts schicken", "Trag ein, dass ich nicht da bin", "Setz Mehl auf die Liste")
+        wanted("en", "don't send it, show me the list", "Tell Fred, he should not send it", "Add flour", "don't add flour, add sugar", "can't you add it?")
+        wanted("cs", "Napiš Petrovi, že nejedu", "Zapiš neděli")
+    }
+
+    @Test
+    fun whatIsToGoOnBeingThereIsHeld() {
+        listOf("die will ich alle behalten", "lass ihn ruhig an", "keep all of it", "just let it run", "leave it on", "niech sobie działa", "nech ji běžet", "zostaw wszystkie")
+            .forEach { assertTrue(it, AssistantAims.isHeld(it)) }
+        listOf("das muss ich nicht behalten", "lass das weg", "lass uns gehen", "let me see it", "mach ihn an").forEach { assertFalse(it, AssistantAims.isHeld(it)) }
+    }
 }

@@ -1,0 +1,11 @@
+assistant-knowledge.bin is a small neural network made for AssistantKit and published with it under the
+Apache License 2.0. None of the sentences it learnt from is contained in it. It learnt from
+
+- sentences in German, English, Polish and Czech, written for this purpose;
+- paraphrase-multilingual-mpnet-base-v2 by Sentence Transformers
+  (https://huggingface.co/sentence-transformers/paraphrase-multilingual-mpnet-base-v2), Apache License 2.0,
+  which was taught to tell apart what these sentences ask for, and whose judgement it repeats;
+- 100,000 sentences of Tatoeba (https://tatoeba.org), by its contributors, CC BY 2.0 France
+  (https://creativecommons.org/licenses/by/2.0/fr/), which that model judged.
+
+It reads the vectors of assistant-vectors.bin, which has a licence of its own (assistant-vectors.LICENSE).

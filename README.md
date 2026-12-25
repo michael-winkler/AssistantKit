@@ -10,8 +10,9 @@ An **offline, on-device assistant** for Android apps built with **Jetpack Compos
 Drop in one screen and your app gets a chat that understands what people type or say, opens the
 right screen, runs actions and walks through multi-step forms. Your app only brings its skills.
 
-> **No language model, no network, no data leaving the device.** AssistantKit matches input
-> against the catalogue your app declares — fast, predictable and private.
+> **No server, no internet, no data leaving the device.** AssistantKit matches input against the
+> catalogue your app declares — fast, predictable and private. A small neural network that comes
+> with the library knows how people put things. It writes no answers, so it makes none up.
 
 ---
 
@@ -60,7 +61,7 @@ right screen, runs actions and walks through multi-step forms. Your app only bri
   their example sentences stand above the field, and one tap asks. A question with many answers
   offers those that fit.
 - 🧠 **Robust on-device matching** — typos, inflections, sound-alikes, negations ("nicht") and
-  follow-ups ("und danach?") are understood without a model.
+  follow-ups ("und danach?") are understood on the phone itself.
 - 🧩 **Understands what nobody taught it** — "Bin ich am Freitag frei" looks into the calendar, "I have
   to be up at five" sets an alarm, "Oma wird im Mai achtzig" is a birthday to keep. "Don't stop the
   timer" and "Should I stop it?" stop nothing.
@@ -152,11 +153,16 @@ stand for one another.
   a sentence nearer to your `outOfScopeExamples` than to any skill is left alone.
   They never change, and nothing is sent anywhere. Distilled from
   [potion-multilingual-128M](https://huggingface.co/minishlab/potion-multilingual-128M) (MIT).
+- **What people mean** - a small neural network that comes with the library (a transformer of three
+  layers, 973,713 weights of one byte each, 1 MB) knows how people put things: "same again for the
+  potatoes" after a timer, "I've got the day off tomorrow" after an alarm. It finds out by itself
+  what each of your skills is for, and has a say only where your own words leave it open. It learns
+  nothing from your users. [What it was made from](compose/src/main/resources/com/nmd/assistantkit/assistant-knowledge.LICENSE).
 - **One decision** - once your skills are taught (six `trainingRes` sentences each on average), the
   rules, the networks and the meaning vectors no longer take turns: every skill, and "none of
   these", is scored from all of them at once, the way a language model picks a tool. Clear enough,
-  it acts; shared between two, it asks; mostly "none", it leaves the sentence alone. On 32,811
-  training sentences held back from the model it acts rightly on 86 % and wrongly on 5 %.
+  it acts; shared between two, it asks; mostly "none", it leaves the sentence alone. On 32,810
+  training sentences held back from the model it acts rightly on 89 % and wrongly on 4 %.
 - **Corpus** - 1,171 of 1,174 everyday sentences and conversations reach the meant skill, or are
   rightly left alone; no category may ever drop.
 

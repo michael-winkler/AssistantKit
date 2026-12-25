@@ -6,7 +6,8 @@ only point here. **Read only what your task needs.**
 ## Project
 - Android library for an offline, on-device assistant screen: `:compose` (Jetpack Compose,
   Material 3). `:app` is the sample app - a small notes app that acts as a host.
-- Kotlin, no language model, no network: input is matched against the catalogue the host declares.
+- Kotlin, no server and no large language model: input is matched against the catalogue the host declares.
+  A neural network of 1 MB, part of the library, knows how people put things; it writes no answers.
 - **Min SDK**: 29. **compileSdk/targetSdk**: 37. **Java**: 21.
 
 ## Commands

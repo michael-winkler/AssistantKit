@@ -59,6 +59,12 @@ class AssistantReferencesTest {
         listOf("Oh nein!", "Oh, nein!", "Ach", "Ach, na", "Nein, Zucker", "Oh no!", "").forEach { assertFalse(it, AssistantReferences.cancels(it)) }
     }
 
+    @Test
+    fun `nothing more is to come`() {
+        listOf("Das war's", "Das wars, danke", "Mehr nicht", "That's all, thanks", "That's it", "To wszystko", "To je všechno").forEach { assertTrue(it, AssistantReferences.isEnough(it)) }
+        listOf("Das war Salz", "Danke", "Is that all I have to buy", "Ist das alles", "Wszystko o tacie", "").forEach { assertFalse(it, AssistantReferences.isEnough(it)) }
+    }
+
     /** All reminders are gone. "Lösch das wieder" does not bring them back, "doch nicht" does. */
     @Test
     fun `deleting takes back no deletion`() {
