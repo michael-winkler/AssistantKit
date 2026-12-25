@@ -194,6 +194,10 @@
   sides.
 
 ## Taken back in the same breath
+- `AssistantPoliteness.without` comes first: "Wärst du so nett und schreibst das auf" is "schreib das auf",
+  "do me a favour and ..." the order alone. None of these words is for anything in an app. What is to be said to
+  somebody else keeps them, and so does a Polish or Czech "byłbyś tak miły i zapisał", whose order looks like
+  something done.
 - `AssistantSelfCorrection.settled` runs before anything else reads the sentence: "Dienstag, nein,
   Mittwoch" is Wednesday, "Milch, ich meine Hafermilch" oat milk, an "äh" is gone. Only a value by one
   of its kind or the thing just named; a "nein" that finds neither stays. "Äpfel nein Birnen" needs no

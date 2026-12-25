@@ -1797,7 +1797,7 @@ object AssistantEngine {
     ): AssistantReading {
         val started = System.nanoTime()
         var counted = AssistantCount()
-        val query = AssistantSelfCorrection.settled(query, index, today)
+        val query = AssistantSelfCorrection.settled(AssistantPoliteness.without(query, index.language), index, today)
 
         // What this person showed the same words to mean goes before what the app wrote.
         val owners = if (lessons.same(query, today) != null) emptyList() else index.writtenFor(query).filter { skill -> offered(index, isOffered).any { it.skill.id == skill.id } }
