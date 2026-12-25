@@ -1,5 +1,6 @@
 package com.nmd.assistantkit.ui
 
+import com.nmd.assistantkit.core.AssistantIcon
 import com.nmd.assistantkit.core.AssistantItself.Topic
 import com.nmd.assistantkit.ui.AssistantSocialReply.Place
 import com.nmd.assistantkit.ui.models.AssistantChipAction
@@ -62,6 +63,13 @@ class AssistantSocialReplyTest {
             assertTrue("$topic", "zurück" in words(topic, Place.ASKED_ON))
             assertFalse("$topic: there is nothing before the first question", "zurück" in words(topic, Place.ASKED))
         }
+    }
+
+    /** The question mark is the sign of what was not understood, and none beside "Das freut mich!". */
+    @Test
+    fun itHasAFaceAndForWhoeverIsNotWellAHeart() {
+        assertEquals(emptyList<Topic>(), Topic.entries.filter { it.isSocial && reply(it).icon in setOf(null, AssistantIcon.HELP) })
+        assertEquals(listOf(AssistantIcon.HEART, AssistantIcon.HEART), listOf(Topic.SAD, Topic.NEED).map { reply(it).icon })
     }
 
     @Test

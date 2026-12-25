@@ -6,6 +6,8 @@ import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Casino
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Mood
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Straighten
@@ -37,7 +39,8 @@ enum class AssistantAbility {
  * ticket. Every app wears the symbols of its own modules, so it hands them in here, with the skills
  * of its catalogue and the details of its answers. Only what the conversation itself says stands in
  * the module: [HELP] for an answer that leads on, [GREETING] for a greeting, [SEARCH] for a search -
- * and a clock, a calendar and a calculator for what it answers by itself (see [AssistantFacts]).
+ * a face and a heart for what is said to it as to a person, and a clock, a calendar and a calculator
+ * for what it answers by itself (see [AssistantFacts]).
  *
  * @property key A stable name. The history stores it and finds the icon again by it (see
  * [Assistant.icon]); two icons of one key are one and the same icon.
@@ -62,6 +65,10 @@ class AssistantIcon(val key: String, val vector: ImageVector) {
         /** The answer to a greeting - a waving hand, not the question mark of "not understood". */
         val GREETING = AssistantIcon("GREETING", Icons.Outlined.WavingHand)
 
+        /** The answer to a thank-you, an insult or a joke that is asked for - and to somebody who is not well. */
+        internal val FACE = AssistantIcon("FACE", Icons.Outlined.Mood)
+        internal val HEART = AssistantIcon("HEART", Icons.Outlined.FavoriteBorder)
+
         /** What a telephone knows by itself: the time, a day, a sum, a measure, a coin (see [AssistantFacts]). */
         internal val CLOCK = AssistantIcon("FACT_TIME", Icons.Outlined.Schedule)
         internal val CALENDAR = AssistantIcon("FACT_DAY", Icons.Outlined.CalendarToday)
@@ -70,7 +77,7 @@ class AssistantIcon(val key: String, val vector: ImageVector) {
         internal val CHANCE = AssistantIcon("FACT_CHANCE", Icons.Outlined.Casino)
 
         /** The module's own icons - everything else comes from the app ([AssistantHost.icons]). */
-        val entries: List<AssistantIcon> = listOf(HELP, SEARCH, GREETING, CLOCK, CALENDAR, SUM, MEASURE, CHANCE)
+        val entries: List<AssistantIcon> = listOf(HELP, SEARCH, GREETING, FACE, HEART, CLOCK, CALENDAR, SUM, MEASURE, CHANCE)
     }
 }
 

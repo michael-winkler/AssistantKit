@@ -55,7 +55,11 @@ internal object AssistantSocialReply {
                 AssistantVariation.pick(id, wordings(topic, place, before.lastOrNull { it.role == AssistantRole.BOT }))
             }
         ),
-        icon = if (topic == Topic.THANKS || topic == Topic.HELLO) AssistantIcon.GREETING else null,
+        icon = when (topic) {
+            Topic.HELLO, Topic.BYE -> AssistantIcon.GREETING
+            Topic.SAD, Topic.NEED -> AssistantIcon.HEART
+            else -> AssistantIcon.FACE
+        },
         preview = if (topic == Topic.NEED) AssistantHelpline.of(now.zone) else null,
         chips = if (topic == Topic.JOKE && !place.isAsked) listOf(ANOTHER) else emptyList()
     )
