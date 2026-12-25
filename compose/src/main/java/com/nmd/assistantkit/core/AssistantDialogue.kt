@@ -176,7 +176,8 @@ object AssistantDialogue {
         today: LocalDate
     ): AssistantDialogueTurn? {
         val topic = context.topic?.takeUnless { context.isWaiting || context.asking } ?: return null
-        val request = AssistantMentions.changed(query, context.query, today)
+        val request = AssistantMentions.replaced(query, context.query)
+            ?: AssistantMentions.changed(query, context.query, today)
             ?: AssistantMentions.amount(query, context.query, topic, index, today) ?: return null
         val confidence = if (topic.writes) AssistantContextResolver.INHERITED else 1f
         return AssistantDialogueTurn(own.copy(result = AssistantUnderstanding.Act(topic, confidence = confidence)), request)

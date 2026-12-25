@@ -165,6 +165,30 @@ internal object AssistantMentions {
         return instead(old, noun, said)
     }
 
+    /**
+     * The last request with what was wrong in it put right: "nicht Fritz, Franz", "Franz, nicht Fritz", "not flour but
+     * sugar". What is said no to has to stand in there word for word - "nicht heute, bitte" puts nothing right.
+     */
+    fun replaced(query: String, said: String): String? {
+        val words = wordsOf(query)
+        val no = words.indices.singleOrNull { words[it].plain in NOT } ?: return null
+        val before = wordsOf(said).map { it.plain }
+        fun isSaid(range: IntRange) = before.windowed(range.last - range.first + 1).any { it == range.map { at -> words[at].plain } }
+        // "Nicht **an** Fritz, **an** Franz": the last request may have done without the small word.
+        val from = (no + 1..minOf(no + 2, words.lastIndex)).firstOrNull { isSaid(it..it) } ?: return null
+        val small = words.subList(no + 1, from).map { it.plain }
+        val behind = (from..words.lastIndex).last { isSaid(from..it) }
+        // "Nein, auf sieben": that there was an "auf" before says nothing.
+        if (small.any { it !in SMALL && it !in RATHER } || (from..behind).all { words[it].plain in SMALL }) return null
+        // The right one stands behind the wrong one, or else in front of the "no".
+        val new = words.drop(behind + 1).ifEmpty { words.take(no) }.filter { it.plain !in RATHER }.dropWhile { it.plain in small }
+        if (new.isEmpty() || new.size > MOST_NEW || new.all { it.plain in before } || new.any { it.plain in before && it.plain !in SMALL }) return null
+        // As a word of its own: whoever wants no "Eis" may still want the "Reis".
+        val old = Regex.escape(words.subList(from, behind + 1).joinToString(" ") { it.text.trim(*MARKS) })
+        return Regex("(?<![\\p{L}\\d])$old(?![\\p{L}\\d])", RegexOption.IGNORE_CASE).find(said)
+            ?.let { said.replaceRange(it.range, new.joinToString(" ") { word -> word.text.trim(*MARKS) }) }
+    }
+
     private fun instead(old: String?, new: String, said: String): String? {
         val place = said.indexOf(old ?: return null, ignoreCase = true).takeIf { it >= 0 } ?: return null
         return said.replaceRange(place, place + old.length, new)
@@ -591,6 +615,19 @@ internal object AssistantMentions {
 
     private val MAKE = words("mach draus daraus change make zmien zrob zmen udelej")
     private val DAY_LINKS = words("am den der die on for in the w na v o")
+
+    /** What stands around the right one where the wrong one is refused - see [replaced]. */
+    private val RATHER = words(
+        "nein nee ach quatsch sorry moment warte halt ich meine meinte natuerlich sondern lieber eher erst schon " +
+            "no wait oops i mean meant but rather nie czekaj chodzilo mi o lecz tylko raczej ne pockej myslim ale nybrz radsi az dopiero juz uz"
+    )
+    private val NOT = words("nicht not nie ne")
+    private const val MOST_NEW = 4
+
+    /** "Nie do Adama, **do** Ewy": what may stand in front of the wrong one and of the right one alike. */
+    private val SMALL = words(
+        "an am auf um im in zu zum zur fuer mit von vom bei bis der die das den dem ein eine einen at on to for with by the a my na o w we do dla z ze u v ve k ke s se pro po"
+    )
     private val PLEASE = words("bitte please prosze prosim")
     private val AGAIN = words("wieder nochmal nochmals sofort gleich again znowu znow ponownie zase znovu")
 

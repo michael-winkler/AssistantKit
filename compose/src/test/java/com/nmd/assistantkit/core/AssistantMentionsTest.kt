@@ -55,6 +55,25 @@ class AssistantMentionsTest {
         assertFalse(mention("mach es dunkel", "Such die Notiz über den Urlaub", CorpusCatalog.NOTE_SEARCH)!!.isBare)
     }
 
+    // ------------------------------------------------------------------- "not Fritz but Franz"
+
+    /** The wrong one goes out of the last request and the right one in, the rest stays. */
+    @Test
+    fun theRightOneTakesThePlaceOfTheWrongOne() {
+        listOf(
+            Triple("Schick Fritz den Schlüsselcode", "nicht Fritz, Franz!", "Schick Franz den Schlüsselcode"),
+            Triple("Setz Mehl auf die Einkaufsliste", "nein, Zucker, nicht Mehl", "Setz Zucker auf die Einkaufsliste"),
+            Triple("Add flour to the shopping list", "sorry, not flour but brown sugar", "Add brown sugar to the shopping list"),
+            Triple("Napisz do Adama, że jadę", "nie do Adama, do Ewy", "Napisz do Ewy, że jadę"),
+            Triple("Schick Fritz den Schlüsselcode", "nicht an Fritz, an Franz", "Schick Franz den Schlüsselcode"), Triple("Zavolej Petrovi", "ne Petrovi, Pavlovi", "Zavolej Pavlovi"), Triple("Setz Reis und Eis auf die Liste", "nicht Eis, Obst", "Setz Reis und Obst auf die Liste"),
+            Triple("Erinnere mich morgen an die Mülltonne", "nicht erst morgen, heute Abend schon", "Erinnere mich heute Abend an die Mülltonne"),
+            Triple("Připomeň mi zítra popelnici", "ne zítra, dnes večer", "Připomeň mi dnes večer popelnici")
+        ).forEach { (before, reply, request) -> assertEquals(reply, request, AssistantMentions.replaced(reply, before)) }
+        val asked = talk("Schreib Fritz, dass ich später komme > nicht Fritz, Franz!").reading.result as AssistantUnderstanding.Act
+        assertTrue("it writes: ${asked.confidence}", asked.skill.id == CorpusCatalog.MESSAGE_SEND && asked.confidence < AssistantPolicy.SURE)
+        listOf("nicht heute, bitte", "nicht Mehl", "das Mehl ist nicht alle").forEach { assertNull(it, AssistantMentions.replaced(it, "Setz Mehl auf die Einkaufsliste")) }
+    }
+
     // ------------------------------------------------------------------- "and butter"
 
     @Test

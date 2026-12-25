@@ -285,6 +285,7 @@
   - "lieber halb acht", "make it eight", "mach morgen draus", "am Samstag aber erst um neun", "und
     letzten?", "verschieb das auf elf": the last request with another value.
   - "zehn Minuten früher", "add another five": the last request with its value moved by as much.
+  - "nicht Fritz, Franz": the last request with the right one in place of the wrong one (`replaced`).
   - "zwei Liter": how much of what was just written down. "Doch lieber wieder hell": the other way round.
   - "Hab ich ungelesene Nachrichten" - "lies **sie** vor": the unread ones, and not all there are.
   - "stopp", "lies nochmal vor": an order alone is for what was said last. "Was steht da jetzt drauf"
