@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -139,15 +141,20 @@ fun AssistantFunctionList(
             if (group.entries.isEmpty()) return@forEach
 
             // The heading of a block, as on every page of the app: small, half bold, in the brand
-            // colour, and it keeps its own air to what stands above it.
-            Text(
-                text = group.title.asString(),
-                modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 6.dp),
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = assistantHeadingColor
-            )
+            // colour, and it keeps its own air to what stands above it. Chosen alone, the block is
+            // named by the filled chip right over it.
+            if (selectedKey == null) {
+                Text(
+                    text = group.title.asString(),
+                    modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 6.dp),
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = assistantHeadingColor
+                )
+            } else {
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             Column(
                 modifier = Modifier

@@ -90,10 +90,14 @@ data class AssistantDetailRow(
  * @property caption The line above it - the month, the unit. `null` leaves it out.
  * @property title What the value is.
  * @property subtitle One quiet line under it - the weekday, how far away it is.
+ * @property isComplete The value and its lines are the whole answer: the sentence is read out, copied and kept, and not
+ * drawn over them as well. Without it the words of the two are compared, and the sentence stands there for what the
+ * value does not say.
  */
 data class AssistantHighlight(
     val lead: UiText,
     val title: UiText,
     val caption: UiText? = null,
-    val subtitle: UiText? = null
+    val subtitle: UiText? = null,
+    val isComplete: Boolean = false
 )

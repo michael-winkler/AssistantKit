@@ -30,8 +30,8 @@ import kotlin.random.Random
 /**
  * What a telephone knows by itself ([AssistantFacts]), said the way the language of the app writes it.
  *
- * The one value stands on a card of its own, as the balance or the date of a host's answer does. The
- * sentence says the same: it is what is read aloud, copied and kept in the history.
+ * The value and its lines are the whole answer and are what is drawn. The sentence says the same: it is what is read
+ * aloud, copied and kept in the history.
  */
 internal object AssistantFactReply {
 
@@ -64,7 +64,7 @@ internal object AssistantFactReply {
             role = AssistantRole.BOT,
             text = text,
             tone = AssistantTone.ANSWER,
-            highlight = highlight,
+            highlight = highlight.copy(isComplete = true),
             icon = when (fact) {
                 is Fact.Time -> AssistantIcon.CLOCK
                 is Fact.Sum -> AssistantIcon.SUM
@@ -83,7 +83,7 @@ internal object AssistantFactReply {
 
     private fun coin(random: Random): Pair<UiText, AssistantHighlight> {
         val side = UiText.StringResource(if (random.nextBoolean()) R.string.assistant_fact_heads else R.string.assistant_fact_tails)
-        return UiText.StringResource(R.string.assistant_fact_coin, side) to AssistantHighlight(lead = side, title = UiText.StringResource(R.string.assistant_fact_coin_title))
+        return UiText.StringResource(R.string.assistant_fact_coin, side) to AssistantHighlight(lead = side, title = said(""))
     }
 
     /** Several dice are told one by one: "3 + 5 = 8". */
@@ -93,7 +93,7 @@ internal object AssistantFactReply {
         val each = thrown.joinToString(" + ")
         return UiText.StringResource(R.string.assistant_fact_dice, if (fact.count == 1) sum else "$each = $sum") to AssistantHighlight(
             lead = said(sum),
-            title = if (fact.count == 1) UiText.StringResource(R.string.assistant_fact_dice_title) else said(each),
+            title = said(if (fact.count == 1) "" else each),
             subtitle = said("1 – ${fact.sides}").takeIf { fact.sides != USUAL_SIDES }
         )
     }
@@ -123,7 +123,9 @@ internal object AssistantFactReply {
     )
 
     private fun until(fact: Fact.Until, locale: Locale): Pair<UiText, AssistantHighlight> =
-        if (fact.days == 0) UiText.StringResource(R.string.assistant_fact_until_today) to leaf(fact.date, locale)
+        if (fact.days == 0) UiText.StringResource(R.string.assistant_fact_until_today) to AssistantHighlight(
+            lead = UiText.StringResource(R.string.assistant_date_today), title = said(full(fact.date, locale))
+        )
         else UiText.PluralResource(R.plurals.assistant_fact_until, fact.days, fact.days, full(fact.date, locale)) to AssistantHighlight(
             lead = said(NumberFormat.getIntegerInstance(locale).format(fact.days)),
             caption = UiText.PluralResource(R.plurals.assistant_fact_days, fact.days),

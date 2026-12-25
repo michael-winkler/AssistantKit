@@ -36,6 +36,7 @@
     <string name="assistant_open_choose">What should I open? Choose one of the suggestions.</string>
     <string name="assistant_location_unavailable">I do not know a menu path for this area. Use the open suggestion if it is shown.</string>
     <string name="assistant_confirm_question">Does this look right?</string>
+    <string name="assistant_confirm_changed">Changed. Does it look right now?</string>
     <string name="assistant_cancelled">What else can I do for you?</string>
     <string name="assistant_cancelled_one">All right, I will leave that.</string>
     <string name="assistant_cancelled_divider">%1$s canceled</string>
@@ -96,11 +97,9 @@
     <string name="assistant_fact_measured">%1$s is %2$s.</string>
     <string name="assistant_fact_measured_about">%1$s is about %2$s.</string>
     <string name="assistant_fact_coin">The coin shows: %1$s.</string>
-    <string name="assistant_fact_coin_title">Coin toss</string>
     <string name="assistant_fact_heads">Heads</string>
     <string name="assistant_fact_tails">Tails</string>
     <string name="assistant_fact_dice">Rolled: %1$s.</string>
-    <string name="assistant_fact_dice_title">Die</string>
     <string name="assistant_fact_any">I say: %1$s.</string>
     <string name="assistant_fact_again">Once more</string>
     <plurals name="assistant_fact_days">
@@ -169,7 +168,7 @@
     <string name="assistant_category_all">All</string>
     <string name="assistant_welcome_greeting">Hello, what can I help with?</string>
     <string name="assistant_welcome_greeting_name">Hello %1$s, what can I help with?</string>
-    <string name="assistant_welcome_lead">Ask me something or pick a function.</string>
+    <string name="assistant_welcome_lead">Just start typing or pick a function.</string>
     <string name="assistant_section_continue">Carry on</string>
     <string name="assistant_section_usual">You often ask around this time</string>
     <string name="assistant_section_examples">For example, ask</string>
@@ -234,7 +233,6 @@
     <string name="assistant_itself_praise">Thank you, that is nice to hear!</string>
     <string name="assistant_itself_wrong">Sorry about that. Please tell me once more in other words.</string>
     <string name="assistant_help_show_functions">See all functions</string>
-    <string name="assistant_action_help">Help</string>
     <string name="assistant_voice_take">Put into the input</string>
     <string name="assistant_voice_failed">Didn’t catch that</string>
     <string name="assistant_voice_denied">Microphone not allowed</string>

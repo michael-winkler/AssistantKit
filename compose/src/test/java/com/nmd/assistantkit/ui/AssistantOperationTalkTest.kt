@@ -22,6 +22,7 @@ import com.nmd.assistantkit.flow.AssistantStep
 import com.nmd.assistantkit.flow.AssistantSummaryRow
 import com.nmd.assistantkit.text.UiText
 import com.nmd.assistantkit.ui.models.AssistantChipAction
+import com.nmd.assistantkit.ui.models.AssistantMessage
 import com.nmd.assistantkit.ui.models.AssistantRole
 import java.time.Clock
 import java.time.LocalDateTime
@@ -246,6 +247,56 @@ class AssistantOperationTalkTest {
         assertEquals("alle zwei Wochen", values()[OFTEN])
     }
 
+    /** The card stands there once, and marks by itself what is another value now. */
+    @Test
+    fun aSummaryTakesThePlaceOfTheOneBefore() {
+        talk("de", DENTIST, "um zehn") gives "2026-03-12 10:00 Zahnarzt"
+        assertEquals(R.string.assistant_confirm_changed, cards().single().resource)
+        assertEquals(listOf("time"), changed())
+        // The question somebody answered in words stays above the answer, and asks nothing any more.
+        assertTrue(answers().single { it.resource == R.string.assistant_confirm_question }.let { it.isSettled && it.summary.isEmpty() })
+
+        // After a tap nothing was said in between, and nothing is left of the old one.
+        talk("de", DENTIST)
+        onMain { viewModel.onSummaryRowClick("time") }
+        say("um elf") gives "2026-03-12 11:00 Zahnarzt"
+        assertEquals(listOf("time"), changed())
+        assertTrue(answers().none { it.resource == R.string.assistant_confirm_question })
+        onMain { viewModel.onSummaryRowClick("date") }
+        say("zurück")
+        assertEquals("nothing was changed", emptyList<String>(), changed())
+
+        // What the first sentence brought is listed until the card shows it.
+        talk("de", "Neuer Termin", "morgen um neun")
+        assertTrue(answers().any { it.resource == R.string.assistant_prefilled })
+        say("Zahnarzt")
+        assertEquals(1, answers().count { it.summary.isNotEmpty() })
+    }
+
+    /** What was sent stands under the answer to it, and no longer on a card above. */
+    @Test
+    fun whatIsDoneIsShownWhereItIsSaid() {
+        talk("de", DENTIST, "ja")
+        assertTrue(cards().isEmpty())
+        assertEquals(SLOTS, answers().last().summary.map { (it.label as UiText.DynamicString).value })
+        assertTrue("asked again about what is done", answers().last().summary.all { it.slot == null })
+
+        // What did not work out is what is sent the next time.
+        host.works = false
+        talk("de", DENTIST, "ja")
+        assertEquals(1, cards().size)
+        assertTrue(answers().last().summary.isEmpty())
+    }
+
+    /** With nothing left to ask, the card follows at once: a line that only names what it is called says it twice. */
+    @Test
+    fun theLineAboveTheCardSaysWhatItAnnounces() {
+        talk("de", DENTIST)
+        assertEquals(cards().single().summaryTitle, answers().mapNotNull { it.announces }.single())
+        talk("de", "Neuer Termin")
+        assertTrue(answers().all { it.announces == null })
+    }
+
     /** A value is looked at from the summary and left as it is: "back" loses nothing. */
     @Test
     fun backFromAnOpenedValueLeavesEverything() {
@@ -325,7 +376,7 @@ class AssistantOperationTalkTest {
     }
 
     private fun say(line: String) = runBlocking<Unit> {
-        val before = viewModel.state.value.messages.size
+        val before = newest()
         withContext(main) {
             viewModel.onInputChange(line)
             viewModel.onSend()
@@ -334,12 +385,12 @@ class AssistantOperationTalkTest {
     }
 
     /** An answer may be several messages: it is over once nothing has come for a while. */
-    private fun settled(than: Int = 0) = runBlocking {
+    private fun settled(than: Long = -1) = runBlocking {
         withTimeout(TIMEOUT) {
             var quiet = 0
             while (quiet < QUIET) {
                 delay(TICK)
-                quiet = viewModel.state.value.let { if (it.messages.size > than && !it.isThinking) quiet + 1 else 0 }
+                quiet = if (newest() > than && !viewModel.state.value.isThinking) quiet + 1 else 0
             }
         }
     }
@@ -349,6 +400,13 @@ class AssistantOperationTalkTest {
     @Suppress("UNCHECKED_CAST")
     private fun values() = (field("values").get(viewModel) as Map<String, String>).toMap()
     private fun answers() = viewModel.state.value.messages.filter { it.role == AssistantRole.BOT }
+    private fun cards() = answers().filter { it.summaryTitle != null }
+    private fun changed() = cards().single().summary.filter { it.isChanged }.map { it.slot }
+
+    /** What came last. Counting tells nothing: a summary takes the place of the one before it. */
+    private fun newest() = viewModel.state.value.messages.lastOrNull()?.id ?: -1L
+
+    private val AssistantMessage.resource: Int? get() = (text as? UiText.StringResource)?.resId
     private fun openQuestion() = (field("step").get(viewModel) as AssistantStep?)?.slot
     private fun summaryOnScreen() = field("awaitingConfirm").getBoolean(viewModel)
     private fun opened(skillId: String) = viewModel.state.value.messages.any { message ->
@@ -360,6 +418,7 @@ class AssistantOperationTalkTest {
         val sent = mutableListOf<String>()
         val jobs = mutableListOf<String>()
         var asksForAll = true
+        var works = true
 
         fun written(values: Map<String, String>) =
             SLOTS.joinToString(" ") { values[it] ?: "-" } + values[OFTEN]?.takeIf { it.isNotEmpty() }?.let { ", $it" }.orEmpty()
@@ -398,12 +457,12 @@ class AssistantOperationTalkTest {
             }
 
             override fun summary(values: Map<String, String>) =
-                values.map { (slot, value) -> AssistantSummaryRow(UiText.DynamicString(slot), UiText.DynamicString(value)) }
+                values.map { (slot, value) -> AssistantSummaryRow(UiText.DynamicString(slot), UiText.DynamicString(value), slot) }
 
             override suspend fun submit(values: Map<String, String>): AssistantJobResult {
                 sent += written(values)
                 jobs += job
-                return AssistantJobResult(true, UiText.DynamicString("sent"))
+                return AssistantJobResult(works, UiText.DynamicString("sent"))
             }
         }
 

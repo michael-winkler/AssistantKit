@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
@@ -52,9 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
@@ -69,7 +66,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nmd.assistantkit.R
-import com.nmd.assistantkit.core.AssistantHighlight
 import com.nmd.assistantkit.core.AssistantIcon
 import com.nmd.assistantkit.flow.AssistantSummaryRow
 import com.nmd.assistantkit.text.UiText
@@ -79,6 +75,7 @@ import com.nmd.assistantkit.ui.AssistantButtonPadding
 import com.nmd.assistantkit.ui.AssistantItemPreviews
 import com.nmd.assistantkit.ui.AssistantMenu
 import com.nmd.assistantkit.ui.AssistantMoreActionsItem
+import com.nmd.assistantkit.ui.AssistantOnce
 import com.nmd.assistantkit.ui.AssistantOutlinedButton
 import com.nmd.assistantkit.ui.AssistantPreviewIcons
 import com.nmd.assistantkit.ui.AssistantTheme
@@ -93,10 +90,7 @@ import com.nmd.assistantkit.ui.assistantControlBorderColor
 import com.nmd.assistantkit.ui.assistantHeadingColor
 import com.nmd.assistantkit.ui.assistantIconButtonShapes
 import com.nmd.assistantkit.ui.assistantOnBrandColor
-import com.nmd.assistantkit.ui.assistantSheetBackgroundColor
 import com.nmd.assistantkit.ui.assistantSoftBrandColor
-import com.nmd.assistantkit.ui.assistantStatusNegativeColor
-import com.nmd.assistantkit.ui.assistantStatusPositiveColor
 import com.nmd.assistantkit.ui.assistantTextSecondaryColor
 import com.nmd.assistantkit.ui.isStepBound
 import com.nmd.assistantkit.ui.models.AssistantChip
@@ -146,6 +140,7 @@ private val AvatarSize = 30.dp
  * answer knows what it was taken for ([AssistantMessage.heard]).
  * @param canSend Whether a sentence would be taken right now. While an answer is on its way, sending one once
  * more is greyed out instead of doing nothing.
+ * @param question The sentence this is the answer to. What stands in it need not be said again (see [AssistantOnce]).
  */
 @Composable
 fun AssistantMessageItem(
@@ -158,7 +153,8 @@ fun AssistantMessageItem(
     onEdit: ((String) -> Unit)? = null,
     onSendAgain: ((String) -> Unit)? = null,
     onNotMeant: ((AssistantMessage) -> Unit)? = null,
-    canSend: Boolean = true
+    canSend: Boolean = true,
+    question: String = ""
 ) {
     val isUser = message.role == AssistantRole.USER
 
@@ -195,6 +191,7 @@ fun AssistantMessageItem(
 
                     BotBubble(
                         message = message,
+                        question = question,
                         modifier = Modifier.widthIn(max = bubbleWidth),
                         onSummaryRowClick = onSummaryRowClick,
                         onChipClick = onChipClick
@@ -202,12 +199,14 @@ fun AssistantMessageItem(
                 }
             }
 
-            if (message.chips.isNotEmpty()) {
+            // What answered a question that is answered is gone: the answer stands right under it, in the person's
+            // own bubble. What opens or asks something stays, it never belonged to a step.
+            val chips = message.chips.filterNot { it.description != null || message.isSettled && it.action.isStepBound }
+            if (chips.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 AssistantChipsRow(
-                    chips = message.chips,
+                    chips = chips,
                     onChipClick = onChipClick,
-                    isSettled = message.isSettled,
                     modifier = Modifier.padding(start = if (isUser) 0.dp else AvatarSize + 8.dp)
                 )
             }
@@ -215,9 +214,10 @@ fun AssistantMessageItem(
             // Copying only under an answer that stands on its own: an answer still being worked on, or
             // one that is only a question back, has nothing worth carrying out of the app yet. And
             // neither of the two under a line the assistant goes on from: the intro of an operation is
-            // not worth copying, and the icon tore it away from the first question.
+            // not worth copying, and the icon tore it away from the first question. Nor is a question that
+            // was answered ("Passt das so?"), whose card and buttons have gone.
             if (!isUser && !isContinued) {
-                val copies = message.chips.isEmpty() && message.summary.isEmpty()
+                val copies = message.chips.isEmpty() && message.summary.isEmpty() && !message.isSettled
                 val corrects = onNotMeant?.takeIf { message.heard != null }
                 if (copies || corrects != null) {
                     Row(
@@ -343,16 +343,37 @@ private fun UserBubble(
     }
 }
 
-/** The assistant's answer - with progress, bullet points and summary. */
+/** The assistant's answer - with progress, bullet points and summary, and nothing of it twice (see [AssistantOnce]). */
 @Composable
 private fun BotBubble(
     message: AssistantMessage,
+    question: String,
     onSummaryRowClick: (String) -> Unit,
     onChipClick: (AssistantChip) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val sentence = message.text.asString()
+    val value = message.highlight?.let {
+        AssistantOnce.Value(
+            lead = it.lead.asString(), caption = it.caption?.asString().orEmpty(),
+            title = it.title.asString(), subtitle = it.subtitle?.asString().orEmpty(), isComplete = it.isComplete
+        )
+    }
+    // Under an offer to open a place its first rows come later: the sentence stood there by then, and stays.
+    val found = message.preview?.takeIf { message.tone != AssistantTone.NEUTRAL }?.let(::previewRows).orEmpty()
+        .flatMap { row -> listOfNotNull(row.label, row.value, row.note) }.map { text -> text.asString() }
+    val choices = message.chips.filter { it.description != null }
+    val drawn = remember(message, sentence, question) {
+        AssistantOnce.of(sentence, question, value, rows = found, hasList = message.bullets.isNotEmpty() || choices.isNotEmpty())
+    }
+    // A card that waits for its OK is a document and shows every line. Under a sentence stand those it does not say.
+    val rows = message.summary.filter {
+        message.summaryTitle != null || !AssistantOnce.says(sentence, it.value.asString(), it.label.asString())
+    }
+
     Surface(
-        modifier = modifier,
+        // A sentence that is not drawn is still what is read out before the rows.
+        modifier = if (value == null && !drawn.sentence) modifier.semantics { contentDescription = drawn.spoken } else modifier,
         shape = RoundedCornerShape(
             topStart = BubbleCorner,
             topEnd = BubbleCorner,
@@ -373,24 +394,16 @@ private fun BotBubble(
                 Spacer(modifier = Modifier.height(10.dp))
             }
 
-            Text(
-                text = message.text.asString(),
-                color = when (message.tone) {
-                    AssistantTone.SUCCESS -> assistantStatusPositiveColor
-                    AssistantTone.ERROR -> assistantStatusNegativeColor
-                    AssistantTone.NEUTRAL, AssistantTone.ANSWER -> MaterialTheme.colorScheme.onSurface
-                },
-                fontSize = 16.sp,
-                lineHeight = 22.sp,
-                fontWeight = if (message.tone == AssistantTone.NEUTRAL) {
-                    FontWeight.Normal
-                } else {
-                    FontWeight.Bold
-                }
-            )
+            if (value != null) {
+                AssistantValue(sentence = sentence, value = value, drawn = drawn, tone = message.tone)
+            } else if (drawn.sentence) {
+                AssistantSentence(text = sentence, tone = message.tone)
+            }
+            // What stands under the sentence keeps its distance to it, and none to the edge where there is none.
+            val gap = if (value != null || drawn.sentence) 10.dp else 0.dp
 
             if (message.bullets.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(gap))
 
                 message.bullets.forEachIndexed { position, bullet ->
                     if (position > 0) Spacer(modifier = Modifier.height(6.dp))
@@ -413,16 +426,16 @@ private fun BotBubble(
                 }
             }
 
-            message.highlight?.let { highlight ->
-                Spacer(modifier = Modifier.height(10.dp))
-                AssistantHighlightCard(highlight = highlight)
+            if (choices.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(gap))
+                AssistantChoiceCard(choices = choices, onChipClick = onChipClick)
             }
 
             // Through the chips of the conversation, not a callback of its own: a tapped row is an
             // "Open" onto its place and "Alle anzeigen" the sheet's chip, and both already do
             // exactly that - with the session checks every chip goes through.
             message.preview?.let { preview ->
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(gap))
                 AssistantPreviewCard(
                     detail = preview,
                     onOpenRoute = { route ->
@@ -446,10 +459,11 @@ private fun BotBubble(
                 )
             }
 
-            if (message.summary.isNotEmpty()) {
+            if (rows.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(12.dp))
                 AssistantSummary(
                     message = message,
+                    rows = rows,
                     onRowClick = onSummaryRowClick,
                     onChipClick = onChipClick
                 )
@@ -518,6 +532,7 @@ private fun ProgressRow(progress: AssistantProgress) {
 @Composable
 private fun AssistantSummary(
     message: AssistantMessage,
+    rows: List<AssistantSummaryRow>,
     onRowClick: (String) -> Unit,
     onChipClick: (AssistantChip) -> Unit
 ) {
@@ -585,11 +600,12 @@ private fun AssistantSummary(
         }
 
         // A settled summary is a record: nothing in it can be asked again.
-        val hasPencils = !message.isSettled && message.summary.any { it.slot != null }
-        message.summary.forEach { row ->
+        val hasPencils = !message.isSettled && rows.any { it.slot != null }
+        rows.forEach { row ->
             AssistantSummaryRow(
                 label = row.label.asString(),
                 value = row.value.asString(),
+                isChanged = row.isChanged,
                 slot = row.slot.takeUnless { message.isSettled },
                 keepsPencilColumn = hasPencils,
                 changeLabel = changeLabel,
@@ -701,6 +717,7 @@ private fun AssistantSummary(
 private fun AssistantSummaryRow(
     label: String,
     value: String,
+    isChanged: Boolean,
     slot: String?,
     keepsPencilColumn: Boolean,
     changeLabel: String,
@@ -739,6 +756,7 @@ private fun AssistantSummaryRow(
 
     val labelStyle = TextStyle(fontSize = 14.sp, lineHeight = 18.sp)
     val valueStyle = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
+    val valueColor = if (isChanged) assistantHeadingColor else MaterialTheme.colorScheme.onSurface
     val measurer = rememberTextMeasurer()
 
     BoxWithConstraints(modifier = container) {
@@ -768,6 +786,7 @@ private fun AssistantSummaryRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 2.dp),
+                    color = valueColor,
                     style = valueStyle
                 )
             }
@@ -787,6 +806,7 @@ private fun AssistantSummaryRow(
                 Text(
                     text = value,
                     modifier = Modifier.padding(start = LabelValueGap),
+                    color = valueColor,
                     style = valueStyle,
                     maxLines = 1,
                     textAlign = TextAlign.End
@@ -808,15 +828,12 @@ private fun AssistantSummaryRow(
  * outlined. Of five suggestions one is the one that is meant, and it should be findable without
  * reading.
  *
- * @param isSettled The operation is over: its step buttons stand greyed out and do nothing. The
- * harmless ones - open, show, ask - keep working, they never belonged to a step.
  */
 @Composable
 fun AssistantChipsRow(
     chips: List<AssistantChip>,
     onChipClick: (AssistantChip) -> Unit,
-    modifier: Modifier = Modifier,
-    isSettled: Boolean = false
+    modifier: Modifier = Modifier
 ) {
     FlowRow(
         modifier = modifier.fillMaxWidth(),
@@ -834,23 +851,17 @@ fun AssistantChipsRow(
             // "Abbrechen" beside it. "Öffnen" after a saved operation leads
             // too: onto the booking just created it stood plain, where the same word after a
             // vacation request was green.
-            val isDead = isSettled && chip.action.isStepBound
-            val isLeading = !isDead && (chip.leads ?: (!isClaimed && (
+            val isLeading = chip.leads ?: (!isClaimed && (
                     chip.action is AssistantChipAction.Confirm ||
                             chip.action is AssistantChipAction.RunSkill ||
                             chip.action is AssistantChipAction.OpenSkill ||
                             chip.action is AssistantChipAction.OpenTarget
-                    )))
+                    ))
 
             Surface(
                 onClick = { onChipClick(chip) },
-                enabled = !isDead,
                 shape = CircleShape,
-                color = when {
-                    isLeading -> assistantBrandColor
-                    isDead -> Color.Transparent
-                    else -> MaterialTheme.colorScheme.surfaceVariant
-                },
+                color = if (isLeading) assistantBrandColor else MaterialTheme.colorScheme.surfaceVariant,
                 // A chip to tap: the frame of a control, not the hairline.
                 border = if (isLeading) null else BorderStroke(1.dp, assistantControlBorderColor)
             ) {
@@ -863,22 +874,14 @@ fun AssistantChipsRow(
                             imageVector = icon.vector,
                             contentDescription = null,
                             modifier = Modifier.size(ChipIconSize),
-                            tint = when {
-                                isLeading -> assistantOnBrandColor
-                                isDead -> assistantTextSecondaryColor
-                                else -> assistantBrandColor
-                            }
+                            tint = if (isLeading) assistantOnBrandColor else assistantBrandColor
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                     }
 
                     Text(
                         text = chip.label.asString(),
-                        color = when {
-                            isLeading -> assistantOnBrandColor
-                            isDead -> assistantTextSecondaryColor
-                            else -> MaterialTheme.colorScheme.onSurface
-                        },
+                        color = if (isLeading) assistantOnBrandColor else MaterialTheme.colorScheme.onSurface,
                         fontSize = 14.sp,
                         fontWeight = if (isLeading) FontWeight.Bold else FontWeight.Normal
                     )
@@ -1080,9 +1083,6 @@ private fun AssistantCopyButton(text: String) {
 /** How long the tick stands instead of the copy icon. */
 private const val COPIED_MILLIS = 1_600L
 
-/** The edge of the calendar leaf in a highlight - square, whatever stands on it. */
-private val LEAF_SIZE = 58.dp
-
 /** The least room between a summary label and its value when both stand on one line. */
 private val LabelValueGap = 12.dp
 
@@ -1094,144 +1094,3 @@ private val SIDE_BY_SIDE_WIDTH = 440.dp
 
 /** How wide each of them is at least when they do. */
 private val SIDE_BY_SIDE_BUTTON = 160.dp
-
-/** What still fits the square leaf: a day of the month, at most a short number. */
-private const val LEAF_CHARACTERS = 3
-
-/**
- * The one value an answer is about, set apart from the sentence that explains it.
- *
- * **Why the value is split off.** "Der nächste Feiertag ist der Tag der Deutschen Einheit. Er
- * fällt dieses Jahr auf einen Samstag." carries one fact - a date - inside two clauses. Read on a
- * building site between two jobs, the date is what is wanted; the sentence is the part that can
- * wait. So the date stands beside the sentence, not inside it.
- *
- * **Why a block and not a line.** A caption over a large number is read as a date before it is read
- * at all - that is what a calendar leaf looks like. Where there is no date the same block carries a
- * plain number, and the caption is simply left out.
- */
-@Composable
-private fun AssistantHighlightCard(highlight: AssistantHighlight) {
-    val lead = highlight.lead.asString()
-
-    // No indent of its own: the card stands inside the bubble, flush with the sentence above it.
-    // The avatar's width it still carried pushed it half a bubble to the right.
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            // A ground of its own, not the bubble's. With only a border the card stood in the same
-            // grey as the sentence above it, and a card that shares its background with what it
-            // sits on is a rectangle, not a card - the one fact the answer is about needs to lift
-            // off the page.
-            .background(assistantSheetBackgroundColor)
-            // hairline: a card to read, standing off the bubble by its own ground.
-            .border(1.dp, assistantBorderColor, RoundedCornerShape(14.dp))
-            .padding(6.dp)
-            .semantics(mergeDescendants = true) {}
-    ) {
-        if (lead.length <= LEAF_CHARACTERS) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AssistantHighlightLeaf(highlight, lead)
-                AssistantHighlightText(
-                    highlight = highlight,
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .padding(start = 12.dp, end = 8.dp)
-                )
-            }
-        } else {
-            // **A value longer than a day stands above its name.** Squeezed into the square leaf,
-            // "12h 34min" broke after "12h 3"; given the width it needed, it pushed the name
-            // beside it to "Überstundenk-onto". A balance is read like a figure on a dashboard:
-            // the number first, what it is underneath.
-            Column {
-                Text(
-                    text = lead,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(assistantSoftBrandColor)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    color = assistantHeadingColor,
-                    lineHeight = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    softWrap = false,
-                    // "≈ 12.345,68 Quadratkilometer" is one line on a small phone too.
-                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 22.sp, stepSize = 2.sp)
-                )
-                AssistantHighlightText(
-                    highlight = highlight,
-                    modifier = Modifier.padding(start = 6.dp, top = 8.dp, end = 8.dp, bottom = 4.dp)
-                )
-            }
-        }
-    }
-}
-
-/**
- * The calendar leaf: month over day, square whatever the month.
- *
- * Padding alone made it as wide as its widest line, so "OKT. 3" came out a squat rectangle and "3"
- * alone would have come out a narrow one - the same block in two shapes depending on the month.
- */
-@Composable
-private fun AssistantHighlightLeaf(highlight: AssistantHighlight, lead: String) {
-    Column(
-        modifier = Modifier
-            .size(LEAF_SIZE)
-            .clip(RoundedCornerShape(10.dp))
-            .background(assistantSoftBrandColor),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // One line, shrunk to fit: the leaf is square, and a caption longer than a month
-        // ("Krankmeldungen", "Wykorzystane") otherwise broke in the middle of the word.
-        highlight.caption?.let { caption ->
-            Text(
-                text = caption.asString(),
-                color = assistantHeadingColor,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                softWrap = false,
-                modifier = Modifier.padding(horizontal = 4.dp),
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = 6.sp,
-                    maxFontSize = 10.sp,
-                    stepSize = 2.sp
-                )
-            )
-        }
-        Text(
-            text = lead,
-            color = assistantHeadingColor,
-            fontSize = 20.sp,
-            lineHeight = 24.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            softWrap = false
-        )
-    }
-}
-
-/** What the highlighted value is - its name, and a line on it where there is one. */
-@Composable
-private fun AssistantHighlightText(highlight: AssistantHighlight, modifier: Modifier) {
-    Column(modifier = modifier) {
-        Text(
-            text = highlight.title.asString(),
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
-            fontWeight = FontWeight.Bold
-        )
-        highlight.subtitle?.let { subtitle ->
-            Text(
-                text = subtitle.asString(),
-                modifier = Modifier.padding(top = 1.dp),
-                color = assistantTextSecondaryColor,
-                fontSize = 12.sp,
-                lineHeight = 16.sp
-            )
-        }
-    }
-}

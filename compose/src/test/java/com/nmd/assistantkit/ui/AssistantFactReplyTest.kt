@@ -1,6 +1,7 @@
 package com.nmd.assistantkit.ui
 
 import com.nmd.assistantkit.core.AssistantFacts
+import com.nmd.assistantkit.text.UiText
 import com.nmd.assistantkit.ui.models.AssistantChipAction
 import java.time.Clock
 import java.time.LocalDate
@@ -105,6 +106,27 @@ class AssistantFactReplyTest {
         val (first, second) = reply.highlight!!.title.asString(app).split(" + ").map(String::toInt)
         assertEquals("Gewürfelt: $first + $second = ${first + second}.", reply.text.asString(app))
         assertEquals(AssistantChipAction.Ask("Wirf zwei Würfel"), reply.chips.single().action)
+    }
+
+    /**
+     * Only the value is drawn. Whatever the sentence says has to stand in it, or in what was asked - but for the
+     * "Gewürfelt:" in front of what fell.
+     */
+    @Test
+    @Config(qualifiers = "de")
+    fun nothingIsSaidThatIsNotShown() {
+        fun lost(said: String) = reply(said, "de", "2026-03-11", Random(1)).let { reply ->
+            val value = reply.highlight!!
+            fun words(text: UiText?) = text?.asString(app).orEmpty()
+            val shown = AssistantOnce.Value(words(value.lead), words(value.caption), words(value.title), words(value.subtitle), isComplete = false)
+            reply.text.asString(app).takeIf { value.isComplete && AssistantOnce.of(it, said, shown).sentence }
+        }
+        val asked = listOf(
+            "Was ist 17 mal 23", "siebzehn mal dreiundzwanzig", "15 Prozent von 80", "30 Euro plus 10 Prozent", "Wie spät ist es?",
+            "Wie spät ist es in der Schweiz?", "Welcher Tag ist heute?", "Wann ist Ostern?", "Auf welchen Tag fällt der 1. Mai?",
+            "Wie viele Tage sind es noch bis Ostern?", "Wie viele Kilometer sind 5 Meilen?"
+        )
+        assertEquals(emptyMap<String, String>(), asked.associateWith(::lost).filterValues { it != null })
     }
 
     private companion object {

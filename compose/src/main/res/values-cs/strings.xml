@@ -36,6 +36,7 @@
     <string name="assistant_open_choose">Co mám otevřít? Vyber jeden z návrhů.</string>
     <string name="assistant_location_unavailable">Pro tuto oblast neznám cestu v nabídce. Pokud vidíš návrh na otevření, použij ho.</string>
     <string name="assistant_confirm_question">Je to takto správně?</string>
+    <string name="assistant_confirm_changed">Změněno. Je to teď správně?</string>
     <string name="assistant_cancelled">Co pro tebe můžu udělat jiného?</string>
     <string name="assistant_cancelled_one">Dobře, to vynechám.</string>
     <string name="assistant_cancelled_divider">Zrušeno: %1$s</string>
@@ -96,11 +97,9 @@
     <string name="assistant_fact_measured">%1$s je %2$s.</string>
     <string name="assistant_fact_measured_about">%1$s je asi %2$s.</string>
     <string name="assistant_fact_coin">Mince ukazuje: %1$s.</string>
-    <string name="assistant_fact_coin_title">Hod mincí</string>
     <string name="assistant_fact_heads">Panna</string>
     <string name="assistant_fact_tails">Orel</string>
     <string name="assistant_fact_dice">Padlo: %1$s.</string>
-    <string name="assistant_fact_dice_title">Kostka</string>
     <string name="assistant_fact_any">Říkám: %1$s.</string>
     <string name="assistant_fact_again">Ještě jednou</string>
     <plurals name="assistant_fact_days">
@@ -177,7 +176,7 @@
     <string name="assistant_category_all">Vše</string>
     <string name="assistant_welcome_greeting">Ahoj, s čím mohu pomoci?</string>
     <string name="assistant_welcome_greeting_name">Ahoj %1$s, s čím mohu pomoci?</string>
-    <string name="assistant_welcome_lead">Zeptej se mě na něco nebo vyber funkci.</string>
+    <string name="assistant_welcome_lead">Prostě začni psát nebo vyber funkci.</string>
     <string name="assistant_section_continue">Pokračovat</string>
     <string name="assistant_section_usual">V tuhle dobu se často ptáš</string>
     <string name="assistant_section_examples">Zeptej se například</string>
@@ -242,7 +241,6 @@
     <string name="assistant_itself_praise">Díky, to rád slyším!</string>
     <string name="assistant_itself_wrong">To mě mrzí. Řekni mi to prosím ještě jednou jinými slovy.</string>
     <string name="assistant_help_show_functions">Zobrazit všechny funkce</string>
-    <string name="assistant_action_help">Nápověda</string>
     <string name="assistant_voice_take">Vložit do zadání</string>
     <string name="assistant_voice_failed">Nerozuměl jsem</string>
     <string name="assistant_voice_denied">Mikrofon není povolen</string>

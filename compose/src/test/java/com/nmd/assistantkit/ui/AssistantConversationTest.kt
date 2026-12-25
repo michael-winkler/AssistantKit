@@ -109,6 +109,8 @@ class AssistantConversationTest {
     fun whatWasChosenIsNotAskedAgain() = runBlocking {
         say(ASKED)
         assertEquals(R.string.assistant_clarify_ambiguous, last().resource)
+        // What each of them does stands with its name, and nowhere else.
+        assertTrue(last().bullets.isEmpty() && last().chips.all { (it.description != null) == (it.action is AssistantChipAction.StartSkill) })
         tap(CorpusCatalog.APPOINTMENT_CREATE)
         assertEquals("the words went with the choice", ASKED, noted())
         say("nein")
@@ -231,9 +233,9 @@ class AssistantConversationTest {
     fun whatIsSavedOffersNoOtherMeaning() = runBlocking {
         say("Erinnere mich an die Wäsche")
         assertEquals(CorpusCatalog.REMINDER_CREATE, last().heard?.skillId)
-        val before = messages().size
+        val before = newest()
         withContext(main) { viewModel.onChipClick(last().summaryConfirm ?: throw AssertionError("no summary")) }
-        settle { messages().size > before }
+        settle { newest() > before }
         assertEquals("Erinnere mich an die Wäsche", host.done.single().second)
         assertEquals(null, last().heard)
     }
@@ -591,9 +593,9 @@ class AssistantConversationTest {
     }
 
     private suspend fun takeBack(message: AssistantMessage) {
-        val before = messages().size
+        val before = newest()
         withContext(main) { viewModel.onChipClick(message.undo!!) }
-        settle { messages().size > before + 1 }
+        settle { newest() > before + 1 }
     }
 
     private val AssistantMessage.undo get() = chips.firstOrNull { it.action is AssistantChipAction.Undo }
@@ -603,29 +605,29 @@ class AssistantConversationTest {
     private fun learnt() = state().learnt
 
     private suspend fun notMeant(question: Int = R.string.assistant_not_meant_question) {
-        val before = messages().size
+        val before = newest()
         withContext(main) { viewModel.onNotMeant(last()) }
-        settle { messages().size > before }
+        settle { newest() > before }
         assertEquals(question, last().resource)
     }
 
     private suspend fun tap(skillId: String) {
         val chip = last().chips.first { (it.action as? AssistantChipAction.StartSkill)?.skillId == skillId }
-        val before = messages().size
+        val before = newest()
         withContext(main) { viewModel.onChipClick(chip) }
-        settle { messages().size > before + 1 }
+        settle { newest() > before + 1 }
     }
 
     /** What the open operation is about to write down. */
     private fun noted() = (last().summary.single().value as UiText.DynamicString).value
 
     private suspend fun say(sentence: String) {
-        val before = messages().size
+        val before = newest()
         withContext(main) {
             viewModel.onInputChange(sentence)
             viewModel.onSend()
         }
-        settle { messages().size > before + 1 }
+        settle { newest() > before + 1 }
     }
 
     /** Waits until something was answered and nothing is at work any more. */
@@ -638,6 +640,10 @@ class AssistantConversationTest {
     }
 
     private fun messages() = viewModel.state.value.messages
+
+    /** What came last. Counting tells nothing: a summary takes the place of the one before it. */
+    private fun newest() = messages().lastOrNull()?.id ?: -1L
+
     private fun last() = messages().last { it.role == AssistantRole.BOT }
     private val AssistantMessage.resource: Int? get() = (text as? UiText.StringResource)?.resId
     private fun AssistantMessage.opens(skillId: String) =

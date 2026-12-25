@@ -36,6 +36,7 @@
     <string name="assistant_open_choose">Co mam otworzyć? Wybierz jedną z podpowiedzi.</string>
     <string name="assistant_location_unavailable">Nie znam ścieżki menu do tego obszaru. Użyj podpowiedzi otwarcia, jeśli jest widoczna.</string>
     <string name="assistant_confirm_question">Czy tak jest dobrze?</string>
+    <string name="assistant_confirm_changed">Zmienione. Czy teraz jest dobrze?</string>
     <string name="assistant_cancelled">Co jeszcze mogę zrobić?</string>
     <string name="assistant_cancelled_one">W porządku, to pomijam.</string>
     <string name="assistant_cancelled_divider">Anulowano: %1$s</string>
@@ -96,11 +97,9 @@
     <string name="assistant_fact_measured">%1$s to %2$s.</string>
     <string name="assistant_fact_measured_about">%1$s to około %2$s.</string>
     <string name="assistant_fact_coin">Moneta pokazuje: %1$s.</string>
-    <string name="assistant_fact_coin_title">Rzut monetą</string>
     <string name="assistant_fact_heads">Orzeł</string>
     <string name="assistant_fact_tails">Reszka</string>
     <string name="assistant_fact_dice">Wypadło: %1$s.</string>
-    <string name="assistant_fact_dice_title">Kostka</string>
     <string name="assistant_fact_any">Mówię: %1$s.</string>
     <string name="assistant_fact_again">Jeszcze raz</string>
     <plurals name="assistant_fact_days">
@@ -177,7 +176,7 @@
     <string name="assistant_category_all">Wszystko</string>
     <string name="assistant_welcome_greeting">Cześć, w czym mogę pomóc?</string>
     <string name="assistant_welcome_greeting_name">Cześć %1$s, w czym mogę pomóc?</string>
-    <string name="assistant_welcome_lead">Zapytaj mnie o coś albo wybierz funkcję.</string>
+    <string name="assistant_welcome_lead">Po prostu zacznij pisać albo wybierz funkcję.</string>
     <string name="assistant_section_continue">Kontynuuj</string>
     <string name="assistant_section_usual">O tej porze często pytasz</string>
     <string name="assistant_section_examples">Zapytaj na przykład</string>
@@ -242,7 +241,6 @@
     <string name="assistant_itself_praise">Dziękuję, miło mi to słyszeć!</string>
     <string name="assistant_itself_wrong">Przykro mi. Powiedz mi to jeszcze raz innymi słowami.</string>
     <string name="assistant_help_show_functions">Zobacz wszystkie funkcje</string>
-    <string name="assistant_action_help">Pomoc</string>
     <string name="assistant_voice_take">Wstaw do pola wpisywania</string>
     <string name="assistant_voice_failed">Nie zrozumiałem</string>
     <string name="assistant_voice_denied">Brak dostępu do mikrofonu</string>

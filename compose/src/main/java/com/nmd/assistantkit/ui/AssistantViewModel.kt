@@ -17,6 +17,7 @@ import com.nmd.assistantkit.core.AssistantDoubt
 import com.nmd.assistantkit.core.AssistantEngine
 import com.nmd.assistantkit.core.AssistantFacts
 import com.nmd.assistantkit.core.AssistantHabits
+import com.nmd.assistantkit.core.AssistantHelpEntry
 import com.nmd.assistantkit.core.AssistantHistoryStore
 import com.nmd.assistantkit.core.AssistantIcon
 import com.nmd.assistantkit.core.AssistantIndex
@@ -143,6 +144,9 @@ class AssistantViewModel : ViewModel() {
 
     /** How many of them came with the sentence it was begun with. */
     private var begunWith = 0
+
+    /** The first message of the running operation - see [withoutEarlierSummaries]. */
+    private var begunAt = 0L
 
     /**
      * The values taken back to be answered again - by the step back or a tap on the summary. The
@@ -1728,17 +1732,13 @@ class AssistantViewModel : ViewModel() {
                             }
                         ),
                         icon = if (giveUp) AssistantIcon.HELP else null,
-                        bullets = if (!giveUp && !repairing && result.nearMiss) {
-                            result.suggestions.map { UiText.StringResource(it.descriptionRes) }
-                        } else {
-                            emptyList()
-                        },
                         chips = if (giveUp) {
                             // The chain does not end at the assistant: first the catalogue, then
                             // a human.
                             listOfNotNull(helpCatalogChip(), contactChip())
                         } else {
-                            result.suggestions.map { skillChip(it) } + listOfNotNull(helpCatalogChip())
+                            result.suggestions.map(if (!repairing && result.nearMiss) ::choiceOf else ::skillChip) +
+                                listOfNotNull(helpCatalogChip())
                         }
                     )
                 )
@@ -1792,10 +1792,7 @@ class AssistantViewModel : ViewModel() {
                     }
                 ),
                 icon = result.candidates.firstOrNull()?.icon,
-                bullets = result.candidates.map { skill ->
-                    UiText.StringResource(skill.descriptionRes)
-                },
-                chips = result.candidates.map { skillChip(it) } + cancelChip()
+                chips = result.candidates.map(::choiceOf) + cancelChip()
             )
         )
     }
@@ -2232,19 +2229,23 @@ class AssistantViewModel : ViewModel() {
                 replaced.clear()
                 awaitingConfirm = false
 
+                values.putAll(prefilled)
+                answered.addAll(prefilled.keys)
+                begunWith = prefilled.size
+                val next = started.next(values)
+
+                begunAt = nextId
+                _state.update { it.copy(topicSince = begunAt) }
                 post(
                     AssistantMessage(
                         id = nextId++,
                         role = AssistantRole.BOT,
                         text = start.intro,
-                        icon = skill.icon
+                        icon = skill.icon,
+                        // With nothing left to ask, the summary comes right under it and carries the name.
+                        announces = if (next == null) UiText.StringResource(skill.titleRes) else null
                     )
                 )
-
-                values.putAll(prefilled)
-                answered.addAll(prefilled.keys)
-                begunWith = prefilled.size
-                val next = started.next(values)
 
                 // **Only when a question follows.** Where the sentence brought everything, the
                 // summary comes next and shows the same values - "von 22.12., bis 31.12." stood
@@ -2270,7 +2271,8 @@ class AssistantViewModel : ViewModel() {
             // reads as a button that does nothing.
             //
             // Correcting a prefilled value needs neither: saying so in the next answer changes it
-            // (see `applyCorrection`), and the summary before sending is editable line by line.
+            // (see `applyCorrection`), and the summary before sending is editable line by line. That
+            // summary takes the place of this list (see `withoutEarlierSummaries`).
             summary = running.summary(values).filter { it.slot in slots }.map { it.copy(slot = null) }
         )
     )
@@ -2418,7 +2420,7 @@ class AssistantViewModel : ViewModel() {
 
     /**
      * Takes over other values for questions answered before. During the confirmation that
-     * produces a fresh summary; it never submits.
+     * produces a fresh summary, which says by itself what is another one now; it never submits.
      */
     private fun applyCorrection(current: AssistantStep?, correction: AssistantLine.Answer.Correction) {
         val running = flow ?: return
@@ -2427,6 +2429,11 @@ class AssistantViewModel : ViewModel() {
             // How often it comes back may never have been asked for, and stands there from now on.
             if (step.slot !in answered) answered += step.slot
         }
+
+        // The question that was open stays open, unless the same line answered it as well.
+        val open = current?.let { correction.more[it.slot] }
+        // The summary that comes next shows the new value and marks it.
+        if (current == null && correction.again == null) return askConfirmation(correction.changes.map { (step, _) -> step.slot }.toSet())
 
         // The summary knows how a value is written for a reader - "10.09.2026", not "2026-09-10".
         val summary = running.summary(values)
@@ -2447,13 +2454,10 @@ class AssistantViewModel : ViewModel() {
             )
         }
 
-        // The question that was open stays open, unless the same line answered it as well.
-        val open = current?.let { correction.more[it.slot] }
         when {
             open != null -> applyAnswer(current, open, correction.more - current.slot, correction.again)
             correction.again != null -> askAgain(correction.again)
-            current == null -> askConfirmation()
-            else -> ask(current)
+            current != null -> ask(current)
         }
     }
 
@@ -2462,6 +2466,8 @@ class AssistantViewModel : ViewModel() {
      * next question - or the confirmation question.
      */
     private fun applyAnswer(current: AssistantStep, value: String, more: Map<String, String> = emptyMap(), again: AssistantStep? = null) {
+        val old = values[current.slot] ?: replaced[current.slot]
+        val changed = setOfNotNull(current.slot.takeIf { it == reopened && old != null && old != value })
         (mapOf(current.slot to value) + more).forEach { (slot, said) ->
             values[slot] = said
             if (slot !in answered) answered += slot
@@ -2474,7 +2480,7 @@ class AssistantViewModel : ViewModel() {
 
         // Said beside the answer and not asked for: shown, as what the first sentence brings is.
         if (more.isNotEmpty() && next != null) postTaken(running, more.keys)
-        if (again != null) askAgain(again) else if (next != null) ask(next) else askConfirmation()
+        if (again != null) askAgain(again) else if (next != null) ask(next) else askConfirmation(changed)
     }
 
     /**
@@ -2510,8 +2516,12 @@ class AssistantViewModel : ViewModel() {
         (running.stepFor(last, values) ?: running.next(values))?.let { ask(it) }
     }
 
-    /** Fetches the information and puts the summary up. */
-    private fun askConfirmation() {
+    /**
+     * Fetches the information and puts the summary up.
+     *
+     * @param changed the values that have just been put right.
+     */
+    private fun askConfirmation(changed: Set<String> = emptySet()) {
         val running = flow ?: return
         dropCompletions()
 
@@ -2533,12 +2543,13 @@ class AssistantViewModel : ViewModel() {
             // something else.
             val skill = catalog.byJob(running.job)
 
+            _state.update { it.copy(messages = it.messages.withoutEarlierSummaries()) }
             post(
                 AssistantMessage(
                     id = nextId++,
                     role = AssistantRole.BOT,
-                    text = UiText.StringResource(R.string.assistant_confirm_question),
-                    summary = running.summary(values),
+                    text = UiText.StringResource(if (changed.isEmpty()) R.string.assistant_confirm_question else R.string.assistant_confirm_changed),
+                    summary = running.summary(values).map { if (it.slot in changed) it.copy(isChanged = true) else it },
                     summaryTitle = skill?.let { UiText.StringResource(it.titleRes) },
                     summaryBadge = UiText.StringResource(R.string.assistant_badge_draft),
                     summaryIcon = skill?.icon,
@@ -2551,6 +2562,23 @@ class AssistantViewModel : ViewModel() {
                     summaryCancel = cancelChip()
                 )
             )
+        }
+    }
+
+    /**
+     * These messages without the values of the running operation, for what takes their place: the next summary, or the
+     * answer that it is done. Each of the lists would say the same once more.
+     *
+     * A question that was answered in words stays, so that a "ja" still answers something.
+     */
+    private fun List<AssistantMessage>.withoutEarlierSummaries(): List<AssistantMessage> = mapIndexedNotNull { at, message ->
+        when {
+            message.id < begunAt || message.summary.isEmpty() -> message
+            message.summaryConfirm != null && getOrNull(at + 1)?.role == AssistantRole.USER -> message.copy(
+                summary = emptyList(), summaryTitle = null, summaryBadge = null, summaryIcon = null, summaryFootnote = null,
+                summaryConfirm = null, summaryCancel = null, isSettled = true
+            )
+            else -> null
         }
     }
 
@@ -2595,6 +2623,8 @@ class AssistantViewModel : ViewModel() {
         isSending = true
         val given = values.toMap()
         val before = resets
+        // Nothing in it is asked again once it is done.
+        val sent = running.summary(given).map { it.copy(slot = null) }
 
         viewModelScope.launch {
             think(UiText.StringResource(R.string.assistant_saving))
@@ -2616,11 +2646,15 @@ class AssistantViewModel : ViewModel() {
             }
 
             if (result.success) done += nextId
+            // What waited for the OK is done now: the answer says so, and what it does not name stands under it. After a
+            // failure the summary stays, it is what is sent the next time.
+            if (result.success && isCurrent) _state.update { it.copy(messages = it.messages.withoutEarlierSummaries()) }
             post(
                 AssistantMessage(
                     id = nextId++,
                     role = AssistantRole.BOT,
                     text = result.text,
+                    summary = if (result.success) sent else emptyList(),
                     tone = result.tone(),
                     icon = skill?.icon,
                     chips = buildList {
@@ -2795,10 +2829,10 @@ class AssistantViewModel : ViewModel() {
     /**
      * What is possible inside a module.
      *
-     * For **every** module, not only the ones with an entry in the help catalogue: the bullet
-     * points are the catalogue's answers where there are any, otherwise the descriptions of what
-     * the assistant can do in that module. A module without help would be indistinguishable, to
-     * the user, from a module without a purpose.
+     * For **every** module, not only the ones with an entry in the help catalogue: the list holds
+     * the catalogue's answers where there are any, otherwise what the assistant can do in that
+     * module. A module without help would be indistinguishable, to the user, from a module without
+     * a purpose.
      */
     private fun showModuleHelp(skillId: String, echo: Boolean = true) {
         val skill = catalog.byId(skillId) ?: return
@@ -2818,26 +2852,12 @@ class AssistantViewModel : ViewModel() {
                 role = AssistantRole.BOT,
                 text = UiText.StringResource(skill.titleRes),
                 icon = skill.icon,
-                bullets = if (topics.isEmpty()) {
-                    related.map { UiText.StringResource(it.descriptionRes) }
+                chips = if (topics.isEmpty()) {
+                    // The screen itself is one of them, and its row opens it.
+                    related.map(::choiceOf).ifEmpty { listOf(openChip(skill)) }
                 } else {
-                    topics.map { UiText.DynamicString(it.title) }
-                },
-                chips = buildList {
-                    add(openChip(skill))
-                    related
-                        .filter { it.ability != AssistantAbility.OPEN }
-                        .forEach { add(skillChip(it)) }
-                    topics.take(MAX_TOPIC_CHIPS).forEach { entry ->
-                        val position = index.help.indexOf(entry)
-                        add(
-                            AssistantChip(
-                                id = CHIP_HELP + position,
-                                label = UiText.DynamicString(entry.title),
-                                action = AssistantChipAction.ShowHelp(position)
-                            )
-                        )
-                    }
+                    topics.map { helpChip(it).copy(description = NOTHING) } + openChip(skill) +
+                        related.filter { it.ability != AssistantAbility.OPEN }.map(::skillChip)
                 }
             )
         )
@@ -2865,18 +2885,14 @@ class AssistantViewModel : ViewModel() {
                             .filter { it.isOffered(isDemo) }
                             .forEach { add(skillChip(it)) }
                     }
-                    addAll(
-                        result.more.map { entry ->
-                            AssistantChip(
-                                id = CHIP_HELP + index.help.indexOf(entry),
-                                label = UiText.DynamicString(entry.title),
-                                action = AssistantChipAction.ShowHelp(index.help.indexOf(entry))
-                            )
-                        }
-                    )
+                    addAll(result.more.map(::helpChip))
                 }
             )
         )
+    }
+
+    private fun helpChip(entry: AssistantHelpEntry) = index.help.indexOf(entry).let { position ->
+        AssistantChip(id = CHIP_HELP + position, label = UiText.DynamicString(entry.title), action = AssistantChipAction.ShowHelp(position))
     }
 
     /** The display was closed. */
@@ -2991,6 +3007,10 @@ class AssistantViewModel : ViewModel() {
         action = AssistantChipAction.StartSkill(skill.id),
         icon = skill.icon
     )
+
+    /** One of several things that may have been meant: its name, and what it does. */
+    private fun choiceOf(skill: AssistantSkill) =
+        skillChip(skill).copy(description = UiText.StringResource(skill.descriptionRes))
 
     /** Answer a reference with the host's current route, never a path copied into the catalogue. */
     private fun showLocation(skillId: String, origin: AssistantMessage?) {
@@ -3174,6 +3194,9 @@ class AssistantViewModel : ViewModel() {
         /** How many words an answer to a question of the assistant's own has at most. */
         const val SHORT_REPLY = 3
 
+        /** A row of a list whose name says it all. */
+        val NOTHING = UiText.DynamicString("")
+
         /** The hand-written wordings of the answers said most often - see [AssistantVariation]. */
         val OPEN_OFFER = listOf(
             R.string.assistant_open_offer, R.string.assistant_open_offer_2, R.string.assistant_open_offer_3
@@ -3233,8 +3256,6 @@ class AssistantViewModel : ViewModel() {
         /** After this many failed attempts the way leads into the catalogue. */
         const val MISSES_BEFORE_FALLBACK = 2
 
-        /** This many help answers are offered under a module help. */
-        const val MAX_TOPIC_CHIPS = 3
         const val MAX_GREETING_CHIPS = 4
 
         const val CHIP_OPEN = "_open"

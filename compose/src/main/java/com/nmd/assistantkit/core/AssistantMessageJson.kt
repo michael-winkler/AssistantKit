@@ -24,7 +24,9 @@ internal object AssistantMessageJson {
             .put(DIVIDER, message.divider?.let(read))
             .put(HIGHLIGHT, message.highlight?.let { highlight(it, read) })
             .put(DETAIL, message.preview?.let { detail(it, read) })
-        if (message.bullets.isNotEmpty()) json.put(BULLETS, JSONArray(message.bullets.map(read)))
+            .put(ANNOUNCES, message.announces?.let(read))
+            .put(ANSWERED, true.takeIf { message.isSettled })
+        points(message, read).takeIf { it.isNotEmpty() }?.let { json.put(BULLETS, JSONArray(it)) }
         if (message.summary.isNotEmpty()) {
             json.put(SUMMARY, JSONArray(message.summary.map { row(it.label, it.value, read) }))
                 .put(TITLE, message.summaryTitle?.let(read))
@@ -52,8 +54,9 @@ internal object AssistantMessageJson {
                 summary = json.all(SUMMARY) { AssistantSummaryRow(it.words(LABEL), it.words(VALUE)) },
                 summaryTitle = json.text(TITLE),
                 summaryIcon = json.icon(SUMMARY_ICON),
+                announces = json.text(ANNOUNCES),
                 // A record: nothing in it is asked or sent any more.
-                isSettled = json.has(SUMMARY)
+                isSettled = json.has(SUMMARY) || json.optBoolean(ANSWERED)
             )
         }.getOrDefault(message)
     }
@@ -63,7 +66,7 @@ internal object AssistantMessageJson {
         val found = message.preview
         val value = message.highlight
         return (
-            listOf(message.divider, message.text) + message.bullets +
+            listOf(message.divider, message.text) + points(message, read).map(UiText::DynamicString) +
                 listOf(value?.caption, value?.lead, value?.title, value?.subtitle, found?.title, found?.subtitle) +
                 found?.let(::kept)?.flatMap { group ->
                     listOf(group.heading) + group.rows.flatMap { listOf(it.label, it.value, it.note) }
@@ -71,6 +74,10 @@ internal object AssistantMessageJson {
                 message.summaryTitle + message.summary.flatMap { listOf(it.label, it.value) }
             ).filterNotNull().joinToString(" ", transform = read)
     }
+
+    /** The points of [message], and what could be chosen from in it: there is nothing to choose in a record. */
+    private fun points(message: AssistantMessage, read: (UiText) -> String): List<String> = message.bullets.map(read) +
+        message.chips.mapNotNull { chip -> chip.description?.let { listOf(chip.label, it).map(read).filter(String::isNotBlank).joinToString(": ") } }
 
     private fun detail(detail: AssistantDetail, read: (UiText) -> String) = JSONObject()
         .put(TITLE, read(detail.title))
@@ -117,9 +124,10 @@ internal object AssistantMessageJson {
     private fun highlight(value: AssistantHighlight, read: (UiText) -> String) = JSONObject()
         .put(VALUE, read(value.lead)).put(TITLE, read(value.title))
         .put(LABEL, value.caption?.let(read)).put(SUBTITLE, value.subtitle?.let(read))
+        .put(COMPLETE, true.takeIf { value.isComplete })
 
     private fun highlight(json: JSONObject) =
-        AssistantHighlight(json.words(VALUE), json.words(TITLE), json.text(LABEL), json.text(SUBTITLE))
+        AssistantHighlight(json.words(VALUE), json.words(TITLE), json.text(LABEL), json.text(SUBTITLE), json.optBoolean(COMPLETE))
 
     private fun row(label: UiText, value: UiText, read: (UiText) -> String) =
         JSONObject().put(LABEL, read(label)).put(VALUE, read(value))
@@ -137,6 +145,9 @@ internal object AssistantMessageJson {
     private const val DIVIDER = "divider"
     private const val BULLETS = "bullets"
     private const val HIGHLIGHT = "highlight"
+    private const val COMPLETE = "complete"
+    private const val ANNOUNCES = "announces"
+    private const val ANSWERED = "answered"
     private const val DETAIL = "detail"
     private const val SUMMARY = "summary"
     private const val SUMMARY_ICON = "summaryIcon"

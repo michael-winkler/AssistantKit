@@ -35,7 +35,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.History
@@ -461,6 +460,14 @@ private fun AssistantContent(
     // only knows two states - without it the whole bar would recompose while scrolling.
     val isAtBottom by remember { derivedStateOf { !listState.canScrollForward } }
 
+    // "Gern, ich lege eine Notiz an" right over a card that is called "Notiz anlegen" says it twice.
+    val messages = state.messages.filterNot { message ->
+        message.announces?.let { heading -> AssistantOnce.announces(message.text.asString(), heading.asString()) } == true
+    }
+    // Where the name of the running operation was written last, and whether that is still to be seen.
+    val naming = messages.indexOfLast { it.id == state.topicSince || it.summaryTitle != null }
+    val isNamed by remember(naming) { derivedStateOf { listState.firstVisibleItemIndex <= naming } }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
@@ -473,9 +480,11 @@ private fun AssistantContent(
             // be the other way round, and then the typed question stood there as the heading: two
             // lines, half under the buttons, and with every question the bar jumped to a different
             // height.
+            // Only while something is being asked, and once nothing on the screen says it: right over
+            // "Gern, ich lege eine Notiz an" or a card with that name the bar said it once more.
             AssistantTopBar(
                 title = stringResource(R.string.assistant_title),
-                subtitle = state.topic?.asString(),
+                subtitle = state.topic?.asString().takeIf { state.isAnswering && !isNamed },
                 onNavigationClick = onBack,
                 actions = {
                     // Starting over is the one action reached often enough to sit in the bar. The
@@ -495,13 +504,6 @@ private fun AssistantContent(
                     AssistantMoreActions { dismiss ->
                         AssistantMenuSection(
                             text = stringResource(R.string.assistant_menu_section_chat)
-                        )
-                        AssistantMoreActionsItem(
-                            text = stringResource(R.string.assistant_action_new_chat),
-                            imageVector = Icons.Outlined.Add,
-                            dismiss = dismiss,
-                            onClick = onRestartClick,
-                            enabled = state.messages.isNotEmpty()
                         )
                         AssistantMoreActionsItem(
                             text = stringResource(R.string.assistant_action_history),
@@ -538,8 +540,8 @@ private fun AssistantContent(
                             onClick = onCapabilitiesClick
                         )
                         AssistantMoreActionsItem(
-                            text = stringResource(R.string.assistant_action_help),
-                            supporting = stringResource(R.string.assistant_help_subtitle),
+                            // Not "Hilfe": that is what the block is called.
+                            text = stringResource(R.string.assistant_help_subtitle),
                             imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
                             dismiss = dismiss,
                             onClick = onHelpClick
@@ -657,18 +659,19 @@ private fun AssistantContent(
                     }
 
                     items(
-                        count = state.messages.size,
-                        key = { state.messages[it].id }
+                        count = messages.size,
+                        key = { messages[it].id }
                     ) { position ->
-                        val message = state.messages[position]
+                        val message = messages[position]
+                        val question = messages.subList(0, position).lastOrNull { it.role == AssistantRole.USER }
 
                         AssistantMessageItem(
                             message = message,
                             // A line across the conversation starts a new group: the answer under it
                             // carries its icon again.
                             isGrouped = position > 0 && message.divider == null &&
-                                    state.messages[position - 1].role == message.role,
-                            isContinued = state.messages.getOrNull(position + 1)
+                                    messages[position - 1].role == message.role,
+                            isContinued = messages.getOrNull(position + 1)
                                 ?.takeIf { it.divider == null }?.role == message.role,
                             onChipClick = onChipClick,
                             onSummaryRowClick = onSummaryRowClick,
@@ -677,7 +680,8 @@ private fun AssistantContent(
                             canSend = state.isInputEnabled,
                             // Only what was said last can still be put right; the talk has moved on from
                             // everything before it.
-                            onNotMeant = onNotMeant.takeIf { position == state.messages.lastIndex },
+                            onNotMeant = onNotMeant.takeIf { position == messages.lastIndex },
+                            question = question?.text?.asString().orEmpty(),
                             // A new message slides into place instead of appearing.
                             modifier = Modifier.animateItem()
                         )

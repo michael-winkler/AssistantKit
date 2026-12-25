@@ -36,6 +36,7 @@
     <string name="assistant_open_choose">Was soll ich öffnen? Wähle einen der Vorschläge.</string>
     <string name="assistant_location_unavailable">Für diesen Bereich kenne ich keinen Menüpfad. Nutze den Vorschlag zum Öffnen, falls er angezeigt wird.</string>
     <string name="assistant_confirm_question">Passt das so?</string>
+    <string name="assistant_confirm_changed">Geändert. Passt es jetzt?</string>
     <string name="assistant_cancelled">Was kann ich sonst für dich tun?</string>
     <string name="assistant_cancelled_one">In Ordnung, das lasse ich.</string>
     <string name="assistant_cancelled_divider">%1$s abgebrochen</string>
@@ -96,11 +97,9 @@
     <string name="assistant_fact_measured">%1$s sind %2$s.</string>
     <string name="assistant_fact_measured_about">%1$s sind etwa %2$s.</string>
     <string name="assistant_fact_coin">Die Münze zeigt: %1$s.</string>
-    <string name="assistant_fact_coin_title">Münzwurf</string>
     <string name="assistant_fact_heads">Kopf</string>
     <string name="assistant_fact_tails">Zahl</string>
     <string name="assistant_fact_dice">Gewürfelt: %1$s.</string>
-    <string name="assistant_fact_dice_title">Würfel</string>
     <string name="assistant_fact_any">Ich sage: %1$s.</string>
     <string name="assistant_fact_again">Noch einmal</string>
     <plurals name="assistant_fact_days">
@@ -172,7 +171,7 @@
     <string name="assistant_category_all">Alle</string>
     <string name="assistant_welcome_greeting">Hallo, wobei kann ich helfen?</string>
     <string name="assistant_welcome_greeting_name">Hallo %1$s, wobei kann ich helfen?</string>
-    <string name="assistant_welcome_lead">Frag mich etwas oder wähle eine Funktion.</string>
+    <string name="assistant_welcome_lead">Schreib einfach los oder wähle eine Funktion.</string>
     <string name="assistant_section_continue">Weitermachen</string>
     <string name="assistant_section_usual">Fragst du oft um diese Zeit</string>
     <string name="assistant_section_examples">Frag zum Beispiel</string>
@@ -237,7 +236,6 @@
     <string name="assistant_itself_praise">Danke, das freut mich!</string>
     <string name="assistant_itself_wrong">Das tut mir leid. Sag es mir bitte noch einmal mit anderen Worten.</string>
     <string name="assistant_help_show_functions">Alle Funktionen ansehen</string>
-    <string name="assistant_action_help">Hilfe</string>
     <string name="assistant_voice_take">In die Eingabe übernehmen</string>
     <string name="assistant_voice_failed">Nichts verstanden</string>
     <string name="assistant_voice_denied">Mikrofon nicht erlaubt</string>

@@ -153,13 +153,16 @@ sealed interface AssistantChipAction {
  * `null` leaves it to the kind of action (see `AssistantChipsRow`); `true` takes the lead from all
  * others in the row - "Noch einmal versuchen" after a failure, which the action kind alone left
  * plain beside a green "Alle Hilfethemen".
+ * @property description What it does, in a line. With one it is a row of the answer's own list - the name, and under it
+ * this line - and not a button below the answer (see `AssistantChoiceCard`).
  */
 data class AssistantChip(
     val id: String,
     val label: UiText,
     val action: AssistantChipAction,
     val icon: AssistantIcon? = null,
-    val leads: Boolean? = null
+    val leads: Boolean? = null,
+    val description: UiText? = null
 )
 
 /**
@@ -191,6 +194,8 @@ data class AssistantSuggestion(
  * catalogue.
  * @property summary The lines of a summary; a line carrying a `slot` can be tapped and corrected
  * on its own.
+ * @property text The whole answer as a sentence. It is read out, copied and kept; drawn is of it what the value or the
+ * rows beside it do not say already (see `AssistantOnce`).
  * @property highlight The one value the answer is about - a date, a balance. It stands in the
  * conversation itself, because making somebody open a sheet for a single line is a detour.
  * @property preview The first rows of what the answer found, drawn in the answer itself (see
@@ -211,8 +216,10 @@ data class AssistantSuggestion(
  * there - "Urlaub beantragen abgebrochen". What follows starts afresh, and a bubble alone did not
  * say so.
  * @property isSettled The operation this message belonged to is over. Its step buttons and the
- * summary's buttons then stand greyed out and do nothing: they looked as alive as the suggestions
- * under the next answer.
+ * summary's buttons then are gone: they looked as alive as the suggestions under the next answer, and
+ * greyed out "Morgen" still stood right above the "Morgen" that was answered with it.
+ * @property announces What the card right under this message is called. A message that says no more than that is not
+ * drawn: "Gern, ich lege eine Notiz an." over "Notiz anlegen".
  */
 data class AssistantMessage(
     val id: Long,
@@ -237,7 +244,8 @@ data class AssistantMessage(
     /** In-memory origin of this answer; the history keeps no executable context. */
     val conversationContext: AssistantContext? = null,
     /** What the sentence before was taken for - see [AssistantHeard]. Kept no longer than the screen. */
-    val heard: AssistantHeard? = null
+    val heard: AssistantHeard? = null,
+    val announces: UiText? = null
 )
 
 /**
@@ -295,6 +303,8 @@ data class AssistantLearnt(val lesson: AssistantLesson, val title: UiText, val i
  * @property learnt What was learnt from the person's own choices, newest first.
  * @property usual What this person usually asks at this time, for the welcome pane - how each of these
  * conversations began, without its lines.
+ * @property topicSince The message a running operation began with: "Gern, ich lege eine Notiz an." As long as
+ * it is on the screen, the header need not name the [topic] as well.
  */
 data class AssistantUiState(
     val messages: List<AssistantMessage> = emptyList(),
@@ -353,7 +363,8 @@ data class AssistantUiState(
      * that happened there would land on a different pair with every recomposition.
      */
     val exampleSeed: Int = AssistantExamples.firstSeed(),
-    val usual: List<AssistantConversation> = emptyList()
+    val usual: List<AssistantConversation> = emptyList(),
+    val topicSince: Long? = null
 ) {
 
     /** Before the first word the screen shows the welcome pane instead of an empty list. */

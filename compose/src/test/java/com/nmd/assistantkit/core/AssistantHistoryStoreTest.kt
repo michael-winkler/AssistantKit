@@ -5,6 +5,8 @@ import android.content.Context
 import com.nmd.assistantkit.R
 import com.nmd.assistantkit.flow.AssistantSummaryRow
 import com.nmd.assistantkit.text.UiText
+import com.nmd.assistantkit.ui.models.AssistantChip
+import com.nmd.assistantkit.ui.models.AssistantChipAction
 import com.nmd.assistantkit.ui.models.AssistantMessage
 import com.nmd.assistantkit.ui.models.AssistantRole
 import com.nmd.assistantkit.ui.models.AssistantTone
@@ -50,10 +52,11 @@ class AssistantHistoryStoreTest {
             icon = AssistantIcon.entries.first(),
             divider = text("Termin abgebrochen"),
             bullets = listOf(text("eins"), text("zwei")),
-            highlight = AssistantHighlight(text("2"), text("Notizen"), subtitle = text("heute")),
+            highlight = AssistantHighlight(text("2"), text("Notizen"), subtitle = text("heute"), isComplete = true),
             preview = detail,
             summary = listOf(AssistantSummaryRow(text("Titel"), text("Zahnarzt"))),
             summaryTitle = text("Termin"),
+            announces = text("Termin eintragen"),
             isSettled = true
         )
         beside { store.keep(talk(1, said(AssistantRole.USER, "Welche Notizen sind heute fällig"), answer)) }
@@ -61,6 +64,20 @@ class AssistantHistoryStoreTest {
         // The app is closed and started again.
         closeDatabase()
         assertEquals(answer.copy(id = 1), beside { AssistantHistoryStore(context).newest(1).single().lines.last() })
+    }
+
+    /** There is nothing to choose in a record - and what there was to choose from is still worth reading. */
+    @Test
+    fun whatCouldBeChosenIsKeptAsWords() {
+        fun chip(label: String, description: String?) =
+            AssistantChip(label, text(label), AssistantChipAction.StartSkill(label), description = description?.let(::text))
+        val asked = said(AssistantRole.BOT, "Welches davon?").copy(
+            chips = listOf(chip("Notiz anlegen", "Schreibt etwas auf"), chip("Eine Frage", ""), chip("Abbrechen", null))
+        )
+        beside { store.keep(talk(1, said(AssistantRole.USER, "Notizen"), asked)) }
+        val kept = beside { store.newest(1, query = "schreibt").single().lines.last() }
+        assertEquals(listOf("Notiz anlegen: Schreibt etwas auf", "Eine Frage").map(::text), kept.bullets)
+        assertTrue(kept.chips.isEmpty())
     }
 
     /** A resource is another sentence in the next build; what was read stays what it was. */

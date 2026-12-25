@@ -56,11 +56,14 @@ data class AssistantStep(
  *
  * @property slot The value the line came from. When it is set, the line can be tapped and
  * corrected **on its own** - whoever mistyped one digit does not answer the whole operation again.
+ * @property isChanged The value was another one a moment ago. The assistant sets it, so that the line that was put right
+ * is found at a glance.
  */
 data class AssistantSummaryRow(
     val label: UiText,
     val value: UiText,
-    val slot: String? = null
+    val slot: String? = null,
+    val isChanged: Boolean = false
 )
 
 /** The result of preparing an operation. */
