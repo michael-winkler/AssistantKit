@@ -25,6 +25,10 @@ internal object AssistantNeeds {
     /** Whether [sentence] says that something has run out - which no list is asked for with. */
     fun isLacking(sentence: String, today: LocalDate): Boolean = found(sentence, today, LACKING) != null
 
+    /** Whether [sentence] says that something has run out which is in no shop: "der Tank ist leer". */
+    fun isLackingNoGoods(sentence: String): Boolean =
+        LACKING.firstNotNullOfOrNull { it.find(sentence.trim().trimEnd('.', '!', ',')) }?.groups?.get(1)?.value?.let(AssistantEngine::tokenize)?.any { it in NOT_BOUGHT } == true
+
     private fun found(sentence: String, today: LocalDate, shapes: List<Regex>): String? {
         if (AssistantPeriods.words(sentence, today).isNotEmpty()) return null
         // "Rice is empty too", "Cukier mi się skończył, dopisz".

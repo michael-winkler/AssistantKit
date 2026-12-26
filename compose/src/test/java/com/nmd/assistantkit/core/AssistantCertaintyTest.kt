@@ -51,4 +51,22 @@ class AssistantCertaintyTest {
         assertNotEquals(sentence, CorpusCatalog.ALARM_OFF, act?.skill?.id)
         assertNotEquals(sentence, CorpusCatalog.MESSAGE_SEND, act?.skill?.id)
     }
+
+    /** What the app has is spoken of, and nobody wants it opened. */
+    @Test
+    fun whatIsOnlyToldOpensNothing() = listOf(
+        "de" to "Bei meinem Chef stapeln sich die ungelesenen Nachrichten, der arme Kerl", "en" to "Your brother's holiday pictures are gorgeous",
+        "pl" to "Wojtek to ma porządne notatki, nie takie jak moje"
+    ).forEach { (language, sentence) -> assertTrue(sentence, read(language, sentence) !is AssistantUnderstanding.Act) }
+
+    /** Nothing happens by a look, so it is given instead of asked about. */
+    @Test
+    fun aLookIsGivenAndNotAskedAbout() = listOf(
+        "de" to "Der Elektriker hieß doch Baumann, ist der gespeichert?", "en" to "have i got a number for the late nite chemist?"
+    ).forEach { (language, sentence) -> assertEquals(sentence, CorpusCatalog.CONTACT_SEARCH, (read(language, sentence) as? AssistantUnderstanding.Act)?.skill?.id) }
+
+    /** A no in front of the name of a thing is one, and rubbish is no shopping list. */
+    @Test
+    fun nothingIsSwitchedOnOrEmptiedByASimilarSound() = listOf("Bloß keinen Dunkelmodus" to CorpusCatalog.DARK_MODE, "Trag den Müll runter" to CorpusCatalog.SHOPPING_CLEAR)
+        .forEach { (sentence, skill) -> assertNotEquals(sentence, skill, (read("de", sentence) as? AssistantUnderstanding.Act)?.skill?.id) }
 }

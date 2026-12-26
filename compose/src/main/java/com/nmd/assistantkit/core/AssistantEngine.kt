@@ -835,15 +835,25 @@ object AssistantEngine {
 
     /**
      * By how much something has to be likelier than nothing for whoever knows how people talk to be certain of it: where
-     * there is only a question so far, and where something else was found. A step further down, at 0.6, it got as many
-     * sentences wrong as right that had only been asked about before.
+     * there is only a question so far, and where something else was found.
      */
-    private const val CERTAINLY = 0.65f
+    private const val CERTAINLY = 0.5f
     private const val CERTAINLY_ELSE = 0.85f
+
+    /** From here on something is to go though no word of it says so. It is asked before it goes in any case. */
+    private const val GONE = 0.8f
+
+    /** How likely nothing at all has to be wanted for nothing to be done - and where the app's own words were said. */
+    private const val NOT_MEANT = 0.6f
+    private const val SURELY_NOT = 0.9f
+
+    /** Enough to show something instead of asking whether to. */
+    private const val WORTH_A_LOOK = 0.25f
+    private const val A_SENTENCE = 4
     private const val A_WORD_AND_ANOTHER = 2
 
-    /** So much surer than the app is of the contrary it has to be. */
-    private const val SURER = 0.05f
+    /** So much surer than whoever knows how people talk the app has to be that it is nothing of its own. */
+    private const val SURER = 0.2f
 
     /** How likely it has to be that the sentence is for this app at all before it is asked back. */
     private const val WORTH_ASKING = 0.3f
@@ -1437,8 +1447,9 @@ object AssistantEngine {
         }
 
         // An order wants something done, and one thing that does it stands out: that is it, and it is asked
-        // about once more as whatever writes on a guess is. A question or a statement may want nothing.
-        val standsOut = !refused && best.writes && context.aim != null && !looks && context.aims[best.id].let { it == null || it == context.aim } &&
+        // about once more as whatever writes on a guess is. A question or a statement may want nothing. And nothing is
+        // emptied for standing out: "trag den Müll runter".
+        val standsOut = !refused && best.writes && !best.destroys && context.aim != null && !looks && context.aims[best.id].let { it == null || it == context.aim } &&
             share >= STANDING_OUT && share >= (if (isNew) none else none / 2) && share >= (likely.getOrNull(1)?.let { shares[it] } ?: 0f) * CLEARLY_BEFORE
         if (share >= DECIDED || standsOut) {
             // The same skill by two ways. A reading becomes surer by that; what writes keeps the
@@ -1962,6 +1973,22 @@ object AssistantEngine {
         if (act != null && act.confidence < AssistantPolicy.SURE && isIdle(act.skill)) return AssistantUnderstanding.Unclear(emptyList())
         // "Kallender": a single word that is the name of something here, misspelt or not, is that.
         if (act != null && tokenize(query).size == 1) return found
+        // "My sister has a hundred unread messages": it is about something the app shows, and nobody wants to see it.
+        val shown = when (found) {
+            is AssistantUnderstanding.Act -> listOf(found.skill)
+            is AssistantUnderstanding.NeedsClarification -> found.candidates.takeIf { found.doubt != AssistantDoubt.NEGATED && found.doubt != AssistantDoubt.CONTRADICTION }
+            is AssistantUnderstanding.Unclear -> found.suggestions.takeIf { found.nearMiss && it.isNotEmpty() }
+            is AssistantUnderstanding.Explain -> null
+        }
+        if (shown != null && known.nothing >= NOT_MEANT && shown.all(index.intentModel.acquaintance::knowsWell) && (act == null || act.confidence < 1f || known.nothing >= SURELY_NOT) &&
+            AssistantAims.of(query, index.language) == null && corrected(query, tokenize(query), index) == null
+        ) return AssistantUnderstanding.Unclear(emptyList())
+        // Of several looks at the same thing the one that is wanted, and no question about it: nothing happens by it.
+        // "Und dann noch Klara" goes on with what was said before, and is no sentence to go by.
+        if (act == null && shown != null && tokenize(query).size >= A_SENTENCE && known.certainty >= WORTH_A_LOOK && shown.all { it.id in known.kind && changesNothing(it, index) }) {
+            val look = shown.maxBy { known.shares[it.id] ?: 0f }
+            return AssistantUnderstanding.Act(look, alternatives = shown - look, confidence = AssistantPolicy.SURE)
+        }
         // Whether something is meant that it never heard of it cannot say.
         if (known.certainty < (if (act == null) CERTAINLY else CERTAINLY_ELSE) || act != null && (act.skill.id in known.kind || act.skill.id in known.strange)) return found
         if (AssistantReferences.refuses(query) || AssistantReferences.isEnough(query) || AssistantReferences.undoes(query) || AssistantMeasures.converts(query) ||
@@ -1975,14 +2002,18 @@ object AssistantEngine {
         // What a sentence is about it hears better than whether that is to stay.
         val stays = AssistantAims.isToStay(query, index.language) || AssistantAims.isHeld(query)
         fun isOut(skill: AssistantSkill): Boolean = stays && (skill.destroys || skill.id in index.doing || index.aims[skill.id] == AssistantAim.TAKE) ||
-            skill.destroys && (AssistantSemanticCategory.NEGATION in meaning || !takesAway(query, index))
+            skill.destroys && known.certainty < GONE && (AssistantSemanticCategory.NEGATION in meaning || !takesAway(query, index))
         val likely = skills.indices.filter { skills[it].id in known.kind && !isOut(skills[it]) }.sortedByDescending { shares[it] }.map { skills[it] }
         val meant = likely.firstOrNull()?.takeUnless(::isIdle) ?: return found
         // Two orders against each other are asked about, and so is a "no" to the very thing the app's own words are about.
         val doubted = found as? AssistantUnderstanding.NeedsClarification
         if (doubted?.doubt == AssistantDoubt.CONTRADICTION || doubted?.doubt == AssistantDoubt.NEGATED && doubted.candidates.any { it.id == meant.id }) return found
+        // "Bloß keinen Dunkelmodus": a no in front of the name of it. Without the name, "ich will nichts hören", it is no no.
+        if (AssistantSemanticCategory.NEGATION in meaning && meant.writes && (context.named[meant.id] ?: 0f) == AssistantSubjects.WHOLE) return found
         // "Kate is off on Monday" calls nothing off.
         if (index.aims[meant.id] == AssistantAim.TAKE && AssistantTakingBack.isSomebodyOff(query, index.language, today)) return found
+        // "Der Tank ist leer" sounds like something to buy.
+        if (meant.writes && AssistantNeeds.isLackingNoGoods(query)) return found
         // "Bark mode": of two words one is unknown to an app that was taught nothing. Then that is what it hangs on.
         if (!index.isTaught && AssistantSemanticCategory.UNKNOWN in meaning && tokenize(query).size <= A_WORD_AND_ANOTHER) return found
         if (act != null) {
@@ -1991,7 +2022,7 @@ object AssistantEngine {
             val isOrdered = act.skill.writes && (ruled as? AssistantUnderstanding.Act)?.skill?.id == act.skill.id
             val isAgainst = context.aim != null && index.aims[meant.id].let { it != null && it != context.aim }
             if (isOrdered || isAgainst || skills[skills.indices.maxBy { shares[it] }].id !in known.kind) return found
-        } else if (shares.last() > known.certainty - SURER) {
+        } else if (shares.last() > known.certainty + SURER) {
             // "Wann kommt die nächste Bahn" sounds like the trips, and the app is just as sure that it is nothing of its own.
             return if (found is AssistantUnderstanding.NeedsClarification) found.copy(candidates = (listOf(meant) + found.candidates).distinctBy { it.id }.take(MAX_ALTERNATIVES))
             else AssistantUnderstanding.Unclear(likely.take(MAX_ALTERNATIVES), nearMiss = true)

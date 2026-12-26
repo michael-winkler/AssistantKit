@@ -111,13 +111,13 @@ internal object AssistantDecision {
     enum class Evidence(val alone: Float, val taught: Float, val untaught: Float) {
 
         /** How likely the networks find the skill. */
-        NETWORKS(2.66f, 1.07f, 1.16f),
+        NETWORKS(2.66f, 0.51f, 1.16f),
 
         /** How many of the networks put it first - one mind or an average of guesses. */
-        VOTES(1.96f, 0.45f, 0.67f),
+        VOTES(1.96f, 0.46f, 0.67f),
 
         /** How near the sentence is to it in meaning. */
-        MEANING(2.54f, 1.54f, 2.50f),
+        MEANING(2.54f, 1.37f, 2.50f),
 
         /** Its points from the rules, beside those of the best. */
         POINTS_BESIDE_BEST(0.62f, 0f, 0f),
@@ -126,71 +126,71 @@ internal object AssistantDecision {
         POINTS(0.83f, 0f, 0f),
 
         /** The rules would have carried it out - as sure as they were. */
-        RULED(0.37f, 0.24f, 0.33f),
+        RULED(0.37f, 0.20f, 0.33f),
 
         /** The rules would have asked about it. */
         ASKED(0.51f, 0f, 0f),
 
         /** It opens a screen, and something is to be shown. */
-        SHOWS_AND_OPENS(0.75f, 0.07f, 0.71f),
+        SHOWS_AND_OPENS(0.75f, 0f, 0.71f),
 
         /** It writes, and the sentence is a question. */
-        ASKS_AND_WRITES(-1.00f, -0.82f, -0.50f),
+        ASKS_AND_WRITES(-1.00f, -0.74f, -0.50f),
 
         /** It only opens a screen, and a day was said: a screen has no use for it. */
-        DAY_AND_OPENS(-1.76f, -0.11f, 0f),
+        DAY_AND_OPENS(-1.76f, 0f, 0f),
 
         /** It does what the sentence wants done: shows, makes, takes away. */
         AIM_FITS(0.28f, 0f, 0f),
 
         /** It does something else: the sentence wants to see a thing, and it makes one. */
-        AIM_AGAINST(-1.83f, -0.93f, -0.95f),
+        AIM_AGAINST(-1.83f, -0.83f, -0.95f),
 
         /** Its part of the app is named: "alarms". */
         NAMED(1.18f, 0f, 0f),
 
         /** ... and it does what is wanted there: "check my alarms" and the list of them. */
-        NAMED_AND_FITS(0.78f, 0.69f, 0.74f),
+        NAMED_AND_FITS(0.78f, 0.58f, 0.74f),
 
         /** It speaks of something the part of the app deals with: "buy quark" and the shopping. */
-        DEALS_WITH(1.47f, 1.16f, 1.43f),
+        DEALS_WITH(1.47f, 0.93f, 1.43f),
 
         /** Another part of the app is named, and its own is not. */
-        NAMED_ELSEWHERE(-1.26f, -0.85f, -1.09f),
+        NAMED_ELSEWHERE(-1.26f, -0.76f, -1.09f),
 
         /** Words nobody ever said for it: "I'm going to **sleep**" and the start of a training. */
-        UNHEARD(-1.83f, -1.58f, -1.97f),
+        UNHEARD(-1.83f, -1.32f, -1.97f),
 
         /** It is told, and nobody asks for this so: "I drink coffee every morning". */
         NOT_TOLD(-0.68f, 0f, 0f),
 
         /** Whoever knows how people talk would take it for this ([AssistantKnowledge]). */
-        KNOWN(0f, 6.51f, 5.65f),
+        KNOWN(0f, 6.69f, 5.65f),
 
         /** What "none of these" has before anything is known. */
-        NONE(1.69f, 1.62f, 2.08f),
+        NONE(1.69f, 1.42f, 2.08f),
 
         /** How likely the networks find the sentence to be from outside - a class they learnt. */
-        NONE_NETWORKS(1.63f, 1.46f, 0.97f),
-        NONE_VOTES(1.49f, 0.93f, 0.59f),
+        NONE_NETWORKS(1.63f, 1.03f, 0.97f),
+        NONE_VOTES(1.49f, 0.68f, 0.59f),
 
         /** Whoever knows how people talk finds nothing here that it is for. */
-        NONE_KNOWN(0f, 1.93f, 2.10f),
+        NONE_KNOWN(0f, 2.12f, 2.10f),
 
         /** The same from the words alone ([AssistantScopeModel]). */
-        NONE_WORDS(1.71f, 0.49f, 0.83f),
+        NONE_WORDS(1.71f, 0.27f, 0.83f),
 
         /** How near the sentence is in meaning to one nobody asks this app. */
-        NONE_MEANING(1.74f, 1.56f, 2.05f),
+        NONE_MEANING(1.74f, 1.33f, 2.05f),
 
         /** The rules understood nothing. */
-        NONE_UNCLEAR(0.94f, 1.70f, 0.91f),
+        NONE_UNCLEAR(0.94f, 2.01f, 0.91f),
 
         /** It carries a word no skill was taught. */
-        NONE_UNKNOWN(1.50f, 1.86f, 1.01f),
+        NONE_UNKNOWN(1.50f, 2.15f, 1.01f),
 
         /** It names a part of the app: "the best alarm clock". */
-        NONE_NAMED(0.97f, 1.08f, 0.53f),
+        NONE_NAMED(0.97f, 1.01f, 0.53f),
 
         /** It names one and speaks of oneself: "my alarms". */
         NONE_NAMED_OWN(-0.93f, 0f, 0f),
@@ -199,10 +199,10 @@ internal object AssistantDecision {
         NONE_NAMED_SHOWN(1.51f, 0f, 0f),
 
         /** It speaks of something a part of the app deals with. */
-        NONE_DEALT_WITH(0.96f, 0.42f, 0.73f),
+        NONE_DEALT_WITH(0.96f, 0.40f, 0.73f),
 
         /** It is a question - most of what is asked in the world is not for this app. */
-        NONE_ASKS(0.54f, 0.97f, 0f),
+        NONE_ASKS(0.54f, 1.40f, 0f),
 
         /** It speaks of what other apps are for: "call me a **taxi**". */
         NONE_ELSEWHERE(1.94f, 0f, 0f),
@@ -342,7 +342,7 @@ internal object AssistantDecision {
 
     /** From here on the words of a sentence are not the ones the app was taught, and from there on it is known what they mean. */
     private const val STRANGE = 0.8f
-    private const val SURELY = 0.65f
+    private const val SURELY = 0.4f
 
     /** How far whoever does not know the app is believed, and how far where they doubt it themselves. A question back is better than the wrong thing done. */
     private const val TRUST = 0.77f

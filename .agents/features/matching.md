@@ -172,13 +172,18 @@ How people put things - the turns of phrase, the half sentences, what is left ou
   is asked about unless the sentence says so.
 - A name with nothing around it is for the host first (`AssistantHost.answerUnmatched`), whatever was spoken of.
 - What it says is evidence among the rest (`KNOWN`, `NONE_KNOWN`), and what writes is confirmed as always.
-- **Where it is certain it has the last word** (`AssistantEngine.certainly`): 0.65 likelier than nothing in place of
+- **Where it is certain it has the last word** (`AssistantEngine.certainly`): 0.5 likelier than nothing in place of
   a question, 0.85 in place of something else. The rules end where they never heard the like - at a word misspelt,
   at "120 x 25" in a note, which is no sum, at "ich will nichts mehr hören", which refuses nothing. It says which
   kind of wish that is, and the app which of its skills for it. It is not asked where an order that writes was found
   by its own words ("schreib auf, dass Anna kommt"), where the sentence wants the contrary done (`AssistantAim`), where
-  the app itself never thought of it, and nothing is deleted on its word. Where the app is as sure that it is nothing
+  the app itself never thought of it. Something is deleted on its word only from 0.8 on, and is asked about like
+  everything that is deleted. Where the app is as sure that it is nothing
   of its own as the network is of something ("wann kommt die nächste Bahn"), the nearest skill is only offered.
+- **Where it is certain that nothing is wanted, nothing is done** (0.6, against the app's own words 0.9): "meine
+  Schwester hat hundert ungelesene Nachrichten" opens none. Only skills it knows well are held back by that.
+- **A look is given and not asked about** where all that is in question are looks at the one kind of thing it hears:
+  nothing happens by a look, and the others are offered beside it.
 - "Nimm es wieder runter" is said of the one thing just put on the list (`AssistantTakingBack.takesOff`), so
   the list is only offered to be emptied. "Da bin ich gar nicht da" behind what was just put down is why it
   goes, and is asked about even where the network is not sure of it.

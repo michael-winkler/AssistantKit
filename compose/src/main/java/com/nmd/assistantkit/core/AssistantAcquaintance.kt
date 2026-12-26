@@ -24,10 +24,11 @@ internal class AssistantAcquaintance(private val ids: List<String>, private val 
      *   up, and an app may have a search for that and a list of all of them.
      * @property certainty by how much likelier that kind of wish is than none at all.
      * @property strange the skills that are nothing the network ever heard of: whether these are meant it cannot say.
+     * @property nothing how likely nothing is wanted at all, whatever the app can do.
      */
     class Known(
         val shares: Map<String, Float>, val none: Float,
-        val kind: Set<String> = emptySet(), val certainty: Float = 0f, val strange: Set<String> = emptySet()
+        val kind: Set<String> = emptySet(), val certainty: Float = 0f, val strange: Set<String> = emptySet(), val nothing: Float = 0f
     ) {
         companion object {
             /** Nobody was asked. */
@@ -124,7 +125,7 @@ internal class AssistantAcquaintance(private val ids: List<String>, private val 
         return Known(
             ids.indices.associate { ids[it] to shares[it] }, (1f - shares.sum()).coerceAtLeast(0f),
             kind = served(most).let { at -> ids.indices.filter { kinds[it][at] >= LEAST } }.map { ids[it] }.toSet(), certainty = meant[most] - meant[AssistantKnowledge.none],
-            strange = strange
+            strange = strange, nothing = meant[AssistantKnowledge.none]
         )
     }
 

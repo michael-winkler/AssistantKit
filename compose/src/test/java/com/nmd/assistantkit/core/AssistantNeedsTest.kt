@@ -44,10 +44,9 @@ class AssistantNeedsTest {
     }
 
     @Test
-    fun aBatteryIsNotPutOnTheList() = assertNotEquals(
-        CorpusCatalog.SHOPPING_ADD,
-        (AssistantEngine.understand("Mein Akku ist leer", CorpusCatalog.index("de"), today) as? AssistantUnderstanding.Act)?.skill?.id
-    )
+    fun aBatteryIsNotPutOnTheList() = listOf("de" to "Mein Akku ist leer", "de" to "Der Tank ist leer", "en" to "My battery is empty").forEach { (language, said) ->
+        assertNotEquals(said, CorpusCatalog.SHOPPING_ADD, (AssistantEngine.understand(said, CorpusCatalog.index(language), today) as? AssistantUnderstanding.Act)?.skill?.id)
+    }
 
     /** "Leer" is how a list is cleared as well, and "left" what is still to be done. */
     @Test
