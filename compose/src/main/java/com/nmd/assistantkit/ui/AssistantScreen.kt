@@ -682,8 +682,11 @@ private fun AssistantContent(
                             // everything before it.
                             onNotMeant = onNotMeant.takeIf { position == messages.lastIndex },
                             question = question?.text?.asString().orEmpty(),
-                            // A new message slides into place instead of appearing.
-                            modifier = Modifier.animateItem()
+                            // A new message slides into place instead of appearing. One that goes is
+                            // gone at once: the scroll to the top of the greeting (see above) drops a
+                            // fade that has begun without having the list drawn again, and the old
+                            // conversation stood behind the greeting for good.
+                            modifier = Modifier.animateItem(fadeOutSpec = null)
                         )
                     }
 
