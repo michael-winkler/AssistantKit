@@ -838,8 +838,9 @@ object AssistantEngine {
      * there is only a question so far, and where something else was found. A step further down, at 0.6, it got as many
      * sentences wrong as right that had only been asked about before.
      */
-    private const val CERTAINLY = 0.7f
+    private const val CERTAINLY = 0.65f
     private const val CERTAINLY_ELSE = 0.85f
+    private const val A_WORD_AND_ANOTHER = 2
 
     /** So much surer than the app is of the contrary it has to be. */
     private const val SURER = 0.05f
@@ -1950,6 +1951,17 @@ object AssistantEngine {
         if (found is AssistantUnderstanding.Explain || found is AssistantUnderstanding.Act && found.requests.isNotEmpty()) return found
         val known = index.intentModel.acquaintance.of(query)
         val act = found as? AssistantUnderstanding.Act
+        // "Lass alle Wecker an" sounds like stopping them to everybody who only hears what it is about.
+        if (act != null && index.aims[act.skill.id] == AssistantAim.TAKE && AssistantAims.isHeld(query) && AssistantAims.of(query, index.language) != AssistantAim.TAKE) {
+            return AssistantUnderstanding.Unclear(act.alternatives.filter { index.aims[it.id] == AssistantAim.LOOK }, nearMiss = true)
+        }
+        // "I go running before dinner" tells of a habit, and nobody has the address of Santa Claus.
+        fun isIdle(skill: AssistantSkill): Boolean = tokenize(query).let { said ->
+            skill.id in index.doing && AssistantAims.of(query, index.language) == null && AssistantAims.isBeforeOrAfter(said) || index.aims[skill.id] != AssistantAim.MAKE && AssistantNames.isHomeInATale(said)
+        }
+        if (act != null && act.confidence < AssistantPolicy.SURE && isIdle(act.skill)) return AssistantUnderstanding.Unclear(emptyList())
+        // "Kallender": a single word that is the name of something here, misspelt or not, is that.
+        if (act != null && tokenize(query).size == 1) return found
         // Whether something is meant that it never heard of it cannot say.
         if (known.certainty < (if (act == null) CERTAINLY else CERTAINLY_ELSE) || act != null && (act.skill.id in known.kind || act.skill.id in known.strange)) return found
         if (AssistantReferences.refuses(query) || AssistantReferences.isEnough(query) || AssistantReferences.undoes(query) || AssistantMeasures.converts(query) ||
@@ -1965,7 +1977,14 @@ object AssistantEngine {
         fun isOut(skill: AssistantSkill): Boolean = stays && (skill.destroys || skill.id in index.doing || index.aims[skill.id] == AssistantAim.TAKE) ||
             skill.destroys && (AssistantSemanticCategory.NEGATION in meaning || !takesAway(query, index))
         val likely = skills.indices.filter { skills[it].id in known.kind && !isOut(skills[it]) }.sortedByDescending { shares[it] }.map { skills[it] }
-        val meant = likely.firstOrNull() ?: return found
+        val meant = likely.firstOrNull()?.takeUnless(::isIdle) ?: return found
+        // Two orders against each other are asked about, and so is a "no" to the very thing the app's own words are about.
+        val doubted = found as? AssistantUnderstanding.NeedsClarification
+        if (doubted?.doubt == AssistantDoubt.CONTRADICTION || doubted?.doubt == AssistantDoubt.NEGATED && doubted.candidates.any { it.id == meant.id }) return found
+        // "Kate is off on Monday" calls nothing off.
+        if (index.aims[meant.id] == AssistantAim.TAKE && AssistantTakingBack.isSomebodyOff(query, index.language, today)) return found
+        // "Bark mode": of two words one is unknown to an app that was taught nothing. Then that is what it hangs on.
+        if (!index.isTaught && AssistantSemanticCategory.UNKNOWN in meaning && tokenize(query).size <= A_WORD_AND_ANOTHER) return found
         if (act != null) {
             // "Schreib auf, dass Anna kommt" is a note by its own words. "Stopp einen Timer" starts none. And where the app
             // itself never thought of it, there is a reason for that.

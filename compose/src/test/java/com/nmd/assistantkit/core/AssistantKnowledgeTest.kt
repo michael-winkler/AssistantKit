@@ -29,6 +29,38 @@ class AssistantKnowledgeTest {
         "Erzähl mir ein Märchen" to "none", "Tell me a fairy tale" to "none", "Opowiedz mi bajkę" to "none", "Vyprávěj mi pohádku" to "none"
     ).forEach { (said, kind) -> assertEquals(said, kind, kindOf(said)) }
 
+    /** All of them, the next one, one by its name: that is said of a birthday as it is of a note. */
+    @Test
+    fun whichLookAtAThingIsWantedIsKnownWhateverTheThingIs() = listOf(
+        "Zeig mir meine ganzen Notizen" to "all", "Welche Feier kommt als Nächstes dran?" to "next", "Where did I put the note about the boiler?" to "one",
+        "How many notes have I got by now?" to "number", "Pokaż mi ostatnie zrobione zdjęcie" to "last", "Co mám v pátek na programu?" to "day", "Was muss ich denn noch alles abarbeiten?" to "open"
+    ).forEach { (said, look) ->
+        val looks = AssistantKnowledge.meaningOf(said).looks
+        assertEquals(1f, looks.sum(), 1e-4f)
+        assertEquals(said, look, AssistantKnowledge.looks[looks.indices.maxBy { looks[it] }])
+    }
+
+    /** An app with a list of birthdays and one for the next has two skills for one kind of wish. */
+    @Test
+    fun whichOfTwoSkillsForAThingIsMeantGoesByTheLook() {
+        val known = CorpusCatalog.index("de").intentModel.acquaintance
+        listOf("Wem muss ich denn als Nächstes gratulieren?" to CorpusCatalog.BIRTHDAY_NEXT, "Ich will alle Geburtstage durchsehen" to CorpusCatalog.BIRTHDAYS)
+            .forEach { (said, skill) -> assertEquals(said, skill, known.of(said).shares.maxBy { it.value }.key) }
+    }
+
+    /** Whoever wants nothing done may still have said something that is worth an answer. */
+    @Test
+    fun whatIsSaidToTheAssistantItselfIsKnownInEveryLanguage() = listOf(
+        "Du bist mir eine große Hilfe gewesen, danke" to "thanks", "Many thanks for helping me" to "thanks", "Serdeczne dzięki za pomoc" to "thanks", "Moc ti děkuju za pomoc" to "thanks",
+        "Du bist so ein nutzloser Blechhaufen" to "rude", "You useless heap of junk" to "rude", "Jesteś kompletnie bezużyteczny" to "rude", "Jsi úplně k ničemu" to "rude",
+        "Das hast du super hinbekommen" to "praise", "You did that brilliantly" to "praise", "Świetnie ci to wyszło" to "praise", "To se ti fakt povedlo" to "praise"
+    ).forEach { (said, saying) ->
+        val meaning = AssistantKnowledge.meaningOf(said)
+        assertEquals(1f, meaning.sayings.sum(), 1e-4f)
+        assertEquals(said, "none", AssistantKnowledge.names[meaning.kinds.indices.maxBy { meaning.kinds[it] }])
+        assertEquals(said, saying, AssistantKnowledge.sayings[meaning.sayings.indices.maxBy { meaning.sayings[it] }])
+    }
+
     /** "Und Bananen" is something to buy after the milk, and nothing by itself. */
     @Test
     fun whatWasSaidBeforeCounts() {

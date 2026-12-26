@@ -8,8 +8,12 @@ package com.nmd.assistantkit.core
  * that had water, whatever the app calls it. A skill unlike anything the network knows is mostly "nothing an
  * assistant does" to it, and so are the sentences for that skill; those then say nothing against it either.
  *
+ * An app may show the same thing in several ways: all birthdays, and whose is the next. These are one kind of wish, and
+ * which of the skills is meant depends on the look at it that is wanted. That is read out of the app's own words as well.
+ *
  * @param ids the ids of the skills.
- * @param kinds what the network takes each of them for, in the same order ([profile]).
+ * @param kinds what the network takes each of them for, in the same order: each kind of wish, and behind these each look
+ *   at a thing ([profile]).
  */
 internal class AssistantAcquaintance(private val ids: List<String>, private val kinds: List<FloatArray>) {
 
@@ -33,7 +37,7 @@ internal class AssistantAcquaintance(private val ids: List<String>, private val 
 
     /** For each kind of wish, how much of it is which skill's. What is left is nobody's. */
     private val whose: List<FloatArray> = run {
-        val labels = kinds.firstOrNull()?.size ?: 0
+        val labels = if (kinds.isEmpty()) 0 else AssistantKnowledge.labels
         // Squared, so that what a skill is mostly for counts, and what it is taken for now and then hardly does.
         val own = List(labels) { label ->
             val all = kinds.fold(0f) { sum, kind -> sum + kind[label] * kind[label] }
@@ -41,20 +45,24 @@ internal class AssistantAcquaintance(private val ids: List<String>, private val 
             val held = if (label == AssistantKnowledge.none) all / (all + 1f) else minOf(1f, top / CLEARLY)
             FloatArray(kinds.size) { if (all == 0f) 0f else held * kinds[it][label] * kinds[it][label] / all }
         }
+        List(labels) { label -> served(label).let { at -> if (at == label) own[label] else FloatArray(kinds.size) { own[at][it] * NEARLY } } }
+    }
+
+    /**
+     * The kind of wish an app fulfils where somebody has the wish [label]: mostly that one. "Verschieb den Termin": the app
+     * keeps appointments and cannot move one. Then what comes nearest is meant - but nothing new where something is to go.
+     */
+    private fun served(label: Int): Int {
         val names = AssistantKnowledge.names
-        val isThere = BooleanArray(labels) { label -> kinds.any { it[label] >= LEAST } }
-        List(labels) { label ->
-            // "Verschieb den Termin": the app keeps appointments and cannot move one. Then what comes nearest is meant.
-            val instead = if (isThere[label] || label == AssistantKnowledge.none) null else INSTEAD.firstNotNullOfOrNull { act ->
-                names.indexOf(names[label].substringBefore(ACT) + ACT + act).takeIf { it >= 0 && isThere[it] }
-            }
-            instead?.let { at -> FloatArray(kinds.size) { own[at][it] * NEARLY } } ?: own[label]
-        }
+        fun isThere(at: Int) = kinds.any { it[at] >= LEAST }
+        return if (label == AssistantKnowledge.none || isThere(label) || names[label].endsWith(TAKE)) label else INSTEAD.firstNotNullOfOrNull { act ->
+            names.indexOf(names[label].substringBefore(ACT) + ACT + act).takeIf { it >= 0 && isThere(it) }
+        } ?: label
     }
 
     /** What each skill is mostly for, by its id. */
     private val purposes: Map<String, Int> = ids.indices.mapNotNull { at ->
-        kinds[at].indices.filter { it != AssistantKnowledge.none }.maxByOrNull { kinds[at][it] }
+        whose.indices.filter { it != AssistantKnowledge.none }.maxByOrNull { kinds[at][it] }
             ?.takeIf { kinds[at][it] >= LEAST }?.let { ids[at] to it }
     }.toMap()
 
@@ -62,6 +70,9 @@ internal class AssistantAcquaintance(private val ids: List<String>, private val 
 
     /** Whether [skill] is anything the network ever heard of. What an app calls a skill for may be known to nobody else. */
     fun knows(skill: AssistantSkill): Boolean = skill.id in purposes
+
+    /** Whether there is no doubt what [skill] is for: a list of guests is a little like a note, a call and a birthday, and none of them. */
+    fun knowsWell(skill: AssistantSkill): Boolean = purposes[skill.id]?.let { kinds[ids.indexOf(skill.id)][it] >= CLEARLY } == true
 
     /**
      * Whether [query], said right after something was done with [topic], wants that otherwise: "oh, da ist ja Elternabend,
@@ -76,7 +87,7 @@ internal class AssistantAcquaintance(private val ids: List<String>, private val 
 
     /** @param topic what the last sentence was about, where there was one. */
     fun of(query: String, topic: AssistantSkill? = null): Known =
-        of(AssistantKnowledge.of(query, topic?.let { purposes[it.id] } ?: AssistantKnowledge.NOTHING))
+        of(AssistantKnowledge.meaningOf(query, topic?.let { purposes[it.id] } ?: AssistantKnowledge.NOTHING))
 
     /**
      * The same, said right after something about [topic]. What was said before makes a sentence belong to that, and to
@@ -94,44 +105,62 @@ internal class AssistantAcquaintance(private val ids: List<String>, private val 
     /** "alarm" of "alarm.make" and "alarm.take". */
     private fun subjectOf(id: String): String? = purposes[id]?.let { AssistantKnowledge.names[it].substringBefore(ACT) }
 
-    /** The same for a sentence that is known to be likely each of the kinds of wishes. */
-    fun of(meant: FloatArray): Known {
+    /** The same for a sentence whose meaning is known. */
+    fun of(meaning: AssistantKnowledge.Meaning): Known {
         if (whose.isEmpty()) return Known.NOTHING
+        val meant = meaning.kinds
+        // How well each skill gives the look that is wanted. None is ruled out by it.
+        val fits = FloatArray(ids.size) { at ->
+            meaning.looks.indices.fold(HARDLY) { sum, look -> sum + meaning.looks[look] * kinds[at][meant.size + look] }
+        }
         val shares = FloatArray(ids.size)
-        for (label in meant.indices) for (k in shares.indices) shares[k] += meant[label] * whose[label][k]
+        for (label in meant.indices) {
+            val own = whose[label]
+            val all = own.sum()
+            val fitting = if (AssistantKnowledge.names[label].endsWith(LOOK)) own.indices.fold(0f) { sum, k -> sum + own[k] * fits[k] } else 0f
+            for (k in shares.indices) shares[k] += meant[label] * if (fitting > 0f) own[k] * fits[k] * all / fitting else own[k]
+        }
         val most = meant.indices.filter { it != AssistantKnowledge.none }.maxBy { meant[it] }
         return Known(
             ids.indices.associate { ids[it] to shares[it] }, (1f - shares.sum()).coerceAtLeast(0f),
-            kind = ids.indices.filter { kinds[it][most] >= LEAST }.map { ids[it] }.toSet(), certainty = meant[most] - meant[AssistantKnowledge.none],
+            kind = served(most).let { at -> ids.indices.filter { kinds[it][at] >= LEAST } }.map { ids[it] }.toSet(), certainty = meant[most] - meant[AssistantKnowledge.none],
             strange = strange
         )
     }
 
     companion object {
 
-        /** What the network takes a skill for that says of itself what [texts] say. */
+        /** What the network takes a skill for that says of itself what [texts] say, and which look at a thing it gives. */
         fun profile(texts: List<String>): FloatArray {
-            val sum = FloatArray(AssistantKnowledge.labels)
+            val sum = FloatArray(AssistantKnowledge.labels + AssistantKnowledge.looks.size)
             val all = texts.distinct()
             // Evenly out of all of them: what stands side by side is often one sentence with another word in it.
             val said = if (all.size <= MOST_TEXTS) all else List(MOST_TEXTS) { all[it * all.size / MOST_TEXTS] }
-            said.forEach { text -> AssistantKnowledge.of(text).forEachIndexed { label, share -> sum[label] += share / said.size } }
+            said.forEach { text ->
+                val meaning = AssistantKnowledge.meaningOf(text)
+                (meaning.kinds + meaning.looks).forEachIndexed { at, share -> sum[at] += share / said.size }
+            }
             return sum
         }
 
         /** What separates what a wish is about from what is to be done: "alarm.take". */
         private const val ACT = '.'
         private const val CHANGE = "change"
+        private const val LOOK = "${ACT}look"
+        private const val TAKE = "${ACT}take"
 
         /** As likely as everything else together. */
         private const val EVEN = 0.5f
 
         /** What an app does instead of what it cannot do: a new one for a changed one, and else it shows what there is. */
         private val INSTEAD = listOf("make", "look")
-        private const val NEARLY = 0.5f
+        private const val NEARLY = 0.8f
 
         /** From here on a skill is for something, and from there on it clearly is. */
         private const val LEAST = 0.2f
+
+        /** How well a skill gives a look that none of its own sentences wants. */
+        private const val HARDLY = 0.05f
         private const val CLEARLY = 0.4f
 
         /** What an app wrote about one skill is read so far. */

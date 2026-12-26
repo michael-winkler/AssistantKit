@@ -82,10 +82,36 @@ internal object AssistantItself {
 
         val (found, rest) = query.split(phrases.breaks).filter { it.isNotBlank() }.map { it to phrase(it) }.partition { it.second != null }
         val left = rest.joinToString(" ") { it.first }
-        val topic = weighed(found.mapNotNull { it.second?.topic }).firstOrNull() ?: return null
+        val topic = weighed(found.mapNotNull { it.second?.topic }).firstOrNull() ?: return heard(query, index)
         val isAnswered = topic.room?.let { it == LONGEST || phrases.wordsIn(left) <= it && !asks(left, index) && !query.asksLast(rest.lastOrNull()?.first) }
         return topic.takeIf { isAnswered == true }
     }
+
+    /**
+     * What somebody who knows how people talk hears in [query] where it has none of the phrases written down here
+     * ([AssistantKnowledge]): there are more ways to say thanks, or to be rude, than anybody can list, and four languages.
+     */
+    private fun heard(query: String, index: AssistantIndex): Topic? {
+        if (index.isItsOwn(query) || index.goesBy(query)) return null
+        val meaning = AssistantKnowledge.meaningOf(query)
+        if (meaning.kinds[AssistantKnowledge.none] < LIKELY) return null
+        val at = meaning.sayings.indices.maxBy { meaning.sayings[it] }
+        val topic = HEARD[AssistantKnowledge.sayings[at]] ?: return null
+        return topic.takeIf { meaning.sayings[at] >= if (it == Topic.NEED) SURELY else LIKELY }
+    }
+
+    private val HEARD = mapOf(
+        "can" to Topic.CAN, "who" to Topic.WHO, "listen" to Topic.LISTENING, "data" to Topic.DATA, "offline" to Topic.OFFLINE, "voice" to Topic.VOICE,
+        "undo" to Topic.UNDO, "learn" to Topic.LEARNING, "forget" to Topic.FORGET, "history" to Topic.HISTORY, "langs" to Topic.LANGUAGES,
+        "well" to Topic.WELLBEING, "wrong" to Topic.WRONG, "thanks" to Topic.THANKS, "praise" to Topic.PRAISE, "rude" to Topic.RUDE,
+        "swear" to Topic.SWEARING, "quiet" to Topic.QUIET, "sorry" to Topic.SORRY, "laugh" to Topic.LAUGHING, "flirt" to Topic.FLIRTING,
+        "fine" to Topic.FINE, "sad" to Topic.SAD, "glad" to Topic.GLAD, "wish" to Topic.WISH, "there" to Topic.THERE, "need" to Topic.NEED,
+        "joke" to Topic.JOKE, "hello" to Topic.HELLO, "bye" to Topic.BYE
+    )
+    private const val LIKELY = 0.6f
+
+    /** Whoever is not in need is not to be given the number of a helpline. */
+    private const val SURELY = 0.8f
 
     /** Whether it is [part] of the sentence that its question mark stands behind. */
     private fun String.asksLast(part: String?): Boolean = part != null && trimEnd().endsWith('?') && trimEnd { !it.isLetterOrDigit() }.endsWith(part.trim())

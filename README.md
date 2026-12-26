@@ -153,8 +153,8 @@ stand for one another.
   a sentence nearer to your `outOfScopeExamples` than to any skill is left alone.
   They never change, and nothing is sent anywhere. Distilled from
   [potion-multilingual-128M](https://huggingface.co/minishlab/potion-multilingual-128M) (MIT).
-- **What people mean** - a small neural network that comes with the library (a transformer of three
-  layers, 973,713 weights of one byte each, 1 MB) knows how people put things: "same again for the
+- **What people mean** - a small neural network that comes with the library (a transformer of four
+  layers with weights of half a byte each, 5.4 MB) knows how people put things: "same again for the
   potatoes" after a timer, "I've got the day off tomorrow" after an alarm. It finds out by itself
   what each of your skills is for, and has a say only where your own words leave it open. It learns
   nothing from your users. [What it was made from](compose/src/main/resources/com/nmd/assistantkit/assistant-knowledge.LICENSE).
@@ -162,8 +162,8 @@ stand for one another.
   rules, the networks and the meaning vectors no longer take turns: every skill, and "none of
   these", is scored from all of them at once, the way a language model picks a tool. Clear enough,
   it acts; shared between two, it asks; mostly "none", it leaves the sentence alone. On 32,810
-  training sentences held back from the model it acts rightly on 89 % and wrongly on 4 %.
-- **Corpus** - 1,171 of 1,174 everyday sentences and conversations reach the meant skill, or are
+  training sentences held back from the model it acts rightly on 94 % and wrongly on 4 %.
+- **Corpus** - 1,179 of 1,181 everyday sentences and conversations reach the meant skill, or are
   rightly left alone; no category may ever drop.
 
 ---

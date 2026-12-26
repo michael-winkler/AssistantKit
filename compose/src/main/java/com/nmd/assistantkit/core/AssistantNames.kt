@@ -29,6 +29,15 @@ internal object AssistantNames {
      */
     fun isShortForm(word: String): Boolean = word in short
 
+    /** Whether [said] asks where somebody out of a tale lives: "In what street does **Santa** live". Nobody has their address. */
+    fun isHomeInATale(said: List<String>): Boolean = said.any { it in LIVING } && isOfATale(said)
+    private val LIVING = setOf("wo", "wohnt", "where", "live", "lives", "address", "adresse", "gdzie", "mieszka", "kde", "bydli")
+
+    private fun isOfATale(said: List<String>): Boolean =
+        said.any { word -> TALES.any { word.startsWith(it) } } || " ${said.joinToString(" ")} ".let { all -> TALES_OF_TWO.any { " $it " in all } }
+    private val TALES = listOf("weihnachtsm", "christkind", "osterhas", "zahnfee", "santa", "jezisek", "jezisk")
+    private val TALES_OF_TWO = listOf("easter bunny", "tooth fairy", "father christmas", "swiety mikolaj", "swietego mikolaja")
+
     private val short: Set<String> by lazy {
         (POLISH.split(' ') + CZECH.split(' ')).flatMap(::formsOf).filter { it.length < SHORTEST }.toSet()
     }

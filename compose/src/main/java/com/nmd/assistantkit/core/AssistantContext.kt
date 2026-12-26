@@ -481,6 +481,12 @@ object AssistantContextResolver {
         val likely = skills.filter { isOffered(it) && (known.shares[it.id] ?: 0f) > known.none }
             .filterNot { stays && (it.destroys || it.id in index.doing || index.aims[it.id] == AssistantAim.TAKE) || isUnneeded && index.aims[it.id] == AssistantAim.MAKE }
             .sortedByDescending { known.shares[it.id] ?: 0f }
+        // "I'm out of town that day": a "no" behind what was just put down is why it goes, however little is sure about it.
+        val gone = known.shares.entries.sortedByDescending { it.value }.takeIf { it.size > 1 && it[0].value >= maxOf(REASON, it[1].value * FAR_BEFORE) }
+            ?.let { shares -> skills.firstOrNull { it.id == shares.first().key } }?.takeIf { (it.destroys || index.aims[it.id] == AssistantAim.TAKE) && it.id in akin && isOffered(it) }
+        if (gone != null && likely.isEmpty() && !stays && result !is AssistantUnderstanding.Act && index.aims[topic.id] == AssistantAim.MAKE &&
+            AssistantSemanticCategory.NEGATION in AssistantSemantics.read(said, index, today)
+        ) return AssistantUnderstanding.Act(gone, confidence = INHERITED) to AssistantMentions.completed(query, context.query, topic, gone, index, today)
         val best = likely.firstOrNull() ?: return null
         val share = known.shares.getValue(best.id)
         val isCertain = share - known.none >= CERTAINLY
@@ -488,17 +494,25 @@ object AssistantContextResolver {
         val found = result as? AssistantUnderstanding.Act
         val heard = heard(query, index, today)
         // What is unlike anything the app was taught belongs to the talk only where there is no doubt about it.
-        if (!isCertain && isStrange(query, heard, index)) return null
+        if (share - known.none < CLEARLY && isStrange(query, heard, index)) return null
         if (found != null) {
             // "Mach das Display heller" means the same behind anything: the app knows these words. "Hat sich erledigt" only
             // has one of them in it, and nobody would take it for that by itself either.
             val isOwn = found.confidence >= AssistantPolicy.SURE || (heard.shares[found.skill.id] ?: 0.0) >= KNOWN_ALREADY
-            if (isOwn && !(isCertain && found.confidence < DECIDEDLY && (acquaintance.of(query).shares[found.skill.id] ?: 0f) < WORTH_NAMING)) return null
+            // "Has long been done" sounds like the timer by itself: only to who knows how people talk, and never to the app.
+            val isGuessed = (heard.shares[found.skill.id] ?: 0.0) < HARDLY || (acquaintance.of(query).shares[found.skill.id] ?: 0f) < WORTH_NAMING
+            if (isOwn && !(isCertain && found.confidence < DECIDEDLY && isGuessed)) return null
         }
 
-        // "Take it back off" is said of the bread, not of everything on the list - and puts nothing on it.
-        val isTooMuch = best.destroys && share < MEANT_GONE && !AssistantEngine.takesAway(query, index)
+        // "Take it back off" is said of the bread that was just put there, not of everything on the list - and puts nothing on it.
+        val isOneOfMany = index.aims[topic.id] == AssistantAim.MAKE && (AssistantTakingBack.takesOff(said) || !AssistantTakingBack.isMeant(said, index, today))
+        val isTooMuch = best.destroys && (share < MEANT_GONE || isOneOfMany) && !AssistantEngine.takesAway(query, index)
+        if (isTooMuch && isCertain) return AssistantUnderstanding.Unclear(listOf(best), nearMiss = true) to query
         if (index.aims[best.id] == AssistantAim.MAKE && aim == AssistantAim.TAKE) return null
+        // "Get the one with the cellar done": the app stays with what was spoken of as well, and knows its own words for that.
+        if (found != null && !isCertain && found.skill.id in akin && (known.shares[found.skill.id] ?: 0f) >= WORTH_NAMING) return null
+        // "And the news?" is asked, and puts nothing down: only what was said before made it something to be put down.
+        if (best.writes && said.trimEnd().endsWith('?') && acquaintance.of(query).none >= CERTAINLY) return null
         if (isTooMuch || best.id == found?.skill?.id || share < (if (found == null) MEANT else MEANT_INSTEAD)) {
             // Better two to choose from than "I did not get that" - or than two that have nothing to do with it.
             val choices = likely.takeWhile { known.shares.getValue(it.id) >= WORTH_NAMING }.take(MOST_CHOICES)
@@ -526,8 +540,12 @@ object AssistantContextResolver {
         isRefusal(query, index, today) || isStrange(query, heard(query, index, today), index)
 
     private fun isRefusal(query: String, index: AssistantIndex, today: LocalDate): Boolean =
-        AssistantReferences.refuses(query) && !AssistantEngine.stops(query, index) && !AssistantTakingBack.isMeant(query, index, today) ||
+        AssistantReferences.refuses(query) && !isOrderToCancel(query, index) && !AssistantEngine.stops(query, index) && !AssistantTakingBack.isMeant(query, index, today) ||
             AssistantReferences.isEnough(query) || AssistantReferences.undoes(query)
+
+    /** "Better **cancel that one**" is said of the appointment, "cancel" and "cancel that" of the talk. */
+    private fun isOrderToCancel(query: String, index: AssistantIndex): Boolean =
+        AssistantEngine.tokenize(query).size > WORDS_OF_A_REFUSAL && AssistantAims.of(query, index.language) == AssistantAim.TAKE
 
     private fun isStrange(query: String, heard: AssistantIntentModel.Opinion, index: AssistantIndex): Boolean =
         (if (index.isTaught) heard.outside else index.scopeModel.outside(query)) >= SURELY
@@ -540,7 +558,7 @@ object AssistantContextResolver {
     internal fun isForElse(query: String, topic: AssistantSkill, index: AssistantIndex): Boolean = index.intentModel.acquaintance.let { acquaintance ->
         val known = acquaintance.of(query, topic)
         // A list of guests is nothing the network ever heard of, and so is every guest.
-        known.shares.filterKeys { it != topic.id }.values.any { it >= MEANT_INSTEAD } || acquaintance.knows(topic) && known.none >= MEANT_INSTEAD
+        known.shares.filterKeys { it != topic.id }.values.any { it >= MEANT_INSTEAD } || acquaintance.knowsWell(topic) && known.none >= MEANT_INSTEAD
     }
 
     /** Whether [skill] belongs to the same module as [topic] - or is the topic, without one. */
@@ -626,6 +644,14 @@ object AssistantContextResolver {
     /** By how much something has to be likelier than nothing to be meant whatever the app's own words say - unless they decide it. */
     private const val CERTAINLY = 0.7f
     private const val DECIDEDLY = 0.75f
+
+    /** By how much it has to be where the app never heard anything like the sentence. */
+    private const val CLEARLY = 0.5f
+
+    /** A reason why something goes: how likely that has to be at least, and how many times as likely as anything else. */
+    private const val REASON = 0.2f
+    private const val FAR_BEFORE = 4f
+    private const val WORDS_OF_A_REFUSAL = 2
 
     /** From here on it is worth asking about, and below that it has nothing to do with it. */
     private const val WORTH_NAMING = 0.15f

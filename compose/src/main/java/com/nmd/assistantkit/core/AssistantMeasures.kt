@@ -68,7 +68,12 @@ internal object AssistantMeasures {
     }
 
     /** Whether [query] wants one thing reckoned into another: "**Convert** 35 pounds to francs". Known or not, no part of an app does that. */
-    fun converts(query: String): Boolean = query.any(Char::isDigit) && AssistantEngine.tokenize(query).any { it in CONVERTING }
+    fun converts(query: String): Boolean = query.any(Char::isDigit) && AssistantEngine.tokenize(query).let { said ->
+        // "**Rechne** 80 Meilen in Kilometer **um**": German puts the half of the verb that says it at the end.
+        said.any { it in CONVERTING } || said.lastOrNull() == "um" && said.any { it in RECKONING }
+    }
+
+    private val RECKONING = setOf("rechne", "rechnest", "rechnen", "rechnet")
 
     private val CONVERTING = "umrechnen umrechne umrechnung umgerechnet konvertiere convert converted przelicz przeliczyc prepocitej prepocitat preved prevest".split(' ').toSet()
 

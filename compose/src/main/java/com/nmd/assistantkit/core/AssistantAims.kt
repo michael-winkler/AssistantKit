@@ -80,6 +80,15 @@ internal object AssistantAims {
     private val LETTING = words("lass lasst lassen leave let niech")
     private val AS_IT_IS = words("an drin dran da stehen so laufen on in there run running alone dziala leci zostanie")
 
+    /**
+     * Whether [said] is about another time than now: "**vor dem** Essen", "**after** work", "**po** pracy". Who goes running then
+     * does not want it begun. "Fünf **nach** acht" is a time of day.
+     */
+    fun isBeforeOrAfter(said: List<String>): Boolean =
+        said.indices.any { said[it] in BEFORE_OR_AFTER && said.getOrNull(it + 1)?.let { next -> next.none(Char::isDigit) && !AssistantNumbers.isNumber(next) } == true } && said.none { it in RIGHT_NOW }
+    private val BEFORE_OR_AFTER = words("vor nach before after przed po pred")
+    private val RIGHT_NOW = words("jetzt gleich los now teraz zaraz ted hned")
+
     /** Whether the first word of [query] is a verb that wants something done: "**lösch** alle Notizen", "**set** an alarm". */
     fun opensWithOrder(query: String, language: String): Boolean = GRAMMARS[language]?.orders(AssistantEngine.tokenize(query)) == true
 
@@ -623,7 +632,7 @@ internal object AssistantAims {
 
     /** What says no to the verb behind it, and what may stand between the two. */
     private val NEVER = words("nicht nie niemals not dont don never cant cannot wont shouldnt mustnt didnt kein keine keinen nichts nix ne nikdy nigdy nic")
-    private val NO_ONE = words("kein keine keinen nichts")
+    private val NO_ONE = words("kein keine keinen nichts niemand niemanden niemandem")
     private val CANT = words("cant cannot")
     private val AT_ONCE = words("gleich sofort jetzt schon einfach noch wieder doch ja davon just ever even you dare t yet teraz jeszcze jen")
     private val INTENDING = words("going want wanted need have like planning supposed allowed ready you me us")

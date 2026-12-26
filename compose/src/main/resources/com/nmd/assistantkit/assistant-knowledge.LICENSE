@@ -1,5 +1,12 @@
 assistant-knowledge.bin is a small neural network made for AssistantKit and published with it under the
-Apache License 2.0. None of the sentences it learnt from is contained in it. It learnt from
+Apache License 2.0. It is a changed version of four of the twelve layers, and of a part of the word
+pieces, of
+
+- paraphrase-multilingual-MiniLM-L12-v2 by Sentence Transformers
+  (https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2), Apache License 2.0.
+
+They were trained further and cut down to half a byte for each weight. None of the sentences it learnt
+from is contained in it. It learnt from
 
 - sentences in German, English, Polish and Czech, written for this purpose;
 - paraphrase-multilingual-mpnet-base-v2 by Sentence Transformers

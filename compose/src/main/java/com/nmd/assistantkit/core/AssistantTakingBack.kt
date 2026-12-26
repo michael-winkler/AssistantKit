@@ -50,6 +50,11 @@ internal object AssistantTakingBack {
         "cs" to Triple(Regex("""^(?:prosím\s+)?(?:zruš|odvolej)\s+(\S.*?)(?:\s+prosím)?$""", RegexOption.IGNORE_CASE), "Zruš schůzku", "Zruš předplatné")
     )
 
+    /** "**Nimm** das wieder **runter**", "**take** the mustard **off**": the one thing just put on a list, and not all of it. */
+    fun takesOff(query: String): Boolean = AssistantEngine.tokenize(query).let { words -> words.any { it in TAKING_OFF } && words.any { it in OFF_THE_LIST } }
+    private val TAKING_OFF = words("nimm nehm nehmt take zdejmij sciagnij sundej sundat")
+    private val OFF_THE_LIST = words("runter herunter raus heraus off out z ze")
+
     fun isMeant(query: String, index: AssistantIndex, today: LocalDate): Boolean {
         val words = AssistantEngine.tokenize(query)
         val meaning = AssistantSemantics.read(query, index, today)

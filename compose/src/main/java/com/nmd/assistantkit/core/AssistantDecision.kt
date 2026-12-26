@@ -226,6 +226,9 @@ internal object AssistantDecision {
         val meant = skills[skills.indices.maxBy { again[it] }].id
         val share = context.known.shares[meant] ?: 0f
         if (alone.last() >= CLEAR && context.outside >= STRANGE && share < SURELY) return alone
+        // "Jot down flour and salt" is a note by its own words, and what it was taught says so too: whoever thinks of the
+        // shopping has to find that likelier than everything else together.
+        if (context.isTaught && share < EVEN && alone[own] > alone.last() && (context.ruled as? AssistantUnderstanding.Act)?.skill?.id == skills[own].id) return alone
         // "Flight mode" is hardly the dark one, only it comes nearest here. In an app that taught nothing, what would as
         // soon be nothing at all and what the rules did not find either is asked about.
         val doubted = context.known.none + if (context.unknown) CLEARLY_MORE else 0f
