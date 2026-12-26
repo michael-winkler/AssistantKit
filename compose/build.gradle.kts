@@ -40,6 +40,8 @@ android {
     testOptions {
         // The history writes down texts as they read on screen, so its test needs the real ones.
         unitTests.isIncludeAndroidResources = true
+        // The training test teaches a model for each of its folds at once, and 512 MB are no longer enough for that.
+        unitTests.all { it.maxHeapSize = "1g" }
     }
 
     publishing {
