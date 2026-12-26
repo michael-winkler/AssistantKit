@@ -291,7 +291,7 @@ object AssistantDialogue {
                 // and "lösch ihn" after a contact deletes no note.
                 skill.id == said?.skill?.id && !(takesBack && resolved.isBare && !isAbout(skill, topic)) || !isSure && resolved.isToPerson ||
                     isAbout(skill, topic) && (isRepeatable || skill.id != topic.id) &&
-                    (!isSure || resolved.isBare && (resolved.isVerbAlone || said?.skill?.let { isAbout(it, topic) } != true))
+                    (!isSure || resolved.isBare && (resolved.isVerbAlone || !isAbout(said.skill, topic)))
             }
         }?.let { return it }
 

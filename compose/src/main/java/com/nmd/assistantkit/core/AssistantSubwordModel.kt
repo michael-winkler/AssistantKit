@@ -413,7 +413,7 @@ internal class AssistantSubwordModel private constructor(
                     for (i in 0..padded.length - n) result += slot(padded.substring(i, i + n))
                 }
             }
-            words.zipWithNext { left, right -> result += slot("b:$left $right") }
+            words.zipWithNext().forEach { (left, right) -> result += slot("b:$left $right") }
             return result.toIntArray()
         }
 

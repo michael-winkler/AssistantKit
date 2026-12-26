@@ -227,7 +227,7 @@ internal fun DetailRow(
                     // A link the system cannot open (no dialler on a tablet) must not crash the
                     // conversation; the row then simply does nothing.
                     link != null -> Modifier.clickable(role = Role.Button) {
-                        runCatching { uriHandler.openUri(link) }
+                        val _ = runCatching { uriHandler.openUri(link) }
                     }
                     else -> Modifier
                 }

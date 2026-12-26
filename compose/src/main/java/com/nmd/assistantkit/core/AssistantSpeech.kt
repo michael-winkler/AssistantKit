@@ -80,7 +80,7 @@ class AssistantSpeech private constructor(
 
     private val silenceGuard = Runnable {
         isOpen = false
-        runCatching { recognizer.cancel() }
+        val _ = runCatching { recognizer.cancel() }
         listener?.onLevel(0f)
         follow(dictation.ends())
     }
@@ -88,7 +88,7 @@ class AssistantSpeech private constructor(
     /** The recogniser owes its last words after [stop]; some never pay. */
     private val closingGuard = Runnable {
         isOpen = false
-        runCatching { recognizer.cancel() }
+        val _ = runCatching { recognizer.cancel() }
         listener?.onLevel(0f)
         follow(dictation.ends())
     }

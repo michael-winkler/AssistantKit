@@ -2,10 +2,9 @@ package com.nmd.assistantKitSample
 
 import android.Manifest
 import android.app.Application
+import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
-import android.content.pm.ResolveInfo
-import android.content.pm.ServiceInfo
+import android.content.IntentFilter
 import android.os.Bundle
 import android.os.Looper
 import android.speech.RecognitionService
@@ -58,15 +57,11 @@ class DictationTest {
     fun openTheAssistant() {
         val context = ApplicationProvider.getApplicationContext<Application>()
         shadowOf(context).grantPermissions(Manifest.permission.RECORD_AUDIO)
-        shadowOf(context.packageManager).addResolveInfoForIntent(
-            Intent(RecognitionService.SERVICE_INTERFACE),
-            ResolveInfo().apply {
-                serviceInfo = ServiceInfo().apply {
-                    packageName = "demo.speech"
-                    name = "demo.speech.Recogniser"
-                }
-            }
-        )
+        val recogniser = ComponentName("demo.speech", "demo.speech.Recogniser")
+        shadowOf(context.packageManager).run {
+            addServiceIfNotPresent(recogniser)
+            addIntentFilterForService(recogniser, IntentFilter(RecognitionService.SERVICE_INTERFACE))
+        }
         context.getSharedPreferences("assistant_usage", Context.MODE_PRIVATE).edit().clear().commit()
         compose.mainClock.autoAdvance = false
         compose.setContent { AssistantTheme { AssistantScreen() } }

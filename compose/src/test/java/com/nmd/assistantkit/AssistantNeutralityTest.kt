@@ -86,7 +86,7 @@ class AssistantNeutralityTest {
             Regex("""name="(\w+)"[^>]*>(.*?)</""", RegexOption.DOT_MATCHES_ALL)
                 .findAll(file.text())
                 .filter { m -> SUBJECTS.any { it in m.groupValues[2].lowercase() } }
-                .map { "${file.parentFile.name}/${it.groupValues[1]}" }.toList()
+                .map { "${file.parentFile?.name}/${it.groupValues[1]}" }.toList()
         }
         assertTrue("subjects of an app in the module: $found", found.isEmpty())
     }

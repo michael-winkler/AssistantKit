@@ -1,9 +1,8 @@
 package com.nmd.assistantKitSample
 
+import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
-import android.content.pm.ResolveInfo
-import android.content.pm.ServiceInfo
+import android.content.IntentFilter
 import android.content.res.Configuration
 import android.os.Looper
 import android.speech.RecognitionService
@@ -211,14 +210,11 @@ open class ReadmeScreenshotTest(private val scene: Scene) {
     /** A JVM has no speech recogniser; one is registered so the microphone shows as on a phone. */
     private fun offerSpeechRecognition() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val recogniser = ResolveInfo().apply {
-            serviceInfo = ServiceInfo().apply {
-                packageName = "demo.speech"
-                name = "demo.speech.Recogniser"
-            }
+        val recogniser = ComponentName("demo.speech", "demo.speech.Recogniser")
+        shadowOf(context.packageManager).run {
+            addServiceIfNotPresent(recogniser)
+            addIntentFilterForService(recogniser, IntentFilter(RecognitionService.SERVICE_INTERFACE))
         }
-        shadowOf(context.packageManager)
-            .addResolveInfoForIntent(Intent(RecognitionService.SERVICE_INTERFACE), recogniser)
     }
 
     /** The assistant as the sample shows it, under a demo status bar and over a gesture handle. */
