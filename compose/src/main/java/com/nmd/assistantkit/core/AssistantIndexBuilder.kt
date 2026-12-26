@@ -66,7 +66,8 @@ object AssistantIndexBuilder {
                     verbs = command.verbs,
                     stopWords = stopWords
                 ),
-                example = skill.exampleRes?.let(string)
+                example = skill.exampleRes?.let(string),
+                ownWords = string(skill.keywordsRes).split(',').map { it.trim() }.filter { it.isNotEmpty() }
             )
         }
 

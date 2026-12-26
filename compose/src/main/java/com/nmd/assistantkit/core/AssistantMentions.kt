@@ -241,6 +241,42 @@ internal object AssistantMentions {
     }
 
     /**
+     * [query] with what it leaves out of the last request, for a host that sees only this one: the "zehn Minuten" of
+     * "für die Soße nochmal dasselbe", the thing that was "schon hinter mir".
+     *
+     * @param meant what the sentence turned out to be for, after [said] was for [topic].
+     */
+    fun completed(query: String, said: String, topic: AssistantSkill, meant: AssistantSkill, index: AssistantIndex, today: LocalDate): String {
+        val isSame = meant.id == topic.id
+        val missing = if (isSame) newest(said, today).takeIf { newest(query, today) == null }
+            // What brings a word of its own says itself what it is about.
+            else thing(said, topic, index, today).takeIf { AssistantSemantics.read(query, index, today).tokens.none { it.category == AssistantSemanticCategory.UNKNOWN } }
+        return if (missing.isNullOrBlank()) query else "$missing $query"
+    }
+
+    /**
+     * The day and the time [query] ends up with, and nothing else of it: the "Freitag um zehn" of "Donnerstag bin
+     * ich gar nicht da, dann halt Freitag um zehn". For a sentence that is known to change what was said before and
+     * says why as well. `null` where it names neither.
+     */
+    fun newest(query: String, today: LocalDate): String? {
+        val words = wordsOf(query)
+        val days = AssistantPeriods.words(query, today)
+        fun isDay(at: Int) = words[at].plain in days || words[at].plain in DAY_LINKS && words.getOrNull(at + 1)?.plain in days
+        fun isTime(at: Int): Boolean = !isDay(at) && (isValue(words[at].plain) || isClock(words, at) ||
+            words[at].plain in UNITS && at > 0 && isValue(words[at - 1].plain) ||
+            words[at].plain in CLOCK_LINKS && words.getOrNull(at + 1)?.plain.let { it != null && (isValue(it) || it in CLOCK_WORDS) })
+        fun lastRun(isIn: (Int) -> Boolean): IntRange? {
+            val to = words.indices.lastOrNull(isIn) ?: return null
+            return ((to downTo 1).firstOrNull { !isIn(it - 1) } ?: 0)..to
+        }
+        // "Was one hour too long": what is said of the old value stands in front of the new one, if there is one.
+        val time = lastRun(::isTime)?.takeIf { run -> run.any { isValue(words[it].plain) } }
+        return listOfNotNull(lastRun(::isDay), time).ifEmpty { return null }.sortedBy { it.first }
+            .joinToString(" ") { run -> run.joinToString(" ") { words[it].text.trim(*MARKS) } }
+    }
+
+    /**
      * The new value where [query] only says how far it is from the old one: "zehn Minuten früher"
      * after "Stell den Wecker auf halb sieben" is "um 06:20", "verlänger um fünf" after ten minutes
      * "15 Minuten". `null` where it says something else or there is nothing to move.

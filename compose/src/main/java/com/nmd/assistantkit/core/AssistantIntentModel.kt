@@ -26,8 +26,13 @@ internal class AssistantIntentModel private constructor(
     private val heard: Map<String, Int> = emptyMap(),
     private val language: String = "de",
     private val alone: List<Float> = emptyList(),
-    private val elsewhere: Map<String, Int> = emptyMap()
+    private val elsewhere: Map<String, Int> = emptyMap(),
+    kinds: List<FloatArray> = emptyList(),
+    places: List<FloatArray> = emptyList()
 ) {
+
+    /** What the skills are for, as people say it who never saw this app. */
+    val acquaintance = AssistantAcquaintance(classes.map { it.skill.id }, kinds, places)
 
     /**
      * How many numbers the model learnt: the weights of its ranking network.
@@ -386,6 +391,7 @@ internal class AssistantIntentModel private constructor(
                 outside.takeIf { taught.isNotEmpty() && it.any { text -> AssistantEngine.tokenize(text).isNotEmpty() } }
             )
             val learned = AssistantLearned.of(sentences + strangers) {
+                val met = AssistantAcquaintance.meet(taught)
                 AssistantLearned(
                     // The whole sentences, small words included: "wie viele" is evidence a single
                     // word is not.
@@ -394,7 +400,9 @@ internal class AssistantIntentModel private constructor(
                             ofOne.map { AssistantEngine.tokenize(it).map(::plain) }.filter { it.isNotEmpty() }.distinct()
                         }
                     ),
-                    meanings = sentences.map(::meaningOf)
+                    meanings = sentences.map(::meaningOf),
+                    kinds = met.kinds,
+                    places = met.places
                 )
             }
             fun heardIn(texts: List<String>) = HashMap<String, Int>().apply {
@@ -402,7 +410,7 @@ internal class AssistantIntentModel private constructor(
             }
             return AssistantIntentModel(
                 classes, excluded, vocabulary, learned.networks, learned.meanings, isTaught = outside.isNotEmpty(),
-                heard = heardIn(sentences.flatten()), language = language, alone = alone, elsewhere = heardIn(outside)
+                heard = heardIn(sentences.flatten()), language = language, alone = alone, elsewhere = heardIn(outside), kinds = learned.kinds, places = learned.places
             )
         }
 

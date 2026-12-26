@@ -14,6 +14,9 @@ import java.util.concurrent.ConcurrentHashMap
  * read like any other sentence. So nothing is taken away from the app - nor by the phrases that may mean something of
  * its own, a "Verlauf" or a "Hilfe": those count only where no capability goes by that name.
  *
+ * People put such things in more ways than anybody writes down: "Krieg ich dich auch ohne Netz zum Laufen?". What is no
+ * phrase is therefore told by [AssistantKnowledge], which learnt many of them, beside everything the app has.
+ *
  * **How a phrase is written**, in two files for each language, `assistant-itself` for what is asked about it and
  * `assistant-social` for what is said to it as to a person: its words, `a/b` for one or the other, `(a)` for one that
  * may be missing, `a_b` for two that belong together, `a*` for whatever begins so and `*a` for whatever ends so, `…` for
@@ -53,7 +56,9 @@ internal object AssistantItself {
     /** What [query] says about the assistant - nothing where it speaks of anything else, or of something [index] has itself. */
     fun read(query: String, index: AssistantIndex): Said {
         val found = found(query, index.language)
-        if (found.isEmpty() || found.any { it.phrase.topic == Topic.NEED }) return found.said()
+        // What it only seems to be may as well be for the app, which is asked first.
+        if (found.isEmpty()) return Said(listOfNotNull(if (query.length > LONGEST) null else index.intentModel.acquaintance.itself(query)), isOpen = true)
+        if (found.any { it.phrase.topic == Topic.NEED }) return found.said()
         return if (index.isItsOwn(query) || found.any { it.phrase.isShared } && index.goesBy(query)) Said(emptyList()) else found.said()
     }
 

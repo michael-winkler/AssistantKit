@@ -439,6 +439,54 @@ object AssistantContextResolver {
         } ?: goingOn()
     }
 
+    /**
+     * What a sentence is for that means something only after the last one: "schon hinter mir", "für die Soße nochmal
+     * dasselbe", "brauchst du nicht, Oma holt ihn".
+     *
+     * It names nothing, and no rule of grammar says what is wanted; whoever heard the sentence before understands it
+     * all the same. So does [AssistantKnowledge], which learnt such pairs. Its word counts where [result] is no sure
+     * reading of the sentence itself, and as everywhere what writes on it is asked about first.
+     *
+     * @return the reading - or the two or three to choose from - and the request the host is to work with.
+     */
+    internal fun known(
+        context: AssistantContext,
+        query: String,
+        result: AssistantUnderstanding,
+        index: AssistantIndex,
+        today: LocalDate,
+        isOffered: (AssistantSkill) -> Boolean
+    ): Pair<AssistantUnderstanding, String>? {
+        val topic = context.topic ?: return null
+        if (query.isBlank() || context.isWaiting || result is AssistantUnderstanding.Explain) return null
+        val found = result as? AssistantUnderstanding.Act
+        if (found != null && found.confidence >= AssistantPolicy.SURE) return null
+
+        val known = index.intentModel.acquaintance.of(query, topic)
+        val likely = index.skills.map { it.skill }.distinctBy { it.id }.filter { isOffered(it) && (known.shares[it.id] ?: 0f) > known.none }
+            .sortedByDescending { known.shares[it.id] ?: 0f }
+        val best = likely.firstOrNull() ?: return null
+        val share = known.shares.getValue(best.id)
+        if (best.id == found?.skill?.id || share < (if (found == null) MEANT else MEANT_INSTEAD)) {
+            // Better two to choose from than "I did not get that".
+            val choices = likely.takeWhile { known.shares.getValue(it.id) >= WORTH_NAMING }.take(MOST_CHOICES)
+            return if (result !is AssistantUnderstanding.Unclear || choices.isEmpty()) null
+            else if (choices.size == 1) AssistantUnderstanding.Unclear(choices, nearMiss = true) to query
+            else AssistantUnderstanding.NeedsClarification(choices, AssistantDoubt.AMBIGUOUS, share) to query
+        }
+        return AssistantUnderstanding.Act(
+            skill = best,
+            alternatives = listOfNotNull(found?.skill) + likely.drop(1).filter { known.shares.getValue(it.id) >= WORTH_NAMING && it.id != found?.skill?.id }.take(MOST_CHOICES - 1),
+            confidence = if (best.writes) INHERITED else CHOSEN
+        ) to AssistantMentions.completed(query, context.query, topic, best, index, today)
+    }
+
+    /** Whether [query], said after something about [topic], is surely for something else. */
+    internal fun isForElse(query: String, topic: AssistantSkill, index: AssistantIndex): Boolean =
+        index.intentModel.acquaintance.of(query, topic).let { known ->
+            known.shares.filterKeys { it != topic.id }.values.any { it >= MEANT_INSTEAD } || known.none >= MEANT_INSTEAD
+        }
+
     /** Whether [skill] belongs to the same module as [topic] - or is the topic, without one. */
     private fun inModule(skill: AssistantSkill, topic: AssistantSkill): Boolean =
         topic.module?.let { skill.module == it } ?: (skill.id == topic.id)
@@ -505,6 +553,16 @@ object AssistantContextResolver {
      * enough to write anything without asking.
      */
     internal const val INHERITED = 0.4f
+
+    /** From here on a sentence that means nothing by itself is taken for what it is after the last one ... */
+    private const val MEANT = 0.4f
+
+    /** ... from here on although it seemed to mean something by itself ... */
+    private const val MEANT_INSTEAD = 0.55f
+
+    /** ... and from here on it is worth asking about. */
+    private const val WORTH_NAMING = 0.15f
+    private const val MOST_CHOICES = 3
 
     /** The categories that make an input carry something new. */
     private val VALUES = setOf(

@@ -19,7 +19,8 @@ class AssistantDecisionTest {
         outsideShare: Double = 0.0,
         outside: Double = 0.5,
         unknown: Boolean = false,
-        query: String = ""
+        query: String = "",
+        known: AssistantAcquaintance.Known = AssistantAcquaintance.Known(emptyMap(), 0f)
     ) = AssistantDecision.Context(
         ruled = ruled,
         points = points,
@@ -33,7 +34,8 @@ class AssistantDecisionTest {
         meaning = AssistantSemantics.read(query, AssistantFixture.index),
         outside = outside,
         outsideNear = outside.toFloat(),
-        unknown = unknown
+        unknown = unknown,
+        known = known
     )
 
     private fun shareOf(skill: AssistantSkill, context: AssistantDecision.Context) =
@@ -55,7 +57,8 @@ class AssistantDecisionTest {
                 points = mapOf(door.id to 20),
                 shares = mapOf(door.id to 0.95),
                 near = mapOf(door.id to 0.9f),
-                outside = 0.05
+                outside = 0.05,
+                known = AssistantAcquaintance.Known(mapOf(door.id to 0.95f), 0.02f)
             )
         )
         assertTrue("$share", share > 0.9f)
@@ -93,9 +96,7 @@ class AssistantDecisionTest {
             AssistantDecision.Evidence.AIM_AGAINST,
             AssistantDecision.Evidence.NAMED_ELSEWHERE,
             AssistantDecision.Evidence.UNHEARD,
-            AssistantDecision.Evidence.NOT_TOLD,
-            // Whoever speaks of their own things does not speak of something else.
-            AssistantDecision.Evidence.NONE_NAMED_OWN
+            AssistantDecision.Evidence.NOT_TOLD
         )
         AssistantDecision.Evidence.entries.forEach {
             assertTrue(it.name, if (it in opposing) it.weight < 0 else it.weight > 0)

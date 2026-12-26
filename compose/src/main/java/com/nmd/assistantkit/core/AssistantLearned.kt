@@ -8,19 +8,26 @@ import java.security.MessageDigest
 import java.util.zip.CRC32
 
 /**
- * What was learnt from a catalogue: the networks that tell its skills apart, and the meaning of
- * each skill as one vector ([AssistantVectors]).
+ * What was learnt from a catalogue: the networks that tell its skills apart, the meaning of
+ * each skill as one vector ([AssistantVectors]), what each skill is for and where it stands ([AssistantAcquaintance]).
  */
-internal class AssistantLearned(val networks: AssistantSubwordModel, val meanings: List<FloatArray>) {
+internal class AssistantLearned(
+    val networks: AssistantSubwordModel,
+    val meanings: List<FloatArray>,
+    val kinds: List<FloatArray>,
+    val places: List<FloatArray>
+) {
 
     private fun toBytes(): ByteArray {
-        val width = meanings.firstOrNull()?.size ?: 0
-        val size = 3 * Int.SIZE_BYTES + networks.bytes + meanings.size * width * Float.SIZE_BYTES
+        val rows = listOf(meanings, kinds, places)
+        val size = (1 + 2 * rows.size) * Int.SIZE_BYTES + networks.bytes + rows.flatten().sumOf { it.size } * Float.SIZE_BYTES
         val buffer = ByteBuffer.allocate(size + Long.SIZE_BYTES).order(ByteOrder.LITTLE_ENDIAN)
         buffer.putInt(MAGIC)
         networks.write(buffer)
-        buffer.putInt(meanings.size).putInt(width)
-        meanings.forEach(buffer::putAll)
+        rows.forEach { of ->
+            buffer.putInt(of.size).putInt(of.firstOrNull()?.size ?: 0)
+            of.forEach(buffer::putAll)
+        }
         buffer.putLong(checksum(buffer.array(), size))
         return buffer.array()
     }
@@ -102,10 +109,18 @@ internal class AssistantLearned(val networks: AssistantSubwordModel, val meaning
             val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
             if (buffer.getLong(end) != checksum(bytes, end) || buffer.int != MAGIC) return null
             val networks = AssistantSubwordModel.read(buffer) ?: return null
+            val meanings = rows(buffer, behind = 4 * Int.SIZE_BYTES + Long.SIZE_BYTES) ?: return null
+            val kinds = rows(buffer, behind = 2 * Int.SIZE_BYTES + Long.SIZE_BYTES) ?: return null
+            val places = rows(buffer, behind = Long.SIZE_BYTES)?.takeIf { buffer.remaining() == Long.SIZE_BYTES } ?: return null
+            return AssistantLearned(networks, meanings, kinds, places)
+        }
+
+        /** Rows of one width, or `null` where the buffer does not hold them and [behind] more bytes. */
+        private fun rows(buffer: ByteBuffer, behind: Int): List<FloatArray>? {
             val count = buffer.int
             val width = buffer.int
-            if (buffer.remaining() != count * width * Float.SIZE_BYTES + Long.SIZE_BYTES) return null
-            return AssistantLearned(networks, List(count) { buffer.take(width) })
+            if (count < 0 || width < 0 || buffer.remaining() < count.toLong() * width * Float.SIZE_BYTES + behind) return null
+            return List(count) { buffer.take(width) }
         }
 
         /**
@@ -146,7 +161,7 @@ internal class AssistantLearned(val networks: AssistantSubwordModel, val meaning
         private fun checksum(bytes: ByteArray, end: Int): Long = CRC32().apply { update(bytes, 0, end) }.value
 
         /** What a file begins with. */
-        private const val MAGIC = 0x414b4e31
+        private const val MAGIC = 0x414b4e33
 
         private const val PREFIX = "learned-"
         private const val UNFINISHED = ".unfinished"

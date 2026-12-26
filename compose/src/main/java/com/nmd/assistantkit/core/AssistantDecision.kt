@@ -49,6 +49,7 @@ internal object AssistantDecision {
      * @property isShown whether something is to be shown, and nothing is asked: "check the messages".
      * @property unheard how much of it each skill was never taught, by its id ([AssistantIntentModel.unheard]).
      * @property isTold whether it tells what somebody does or did, and [told] the skills that is mostly done for.
+     * @property known what somebody who never saw this app takes the sentence for ([AssistantAcquaintance]).
      * @property isElsewhere whether it speaks of something no part of the app deals with: a taxi, the weather.
      */
     class Context(
@@ -71,7 +72,8 @@ internal object AssistantDecision {
         val isElsewhere: Boolean = false,
         val isTold: Boolean = false,
         val told: Set<String> = emptySet(),
-        val saidSo: Set<Any> = emptySet()
+        val saidSo: Set<Any> = emptySet(),
+        val known: AssistantAcquaintance.Known = AssistantAcquaintance.Known(emptyMap(), 0f)
     ) {
         val isQuestion: Boolean = meaning.isQuestion || meaning.asksYesNo
         val shows: Boolean = meaning.categories.any { it in SHOWING }
@@ -86,6 +88,17 @@ internal object AssistantDecision {
         val mostPoints: Float = (points.values.maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
         val leastNear: Float = near.values.minOrNull() ?: 0f
         val mostNamed: Float = named.values.maxOrNull() ?: 0f
+
+        /**
+         * How far a strange word is a reason to doubt: not where somebody who knows how people talk
+         * knows what is meant all the same.
+         */
+        val doubt: Float = when {
+            known.shares.isEmpty() -> 1f
+            known.nearest.isEmpty() -> known.none
+            // Either it is something people often want, or it is what this app says of itself.
+            else -> minOf(known.none, known.far)
+        }
     }
 
     /**
@@ -97,98 +110,95 @@ internal object AssistantDecision {
     enum class Evidence(val weight: Float) {
 
         /** How likely the networks find the skill. */
-        NETWORKS(2.66f),
+        NETWORKS(0.46f),
 
         /** How many of the networks put it first - one mind or an average of guesses. */
-        VOTES(1.96f),
+        VOTES(1.32f),
 
         /** How near the sentence is to it in meaning. */
-        MEANING(2.54f),
+        MEANING(1.95f),
 
         /** Its points from the rules, beside those of the best. */
-        POINTS_BESIDE_BEST(0.62f),
+        POINTS_BESIDE_BEST(0.04f),
 
         /** Its points from the rules, as such. */
-        POINTS(0.83f),
+        POINTS(0.16f),
 
         /** The rules would have carried it out - as sure as they were. */
-        RULED(0.37f),
+        RULED(0.38f),
 
         /** The rules would have asked about it. */
-        ASKED(0.51f),
+        ASKED(0.12f),
 
         /** It opens a screen, and something is to be shown. */
-        SHOWS_AND_OPENS(0.75f),
+        SHOWS_AND_OPENS(0.80f),
 
         /** It writes, and the sentence is a question. */
-        ASKS_AND_WRITES(-1.00f),
+        ASKS_AND_WRITES(-1.28f),
 
         /** It only opens a screen, and a day was said: a screen has no use for it. */
-        DAY_AND_OPENS(-1.76f),
+        DAY_AND_OPENS(-0.16f),
 
-        /** It does what the sentence wants done: shows, makes, takes away. */
-        AIM_FITS(0.28f),
+        /** It does something else than what is wanted: the sentence wants to see a thing, and it makes one. */
+        AIM_AGAINST(-1.27f),
 
-        /** It does something else: the sentence wants to see a thing, and it makes one. */
-        AIM_AGAINST(-1.83f),
-
-        /** Its part of the app is named: "alarms". */
-        NAMED(1.18f),
-
-        /** ... and it does what is wanted there: "check my alarms" and the list of them. */
-        NAMED_AND_FITS(0.78f),
+        /** Its part of the app is named, and it does what is wanted there: "check my alarms" and the list of them. */
+        NAMED_AND_FITS(0.99f),
 
         /** It speaks of something the part of the app deals with: "buy quark" and the shopping. */
-        DEALS_WITH(1.47f),
+        DEALS_WITH(1.80f),
 
         /** Another part of the app is named, and its own is not. */
-        NAMED_ELSEWHERE(-1.26f),
+        NAMED_ELSEWHERE(-1.28f),
 
         /** Words nobody ever said for it: "I'm going to **sleep**" and the start of a training. */
-        UNHEARD(-1.83f),
+        UNHEARD(-2.24f),
 
         /** It is told, and nobody asks for this so: "I drink coffee every morning". */
-        NOT_TOLD(-0.68f),
+        NOT_TOLD(-0.05f),
+
+        /** Whoever knows how people talk would take it for this ([AssistantKnowledge]). */
+        KNOWN(6.68f),
+
+        /** It stands near to what the app says this is for, whatever it may be ([AssistantKnowledge.placeOf]). */
+        DESCRIBED(2.00f),
 
         /** What "none of these" has before anything is known. */
-        NONE(1.69f),
+        NONE(2.51f),
 
         /** How likely the networks find the sentence to be from outside - a class they learnt. */
-        NONE_NETWORKS(1.63f),
-        NONE_VOTES(1.49f),
+        NONE_NETWORKS(0.58f),
+        NONE_VOTES(0.36f),
+
+        /** Whoever knows how people talk finds nothing here that it is for. */
+        NONE_KNOWN(2.47f),
+
+        /** It stands far from everything the app says of its skills. */
+        NONE_DESCRIBED(1.00f),
 
         /** The same from the words alone ([AssistantScopeModel]). */
-        NONE_WORDS(1.71f),
+        NONE_WORDS(0.91f),
 
         /** How near the sentence is in meaning to one nobody asks this app. */
-        NONE_MEANING(1.74f),
+        NONE_MEANING(2.41f),
 
         /** The rules understood nothing. */
-        NONE_UNCLEAR(0.94f),
+        NONE_UNCLEAR(1.75f),
 
         /** It carries a word no skill was taught. */
-        NONE_UNKNOWN(1.50f),
+        NONE_UNKNOWN(2.10f),
 
-        /** It names a part of the app: "the best alarm clock". */
-        NONE_NAMED(0.97f),
-
-        /** It names one and speaks of oneself: "my alarms". */
-        NONE_NAMED_OWN(-0.93f),
-
-        /** It names one and orders it to be shown: "check the alarms". */
-        NONE_NAMED_SHOWN(1.51f),
+        /** It names a part of the app, and neither calls it one's own nor wants it shown: "the best alarm clock". */
+        NONE_NAMED(0.15f),
 
         /** It speaks of something a part of the app deals with. */
-        NONE_DEALT_WITH(0.96f),
+        NONE_DEALT_WITH(0.43f),
 
         /** It is a question - most of what is asked in the world is not for this app. */
-        NONE_ASKS(0.54f),
+        NONE_ASKS(1.56f),
 
         /** It speaks of what other apps are for: "call me a **taxi**". */
-        NONE_ELSEWHERE(1.94f),
-
-        /** Somebody tells what they do or did. */
-        NONE_TOLD(0.70f)
+        NONE_ELSEWHERE(1.88f)
     }
 
     /** How likely each of [skills] is, in their order, and behind them how likely none of them is. */
@@ -225,13 +235,13 @@ internal object AssistantDecision {
         }
         if (skill.writes && context.isQuestion) row[Evidence.ASKS_AND_WRITES] = 1f
         val does = context.aims[skill.id]
-        if (context.aim != null && does != null) row[if (does == context.aim) Evidence.AIM_FITS else Evidence.AIM_AGAINST] = 1f
+        if (context.aim != null && does != null && does != context.aim) row[Evidence.AIM_AGAINST] = 1f
         val named = context.named[skill.id] ?: context.named[part]
         if (part in context.dealtWith) row[Evidence.DEALS_WITH] = 1f
-        if (named != null) {
-            row[Evidence.NAMED] = named
-            if (context.aim != null && does == context.aim) row[Evidence.NAMED_AND_FITS] = named
-        } else row[Evidence.NAMED_ELSEWHERE] = context.mostNamed
+        if (named == null) row[Evidence.NAMED_ELSEWHERE] = context.mostNamed
+        else if (context.aim != null && does == context.aim) row[Evidence.NAMED_AND_FITS] = named
+        row[Evidence.KNOWN] = share((context.known.shares[skill.id] ?: 0f).toDouble())
+        row[Evidence.DESCRIBED] = share((context.known.nearest[skill.id] ?: 0f).toDouble())
         row[Evidence.UNHEARD] = context.unheard[skill.id] ?: 0f
         if (context.isTold && skill.id !in context.told) row[Evidence.NOT_TOLD] = 1f
         return row
@@ -244,15 +254,16 @@ internal object AssistantDecision {
         row[Evidence.NONE] = 1f
         row[Evidence.NONE_NETWORKS] = share(context.opinion.outside)
         row[Evidence.NONE_VOTES] = context.opinion.outsideVotes
+        row[Evidence.NONE_KNOWN] = share(context.known.none.toDouble())
+        row[Evidence.NONE_DESCRIBED] = share(context.known.far.toDouble())
         row[Evidence.NONE_WORDS] = (ln(outside / (1 - outside)) / SPREAD).toFloat()
         row[Evidence.NONE_MEANING] = context.outsideNear
-        if (context.ruled is AssistantUnderstanding.Unclear) row[Evidence.NONE_UNCLEAR] = 1f
-        if (context.unknown) row[Evidence.NONE_UNKNOWN] = 1f
-        row[if (context.isOwn) Evidence.NONE_NAMED_OWN else if (context.isShown) Evidence.NONE_NAMED_SHOWN else Evidence.NONE_NAMED] = context.mostNamed
+        if (context.ruled is AssistantUnderstanding.Unclear) row[Evidence.NONE_UNCLEAR] = context.doubt
+        if (context.unknown) row[Evidence.NONE_UNKNOWN] = context.doubt
+        if (!context.isOwn && !context.isShown) row[Evidence.NONE_NAMED] = context.mostNamed
         if (context.dealtWith.isNotEmpty()) row[Evidence.NONE_DEALT_WITH] = 1f
-        if (context.isQuestion) row[Evidence.NONE_ASKS] = 1f
+        if (context.isQuestion) row[Evidence.NONE_ASKS] = context.doubt
         if (context.isElsewhere) row[Evidence.NONE_ELSEWHERE] = 1f
-        if (context.isTold) row[Evidence.NONE_TOLD] = 1f
         return row
     }
 

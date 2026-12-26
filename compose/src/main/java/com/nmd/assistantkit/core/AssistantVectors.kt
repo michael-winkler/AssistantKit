@@ -34,15 +34,90 @@ internal object AssistantVectors {
      */
     fun of(text: String): FloatArray {
         val result = FloatArray(width)
-        val pieces = table.pieces(text)
+        val pieces = table.cut(wordsOf(text).map { it.text })
         if (pieces.isEmpty()) return result
-        pieces.forEach { table.add(it, result) }
+        pieces.forEach { table.add(it.id, result) }
         var squares = 0f
         for (d in result.indices) squares += result[d] * result[d]
         val length = sqrt(squares)
         if (length > 0f) for (d in result.indices) result[d] /= length
         return result
     }
+
+    /**
+     * A text cut into its word pieces, for [AssistantKnowledge] to read in their order.
+     *
+     * @param pieces the pieces.
+     * @param signs for each of them which sign of punctuation it is, counted from one - no sign has a piece of its own -, or zero.
+     * @param of for each of them the word it is part of.
+     * @param words where every word stands in the text; a sign of punctuation is a word by itself.
+     */
+    class Cut(val pieces: IntArray, val signs: IntArray, val of: IntArray, val words: List<IntRange>)
+
+    /** [text] in pieces. */
+    fun cut(text: String): Cut {
+        val words = wordsOf(text)
+        val parts = table.cut(words.map { it.text })
+        // Which word a piece belongs to tells where it begins; the space before a word is the word's.
+        val starts = IntArray(words.size)
+        for (at in 1 until words.size) starts[at] = starts[at - 1] + words[at - 1].text.length + 1
+        var word = 0
+        val of = IntArray(parts.size) { at ->
+            while (word + 1 < words.size && starts[word + 1] <= parts[at].from) word++
+            word
+        }
+        return Cut(
+            pieces = IntArray(parts.size) { parts[it].id },
+            signs = IntArray(parts.size) { at -> words[of[at]].text.singleOrNull()?.let(PUNCTUATION::indexOf)?.plus(1) ?: 0 },
+            of = of,
+            words = words.map { it.place }
+        )
+    }
+
+    /** How many signs of punctuation there are. */
+    val signs: Int get() = PUNCTUATION.length
+
+    /** One word as the table knows it, and where it stands in what was typed. */
+    private class Word(val text: String, val place: IntRange)
+
+    /** As the original tokenizer has it: a sign of punctuation stands as a word of its own. */
+    private fun wordsOf(text: String): List<Word> {
+        val result = ArrayList<Word>()
+        val word = StringBuilder()
+        var first = 0
+        var last = -1
+        fun end() {
+            if (word.isNotEmpty()) result += Word(word.toString(), first..last)
+            word.clear()
+        }
+        clusters(text).forEach { place ->
+            // "½" is written as three characters, and an "ü" may have been typed as two.
+            Normalizer.normalize(text.substring(place), Normalizer.Form.NFKC).forEach { char ->
+                if (char.isWhitespace()) return@forEach end()
+                if (char in PUNCTUATION) end()
+                if (word.isEmpty()) first = place.first
+                word.append(char)
+                last = place.last
+                if (char in PUNCTUATION) end()
+            }
+        }
+        end()
+        return result
+    }
+
+    /** Every character of [text] with the accents that were typed behind it. */
+    private fun clusters(text: String): Sequence<IntRange> = sequence {
+        var at = 0
+        while (at < text.length) {
+            var end = at + if (text[at].isHighSurrogate() && at + 1 < text.length) 2 else 1
+            while (end < text.length && text[end].category == CharCategory.NON_SPACING_MARK) end++
+            yield(at until end)
+            at = end
+        }
+    }
+
+    /** Adds the vector of [piece] onto [into]. */
+    fun addTo(into: FloatArray, piece: Int) = table.add(piece, into)
 
     /** The cosine of two unit vectors. */
     fun similarity(one: FloatArray, other: FloatArray): Float {
@@ -56,6 +131,9 @@ internal object AssistantVectors {
      * from two of them - "weiter|geben". A slip falls into small pieces, "ido|it", "trott|l".
      */
     fun isWord(word: String): Boolean = listOf(word, word.lowercase(), word.lowercase().replaceFirstChar { it.titlecase() }).any(table::isWord)
+
+    /** A piece of the table and where it begins in the words it was cut from. */
+    private class Piece(val id: Int, val from: Int)
 
     private class Table(
         val parts: Int,
@@ -87,14 +165,10 @@ internal object AssistantVectors {
         }
 
         /**
-         * The most probable split of [text] into known pieces (Viterbi over the Unigram scores),
-         * as piece ids. A character no piece starts with is stepped over at a heavy cost.
+         * The most probable split of [words] into known pieces (Viterbi over the Unigram scores).
+         * A character no piece starts with is stepped over at a heavy cost.
          */
-        fun pieces(text: String): List<Int> {
-            // As the original tokenizer has it: a sign of punctuation stands as a word of its own.
-            val spaced = Normalizer.normalize(text, Normalizer.Form.NFKC)
-                .map { if (it in PUNCTUATION) " $it " else it.toString() }.joinToString("")
-            val words = spaced.split(' ', '\t', '\n', '\r').filter { it.isNotEmpty() }
+        fun cut(words: List<String>): List<Piece> {
             if (words.isEmpty()) return emptyList()
             val s = words.joinToString(separator = SPACE, prefix = SPACE)
             val n = s.length
@@ -116,10 +190,10 @@ internal object AssistantVectors {
                     best[i + 1] = best[i] + UNKNOWN; from[i + 1] = i; piece[i + 1] = -1
                 }
             }
-            val result = ArrayList<Int>()
+            val result = ArrayList<Piece>()
             var j = n
             while (j > 0) {
-                if (piece[j] >= 0) result += piece[j]
+                if (piece[j] >= 0) result += Piece(piece[j], from[j])
                 j = from[j]
             }
             return result.asReversed()

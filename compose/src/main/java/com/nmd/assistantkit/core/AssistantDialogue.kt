@@ -40,7 +40,8 @@ object AssistantDialogue {
         var requestText = if (context.topic != null || context.isWaiting || context.isRepairing) {
             AssistantReferences.correction(query) ?: query
         } else query
-        var reading = AssistantEngine.interpret(requestText, index, today, isOffered, conversation, lessons)
+        val topic = context.topic?.takeUnless { context.isWaiting }
+        var reading = AssistantEngine.interpret(requestText, index, today, isOffered, conversation, lessons, topic)
         // A value-only first turn has no safe subject to inherit. Once the answer names a skill,
         // check the combined sentence again and keep it only if it still names that same skill.
         val namedTopic = (reading.result as? AssistantUnderstanding.Act)?.skill
@@ -50,7 +51,7 @@ object AssistantDialogue {
             )
             if (combined != null) {
                 requestText = combined
-                reading = AssistantEngine.interpret(combined, index, today, isOffered, conversation, lessons)
+                reading = AssistantEngine.interpret(combined, index, today, isOffered, conversation, lessons, topic)
             }
         }
         // "Lösch sie", "und schick ihr eine Nachricht", "und Butter": what was said a moment ago goes
@@ -126,9 +127,16 @@ object AssistantDialogue {
             AssistantContextResolver.carried(context, requestText, base, index, today, isOffered)
                 ?.takeIf { isOffered(it.first.skill) }
         } else null
-        val result = carried?.first ?: narrowed(base, context)
+        val near = carried?.first ?: narrowed(base, context)
+        // "Schon hinter mir", "für die Soße nochmal dasselbe": said of the last thing, and by no rule of grammar.
+        val known = if (carried == null && inherited == null && !explicit && !isWhole) {
+            AssistantContextResolver.known(context, requestText, near, index, today, isOffered)
+        } else null
+        val result = known?.first ?: near
         val request = when {
             carried != null -> carried.second
+
+            known != null -> known.second
 
             context.isWaiting && result is AssistantUnderstanding.NeedsClarification &&
                     result.doubt == AssistantDoubt.REPHRASE -> context.query
@@ -177,7 +185,12 @@ object AssistantDialogue {
     ): AssistantDialogueTurn? {
         val topic = context.topic?.takeUnless { context.isWaiting || context.asking } ?: return null
         val request = AssistantMentions.changed(query, context.query, today)
-            ?: AssistantMentions.amount(query, context.query, topic, index, today) ?: return null
+            ?: AssistantMentions.amount(query, context.query, topic, index, today)
+            // "Ach nee, da bin ich ja beim Zahnarzt, dann halt um fünf": which value is the new one is clear once it is
+            // known that one is.
+            ?: AssistantMentions.newest(query, today)?.takeIf { topic.writes && index.intentModel.acquaintance.isChange(query, topic) }
+                ?.let { AssistantMentions.changed(it, context.query, today) }
+            ?: return null
         val confidence = if (topic.writes) AssistantContextResolver.INHERITED else 1f
         return AssistantDialogueTurn(own.copy(result = AssistantUnderstanding.Act(topic, confidence = confidence)), request)
     }
@@ -277,6 +290,8 @@ object AssistantDialogue {
         AssistantMentions.opposite(query, context.query)?.let { request -> turn(request) { isAbout(it, topic) } }?.let { return it }
 
         if (isSure && said?.skill?.id != topic.id) return null
+        // "Dann wähl die" after somebody's number is no number of somebody called "wähl die".
+        if (AssistantContextResolver.isForElse(query, topic, index)) return null
         return AssistantMentions.more(whole, context.query, topic, index, today)
             ?.let { request -> turn(request, isMore = true) { it.id == topic.id } }
     }
