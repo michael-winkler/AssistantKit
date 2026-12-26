@@ -173,15 +173,20 @@ How people put things - the turns of phrase, the half sentences, what is left ou
 - A name with nothing around it is for the host first (`AssistantHost.answerUnmatched`), whatever was spoken of.
 - What it says is evidence among the rest (`KNOWN`, `NONE_KNOWN`), and what writes is confirmed as always.
 - **Where it is certain it has the last word** (`AssistantEngine.certainly`): 0.5 likelier than nothing in place of
-  a question, 0.85 in place of something else. The rules end where they never heard the like - at a word misspelt,
+  a question, 0.7 in place of something else - and 0.1 where the app itself holds the same for likely (0.35). The rules end where they never heard the like - at a word misspelt,
   at "120 x 25" in a note, which is no sum, at "ich will nichts mehr hören", which refuses nothing. It says which
   kind of wish that is, and the app which of its skills for it. It is not asked where an order that writes was found
-  by its own words ("schreib auf, dass Anna kommt"), where the sentence wants the contrary done (`AssistantAim`), where
+  by its own words ("schreib auf, dass Anna kommt"), where
   the app itself never thought of it. Something is deleted on its word only from 0.8 on, and is asked about like
   everything that is deleted. Where the app is as sure that it is nothing
   of its own as the network is of something ("wann kommt die nächste Bahn"), the nearest skill is only offered.
-- **Where it is certain that nothing is wanted, nothing is done** (0.6, against the app's own words 0.9): "meine
+- **Where it is certain that nothing is wanted, nothing is done** (0.6, against a word that orders something 0.7,
+  against the app's own words 0.9): "meine
   Schwester hat hundert ungelesene Nachrichten" opens none. Only skills it knows well are held back by that.
+- **Its certainty stands above single words**: from 0.8 on a "no" in front of a name refuses nothing ("ruf Paul an, nicht
+  den aus dem Büro"), from 0.55 on "nach dem Essen" tells of no habit - unless the skill starts something this moment.
+- **Looks are akin** (`AssistantAcquaintance.SEVERAL`): all, those of a day, how many and those still open are at several
+  things, the others at one. Where an app has no look that is wanted, one of the same kind comes before the others.
 - **A look is given and not asked about** where all that is in question are looks at the one kind of thing it hears:
   nothing happens by a look, and the others are offered beside it.
 - "Nimm es wieder runter" is said of the one thing just put on the list (`AssistantTakingBack.takesOff`), so
@@ -190,7 +195,8 @@ How people put things - the turns of phrase, the half sentences, what is left ou
 - **How it was made**, once and offline: a teacher (`paraphrase-multilingual-mpnet-base-v2`, Apache 2.0)
   learnt from sentences in four languages, written for this and labelled; the network that ships (four
   layers of `paraphrase-multilingual-MiniLM-L12-v2`, Apache 2.0) learnt from the same sentences and from
-  what the teacher says to many more, among them 100,000 sentences of Tatoeba. No sentence of the corpus
+  what the teacher says to many more, among them 100,000 sentences of Tatoeba. What ships is the mean of the weights of two
+  such networks that come from one another: it is right about more than either, at no cost. No sentence of the corpus
   and none anybody typed is among them. Licences: `assistant-knowledge.LICENSE`. Another network has to
   be measured with `AssistantDecision`, whose weights are for how sure this one is.
 

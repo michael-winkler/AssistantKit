@@ -62,8 +62,21 @@ class AssistantCertaintyTest {
     /** Nothing happens by a look, so it is given instead of asked about. */
     @Test
     fun aLookIsGivenAndNotAskedAbout() = listOf(
-        "de" to "Der Elektriker hieß doch Baumann, ist der gespeichert?", "en" to "have i got a number for the late nite chemist?"
+        "de" to "Wie hieß nochmal der Elektriker, hab ich den gespeichert?", "en" to "have i got a number for the late nite chemist?"
     ).forEach { (language, sentence) -> assertEquals(sentence, CorpusCatalog.CONTACT_SEARCH, (read(language, sentence) as? AssistantUnderstanding.Act)?.skill?.id) }
+
+    /** A "no" and a "before" may stand in any order, and the order is one all the same. */
+    @Test
+    fun aNoAndABeforeStandInNoOrdersWay() = listOf(
+        ("cs" to "zavolej Janě ne té z kanceláře ale Janě ze školky") to CorpusCatalog.CONTACT_CALL,
+        ("cs" to "Od pondělka bere navíc Ibalgin, jeden po večeři") to CorpusCatalog.MEDICATION_ADD,
+        ("en" to "the plumber isn't coming on friday after all so take that off") to CorpusCatalog.APPOINTMENT_CANCEL
+    ).forEach { (said, skill) -> assertEquals(said.second, skill, (read(said.first, said.second) as? AssistantUnderstanding.Act)?.skill?.id) }
+
+    /** Where several are on their way and nobody asked for one of them, all are shown. */
+    @Test
+    fun severalAreShownAsAList() = listOf("en" to "Which parcels are still on their way to me?", "de" to "Welche Pakete sind denn noch alle unterwegs?")
+        .forEach { (language, sentence) -> assertEquals(sentence, CorpusCatalog.PARCELS, (read(language, sentence) as? AssistantUnderstanding.Act)?.skill?.id) }
 
     /** A no in front of the name of a thing is one, and rubbish is no shopping list. */
     @Test

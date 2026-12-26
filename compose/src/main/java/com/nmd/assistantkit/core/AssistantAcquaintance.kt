@@ -112,7 +112,10 @@ internal class AssistantAcquaintance(private val ids: List<String>, private val 
         val meant = meaning.kinds
         // How well each skill gives the look that is wanted. None is ruled out by it.
         val fits = FloatArray(ids.size) { at ->
-            meaning.looks.indices.fold(HARDLY) { sum, look -> sum + meaning.looks[look] * kinds[at][meant.size + look] }
+            meaning.looks.indices.fold(HARDLY) { sum, look ->
+                val akin = meaning.looks.indices.fold(0f) { all, other -> if (other != look && (other in SEVERAL) == (look in SEVERAL)) all + kinds[at][meant.size + other] else all }
+                sum + meaning.looks[look] * (kinds[at][meant.size + look] + AKIN * akin)
+            }
         }
         val shares = FloatArray(ids.size)
         for (label in meant.indices) {
@@ -159,6 +162,10 @@ internal class AssistantAcquaintance(private val ids: List<String>, private val 
 
         /** From here on a skill is for something, and from there on it clearly is. */
         private const val LEAST = 0.2f
+
+        /** The looks at more than one thing: all of them, those of a day, how many, those still open. The others are at a single one. */
+        private val SEVERAL = AssistantKnowledge.looks.withIndex().filter { it.value in setOf("all", "day", "number", "open") }.map { it.index }.toSet()
+        private const val AKIN = 0.3f
 
         /** How well a skill gives a look that none of its own sentences wants. */
         private const val HARDLY = 0.05f
