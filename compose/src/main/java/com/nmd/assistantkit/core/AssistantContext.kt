@@ -509,11 +509,17 @@ object AssistantContextResolver {
         val isTooMuch = best.destroys && (share < MEANT_GONE || isOneOfMany) && !AssistantEngine.takesAway(query, index)
         if (isTooMuch && isCertain) return AssistantUnderstanding.Unclear(listOf(best), nearMiss = true) to query
         if (index.aims[best.id] == AssistantAim.MAKE && aim == AssistantAim.TAKE) return null
+        // "The potatoes need just as long": the same once more, and how long that is was said before.
+        if (found != null && !isTooMuch && best.id == found.skill.id && best.id == topic.id && share >= MEANT) {
+            return found to AssistantMentions.completed(query, context.query, topic, best, index, today)
+        }
         // "Get the one with the cellar done": the app stays with what was spoken of as well, and knows its own words for that.
         if (found != null && !isCertain && found.skill.id in akin && (known.shares[found.skill.id] ?: 0f) >= WORTH_NAMING) return null
         // "And the news?" is asked, and puts nothing down: only what was said before made it something to be put down.
         if (best.writes && said.trimEnd().endsWith('?') && acquaintance.of(query).none >= CERTAINLY) return null
-        if (isTooMuch || best.id == found?.skill?.id || share < (if (found == null) MEANT else MEANT_INSTEAD)) {
+        // What the sentence was taken for by itself gives way sooner where next to nothing speaks for it any more.
+        val needed = if (found == null || share >= (known.shares[found.skill.id] ?: 0f) * BEFORE) MEANT else MEANT_INSTEAD
+        if (isTooMuch || best.id == found?.skill?.id || share < needed) {
             // Better two to choose from than "I did not get that" - or than two that have nothing to do with it.
             val choices = likely.takeWhile { known.shares.getValue(it.id) >= WORTH_NAMING }.take(MOST_CHOICES)
             val isOpen = result is AssistantUnderstanding.Unclear ||
@@ -651,6 +657,7 @@ object AssistantContextResolver {
     /** A reason why something goes: how likely that has to be at least, and how many times as likely as anything else. */
     private const val REASON = 0.2f
     private const val FAR_BEFORE = 4f
+    private const val BEFORE = 3f
     private const val WORDS_OF_A_REFUSAL = 2
 
     /** From here on it is worth asking about, and below that it has nothing to do with it. */

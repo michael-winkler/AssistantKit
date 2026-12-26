@@ -306,7 +306,8 @@ object AssistantDialogue {
 
         if (isSure && said.skill.id != topic.id) return null
         // "Dann ruf da an" after somebody's number is no number of somebody called "ruf da an".
-        if (AssistantContextResolver.isForElse(query, topic, index)) return null
+        // "Oh no, Lisa" is hardly a sentence to anybody who does not know that somebody was being called.
+        if (!AssistantMentions.isAnotherName(query) && AssistantContextResolver.isForElse(query, topic, index)) return null
         return AssistantMentions.more(whole, context.query, topic, index, today)
             ?.let { request -> turn(request, isMore = true) { it.id == topic.id } }
     }

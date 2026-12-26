@@ -189,6 +189,11 @@ internal object AssistantMentions {
             ?.let { said.replaceRange(it.range, new.joinToString(" ") { word -> word.text.trim(*MARKS) }) }
     }
 
+    /** Whether [query] is a no and a single name, "nein, Lisa": the last one was the wrong one. */
+    fun isAnotherName(query: String): Boolean = wordsOf(query).let { words ->
+        words.size == 2 && words[0].plain in INSTEAD && words[1].text.first().isUpperCase()
+    }
+
     private fun instead(old: String?, new: String, said: String): String? {
         val place = said.indexOf(old ?: return null, ignoreCase = true).takeIf { it >= 0 } ?: return null
         return said.replaceRange(place, place + old.length, new)

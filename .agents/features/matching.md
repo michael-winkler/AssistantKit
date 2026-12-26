@@ -141,17 +141,17 @@
 
 ## What people mean by it
 How people put things - the turns of phrase, the half sentences, what is left out - no app writes down.
-- `AssistantKnowledge` knows it: a transformer of four layers, 384 wide, with weights of half a byte
-  each and a table of 24,000 word pieces (`assistant-knowledge.bin`, 5.4 MB; the rarer pieces take theirs
+- `AssistantKnowledge` knows it: a transformer of eight layers, 384 wide, with weights of half a byte
+  each and a table of 24,000 word pieces (`assistant-knowledge.bin`, 9.2 MB; the rarer pieces take theirs
   from `AssistantVectors`). It tells 80 kinds of wishes apart, by what they are about and what is to be
   done (`alarm.make`, `parcel.look`), and "nothing an assistant does" from all of them. Beside that it says
   which look at a thing is wanted - all, a day, the next, one of them, how many, the last, what is open,
   how it stands - and what a sentence is that wants nothing: thanks, praise, a complaint, a remark
   (`AssistantItself`). It writes nothing, learns nothing and asks nobody.
-- **It did not begin at nothing.** Four layers (1, 4, 8 and 12) of a network that had read a great deal in
+- **It did not begin at nothing.** Eight layers (1, 2, 4, 5, 7, 9, 10 and 12) of a network that had read a great deal in
   many languages learnt this on top. Networks of the same size and larger that had read nothing before
   stayed far behind, however long they learnt: on 600 sentences 478 kinds were right with 1 MB and 468
-  with 5 MB, and 519 with these four layers. It learnt in half bytes from the start; cut down to
+  with 5 MB, 519 with four such layers and 561 with these eight. It learnt in half bytes from the start; cut down to
   them afterwards, it lost five times as much.
 - `AssistantAcquaintance` finds out which skill of an app is which of these: the network reads the title and
   the sentences of each skill, and what it takes them for is what the skill is for. A host declares
@@ -177,7 +177,8 @@ How people put things - the turns of phrase, the half sentences, what is left ou
   at "120 x 25" in a note, which is no sum, at "ich will nichts mehr hören", which refuses nothing. It says which
   kind of wish that is, and the app which of its skills for it. It is not asked where an order that writes was found
   by its own words ("schreib auf, dass Anna kommt"), where
-  the app itself never thought of it. Something is deleted on its word only from 0.8 on, and is asked about like
+  the app itself never thought of it, or where what it would write down is all but as likely (1.2) to be another of the skills in question,
+  or where a name of another one, longer than a word, stands in the sentence: that is asked. Something is deleted on its word only from 0.8 on, and is asked about like
   everything that is deleted. Where the app is as sure that it is nothing
   of its own as the network is of something ("wann kommt die nächste Bahn"), the nearest skill is only offered.
 - **Where it is certain that nothing is wanted, nothing is done** (0.6, against a word that orders something 0.7,
@@ -193,10 +194,10 @@ How people put things - the turns of phrase, the half sentences, what is left ou
   the list is only offered to be emptied. "Da bin ich gar nicht da" behind what was just put down is why it
   goes, and is asked about even where the network is not sure of it.
 - **How it was made**, once and offline: a teacher (`paraphrase-multilingual-mpnet-base-v2`, Apache 2.0)
-  learnt from sentences in four languages, written for this and labelled; the network that ships (four
+  learnt from sentences in four languages, written for this and labelled; the network that ships (eight
   layers of `paraphrase-multilingual-MiniLM-L12-v2`, Apache 2.0) learnt from the same sentences and from
-  what the teacher says to many more, among them 100,000 sentences of Tatoeba. What ships is the mean of the weights of two
-  such networks that come from one another: it is right about more than either, at no cost. No sentence of the corpus
+  what the teacher says to many more, among them 100,000 sentences of Tatoeba.
+  No sentence of the corpus
   and none anybody typed is among them. Licences: `assistant-knowledge.LICENSE`. Another network has to
   be measured with `AssistantDecision`, whose weights are for how sure this one is.
 

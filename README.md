@@ -153,8 +153,8 @@ stand for one another.
   a sentence nearer to your `outOfScopeExamples` than to any skill is left alone.
   They never change, and nothing is sent anywhere. Distilled from
   [potion-multilingual-128M](https://huggingface.co/minishlab/potion-multilingual-128M) (MIT).
-- **What people mean** - a small neural network that comes with the library (a transformer of four
-  layers with weights of half a byte each, 5.4 MB) knows how people put things: "same again for the
+- **What people mean** - a small neural network that comes with the library (a transformer of eight
+  layers with weights of half a byte each, 9.2 MB) knows how people put things: "same again for the
   potatoes" after a timer, "I've got the day off tomorrow" after an alarm. It finds out by itself
   what each of your skills is for, and has a say only where your own words leave it open. It learns
   nothing from your users. [What it was made from](compose/src/main/resources/com/nmd/assistantkit/assistant-knowledge.LICENSE).

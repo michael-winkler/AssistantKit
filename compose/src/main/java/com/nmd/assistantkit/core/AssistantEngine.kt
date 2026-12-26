@@ -844,6 +844,9 @@ object AssistantEngine {
     private const val PERHAPS = 0.1f
     private const val AGREED = 0.35f
 
+    /** So much likelier than the next one something is to be taken without a question. */
+    private const val A_LEAD = 1.2f
+
     /** From here on "before breakfast" tells of no habit, and from there on a "no" in front of a name refuses nothing. */
     private const val NO_HABIT = 0.55f
     private const val NO_REFUSAL = 0.8f
@@ -1996,6 +1999,11 @@ object AssistantEngine {
         if (shown != null && tokenize(query).size > A_WORD_AND_ANOTHER && known.nothing >= NOT_MEANT && shown.all(index.intentModel.acquaintance::knowsWell) && (act == null || act.confidence < 1f || known.nothing >= SURELY_NOT) &&
             (AssistantAims.of(query, index.language) == null || known.nothing >= if (act == null || act.confidence <= AssistantPolicy.SURE) NOTHING_ORDERED else SURELY_NOT) && corrected(query, tokenize(query), index) == null
         ) return AssistantUnderstanding.Unclear(emptyList())
+        // "Note from" is what the app calls one of them, word for word. Whoever only knows people does not choose another.
+        if (found is AssistantUnderstanding.NeedsClarification) {
+            val written = found.candidates.filter { isWrittenIn(it, query, index) }
+            if (written.isNotEmpty() && found.candidates.maxBy { known.shares[it.id] ?: 0f } !in written) return found
+        }
         // Of several looks at the same thing the one that is wanted, and no question about it: nothing happens by it.
         // "Und dann noch Klara" goes on with what was said before, and is no sentence to go by.
         if (act == null && shown != null && tokenize(query).size >= A_SENTENCE && known.certainty >= WORTH_A_LOOK && shown.all { it.id in known.kind && changesNothing(it, index) }) {
@@ -2022,6 +2030,8 @@ object AssistantEngine {
         val meant = likely.firstOrNull()?.takeUnless(::isIdle) ?: return found
         // Neither is certain by itself, and both think of the same.
         if (known.certainty < CERTAINLY && act == null && (tokenize(query).size < A_SENTENCE || shares[skills.indexOfFirst { it.id == meant.id }] < AGREED)) return found
+        // "Put down mowing the lawn for tomorrow" is a task as much as an appointment: that is asked, and not guessed.
+        if (meant.writes && found is AssistantUnderstanding.NeedsClarification && found.candidates.any { it.id != meant.id && (known.shares[it.id] ?: 0f) * A_LEAD > (known.shares[meant.id] ?: 0f) }) return found
         // Two orders against each other are asked about, and so is a "no" to the very thing the app's own words are about.
         val doubted = found as? AssistantUnderstanding.NeedsClarification
         if (doubted?.doubt == AssistantDoubt.CONTRADICTION || doubted?.doubt == AssistantDoubt.NEGATED &&
@@ -2198,6 +2208,11 @@ object AssistantEngine {
     /** Whether [skill] is named after a verb of [group]: "delete note" after taking something away. */
     internal fun isNamedAfter(skill: AssistantSkill, group: AssistantWordGroup, index: AssistantIndex): Boolean =
         index.skills.any { it.skill.id == skill.id && isCalledBy(it, group, index) }
+
+    /** Whether [query] has a name of [skill] in it that is more than a word. */
+    private fun isWrittenIn(skill: AssistantSkill, query: String, index: AssistantIndex): Boolean = " ${normalize(query)} ".let { said ->
+        index.skills.any { entry -> entry.skill.id == skill.id && entry.keywords.any { ' ' in it && " $it " in said } }
+    }
 
     /** Whether one of the names of [entry] carries a verb of [group]: the "delete" of "delete note". */
     private fun isCalledBy(entry: AssistantSkillEntry, group: AssistantWordGroup, index: AssistantIndex): Boolean {
